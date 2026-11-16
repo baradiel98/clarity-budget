@@ -100,6 +100,19 @@ test.describe('tablet layouts', () => {
     expect(dlg.y + dlg.height).toBeLessThanOrEqual(900);
   });
 
+  for (const w of [1081, 1280, 1440]) {
+    test(`${w}px desktop Home: the balance card meets next income at the normal gap; both line up with Safe to Spend`, async ({ page }) => {
+      await sample(page, w);
+      await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished))); // figures settle (fit-to-width) before measuring
+      const [sts, bal, inc] = [await box(page, '.overview > .sts'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .next-income')];
+      expect(inc.y - (bal.y + bal.height)).toBeLessThanOrEqual(17);
+      expect(Math.abs(bal.y - sts.y)).toBeLessThan(1);
+      expect(Math.abs((inc.y + inc.height) - (sts.y + sts.height))).toBeLessThan(1);
+      expect(bal.x).toBeGreaterThan(sts.x + sts.width - 1); // still beside Safe to Spend
+      await noSideways(page, w);
+    });
+  }
+
   test('desktop and phone are unchanged: Settings list beside the content at 1440; Planning side column at 1440; one column at 390', async ({ page }) => {
     await sample(page, 1440);
     await go(page, '/settings');

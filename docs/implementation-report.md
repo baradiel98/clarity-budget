@@ -1102,6 +1102,13 @@ Checkpoint: `v5-checkpoint-before` (86f0c1c). No engine, calculation, forecast, 
 - **New tests:** `packages/data/test/day-details-v5.test.ts` (2), `apps/web/e2e/v5tablet.spec.ts` (7), `apps/mobile/test/v5recorded.test.tsx` (2).
 - **Verified (Chromium):** before/after of Home, Planning, What-if, Transactions, Budget, Reports and Settings at 320, 390, 768, 834, 1024 and 1440 px, light and dark, plus today's Day details and the Add Transaction dialog. Mobile by component tests only.
 
+## 7at. Desktop Home spacing correction
+
+Checkpoint: `v6-checkpoint-before` (f3c99a7). CSS only, Home only, desktop only (1081 px and up).
+- **Cause:** the overview grid is 'sts bal' / 'sts inc' / 'fore up'. Safe to Spend spans the first two rows and is taller than the recorded-balance card, the next-income card and the gap between them. The grid divided the extra height between both rows; the balance card stayed at the top of its row and next income at the bottom of its row, so a 124 px (1081) or 106 px (1280, 1440) hole opened between them.
+- **Correction:** `grid-template-rows: 1fr auto auto` (the extra height goes to the first row) and `align-self: stretch` on the balance card, desktop only. The tablet rule from V5 is the same idea with four rows.
+- **Verified (Chromium, light and dark):** gap 16 px at 1081, 1280 and 1440 (the grid's normal gap); the balance card's top and next income's bottom line up with Safe to Spend; Safe to Spend's height and the forecast and Upcoming positions unchanged; 834 and 390 px measurements identical to before; no sideways scroll; the three headline figures unchanged. New e2e checks in `v5tablet.spec.ts` (1081, 1280, 1440).
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.

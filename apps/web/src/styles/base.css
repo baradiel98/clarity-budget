@@ -525,6 +525,9 @@ tr.fresh > td:first-child { animation-name: fresh; }
 @media (max-width: 767px) { .overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'sts' 'bal' 'inc' 'fore' 'up'; } }
 /* Visual V5, tablets: Safe to Spend is taller than the two cards beside it; the balance card takes up the difference (no gap) */
 @media (min-width: 768px) and (max-width: 1080px) { .overview { grid-template-rows: 1fr auto auto auto; } .overview > .balance-card { align-self: stretch; } }
+/* Desktop (same fix, three rows: 'sts bal' 'sts inc' 'fore up'): the extra height of Safe to Spend goes to the balance row, not
+   split between the two rows beside it, so the balance card meets next income at the normal gap. */
+@media (min-width: 1081px) { .overview { grid-template-rows: 1fr auto auto; } .overview > .balance-card { align-self: stretch; } }
 .sts .t-hero { margin: 6px 0 8px; }
 .sts .t-hero.short { color: var(--c-negative); }
 .sts-context { margin: 0 0 4px; }
