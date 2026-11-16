@@ -10,7 +10,7 @@ import {
   type RecurringItem,
   type Transaction,
 } from '@clarity/shared';
-import { accountBalance, cardPaymentsInTransit, isCardPaymentInTransit, isCashAccount, isPendingCredit, pendingCreditTotal } from './balances';
+import { accountBalance, buildTransferIndex, cardPaymentsInTransit, isCardPaymentInTransit, isCashAccount, isPendingCredit, pendingCreditTotal } from './balances';
 import { expandOccurrences, OVERDUE_LOOKBACK_DAYS, type Occurrence } from './occurrences';
 
 export interface Hypothetical {
@@ -288,6 +288,7 @@ export function buildForecast(input: ForecastInput): Forecast {
   // 1) Future-dated (planned) transactions the user already recorded. Both legs of a planned transfer
   //    become ONE event, so the sending account's funds can be checked against the whole move.
   const plannedTransfer = new Map<string, ForecastEvent>();
+  const transferIx = buildTransferIndex(transactions); // Phase 5B.1a: one index for the loop (filled only if needed)
   for (const t of transactions) {
     if (t.date <= today || t.date > horizonEnd) continue;
     const acct = accountById.get(t.accountId);
@@ -296,7 +297,7 @@ export function buildForecast(input: ForecastInput): Forecast {
     if (!acct || t.date < acct.openingDate) continue;
     // Phase 4A.5.6: a future-dated credit still marked pending isn't counted until it is posted. Phase 4A.5.15: except
     // the card side of a card payment from another account: it moves with its sending leg, counted once.
-    if (isPendingCredit(t) && !isCardPaymentInTransit(acct, t, transactions)) {
+    if (isPendingCredit(t) && !isCardPaymentInTransit(acct, t, transactions, transferIx)) {
       excluded.push({ id: `tx:${t.id}`, date: t.date, label: t.merchant || 'Pending credit', source: 'scheduled_tx', legs: [], cashDeltaCents: 0, txId: t.id, estimated: false, excluded: 'pending_credit' });
       continue;
     }

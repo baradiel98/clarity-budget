@@ -54,6 +54,7 @@ A card owing $500 has balance **−$500**, displayed as "Owed $500".
   - **Returned payments, continued (Phase 4A.5.18).**
     - **Partial returns.** A return can be any amount up to what is left of the payment. Several returns of one payment may be recorded (in one statement or over time); their total can never exceed the payment ("only $50.00 of this $200.00 payment is left to return"), so duplicates are refused.
     - While the card issuer has posted neither the payment nor a return, the returned part simply stops being "on its way": $200 paid and $80 returned leaves $120 lowering the card debt, and the card shows $120 (`returnedWhileUnposted`, `effectiveAmount`). Once the issuer posts the payment, each return's card side counts as a pending debit until the issuer posts the reversal.
+    - *Lookups (Phase 5B.1a, performance only, no rule changed):* finding a payment's other legs and its returns uses a per-call index of transfer groups and returns (`buildTransferIndex`), in the transactions' own order, so the results are exactly those of scanning every transaction. Each balance pass builds it at most once, so the work no longer multiplies with (unposted card payments × transactions). A single-transaction check without an index still scans, through the same lookup.
     - The return's other side is always pending, awaiting that institution.
     - **Suggestions stay conservative.** The whole remaining amount within 30 days is suggested. A smaller amount (partial) or a payment more than 30 days old is suggested only when the description says so ("RETURNED", "REVERSAL", …).
     - **Linking by hand.** The user can always pick any eligible payment themselves: "This is a returned card payment…" in the Add/Edit form lists every payment from that account that still has something left to return, any age, any amount up to what's left. An older return is never treated as income just because it falls outside the window.
@@ -334,7 +335,7 @@ A scenario is a list of temporary edits. It is calculated by the same engine and
    - Warnings, matched by id: added, removed or changed. A warning is flagged as scenario-generated when it names a record or occurrence the scenario created or edited.
 
 **Guarantees and their tests:**
-- the engine is unchanged;
+- the simulation needs no engine change (Phase 5B.1a later sped up the engine's card-payment lookups without changing any result);
 - a simulation equals applying the same commands through a real store;
 - a purchase gives the same Safe to Spend as "Can I afford this?";
 - the input data, the store's records, its revision, undo history and backup are unchanged after repeated simulations, and no `sim_` id is ever stored;

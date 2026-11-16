@@ -990,7 +990,38 @@ Checkpoint: `phase5b1-checkpoint-before` (fb6910a).
 - `simulation-perf.test.ts`: 4 tests, each a 12-change scenario.
 - Mutation checks: all 6 faults from the design are caught (M5 only after the input tests were strengthened).
 
-**Limitation:** the engine itself slows with (unposted card payments × transactions). With 20,000 transactions and 2,000 unposted card payments, one evaluation takes about 13 s (the live dashboard too); with 20 it takes about 0.2 s. A simulation adds about one evaluation. The engine was not changed.
+**Limitation (resolved in 5B.1a):** the engine itself slowed with (unposted card payments × transactions). With 20,000 transactions and 2,000 unposted card payments, one evaluation took about 13 s (the live dashboard too); with 20 it took about 0.2 s. A simulation adds about one evaluation. The engine was not changed in 5B.1.
+
+## 7al. Phase 5B.1a: card-payment lookup index (performance only)
+
+Checkpoint: `cardindex-checkpoint-before` (ef62618). No financial rule, output or exported behaviour changed.
+- **Cause:** four helpers in `packages/engine/src/balances.ts` (`isVoidedReturnLeg`, `returnedWhileUnposted`, `effectiveAmount`, `isCardPaymentInTransit`) scanned every transaction for each pending card-payment or return leg they checked, inside loops that already visit every transaction (`accountBalance`, `pendingTotal`, `pendingCreditTotal`, `pendingItems`, `cardPaymentsInTransit`), many times per dashboard. Cost: O(n·(P+R)) per balance pass.
+- **Change:**
+  - `buildTransferIndex` groups legs by transfer group and returns by the group they return, in one pass, keeping array order. It is made per call and filled at its first lookup; never cached across calls.
+  - One private lookup (`legsOf`) holds the matching rule: index when given, otherwise the same scan as before (single-transaction callers such as import matching).
+  - The five looping functions build the index once; `balanceTrail` (`ledger.ts`) and the planned-transactions loop in `buildForecast` (`forecast.ts`) pass one index to every check. Optional `ix` argument on the five helpers (backwards-compatible).
+  - Cost: O(n + P + R) per pass.
+- **Deviation from the proposal (not material):** the index is filled lazily. The first build was eager and cost about 28 ms per evaluation on 20,000 transactions with no card payments (52 → 79 ms); lazy filling removes it (52 → 57 ms, within noise).
+
+**Verification:**
+- `packages/engine/test/transfer-index.test.ts` (14 tests): a frozen copy of the original scanning functions is the reference; every function is compared with the index and without it (fallback), on 11 hand-calculated cases (partial, two partial, full and over-returns; posted and pending returns; payment posted first; return on another card; three-leg "from" order; empty/missing ids; duplicate ids and reused groups; a duplicate id on the sending leg; archived card with a confirmed balance) and 300 seeded adversarial workspaces. Index order and no mutation of frozen input are checked.
+- Mutation checks: 8 of 9 faults caught (cap removed, "from" order reversed, account check dropped, other-leg id check dropped, fallback on the wrong field, index order reversed, index of pending legs only, index never filled). The survivor (empty id let through to the lookup) is equivalent: every caller already rejects empty ids.
+- Whole-engine differential against the unchanged ef62618 engine (scratchpad, not committed): 600 adversarial and 4 structured workspaces, 380,498 comparisons (every balance function per transaction and account, `balanceSummary`, `buildForecast`, Safe to Spend, dashboard, every daily ledger, Day details, `balanceTrail`, `canIAfford`, `cashHistory`), 0 differences.
+- `simulation-perf.test.ts`: absolute bounds for every size (2 s up to 200 unposted payments, 5 s for the 2,000 stress case), plus a speed-independent scaling check (evaluation and card balance trail at 2,000 vs 20 unposted payments: each under 5×; measured about 2.1× and 1.1×; before, about 90× and 45×).
+
+**Benchmarks** (Node 22.23.4, 4-vCPU Xeon 2.1 GHz container; 20,000 posted transactions; both engines in one process; 3 warm-up and 9 measured runs, 1 and 5 at 2,000 payments; medians, ms; before = ef62618):
+
+| Unposted card payments | Evaluation | Dashboard | Safe to Spend | Card balance trail |
+|---|---|---|---|---|
+| 0 | 52 → 57 | 36 → 36 | 19 → 17 | 6 → 4 |
+| 20 | 128 → 45 | 78 → 27 | 41 → 14 | 8 → 5 |
+| 200 | 1,037 → 50 | 559 → 30 | 311 → 18 | 34 → 5 |
+| 2,000 | 12,093 → 93 | 7,451 → 48 | 3,741 → 21 | 345 → 5 |
+| 2,000 + 500 returns | 23,338 → 94 | 13,950 → 53 | 7,438 → 25 | 1,146 → 7 |
+
+Not measured on a phone. Run-to-run noise in this container is about ±30%.
+
+**Known, unrelated:** the web e2e test "F1 (dark)" in `phase5a3.spec.ts` fails intermittently (contrast 1.2047 measured), also on unchanged ef62618 (5 of 8 repeats). It passed in the final full run (213 passed). Queued as a separate task.
 
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.

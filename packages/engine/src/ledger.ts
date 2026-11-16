@@ -38,7 +38,7 @@ import {
   type ISODate,
   type Transaction,
 } from '@clarity/shared';
-import { accountBalance, affectsBalance, balanceAsOfDate, effectiveAmount, historyStatus, isUnpostedAsOf, pendingCreditTotal } from './balances';
+import { accountBalance, affectsBalance, balanceAsOfDate, buildTransferIndex, effectiveAmount, historyStatus, isUnpostedAsOf, pendingCreditTotal } from './balances';
 import { buildForecast, type Forecast, type ForecastEvent } from './forecast';
 import type { Occurrence } from './occurrences';
 import { ASSUMPTIONS_BASE, excludedLine, planningWindowEnd, startLines, type EngineInput, type ExplainLine, type Explanation } from './plan';
@@ -283,8 +283,9 @@ export function balanceTrail(input: EngineInput, accountId: ID): BalanceTrail {
   if (!account) throw new Error('Account not found');
   const txs = input.transactions;
   const D = balanceAsOfDate(account, txs);
-  const counted = txs.filter((t) => affectsBalance(account, t, D, txs) && t.date <= input.today);
-  const amt = (t: Transaction) => effectiveAmount(account, t, txs);
+  const ix = buildTransferIndex(txs); // Phase 5B.1a: one index for every lookup below (performance only)
+  const counted = txs.filter((t) => affectsBalance(account, t, D, txs, ix) && t.date <= input.today);
+  const amt = (t: Transaction) => effectiveAmount(account, t, txs, ix);
   const postedBy = (t: Transaction) => t.date <= D && !isUnpostedAsOf(t, D);
   const conf = account.balanceConfirmation && account.balanceConfirmation.date === D ? account.balanceConfirmation : undefined;
   const adj = conf ? undefined : txs.filter((t) => t.accountId === accountId && t.kind === 'adjustment' && t.date === D).sort((a, b) => b.createdAt - a.createdAt)[0];

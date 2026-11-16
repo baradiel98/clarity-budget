@@ -802,5 +802,12 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   - **Excluded:** saved scenarios, refunds, loans, restoring skips, early payment.
 - **[Verified]** No saving: the input is unchanged (frozen and compared); the store's records, revision, undo and backup are unchanged after 50 simulations; no `sim_` id is ever stored. A simulation equals applying the same commands through a real store, and a purchase gives the same Safe to Spend as "Can I afford this?".
 - **[Verified]** Mobile Planning offers only Mark paid and Skip (no Move date or Change amount); web Planning offers all four, and its Move date dialog has no minimum date.
-- **[Open, owner]** Engine cost grows with (unposted card payments × transactions): about 13 s for one evaluation at 20,000 transactions with 2,000 unposted card payments, versus about 0.2 s with 20. Speeding it up needs an engine change (separate decision).
+- **[Superseded by 5B.1a]** Engine cost grew with (unposted card payments × transactions): about 13 s for one evaluation at 20,000 transactions with 2,000 unposted card payments, versus about 0.2 s with 20.
 - **[Lesson]** A mutation test can survive when test data is too small (an empty list) or a change cancels itself out (reversing an even number of times). Use data that would show the change.
+
+## Phase 5B.1a (2026-11-16): card-payment lookup index (performance only)
+- **[Decision, owner]** Per-call index of transfer groups and returns (`buildTransferIndex` in `balances.ts`), passed through the balance helpers, `balanceTrail` and `buildForecast`. No WeakMap or persistent cache (a cache could outlive an in-place change to the array). Callers without an index keep the scan, through the same lookup (`legsOf`): one copy of the matching rule.
+- **[Verified]** No result changed: 380,498 whole-engine comparisons against ef62618 and the frozen-reference test (`transfer-index.test.ts`), with and without an index. One evaluation at 20,000 transactions and 2,000 unposted card payments: about 12 s → 0.09 s. Numbers in implementation-report §7al.
+- **[Rule for future code]** Any new lookup of a payment's legs or returns goes through `legsOf` with the caller's index, never a fresh scan of all transactions per item. `transfer-index.test.ts` and the scaling check in `simulation-perf.test.ts` guard this.
+- **[Lesson]** An index built eagerly on every pass cost about 28 ms per evaluation even with no card payments. Build it at the first lookup, and benchmark the zero case too.
+- **[Open]** The web e2e "F1 (dark)" focus-ring test is flaky (contrast 1.2047), also before this change; queued separately. Not phone-measured.

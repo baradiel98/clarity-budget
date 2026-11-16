@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Transaction, WorkspaceData } from '@clarity/shared';
 import { addDays } from '@clarity/shared';
-import { applyOps, createRecurring, evaluate, simulate, type ScenarioEdit } from '../src';
+import { balanceTrail } from '@clarity/engine';
+import { applyOps, createRecurring, engineInput, evaluate, simulate, type ScenarioEdit } from '../src';
 import { Book } from './fixtures/settlement-harness';
 
 /**
  * Phase 5B.1 performance: a 12-change scenario on a small workspace, on 20,000 transactions, and on 20,000 transactions
- * plus 2,000 card payments the card issuer hasn't posted (the card-return checks scan transactions: the unmeasured worst
- * case in the design review). Limits are generous (shared CI machines); the measured times are in the implementation report.
+ * plus 20, 200 and 2,000 card payments the card issuer hasn't posted (before Phase 5B.1a the card-return checks scanned
+ * every transaction for each such payment). Limits are generous (shared CI machines); the measured times are in the
+ * implementation report.
  */
 const TODAY = '2026-11-16';
 const NOW = Date.UTC(2026, 10, 16, 12);
@@ -45,16 +47,20 @@ function twelve(data: WorkspaceData): ScenarioEdit[] {
 }
 const ms = (f: () => unknown) => { const s = performance.now(); f(); return performance.now() - s; };
 
+const median = (f: () => unknown, runs: number) => { f(); const xs = Array.from({ length: runs }, () => ms(f)).sort((a, b) => a - b); return xs[runs >> 1]!; };
+
 describe('5B.1 performance (12 changes)', () => {
   /**
    * The simulation must cost about one engine evaluation (the scenario version; the baseline is reused): it adds no
-   * growth of its own. Realistic sizes must also finish under 5 s. The engine itself grows with (unposted card payments
-   * × transactions): with 20,000 transactions and 2,000 unposted card payments one evaluation takes several seconds in
-   * the existing engine (the live dashboard too); recorded as a limitation, not changed in 5B.1 (engine unchanged).
+   * growth of its own. Phase 5B.1a: with the card-payment lookup index the engine no longer grows with (unposted card
+   * payments × transactions), so every size, the 2,000-payment stress case included, must also finish under an
+   * absolute bound. The bounds are deliberately loose (shared CI machines, slower laptops): measured here, a 12-change
+   * simulation takes about 0.1–0.2 s at every size (13 s at 2,000 unposted payments before 5B.1a). A return to the old
+   * scanning cost would exceed them several times over.
    */
-  for (const [label, posted, pending, realistic] of [
-    ['small workspace', 0, 0, true], ['20,000 transactions', 20000, 0, true], ['20,000 transactions + 20 unposted card payments', 20000, 20, true],
-    ['20,000 transactions + 2,000 unposted card payments (stress)', 20000, 2000, false],
+  for (const [label, posted, pending, limitMs] of [
+    ['small workspace', 0, 0, 2000], ['20,000 transactions', 20000, 0, 2000], ['20,000 transactions + 20 unposted card payments', 20000, 20, 2000],
+    ['20,000 transactions + 200 unposted card payments', 20000, 200, 2000], ['20,000 transactions + 2,000 unposted card payments (stress)', 20000, 2000, 5000],
   ] as const) {
     it(label, () => {
       const data = workspace(posted, pending);
@@ -64,7 +70,27 @@ describe('5B.1 performance (12 changes)', () => {
       const simMs = ms(() => { r = simulate(data, TODAY, NOW, twelve(data), { baseline }); });
       expect(r?.ok).toBe(true);
       expect(simMs).toBeLessThan(engineMs * 1.5 + 500);
-      if (realistic) expect(simMs).toBeLessThan(5000);
+      expect(simMs).toBeLessThan(limitMs);
     });
   }
+
+  /**
+   * Phase 5B.1a scaling check, independent of machine speed: going from 20 to 2,000 unposted card payments (100× as
+   * many; 4,000 more records, 20% more in all) must not multiply the cost of an evaluation, or of a card's balance
+   * trail (Day details), by more than 5. Measured here: about 1.5–2.5× (evaluation) and about 1× (trail); before 5B.1a,
+   * about 90× and 45×. The median of 5 runs after a warm-up keeps one slow run (garbage collection, a busy machine)
+   * from deciding the result; 5 leaves about twice the measured ratio as headroom and still fails clearly on any
+   * return to a per-payment scan of every transaction.
+   */
+  it('cost does not grow with unposted card payments (20 vs 2,000, same 20,000 transactions)', () => {
+    const small = workspace(20000, 20), large = workspace(20000, 2000);
+    const card = (d: WorkspaceData) => d.accounts.find((a) => a.type === 'credit_card')!.id;
+    const evalRatio = median(() => evaluate(large, TODAY), 5) / median(() => evaluate(small, TODAY), 5);
+    const trail = (d: WorkspaceData) => () => balanceTrail(engineInput(d, TODAY), card(d));
+    // the trail is a few milliseconds: time 10 calls per run so timer resolution doesn't decide the ratio
+    const ten = (f: () => unknown) => () => { for (let i = 0; i < 10; i++) f(); };
+    const trailRatio = median(ten(trail(large)), 5) / median(ten(trail(small)), 5);
+    expect(evalRatio).toBeLessThan(5);
+    expect(trailRatio).toBeLessThan(5);
+  });
 });

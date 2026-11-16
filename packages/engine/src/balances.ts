@@ -23,20 +23,64 @@ export function inOpeningBalance(account: Account, tx: Transaction): boolean {
 }
 
 /**
+ * Phase 5B.1a (performance only; no rule changed): the transfer legs of each transfer group and the legs of each
+ * RETURN (by the group it returns), built in one pass over `transactions`. Each list keeps the transactions' array
+ * order, so a lookup finds exactly what a scan of the whole array would, in the same order. Made per call by the
+ * functions that look up many transactions, and filled at its first lookup (never cached across calls: a cache could
+ * outlive a change to the array). Records with no (or an empty) group or return id are not listed: no lookup ever
+ * matches them.
+ */
+export interface TransferIndex {
+  readonly byGroup: ReadonlyMap<ID, readonly Transaction[]>;
+  readonly returnsOf: ReadonlyMap<ID, readonly Transaction[]>;
+}
+
+export function buildTransferIndex(transactions: readonly Transaction[]): TransferIndex {
+  // Lazy: the one pass runs at the first lookup, so a call that never needs one (no pending card payment or return
+  // among the transactions it checks) never pays for it.
+  let built: { byGroup: Map<ID, Transaction[]>; returnsOf: Map<ID, Transaction[]> } | undefined;
+  const get = () => {
+    if (built) return built;
+    const byGroup = new Map<ID, Transaction[]>();
+    const returnsOf = new Map<ID, Transaction[]>();
+    for (const t of transactions) {
+      if (t.transferGroupId) { const l = byGroup.get(t.transferGroupId); if (l) l.push(t); else byGroup.set(t.transferGroupId, [t]); }
+      if (t.returnOf) { const l = returnsOf.get(t.returnOf); if (l) l.push(t); else returnsOf.set(t.returnOf, [t]); }
+    }
+    return (built = { byGroup, returnsOf });
+  };
+  return { get byGroup() { return get().byGroup; }, get returnsOf() { return get().returnsOf; } };
+}
+
+const NONE: readonly Transaction[] = [];
+
+/**
+ * Phase 5B.1a: the single lookup the card-payment rules use. Legs of transfer group `groupId` (or, with `returns`, the
+ * legs of its returns), in array order: from the index when the caller built one, otherwise by scanning `transactions`
+ * (callers checking a single transaction). An empty id matches nothing.
+ */
+function legsOf(kind: 'group' | 'returns', groupId: ID | undefined, transactions: readonly Transaction[], ix: TransferIndex | undefined): readonly Transaction[] {
+  if (!groupId) return NONE;
+  if (ix) return (kind === 'group' ? ix.byGroup : ix.returnsOf).get(groupId) ?? NONE;
+  return kind === 'group' ? transactions.filter((t) => t.transferGroupId === groupId) : transactions.filter((t) => t.returnOf === groupId);
+}
+
+/**
  * Phase 4A.5.17/4A.5.18: the card side of a RETURN (a transfer back, returnOf = the payment's group) while the card
  * issuer has posted neither the payment nor this return: the card never saw either, so the return's card leg doesn't
  * count; instead that much of the payment stops counting as on its way (see returnedWhileUnposted). Full and partial
  * returns alike. Once the issuer posts the payment, the return's card leg counts normally (a pending debit).
  */
-export function isVoidedReturnLeg(account: Account, tx: Transaction, transactions: readonly Transaction[]): boolean {
+export function isVoidedReturnLeg(account: Account, tx: Transaction, transactions: readonly Transaction[], ix?: TransferIndex): boolean {
   if (account.type !== 'credit_card' || tx.status !== 'pending' || !tx.returnOf || tx.accountId !== account.id) return false;
-  return transactions.some((t) => t.transferGroupId === tx.returnOf && t.accountId === account.id && t.status === 'pending' && t.amountCents > 0);
+  return legsOf('group', tx.returnOf, transactions, ix).some((t) => t.accountId === account.id && t.status === 'pending' && t.amountCents > 0);
 }
 
 /** Phase 4A.5.18: how much of a pending card payment leg has been returned while neither side was posted by the issuer. */
-export function returnedWhileUnposted(account: Account, cardLeg: Transaction, transactions: readonly Transaction[]): Cents {
+export function returnedWhileUnposted(account: Account, cardLeg: Transaction, transactions: readonly Transaction[], ix?: TransferIndex): Cents {
   let total = 0;
-  for (const t of transactions) if (t.returnOf === cardLeg.transferGroupId && isVoidedReturnLeg(account, t, transactions)) total += -t.amountCents;
+  // (a leg with no group: no return can match it, since a return with no returnOf is never a voided return leg)
+  for (const t of legsOf('returns', cardLeg.transferGroupId, transactions, ix)) if (isVoidedReturnLeg(account, t, transactions, ix)) total += -t.amountCents;
   return Math.min(total, cardLeg.amountCents);
 }
 
@@ -45,9 +89,9 @@ export function returnedWhileUnposted(account: Account, cardLeg: Transaction, tr
  * issuer hasn't posted: the part returned meanwhile (whose return leg doesn't count, see isVoidedReturnLeg) is left
  * out, so the card shows only what is still on its way ($200 paid, $80 returned → $120).
  */
-export function effectiveAmount(account: Account, tx: Transaction, transactions: readonly Transaction[] | undefined): Cents {
+export function effectiveAmount(account: Account, tx: Transaction, transactions: readonly Transaction[] | undefined, ix?: TransferIndex): Cents {
   if (!transactions || account.type !== 'credit_card' || tx.status !== 'pending' || tx.amountCents <= 0 || !tx.transferGroupId || tx.returnOf) return tx.amountCents;
-  return tx.amountCents - returnedWhileUnposted(account, tx, transactions);
+  return tx.amountCents - returnedWhileUnposted(account, tx, transactions, ix);
 }
 
 /** Phase 4A.5.17: the card payment (transfer group) has a recorded return (full or partial). */
@@ -70,8 +114,8 @@ export function paymentReturnStatus(groupId: string, transactions: readonly Tran
  * (Phase 4A.5.17, see inOpeningBalance) and not already in a confirmed balance (Phase 4A.5.8). `transactions`, when
  * given, also leaves out the cancelled card side of a returned payment the issuer never posted (isVoidedReturnLeg).
  */
-export function affectsBalance(account: Account, tx: Transaction, balanceDate: ISODate = balanceDateFromAccount(account), transactions?: readonly Transaction[]): boolean {
-  return tx.accountId === account.id && !inOpeningBalance(account, tx) && !isHistoryOnly(tx, balanceDate) && !(transactions && isVoidedReturnLeg(account, tx, transactions));
+export function affectsBalance(account: Account, tx: Transaction, balanceDate: ISODate = balanceDateFromAccount(account), transactions?: readonly Transaction[], ix?: TransferIndex): boolean {
+  return tx.accountId === account.id && !inOpeningBalance(account, tx) && !isHistoryOnly(tx, balanceDate) && !(transactions && isVoidedReturnLeg(account, tx, transactions, ix));
 }
 
 /**
@@ -99,14 +143,14 @@ export function isUnpostedAsOf(tx: Transaction, asOf: ISODate): boolean {
  * the card (not a transfer) is not a payment: it is still held back until it posts (Phase 4A.5.4). Only a recorded
  * transfer counts; a scheduled (recurring) payment that hasn't been initiated follows the scheduled-payment rules.
  */
-export function isCardPaymentInTransit(account: Account | undefined, tx: Transaction, transactions: readonly Transaction[]): boolean {
+export function isCardPaymentInTransit(account: Account | undefined, tx: Transaction, transactions: readonly Transaction[], ix?: TransferIndex): boolean {
   // Phase 4A.5.17: a returned payment is no longer on its way (see isVoidedReturnLeg / the return's own legs). After
   // the opening-date rule above, a recorded paying debit always counts against its account: as a pending debit, as a
   // posted one, or inside that account's opening or confirmed balance; so the card offset never outruns the cash side.
   // Phase 4A.5.18: only the part not returned is on its way (a full return leaves nothing in transit)
   return !!account && account.type === 'credit_card' && tx.accountId === account.id && tx.status === 'pending' && tx.amountCents > 0 && !!tx.transferGroupId && !tx.returnOf &&
-    transactions.some((x) => x.transferGroupId === tx.transferGroupId && x.id !== tx.id && x.amountCents < 0) &&
-    returnedWhileUnposted(account, tx, transactions) < tx.amountCents;
+    legsOf('group', tx.transferGroupId, transactions, ix).some((x) => x.id !== tx.id && x.amountCents < 0) &&
+    returnedWhileUnposted(account, tx, transactions, ix) < tx.amountCents;
 }
 
 /**
@@ -116,11 +160,12 @@ export function isCardPaymentInTransit(account: Account | undefined, tx: Transac
  */
 export function pendingCreditTotal(account: Account, transactions: readonly Transaction[], asOf: ISODate): Cents {
   const bd = balanceAsOfDate(account, transactions);
+  const ix = buildTransferIndex(transactions);
   let total = 0;
   for (const t of transactions) {
-    if (!affectsBalance(account, t, bd, transactions) || t.date > asOf || !isPendingCredit(t)) continue;
+    if (!affectsBalance(account, t, bd, transactions, ix) || t.date > asOf || !isPendingCredit(t)) continue;
     // Phase 4A.5.15/18: a card payment on its way (what isn't returned) lowers the debt; anything else is held back
-    if (!isCardPaymentInTransit(account, t, transactions)) total += effectiveAmount(account, t, transactions);
+    if (!isCardPaymentInTransit(account, t, transactions, ix)) total += effectiveAmount(account, t, transactions, ix);
   }
   return total;
 }
@@ -128,13 +173,14 @@ export function pendingCreditTotal(account: Account, transactions: readonly Tran
 /** Phase 4A.5.15: card payments in transit (dated on or before `asOf`), for explanations. */
 export function cardPaymentsInTransit(accounts: readonly Account[], transactions: readonly Transaction[], asOf: ISODate): { cardId: ID; fromAccountId: ID | null; cents: Cents; txId: ID }[] {
   const out: { cardId: ID; fromAccountId: ID | null; cents: Cents; txId: ID }[] = [];
+  const ix = buildTransferIndex(transactions);
   for (const a of accounts) {
     if (a.type !== 'credit_card') continue;
     const bd = balanceAsOfDate(a, transactions);
     for (const t of transactions) {
-      if (!affectsBalance(a, t, bd, transactions) || t.date > asOf || !isCardPaymentInTransit(a, t, transactions)) continue;
-      const from = transactions.find((x) => x.transferGroupId === t.transferGroupId && x.id !== t.id);
-      out.push({ cardId: a.id, fromAccountId: from?.accountId ?? null, cents: t.amountCents - returnedWhileUnposted(a, t, transactions), txId: t.id }); // Phase 4A.5.18: the part still on its way
+      if (!affectsBalance(a, t, bd, transactions, ix) || t.date > asOf || !isCardPaymentInTransit(a, t, transactions, ix)) continue;
+      const from = legsOf('group', t.transferGroupId, transactions, ix).find((x) => x.id !== t.id); // first other leg, in array order
+      out.push({ cardId: a.id, fromAccountId: from?.accountId ?? null, cents: t.amountCents - returnedWhileUnposted(a, t, transactions, ix), txId: t.id }); // Phase 4A.5.18: the part still on its way
     }
   }
   return out;
@@ -188,7 +234,8 @@ export function historyStatus(account: Account | undefined, tx: Transaction, bal
 /** Pending items in the account (dated on or before `asOf`), as Update balance lists them. */
 export function pendingItems(account: Account, transactions: readonly Transaction[], asOf: ISODate): Transaction[] {
   const bd = balanceAsOfDate(account, transactions);
-  return transactions.filter((t) => affectsBalance(account, t, bd, transactions) && t.date <= asOf && t.status === 'pending' && effectiveAmount(account, t, transactions) !== 0);
+  const ix = buildTransferIndex(transactions);
+  return transactions.filter((t) => affectsBalance(account, t, bd, transactions, ix) && t.date <= asOf && t.status === 'pending' && effectiveAmount(account, t, transactions, ix) !== 0);
 }
 
 /**
@@ -238,18 +285,20 @@ export function pendingPartialMatches(account: Account, transactions: readonly T
  */
 export function accountBalance(account: Account, transactions: readonly Transaction[], asOf: ISODate): Cents {
   const bd = balanceAsOfDate(account, transactions);
+  const ix = buildTransferIndex(transactions);
   let total = account.openingBalanceCents;
   for (const t of transactions) {
-    if (affectsBalance(account, t, bd, transactions) && t.date <= asOf) total += effectiveAmount(account, t, transactions);
+    if (affectsBalance(account, t, bd, transactions, ix) && t.date <= asOf) total += effectiveAmount(account, t, transactions, ix);
   }
   return total;
 }
 
 export function pendingTotal(account: Account, transactions: readonly Transaction[], asOf: ISODate): Cents {
   const bd = balanceAsOfDate(account, transactions);
+  const ix = buildTransferIndex(transactions);
   let total = 0;
   for (const t of transactions) {
-    if (affectsBalance(account, t, bd, transactions) && t.date <= asOf && isUnpostedAsOf(t, asOf)) total += effectiveAmount(account, t, transactions);
+    if (affectsBalance(account, t, bd, transactions, ix) && t.date <= asOf && isUnpostedAsOf(t, asOf)) total += effectiveAmount(account, t, transactions, ix);
   }
   return total;
 }
