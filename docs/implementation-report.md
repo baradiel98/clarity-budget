@@ -1023,6 +1023,23 @@ Not measured on a phone. Run-to-run noise in this container is about ±30%.
 
 **Known, unrelated:** the web e2e test "F1 (dark)" in `phase5a3.spec.ts` fails intermittently (contrast 1.2047 measured), also on unchanged ef62618 (5 of 8 repeats). It passed in the final full run (213 passed). Queued as a separate task.
 
+## 7am. Phase 5B.2: What-if simulation UI
+
+Checkpoint: `phase5b2-checkpoint-before` (440fabe).
+- **Owner decisions:** D1 link from "Can I afford this?" (in memory); D2 all six edit types on both platforms; D3 posted/pending only for today (default posted), later = planned; D4 smallest read-only API addition for explanations; D5 no "make this real"; D6 dates formatted in validation messages and the wording "Involves a what-if change".
+- **API (5B.1, additive, read-only):** `Outcome.input` and `Outcome.forecast` (each version's engine input and inclusive forecast) so Day details uses the engine's `ledgerDayExplanation`; validation messages format dates ("Dec 31", not "2026-12-31").
+- **Shared:** `packages/data/src/simulation/present.ts` (pure helpers: edit titles and badges, posted/pending/planned, occurrence picker, issues by field, summary rows read from the diff, changed days, what-if entry marks, start of today, warning attribution, Day details, announcement); `WHATIF_*` terms in `packages/shared/src/terms.ts`.
+- **Web:** `features/WhatIf.tsx` (route `/what-if`), entry in Planning, link in Afford, `state/whatif.ts` (in-memory hand-off), styles (dashed outline plus text labels; tables stack below 640px).
+- **Mobile:** `app/what-if.tsx` (modal), entry in Planning, link in Afford, `nav.ts` hand-off, `DateField` gains an optional `maximum`.
+
+**Verification:**
+- `simulation-present.test.ts` (13): hand-worked figures ($870 → $770 for a $100 purchase posted today; pending income leaves $870; a planned $100 on Nov 25 changes days from Nov 25), D3, picker, D6 messages, summary rows equal the diff's own values, attribution, Show choices for one and two accounts, and Day details equal to the engine's explanation built from the temporary copy (baseline from the real data).
+- Web (Chromium, production build) `whatif.spec.ts` (12) and `whatif-test-mode.spec.ts` (1): figures equal `simulate()` on the same sample data; all six edit types; posted/pending/planned; edit, remove, start over, discard; invalid drafts; recalculation after a real change (same tab) and after a cross-tab refresh; midnight rollover (stale results removed); Afford hand-off; keyboard-only flow with focus moves; 320 px and 1440 px in light and dark without sideways scroll; and on a real (encrypted) workspace, the stored records and revision are byte-identical and no browser storage is added after a what-if session. (Locking itself opens the separate device-trust database; that was already so.)
+- Mobile (Jest, Node) `whatif.test.tsx` (7): the same flows, never calling a command, real data unchanged.
+- Mutation checks (UI), each caught: missing "What-if" in the badge (unit, mobile and web tests fail); stale results shown after a data or date change (mobile caught it at once; web was first missed because the recalculation follows within a frame, so a test now holds that frame and checks the old result is already gone and "Calculating…" shows, which catches it); posted/pending offered for later dates (unit, mobile, web); a difference computed by the screen instead of read from the engine (web, mobile, and in the shared helpers: unit, mobile, web).
+
+**Not verified:** Safari, VoiceOver, TalkBack, iPhone, Android and simulators (`docs/device-test-script.md` §2d, all NOT RUN). Phone performance of a what-if calculation is unmeasured.
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.

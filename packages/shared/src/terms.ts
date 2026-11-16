@@ -305,3 +305,45 @@ export const LEDGER_CUTOFF_RULE =
 export const LEDGER_CARD_NOTE = "Projected card balances include only charges, payments and refunds you recorded or scheduled. Interest and fees you haven't recorded aren't included.";
 export const LEDGER_ESTIMATED_INCOME = "Includes estimated income (≈), which may differ. Safe to Spend counts only income with a fixed amount.";
 export const LEDGER_COVERED = 'Counted against your spendable accounts';
+
+/**
+ * Phase 5B.2: What-if (simulation) screen. A what-if is never saved; every label below says so in words, so
+ * hypothetical figures can't be mistaken for real ones (never colour alone).
+ */
+export const WHATIF_TITLE = 'What if…';
+export const WHATIF_BANNER = 'What-if: nothing here is saved. Your real transactions and plan are unchanged.';
+export const WHATIF_BADGE = 'What-if';
+/** The label the engine sees for a hypothetical record, so every engine text (Day details, warnings) names it as one. */
+export const WHATIF_RECORD_LABEL = (label: string) => `What-if: ${label}`;
+export const WHATIF_INVOLVES = 'Involves a what-if change';
+export const WHATIF_ENTRY = 'Try a what-if';
+export const WHATIF_ENTRY_HINT = 'See how a purchase, income, transfer or a change to a scheduled item would affect Safe to Spend. Nothing is saved.';
+export const WHATIF_FROM_AFFORD = 'Try more changes in What-if';
+export const WHATIF_EMPTY = 'Add a change to see what would happen. Nothing is saved, and your real plan stays as it is.';
+export const WHATIF_ADD = 'Add a change';
+export const WHATIF_START_OVER = 'Start over';
+export const WHATIF_START_OVER_CONFIRM = 'Remove every change from this what-if? Nothing was saved.';
+export const WHATIF_DISCARD_CONFIRM = 'Discard this what-if? Nothing was saved.';
+export const WHATIF_CALCULATING = 'Calculating…';
+export const WHATIF_INVALID = (n: number) => `This what-if can't be calculated: ${n} change${n === 1 ? ' needs' : 's need'} attention. Edit or remove ${n === 1 ? 'it' : 'them'}.`;
+export const WHATIF_INVALID_WHY = 'Your real data or the date changed since this change was added.';
+export const WHATIF_STATUS_POSTED = 'Posted today';
+export const WHATIF_STATUS_PENDING = 'Pending';
+export const WHATIF_STATUS_PLANNED = (d: string) => `Planned ${d}`;
+export const WHATIF_STATUS_SCHEDULED = 'Scheduled item';
+export const WHATIF_PLANNED_HINT = (d: string) => `Planned for ${d}. Posted or pending can only be chosen for a change dated today.`;
+export const WHATIF_PENDING_INCOME = "Pending money in isn't spendable until it posts, so it doesn't raise Safe to Spend yet.";
+export const WHATIF_TODAY_START = 'Start of today';
+export const WHATIF_TODAY_START_NOTE = (n: number) => `Includes ${n} what-if change${n === 1 ? '' : 's'} recorded today.`;
+export const WHATIF_OUTSIDE = 'Outside this version\'s forecast';
+export const WHATIF_NO_CHANGED_DAYS = 'No day\'s closing balance changes.';
+export const WHATIF_BEFORE = 'Now';
+export const WHATIF_AFTER = 'With these changes';
+export const WHATIF_KIND_LABELS = {
+  purchase: 'Purchase',
+  income: 'Income',
+  transfer: 'Transfer or extra card payment',
+  skip: 'Skip a scheduled item',
+  move: 'Move a scheduled item',
+  setAmount: 'Change a scheduled amount',
+} as const;

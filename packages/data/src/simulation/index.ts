@@ -9,6 +9,7 @@ export * from './types';
 export { validateScenario, occurrenceKeyOf } from './validate';
 export { applyScenario, disallowedOps, editOps, scenarioIdFactory, SCENARIO_TABLES } from './apply';
 export { evaluate } from './evaluate';
+export * from './present';
 export { compareOutcomes } from './compare';
 
 /**

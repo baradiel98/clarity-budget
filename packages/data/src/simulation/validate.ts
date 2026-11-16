@@ -1,5 +1,5 @@
 import { expandOccurrences, OVERDUE_LOOKBACK_DAYS, planningWindowEnd } from '@clarity/engine';
-import { addDays, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { addDays, formatShortDate, type ISODate, type WorkspaceData } from '@clarity/shared';
 import { engineInput } from '../selectors';
 import type { ScenarioEdit, ScenarioIssue } from './types';
 
@@ -37,7 +37,7 @@ export function validateScenario(data: WorkspaceData, today: ISODate, edits: rea
   };
   const checkDate = (e: ScenarioEdit, field: string, d: unknown) => {
     if (!isISODate(d)) add(e.id, field, 'Enter a valid date.');
-    else if (!inWindow(d)) add(e.id, field, d < today ? 'Choose today or a later date.' : `Choose a date on or before ${windowEnd}, the end of the forecast.`);
+    else if (!inWindow(d)) add(e.id, field, d < today ? 'Choose today or a later date.' : `Choose a date on or before ${formatShortDate(windowEnd)}, the end of the forecast.`);
   };
   for (const e of edits) {
     if (!e || typeof e.id !== 'string' || !e.id) { add('', 'id', 'Every change needs an id.'); continue; }
@@ -65,8 +65,8 @@ export function validateScenario(data: WorkspaceData, today: ISODate, edits: rea
         const key = occurrenceKeyOf(e.recurringId, e.originalDate);
         const o = occurrences.find((x) => x.recurringId === e.recurringId && x.originalDate === e.originalDate);
         if (!o) { add(e.id, 'occurrence', 'That scheduled item isn\'t in the forecast.'); break; }
-        if (o.status === 'confirmed') add(e.id, 'occurrence', `${o.name} on ${o.date} is already recorded as paid.`);
-        if (editedOcc.has(key)) add(e.id, 'occurrence', `${o.name} on ${o.date} is changed more than once.`);
+        if (o.status === 'confirmed') add(e.id, 'occurrence', `${o.name} on ${formatShortDate(o.date)} is already recorded as paid.`);
+        if (editedOcc.has(key)) add(e.id, 'occurrence', `${o.name} on ${formatShortDate(o.date)} is changed more than once.`);
         editedOcc.add(key);
         if (e.kind === 'move') {
           checkDate(e, 'newDate', e.newDate);

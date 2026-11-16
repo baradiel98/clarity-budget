@@ -21,5 +21,7 @@ export function evaluate(data: WorkspaceData, today: ISODate): Outcome {
     windowEnd,
     cash: buildDailyLedger(input, { kind: 'cash' }, { forecast }),
     accounts,
+    input,
+    forecast,
   };
 }

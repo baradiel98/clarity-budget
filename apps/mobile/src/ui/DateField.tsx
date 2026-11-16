@@ -6,15 +6,17 @@ import { T } from './Text';
 import { radius, useTheme } from './theme';
 
 /** Native date picker. Converts to/from ISO calendar dates without time-zone math. */
-export function DateField({ value, onChange, minimum, label }: { value: ISODate; onChange: (d: ISODate) => void; minimum?: ISODate; label: string }) {
+export function DateField({ value, onChange, minimum, maximum, label, testID }: { value: ISODate; onChange: (d: ISODate) => void; minimum?: ISODate; maximum?: ISODate; label: string; testID?: string }) {
   const { c, scheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [y, m, d] = value.split('-').map(Number) as [number, number, number];
   const asDate = new Date(y, m - 1, d, 12);
-  const min = minimum ? (() => { const [a, b, e] = minimum.split('-').map(Number) as [number, number, number]; return new Date(a, b - 1, e, 12); })() : undefined;
+  const at = (iso: ISODate) => { const [a, b, e] = iso.split('-').map(Number) as [number, number, number]; return new Date(a, b - 1, e, 12); };
+  const min = minimum ? at(minimum) : undefined;
+  const max = maximum ? at(maximum) : undefined;
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatWeekdayDate(value)}`} onPress={() => setOpen(!open)} style={{ minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: 14, justifyContent: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatWeekdayDate(value)}`} testID={testID} onPress={() => setOpen(!open)} style={{ minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: 14, justifyContent: 'center' }}>
         <T>{formatWeekdayDate(value)}</T>
       </Pressable>
       {open && (
@@ -24,6 +26,7 @@ export function DateField({ value, onChange, minimum, label }: { value: ISODate;
           display={Platform.OS === 'ios' ? 'inline' : 'default'}
           themeVariant={scheme}
           {...(min ? { minimumDate: min } : {})}
+          {...(max ? { maximumDate: max } : {})}
           onChange={(e, date) => {
             if (Platform.OS === 'android') setOpen(false);
             if (e.type === 'set' && date) onChange(toISO(date.getFullYear(), date.getMonth() + 1, date.getDate()));

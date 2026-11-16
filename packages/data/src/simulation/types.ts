@@ -1,4 +1,4 @@
-import type { Dashboard, DailyLedger, SafeToSpend, Warning } from '@clarity/engine';
+import type { Dashboard, DailyLedger, EngineInput, Forecast, SafeToSpend, Warning } from '@clarity/engine';
 import type { Cents, ID, ISODate, TxStatus } from '@clarity/shared';
 
 /**
@@ -34,6 +34,13 @@ export interface Outcome {
   cash: DailyLedger;
   /** Each account's own view, day by day. */
   accounts: Record<ID, DailyLedger>;
+  /**
+   * Phase 5B.2 (read-only, for explanations): the engine input this version was calculated from and the inclusive
+   * forecast behind `cash` and `accounts`, so the engine's own `ledgerDayExplanation` can explain a day of this
+   * version. For a scenario this is the temporary copy: display only, never to be saved or passed to a command.
+   */
+  input: EngineInput;
+  forecast: Forecast;
 }
 
 export interface Change<T> {

@@ -23,6 +23,7 @@ import { SelfTest } from './features/SelfTest';
 import { Settings } from './features/Settings';
 import { Transactions } from './features/Transactions';
 import { Welcome } from './features/Welcome';
+import { WhatIf } from './features/WhatIf';
 
 export function App() {
   const session = useSession();
@@ -126,6 +127,7 @@ function Shell() {
   else if (path === '/budget') page = <Budget />;
   else if (path === '/capture') page = <CapturePage />;
   else if (path === '/planning') page = <Planning />;
+  else if (path === '/what-if') page = <WhatIf />;
   else if (path === '/reports') page = <Reports />;
   else if (path === '/settings') page = <Settings />;
   else if (path === '/import') page = <ImportPage />;

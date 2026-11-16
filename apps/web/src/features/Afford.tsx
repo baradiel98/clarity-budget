@@ -2,7 +2,10 @@ import { CheckCircle2, CircleAlert, CircleMinus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { engineInput } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
-import { formatShortDate, parseAmountInput, TERMS } from '@clarity/shared';
+import { whatIfRecordLabel } from '@clarity/data';
+import { formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD } from '@clarity/shared';
+import { useRouter } from '../lib/router';
+import { setWhatIfSeed } from '../state/whatif';
 import { useData, useSession } from '../state/session';
 import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -16,6 +19,7 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
   const data = useData();
   const { today } = useSession();
   const ui = useUi();
+  const { navigate } = useRouter();
   const cur = data.settings.baseCurrency;
   const [amount, setAmount] = useState('');
   const [label, setLabel] = useState('');
@@ -35,6 +39,10 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <button className="btn btn-ghost" onClick={onClose}>Close</button>
+          {/* Phase 5B.2 (D1): carry this purchase into What-if, in memory only; nothing is recorded */}
+          <button className="btn btn-ghost" disabled={!result} data-testid="afford-whatif" onClick={() => { setWhatIfSeed({ id: 'afford', kind: 'purchase', accountId, date, amountCents: cents!, label: whatIfRecordLabel(label, 'purchase') }); onClose(); navigate('/what-if'); }}>
+            {WHATIF_FROM_AFFORD}
+          </button>
           <button className="btn btn-secondary" disabled={!result} onClick={() => { onClose(); ui.openAdd({ kind: 'expense', amountCents: cents!, accountId, date, merchant: label }); }}>
             Add as transaction
           </button>

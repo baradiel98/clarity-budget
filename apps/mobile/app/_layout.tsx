@@ -62,6 +62,7 @@ function Unlocked() {
             <Stack.Screen name="add" options={{ presentation: 'modal' }} />
             <Stack.Screen name="capture" options={{ presentation: 'modal' }} />
             <Stack.Screen name="afford" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="what-if" options={{ presentation: 'modal' }} />
             <Stack.Screen name="explain" options={{ presentation: 'modal' }} />
             <Stack.Screen name="recurring" options={{ presentation: 'modal' }} />
           </Stack>

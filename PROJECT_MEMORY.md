@@ -811,3 +811,12 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Rule for future code]** Any new lookup of a payment's legs or returns goes through `legsOf` with the caller's index, never a fresh scan of all transactions per item. `transfer-index.test.ts` and the scaling check in `simulation-perf.test.ts` guard this.
 - **[Lesson]** An index built eagerly on every pass cost about 28 ms per evaluation even with no card payments. Build it at the first lookup, and benchmark the zero case too.
 - **[Open]** The web e2e "F1 (dark)" focus-ring test is flaky (contrast 1.2047), also before this change; queued separately. Not phone-measured.
+
+## Phase 5B.2 (2026-11-16): What-if simulation UI
+- **[Decision, owner]** D1 Afford → What-if link (in memory); D2 all six edit types on web and mobile (mobile What-if offers Move and Change amount although mobile Planning doesn't); D3 posted/pending only for today, default posted, later = planned; D4 read-only `Outcome.input`/`Outcome.forecast` for Day details; D5 no "make this real"; D6 formatted dates in validation messages, "Involves a what-if change". No saved scenarios.
+- **[Verified]** Every figure on the What-if screens is a field of `simulate()`; the UI shows a "Change" only where the engine gives one. A result is shown only while it matches the current data, date and changes. On a real web workspace the encrypted records and revision are byte-identical after a what-if session.
+- **[Rule]** Hypothetical records carry the label "What-if: <name>" in the temporary copy, so the engine's own texts name them. Any new What-if figure must come from the API; present.ts only selects and formats.
+- **[Lesson]** Locking opens the device-trust database (`clarity-device`); a storage snapshot taken across a lock must compare the workspace records, not the list of databases.
+- **[Lesson]** Adding the What-if button to Planning's header made 320–390px pages scroll sideways (caught by the existing phone-width specs, fixed by letting the row wrap). Run the phone-width specs after any header change.
+- **[Open]** Device, Safari and screen-reader checks for What-if are NOT RUN (device-test-script §2d). Phone calculation time is unmeasured.
+

@@ -1057,3 +1057,33 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .past-due-text { flex: 1; min-width: 0; }
 .past-due .title { font-size: 14px; font-weight: 600; }
 .past-due .meta { font-size: 12.5px; color: var(--c-text-secondary); }
+
+/* ───────── Phase 5B.2: What-if (hypothetical; always labelled in words, dashed outline as a second cue) ───────── */
+.whatif-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: var(--space-lg); border: 1.5px dashed var(--c-accent); border-radius: var(--radius-md, 12px); background: var(--c-accent-soft); color: var(--c-text); font-weight: 500; }
+.whatif-banner svg { flex: none; color: var(--c-accent); }
+.badge.whatif { background: var(--c-surface); color: var(--c-text-secondary); box-shadow: inset 0 0 0 1px var(--c-accent); border: 1px dashed var(--c-accent); }
+.whatif-grid { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.2fr); align-items: start; }
+@media (max-width: 1280px) { .whatif-grid { grid-template-columns: minmax(0, 1fr); } }
+.whatif-summary td, .whatif-summary th { white-space: nowrap; }
+.whatif-summary th[scope="row"] { white-space: normal; }
+.whatif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.whatif-card { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 1.5px dashed var(--c-border-strong); border-radius: 12px; }
+.whatif-card.invalid { border-color: var(--c-negative); }
+.whatif-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.whatif-card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.whatif-card-main .badge { align-self: flex-start; }
+.whatif-card-main .t { font-weight: 600; overflow-wrap: anywhere; }
+.whatif-invalid { padding: 12px 14px; border-radius: 12px; background: var(--c-negative-soft); color: var(--c-text); }
+.whatif-summary tr.changed th { font-weight: 600; }
+.whatif-summary th[scope="row"] { text-align: left; font-weight: 500; }
+/* narrow screens: each row stacks, every value keeps its column name (Now / With these changes (What-if) / Change) */
+@media (max-width: 640px) {
+  .whatif-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .whatif-stack, .whatif-stack tbody, .whatif-stack tr, .whatif-stack th, .whatif-stack td { display: block; width: 100%; }
+  .whatif-stack tr { padding: 8px 0; border-bottom: 1px solid var(--c-border); }
+  .whatif-stack td, .whatif-stack th { border: 0; padding: 2px 0; text-align: left; }
+  .whatif-stack td[data-label] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; white-space: normal; }
+  .whatif-stack td[data-label] > * { margin-left: auto; }
+  .whatif-stack td[data-label]::before { content: attr(data-label); color: var(--c-text-tertiary); font-size: 12px; }
+  .whatif-stack td.whatif-day-links .row { justify-content: flex-start; }
+}

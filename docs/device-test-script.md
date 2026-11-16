@@ -2,19 +2,19 @@
 
 Nothing below could be tested in the development container: it has no iPhone or Android simulator, and no Safari or Edge. A platform is **not** considered supported until this script passes on it. Record results in the table at the end. Use a test passphrase and fictional numbers.
 
-## QA status at a glance (updated 2026-11-15)
+## QA status at a glance (updated 2026-11-16)
 Only what is listed as done has evidence. Everything else has **not been performed**. Browser automation is not device testing.
 
 | Kind of testing | Status | Evidence / where |
 |---|---|---|
-| Browser automation (Chromium, Playwright) | **Done**: web app, desktop and phone widths | `apps/web/e2e/*.spec.ts`, including `phase5a.spec.ts` and `phase5a1.spec.ts` |
+| Browser automation (Chromium, Playwright) | **Done**: web app, desktop and phone widths | `apps/web/e2e/*.spec.ts`, including `phase5a.spec.ts`, `phase5a1.spec.ts` and `whatif.spec.ts` (Phase 5B.2) |
 | Component tests of the mobile app (Node, Jest) | **Done**: logic and screens in a test renderer | `apps/mobile/test/*.test.tsx` |
 | Mobile app rendered through React Native for Web in Chromium | **Done, Phase 4B.5 only**: a layout approximation | `docs/implementation-report.md` §7af |
-| Real iPhone (native app) | **NOT PERFORMED** | §1, §2, §2b, §2c |
-| Real Android phone (native app) | **NOT PERFORMED** | §1, §2, §2b, §2c |
+| Real iPhone (native app) | **NOT PERFORMED** | §1, §2, §2b, §2c, §2d |
+| Real Android phone (native app) | **NOT PERFORMED** | §1, §2, §2b, §2c, §2d |
 | Safari (macOS and iOS) | **NOT PERFORMED** for any listed step | §2c "Safari", §3 D3. The owner only confirmed the hosted web app loads on iPhone Safari (Results table) |
-| VoiceOver (iPhone) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3 |
-| TalkBack (Android) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3 |
+| VoiceOver (iPhone) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3, §2d WA1–WA3 |
+| TalkBack (Android) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3, §2d WA1–WA3 |
 
 **How to record a result:** write PASS or FAIL in the Status column (or the Results table), with the device, OS version, date and tester. For a FAIL, note what you saw. Never mark a step PASS from a browser test.
 
@@ -156,6 +156,39 @@ Turn on VoiceOver (Settings → Accessibility → VoiceOver) or TalkBack (Settin
 | S1 | Web app in Safari → Explore sample data → Planning → Show drop-down: pick each account | Same as P1 | NOT RUN |
 | S2 | Day details on any day; close with the × or Esc (Mac) | The panel opens from the right (Mac) or fills the screen (iPhone); lines scroll; it closes | NOT RUN |
 | S3 | P8 on the web app | Same as P8 | NOT RUN |
+
+## 2d. Phase 5B.2: What-if on iPhone, Android and Safari (NOT RUN on any device)
+None of these steps has been run on a real iPhone, a real Android phone, a simulator, Safari, VoiceOver or TalkBack. Chromium (`apps/web/e2e/whatif.spec.ts`, `whatif-test-mode.spec.ts`) and Node component tests (`apps/mobile/test/whatif.test.tsx`) cover the web layout, the calculations and the "nothing saved" checks only.
+
+**Where:** Planning → **What if…** (mobile: top right of the Planning screen; web: in the Planning header). Use **Sample data** unless a step says otherwise. Nothing in What-if is ever saved; every step should leave your real data unchanged.
+
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| W1 | Planning → What if… | A dashed banner says "What-if: nothing here is saved…". "Changes (0)" and your current Safe to Spend, lowest point and month-end are shown | NOT RUN |
+| W2 | Add a change → Purchase → $100.00, today, Posted → Add change | The change card is dashed and labelled "What-if · Posted today". Safe to Spend: Now vs With changes, Change −$100.00 (when the low point is after today). "Start of today" shows both figures and "Includes 1 what-if change recorded today" | NOT RUN |
+| W3 | Add a change → Income → $500.00, today, **Pending** | Labelled "What-if · Pending", with the note that pending money in isn't spendable; Safe to Spend change $0.00 | NOT RUN |
+| W4 | Add a change → Purchase, date one week ahead | No Posted/Pending choice; the hint says it is planned; the card reads "What-if · Planned <date>" | NOT RUN |
+| W5 | Add a change → Skip, then Move (pick a new date), then Change amount on scheduled items | Each card reads "What-if · Scheduled item". On mobile, Move and Change amount are offered here even though mobile Planning can't do them for real (decision D2) | NOT RUN |
+| W6 | Edit a change (amount), then Remove one, then Start over | Edit replaces the same card; Remove recalculates; Start over asks first when there are 2 or more changes and leaves an empty what-if | NOT RUN |
+| W7 | Add a Move to the scheduled item's own date | The form stays open with "Choose a different date."; nothing is added and the results don't change | NOT RUN |
+| W8 | Days that change → "With changes" on any day | Day details titled "What-if: …"; a what-if purchase appears as "What-if: <name>" | NOT RUN |
+| W9 | Can I afford this? → $80 → Try more changes in What-if | What-if opens with that purchase as a change; Transactions doesn't list it | NOT RUN |
+| W10 | Close with changes (mobile: Close; web: Close) | Asks "Discard this what-if? Nothing was saved."; reopening What-if is empty. Planning, Home and Transactions are unchanged | NOT RUN |
+| W11 | Test workspace (fictional numbers): add three what-if changes, then lock the app and unlock | What-if is empty after unlocking; Transactions and Planning show none of the changes | NOT RUN |
+| W12 | Smallest phone, largest text size: W2 results | Every figure and its label ("Now", "With changes (What-if)", "Change") is readable, nothing cut off | NOT RUN |
+
+### Accessibility (VoiceOver, TalkBack): NOT RUN
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| WA1 | After W2 | The result is announced once: "With these changes, Safe to Spend would be …, down $100.00." | NOT RUN |
+| WA2 | Swipe through a change card | The badge "What-if · Posted today", the title, the detail and Edit/Remove (named with the change) are read | NOT RUN |
+| WA3 | W7 | The error is read when it appears | NOT RUN |
+
+### Safari (macOS and iOS), web app: NOT RUN
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| WS1 | W1–W10 in Safari | Same as above; date fields keep today as the earliest and the forecast end as the latest date | NOT RUN |
+| WS2 | iPhone Safari, portrait: W2 | Results stack (Now / With changes / Change on separate lines); no sideways scrolling | NOT RUN |
 
 ## 3. Desktop web only
 | # | Step | Expected |

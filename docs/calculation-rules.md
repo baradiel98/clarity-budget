@@ -343,6 +343,15 @@ A scenario is a list of temporary edits. It is calculated by the same engine and
 
 **Not in 5B.1:** saved scenarios, refunds, loans, restoring skips, paying a scheduled bill early, and any screen.
 
+**What-if screen (Phase 5B.2)**, web `/what-if` and the mobile `what-if` screen, opened from Planning (and from "Can I afford this?", which carries its purchase over in memory):
+- **Numbers:** every figure is a field of `simulate()`'s result. The screens add no arithmetic: a "Change" is shown only where the engine gives one (Safe to Spend, month-end); other figures show "Changed" or "No change". Explanations are the engine's own: Safe to Spend, month-end and the low point from each version's results, and Day details from `ledgerDayExplanation` with each version's own engine input and forecast (`Outcome.input`, `Outcome.forecast`, added read-only in 5B.2).
+- **Labels:** a hypothetical record's label is "What-if: <name>" in the copy the engine calculates, so every engine text (Day details, warning items) names it as one. Every change card says "What-if · Posted today / Pending / Planned <date> / Scheduled item"; a banner says nothing is saved. A warning the API flags as scenario-generated is labelled "Involves a what-if change" (the API matches ids; it doesn't prove cause).
+- **Posted, pending, planned (D3):** posted or pending can be chosen only for a change dated today (default posted). A later change is planned; any status is dropped. Pending money in is labelled as not spendable until it posts.
+- **All-or-nothing:** a new or edited change is calculated with the whole proposed scenario; if anything is invalid, the form shows why and nothing changes. If the real data or the date changes, everything is recalculated; an invalid scenario shows no figures, only which change needs attention.
+- **Stale results:** a result is shown only while it matches the current data, date and changes. Calculation starts after the "Calculating…" state has painted; Add, Save, Remove and Start over recalculate (not typing). The baseline is reused until the data or the date changes.
+- **Days:** only days whose end-of-day figure differs; a day outside one version's forecast is "Outside this version's forecast", never $0. "Start of today" shows both versions' starting balance (a change posted today is in it, not a separate entry).
+- **Nothing kept:** the scenario lives in that screen's memory only (no storage of any kind, no URL). Closing asks first; locking, reloading or leaving discards it. There is no "make this real" action (D5).
+
 ## Headline numbers
 - **Projected end of today** = today's recorded cash + today's remaining scheduled items.
 - **Upcoming (dashboard)** lists overdue items and everything from today through **at least month-end** (or 14 days, whichever is later). The cash items listed therefore add up to the projected month-end; a test checks this identity on 90 consecutive days of sample data.
