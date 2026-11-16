@@ -637,6 +637,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   - `phase4a56.spec.ts` opens the disclosure before checking the hint text.
 
 ## Phase 4B.2 (2026-11-15): Home hierarchy and clarity
+- **[Superseded by V2, 2026-11-16]** The order below was replaced: Safe to Spend is now the headline (see "Visual V2").
 - **[Decision, user]** Home's order of importance:
   1. Current recorded balance (How much do I have?);
   2. Safe to Spend (How much can I safely spend?), prominent and never below the forecast;
@@ -831,4 +832,10 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Rule]** New styles use `--fs-*` and `--radius-control/card/dialog/badge` (web) or `fontSize`/`radius.control|card|dialog` (mobile), never literal sizes or radii. Buttons are rounded rectangles; only small status badges are fully rounded.
 - **[Lesson]** A 1 px larger text size can re-wrap tight headers: compare page heights before and after and check 320/390 px. A frozen test clock stops the Home figures animating in on a second visit, so capture Home on the first visit.
 - **[Correction]** The audit's Settings "copy error" was a misread screenshot; the text uses a colon.
+
+## Visual V2 (2026-11-16): Home hierarchy
+- **[Decision, owner]** Home's order (supersedes Phase 4B.2): 1. Safe to Spend (headline, 44 px); 2. current recorded balance (supporting, 22 px); 3. projected month-end (22 px); 4. the low point through the Safe to Spend horizon (on Safe to Spend's card); 5. Upcoming and the rest. Same on web and mobile.
+- **[Verified implementation]** Web: Safe to Spend card left, recorded balance and next income on the right (top and bottom aligned with it), the forecast card beside Upcoming (moved up into the overview), then Needs attention and Recent transactions in an auto-fitting row. Two columns from 768 px (tablets keep two columns; equal widths below 1080 px), one column below. Mobile: Safe to Spend card first (hero), then the recorded balance (title1), then month-end.
+- **[Decision, owner]** No repeated dates: "Your balance is lowest on <date>." was removed from Safe to Spend's caption; the date appears once, on the "Lowest through <horizon> · <date>" row. Engine texts (caption, next-after note) are unchanged.
+- **[Lesson]** Full-page screenshots resize the page and restart entrance animations (figures and the chart look empty); capture with a tall viewport instead.
 

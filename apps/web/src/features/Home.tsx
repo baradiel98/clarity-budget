@@ -77,19 +77,59 @@ export function Home() {
       <div className="stack stagger">
         <CaptureLauncher onOpen={() => navigate('/capture')} />
         <div className="overview">
-          {/* Phase 4B.2 hierarchy: 1. what you have (recorded balance), 2. what you can safely spend (Safe to Spend, beside
-              it), 3. where you are heading (month-end and the forecast). A supporting figure is shown only when it isn't the
-              very same amount and date as one already on screen (view.show). */}
-          <section className="card hero-card" aria-labelledby="h-bal">
-            <div className="hero-k">
-              <h2 className="overline" id="h-bal">{TERMS.recordedBalance}</h2>
-              <Why ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} />
+          {/* V2 hierarchy: 1. what you can safely spend (Safe to Spend, the headline), 2. what you have (recorded balance)
+              and the next income, 3. where you are heading (month-end, the month's low, the chart), 4. what is coming.
+              A supporting figure is shown only when it isn't the very same amount and date as one already on screen (view.show). */}
+          <section className="card sts" aria-labelledby="h-sts">
+            <h2 className="overline" id="h-sts">{TERMS.safeToSpend}</h2>
+            <div className={`t-hero fit money ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
+              {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} animate /></> : <Money cents={sts.cents} currency={cur} animate />}
             </div>
-            <div className={`t-hero fit money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} style={fitChars(formatCents(d.balances.availableCashCents, cur))} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
-            <div className="hero-sub muted t-callout">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
+            {/* one line of context; the low point's date is on the row below (not repeated here), the arithmetic is behind "Why this number?" */}
+            <p className="t-callout muted sts-context">
+              {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : <span className={sts.dependableIncome ? undefined : 'warn'} data-testid="sts-caption">{sts.caption}</span>}
+            </p>
+            {show.stsLow && (
+              <div className="sts-low" data-testid="sts-low">
+                <span>{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} <span className="sub">· {formatShortDate(sts.lowPoint.date)}</span></span>
+                <span className={`num ${sts.lowPoint.cents < 0 ? 'neg' : ''}`}><Money cents={sts.lowPoint.cents} currency={cur} /></span>
+              </div>
+            )}
+            {sts.nextAfterNote && <p className="sts-note" data-testid="sts-next">{sts.nextAfterNote}</p>}
+            {sts.excludedIncome.length > 0 && <p className="hint" data-testid="sts-excluded" style={{ marginBottom: 14 }}>{sts.excludedIncome.length} income item{sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.</p>}
+            <div className="sts-actions">
+              <button className="btn btn-secondary" onClick={() => ui.openAfford()}>{TERMS.canIAfford}</button>
+              <button className="btn-link" data-testid="why-sts" onClick={() => ui.explain(view.stsExplanation)}>{TERMS.whyThisNumber}</button>
+            </div>
           </section>
 
-          {/* 3. Where you are heading (on narrow windows this comes after Safe to Spend) */}
+          {/* 2. What you have: a supporting figure, in the same style as month-end */}
+          <section className="card balance-card" aria-labelledby="h-bal">
+            <div className="fig">
+              <div className="k"><h2 className="bal-k" id="h-bal">{TERMS.recordedBalance}</h2> <Why ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} /></div>
+              <div className={`v money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
+              <div className="s">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
+            </div>
+          </section>
+          <section className="card next-income" aria-label="Next income">
+            <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
+            {d.nextIncome ? (
+              <>
+                <div style={{ minWidth: 0 }}>
+                  <div className="overline">Next income</div>
+                  <div className="t-callout">{d.nextIncome.name} · {formatWeekdayDate(d.nextIncome.date)}</div>
+                </div>
+                <div className="num pos" style={{ fontWeight: 600 }}><Money cents={d.nextIncome.amountCents} currency={cur} sign="always" /></div>
+              </>
+            ) : (
+              <div style={{ minWidth: 0 }}>
+                <div className="overline">Next income</div>
+                <div className="t-callout muted">None with a known amount is scheduled. <button className="btn-link" onClick={() => navigate('/planning')}>Add income</button></div>
+              </div>
+            )}
+          </section>
+
+          {/* 4. Where you are heading: month-end, the month's low and the chart */}
           <section className="card outlook" aria-label="Where you are heading">
             <div className="outlook-figures" data-testid="outlook-figures">
               <div className="fig">
@@ -130,52 +170,8 @@ export function Home() {
             <ForecastChart history={history} forecast={forecast} currency={cur} reserve={data.settings.minReserveCents} monthEnd={d.monthEnd.date} />
           </section>
 
-          <div className="side">
-          {/* 2. Safe to Spend: the headline amount and its status; the full arithmetic is behind "Why this number?" */}
-          <section className="card sts" aria-labelledby="h-sts">
-            <h2 className="overline" id="h-sts">{TERMS.safeToSpend}</h2>
-            <div className={`metric fit money ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
-              {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} animate /></> : <Money cents={sts.cents} currency={cur} animate />}
-            </div>
-            <p className="t-callout muted">
-              {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : <span className={sts.dependableIncome ? undefined : 'warn'} data-testid="sts-caption">{sts.caption}</span>} Your balance is lowest on {formatShortDate(sts.lowPoint.date)}.
-            </p>
-            {show.stsLow && (
-              <div className="sts-low" data-testid="sts-low">
-                <span>{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} <span className="sub">· {formatShortDate(sts.lowPoint.date)}</span></span>
-                <span className={`num ${sts.lowPoint.cents < 0 ? 'neg' : ''}`}><Money cents={sts.lowPoint.cents} currency={cur} /></span>
-              </div>
-            )}
-            {sts.nextAfterNote && <p className="sts-note" data-testid="sts-next">{sts.nextAfterNote}</p>}
-            {sts.excludedIncome.length > 0 && <p className="hint" data-testid="sts-excluded" style={{ marginBottom: 14 }}>{sts.excludedIncome.length} income item{sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.</p>}
-            <div className="sts-actions">
-              <button className="btn btn-secondary" onClick={() => ui.openAfford()}>{TERMS.canIAfford}</button>
-              <button className="btn-link" data-testid="why-sts" onClick={() => ui.explain(view.stsExplanation)}>{TERMS.whyThisNumber}</button>
-            </div>
-          </section>
-          <section className="card next-income" aria-label="Next income">
-            <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
-            {d.nextIncome ? (
-              <>
-                <div style={{ minWidth: 0 }}>
-                  <div className="overline">Next income</div>
-                  <div className="t-callout">{d.nextIncome.name} · {formatWeekdayDate(d.nextIncome.date)}</div>
-                </div>
-                <div className="num pos" style={{ fontWeight: 600 }}><Money cents={d.nextIncome.amountCents} currency={cur} sign="always" /></div>
-              </>
-            ) : (
-              <div style={{ minWidth: 0 }}>
-                <div className="overline">Next income</div>
-                <div className="t-callout muted">None with a known amount is scheduled. <button className="btn-link" onClick={() => navigate('/planning')}>Add income</button></div>
-              </div>
-            )}
-          </section>
-          </div>
-        </div>
-
-        <div className="grid cols-2">
-          {/* 4. What is coming */}
-          <section className="card" aria-labelledby="h-up">
+          {/* 5. What is coming */}
+          <section className="card upcoming-card" aria-labelledby="h-up">
             <div className="card-head">
               <h2 className="card-title" id="h-up">{TERMS.upcoming} <span className="faint" style={{ fontWeight: 500 }}>· through {formatShortDate(d.upcomingUntil)}</span></h2>
               <button className="btn-link" onClick={() => navigate('/planning')}>Open Planning</button>
@@ -246,59 +242,59 @@ export function Home() {
               </>
             )}
           </section>
+        </div>
 
-          <div className="stack" style={{ alignContent: 'start' }}>
-            {/* 5. Things that need attention (only when there are any) */}
-            {warnings.length > 0 && (
-              <section className="card" aria-labelledby="h-warn" data-testid="warnings">
-                <div className="card-head"><h2 className="card-title" id="h-warn">Needs attention</h2></div>
-                {warnings.slice(0, 5).map((w) => (
-                  <div key={w.id} className="warning-row">
-                    {w.severity === 'critical' ? <span className="attention neg warn-ico"><CircleAlert size={18} className="neg" /></span> : w.severity === 'warning' ? <span className="attention warn-ico"><AlertTriangle size={18} className="warn" /></span> : <Info size={18} className="faint" />}
-                    <div>
-                      <div className="t">{w.title}</div>
-                      <div className="d">{w.detail}</div>
-                    </div>
-                  </div>
-                ))}
-                {warnings.length > 5 && <button className="btn-link" data-testid="more-warnings" onClick={() => navigate('/planning#warnings')}>{warnings.length - 5} more in Planning</button>}
-              </section>
-            )}
-
-            {/* 6. Recent activity */}
-            <section className="card" aria-labelledby="h-recent">
-              <div className="card-head">
-                <h2 className="card-title" id="h-recent">Recent transactions</h2>
-                <button className="btn-link" onClick={() => navigate('/transactions')}>View all</button>
-              </div>
-              {recent.length === 0 ? (
-                <div className="empty" style={{ padding: '20px 0' }}>
-                  <div className="t-callout">Nothing recorded yet. Add a purchase or import a statement.</div>
-                  <div className="row" style={{ marginTop: 8 }}>
-                    <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
-                    <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
+        <div className="grid home-bottom">
+          {/* 5. Things that need attention (only when there are any) */}
+          {warnings.length > 0 && (
+            <section className="card" aria-labelledby="h-warn" data-testid="warnings">
+              <div className="card-head"><h2 className="card-title" id="h-warn">Needs attention</h2></div>
+              {warnings.slice(0, 5).map((w) => (
+                <div key={w.id} className="warning-row">
+                  {w.severity === 'critical' ? <span className="attention neg warn-ico"><CircleAlert size={18} className="neg" /></span> : w.severity === 'warning' ? <span className="attention warn-ico"><AlertTriangle size={18} className="warn" /></span> : <Info size={18} className="faint" />}
+                  <div>
+                    <div className="t">{w.title}</div>
+                    <div className="d">{w.detail}</div>
                   </div>
                 </div>
-              ) : (
-                <div className="list" data-testid="recent">
-                  {recent.map((t) => {
-                    const cat = t.categoryId ? cats.get(t.categoryId) : undefined;
-                    const r = recentRow(t, cat?.name);
-                    return (
-                      <button key={t.id} className={`list-row ${isFresh(t.id) ? 'fresh' : ''}`} onClick={() => ui.openAdd({ editId: t.id })} aria-label={`Edit ${t.merchant || t.kind}`}>
-                        <span className={`cat-icon ${r.inflow ? 'inflow' : ''}`}><CategoryIcon name={t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon} /></span>
-                        <span style={{ minWidth: 0 }}>
-                          <span className="title" style={{ display: 'block' }}>{r.title}</span>
-                          <span className="meta">{formatShortDate(t.date)} · {r.meta}</span>
-                        </span>
-                        <span className={`num ${r.inflow ? 'pos' : ''}`} style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} sign={r.sign} /></span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              ))}
+              {warnings.length > 5 && <button className="btn-link" data-testid="more-warnings" onClick={() => navigate('/planning#warnings')}>{warnings.length - 5} more in Planning</button>}
             </section>
-          </div>
+          )}
+
+          {/* 6. Recent activity */}
+          <section className="card" aria-labelledby="h-recent">
+            <div className="card-head">
+              <h2 className="card-title" id="h-recent">Recent transactions</h2>
+              <button className="btn-link" onClick={() => navigate('/transactions')}>View all</button>
+            </div>
+            {recent.length === 0 ? (
+              <div className="empty" style={{ padding: '20px 0' }}>
+                <div className="t-callout">Nothing recorded yet. Add a purchase or import a statement.</div>
+                <div className="row" style={{ marginTop: 8 }}>
+                  <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
+                  <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
+                </div>
+              </div>
+            ) : (
+              <div className="list" data-testid="recent">
+                {recent.map((t) => {
+                  const cat = t.categoryId ? cats.get(t.categoryId) : undefined;
+                  const r = recentRow(t, cat?.name);
+                  return (
+                    <button key={t.id} className={`list-row ${isFresh(t.id) ? 'fresh' : ''}`} onClick={() => ui.openAdd({ editId: t.id })} aria-label={`Edit ${t.merchant || t.kind}`}>
+                      <span className={`cat-icon ${r.inflow ? 'inflow' : ''}`}><CategoryIcon name={t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon} /></span>
+                      <span style={{ minWidth: 0 }}>
+                        <span className="title" style={{ display: 'block' }}>{r.title}</span>
+                        <span className="meta">{formatShortDate(t.date)} · {r.meta}</span>
+                      </span>
+                      <span className={`num ${r.inflow ? 'pos' : ''}`} style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} sign={r.sign} /></span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </div>

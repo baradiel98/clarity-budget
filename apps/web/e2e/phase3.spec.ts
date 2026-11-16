@@ -170,10 +170,10 @@ test.describe('web Home shows the cross-platform sample figures (Nov 13, 2026)',
       await page.getByRole('button', { name: 'Explore sample data' }).click();
       await expect(page.getByTestId('month-end')).toHaveText(X.monthEnd);
       await expect(page.locator('.outlook .delta')).toContainText(X.monthEndDelta);
-      // Phase 4B.2 hierarchy: recorded balance (hero), Safe to Spend beside it (desktop) or right after it (narrow), then month-end
+      // V2 hierarchy: Safe to Spend (the headline), the recorded balance beside it (two columns) or right after it (phones), then month-end
       const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-      if (w < 1080) expect((await y('available-cash')) < (await y('safe-to-spend')) && (await y('safe-to-spend')) < (await y('month-end'))).toBe(true);
-      else expect((await y('available-cash')) < (await y('month-end'))).toBe(true);
+      if (w < 768) expect((await y('safe-to-spend')) < (await y('available-cash')) && (await y('available-cash')) < (await y('month-end'))).toBe(true);
+      else expect(Math.abs((await y('safe-to-spend')) - (await y('available-cash'))) < 60 && (await y('safe-to-spend')) < (await y('month-end'))).toBe(true);
       await expect(page.getByTestId('safe-to-spend')).toHaveText(X.safeToSpend);
       await expect(page.locator('.card.sts')).toContainText(X.safeToSpendLine);
       await expect(page.getByTestId('sts-after')).toHaveCount(0); // in "Why this number?" since Phase 4B.2

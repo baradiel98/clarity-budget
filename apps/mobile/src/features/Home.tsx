@@ -64,27 +64,19 @@ export function HomeView({ data, today, backup, actions }: { data: WorkspaceData
 
       <View style={{ gap: 16 }}>
 
-        {/* Phase 4B.2 hierarchy: 1. what you have (recorded balance), 2. what you can safely spend (Safe to Spend),
-            3. where you are heading (month-end and the forecast, below). Same rules as web, from view.show. */}
-        <Card title={TERMS.recordedBalance}>
-          <Money cents={d.balances.availableCashCents} currency={cur} variant="hero" color={d.balances.availableCashCents < 0 ? 'negative' : 'text'} testID="recorded-balance" numberOfLines={1} adjustsFontSizeToFit />
-          <T variant="footnote" color="textSecondary" testID="recorded-balance-sub">
-            {d.balances.cardOwedCents > 0 ? `Across spendable accounts · ${formatCents(d.balances.cardOwedCents, cur)} ${TERMS.cardOwed.toLowerCase()}` : 'Across spendable accounts'}
-          </T>
-          <LinkButton title={TERMS.whyThisNumber} onPress={() => actions.explain(d.recordedBalanceExplanation)} />
-        </Card>
-
-        {/* 2. Safe to Spend: the amount and its status; the full arithmetic is behind "Why this number?" */}
+        {/* V2 hierarchy (same as web): 1. Safe to Spend, the headline; 2. what you have (recorded balance); 3. where you are
+            heading (month-end and the forecast, below). The full arithmetic is behind "Why this number?". */}
         <Card title={TERMS.safeToSpend}>
           <View testID="safe-to-spend">
             {sts.cents < 0 ? (
-              <View><T variant="footnote" color="negative">{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="display" color="negative" numberOfLines={1} adjustsFontSizeToFit /></View>
+              <View><T variant="footnote" color="negative">{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="hero" color="negative" numberOfLines={1} adjustsFontSizeToFit /></View>
             ) : (
-              <Money cents={sts.cents} currency={cur} variant="display" numberOfLines={1} adjustsFontSizeToFit />
+              <Money cents={sts.cents} currency={cur} variant="hero" numberOfLines={1} adjustsFontSizeToFit />
             )}
           </View>
           <T variant="footnote" color={sts.cents >= 0 && !sts.dependableIncome ? 'warning' : 'textSecondary'} testID="sts-caption">
-            {`${sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : sts.caption} Your balance is lowest on ${formatShortDate(sts.lowPoint.date)}.`}
+            {/* one line of context; the low point's date is on the row below, not repeated here */}
+            {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : sts.caption}
           </T>
           {view.show.stsLow && (
             <View testID="sts-low" accessible style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginTop: 8, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.border }}>
@@ -101,6 +93,15 @@ export function HomeView({ data, today, backup, actions }: { data: WorkspaceData
             <Button title={TERMS.canIAfford} kind="secondary" small onPress={() => actions.open('/afford')} />
           </View>
         </Card>
+        {/* 2. What you have: a supporting figure, the same size as month-end */}
+        <Card title={TERMS.recordedBalance}>
+          <Money cents={d.balances.availableCashCents} currency={cur} variant="title1" color={d.balances.availableCashCents < 0 ? 'negative' : 'text'} testID="recorded-balance" numberOfLines={1} adjustsFontSizeToFit />
+          <T variant="footnote" color="textSecondary" testID="recorded-balance-sub">
+            {d.balances.cardOwedCents > 0 ? `Across spendable accounts · ${formatCents(d.balances.cardOwedCents, cur)} ${TERMS.cardOwed.toLowerCase()}` : 'Across spendable accounts'}
+          </T>
+          <LinkButton title={TERMS.whyThisNumber} onPress={() => actions.explain(d.recordedBalanceExplanation)} />
+        </Card>
+
       </View>
 
       {/* 3. Where you are heading: month-end, any low point not already shown, and the chart. Tap a figure for "Why this number?". */}

@@ -1064,6 +1064,15 @@ Checkpoint: `v1-checkpoint-before` (0173512). Design foundation only: no layout,
 - **Copy:** user-visible em dashes outside the engine replaced (placeholders now say "Not set", "Not counted", "Not budgeted", "None", "No description" or "Not available"; sentences use commas or colons). The Settings "copy error" reported in the audit does not exist (it reads "not connected: nothing is sent"; a colon misread in a half-size screenshot).
 - **Verified:** before/after screenshots of 10 screens at 390, 834 and 1440 px in light and dark (Chromium); no sideways scroll at 320 and 390 px on 10 screens; the mobile glow test now checks that Home has no gradient or shadow (fails on the old code).
 
+## 7ap. Visual V2: Home hierarchy
+
+Checkpoint: `v2-checkpoint-before` (c314800). Home only; no financial, engine, storage or simulation change; every figure, label, definition and explanation is the same engine value as before.
+- **Order (supersedes Phase 4B.2):** Safe to Spend is the headline (44 px, the existing hero size); the current recorded balance and projected month-end are supporting figures (22 px); the low point through the Safe to Spend horizon stays on Safe to Spend's card; Upcoming moved up beside the forecast card. Same order on mobile (Safe to Spend card first with the hero variant, recorded balance as title1).
+- **Less permanent text:** the caption no longer repeats the low point's date ("Your balance is lowest on Dec 1."); the date is shown once on the "Lowest through Dec 31 · Dec 1" row. The next-after note and the excluded-income note stay visible (Phase 4A.2 disclosures).
+- **Layout:** desktop two columns (1.25fr / 1fr; Safe to Spend left spanning the recorded balance and next income); tablet 768 to 1080 px two equal columns (no longer the phone layout); phones one column. Needs attention and Recent transactions share an auto-fitting row below.
+- **Tests updated to the new order:** `phase3.spec.ts`, `phase4b2.spec.ts` (Safe to Spend at least 1.5 times the size of the recorded balance and of month-end; order on phones; side by side on two columns; no repeated date), `phase3c.spec.ts` (comment), `apps/mobile/test/home.test.tsx` (order and the Why order), and the shared fixture `home-sample-nov13.ts` with `home-view.test.ts`.
+- **Verified (Chromium):** Home before/after at 320, 390, 834 and 1440 px in light and dark; no sideways scroll; Safe to Spend 44 px and the supporting figures 22 px at every width; the chart draws.
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.

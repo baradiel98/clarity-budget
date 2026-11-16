@@ -106,7 +106,7 @@ Status of every step M13–M25: **NOT RUN** on iPhone, Android, VoiceOver or Tal
 
 | # | Step | Expected |
 |---|---|---|
-| M13 | Home on a small (iPhone SE / 360dp Android) and a large phone | Order: recorded balance, Safe to Spend, projected month-end. No clipped amounts; nothing hidden behind the tab bar or home indicator |
+| M13 | Home on a small (iPhone SE / 360dp Android) and a large phone | Order (V2): Safe to Spend (the largest figure), recorded balance, projected month-end. No clipped amounts; nothing hidden behind the tab bar or home indicator |
 | M14 | Home → Why this number? on each figure; close with Done | Explanation scrolls to the end; Done returns to Home |
 | M15 | Change the phone date ~8 weeks ahead (or wait for bills to pass), reopen | Home shows one "Past due" line ("N items since … need a decision"); Upcoming lists only future items; Review opens Planning |
 | M16 | Planning → Catch up: Mark paid on one item, choose an existing payment if offered, Save; Skip another; Undo the skip | Only those occurrences leave the list; the next month's occurrence stays; Undo restores the skipped one; no new transaction is created by linking |

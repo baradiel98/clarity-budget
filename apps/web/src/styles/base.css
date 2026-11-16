@@ -477,27 +477,31 @@ tr.fresh > td:first-child { animation-name: fresh; }
 }
 
 /* ───────── dashboard ───────── */
-.overview { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); grid-template-areas: 'bal side' 'fore side'; gap: var(--space-lg); align-items: stretch; position: relative; isolation: isolate; }
-/* Phase 4B.2: recorded balance (hero) and Safe to Spend first; on one column: balance, Safe to Spend, then the forecast. */
-.overview > .hero-card { grid-area: bal; }
+.overview { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); grid-template-areas: 'sts bal' 'sts inc' 'fore up'; gap: var(--space-lg); align-items: stretch; position: relative; isolation: isolate; }
+/* V2: Safe to Spend is the headline (left, spanning the recorded balance and next income); the forecast sits beside
+   what is coming. Tablets (768 to 1080px) keep two columns; phones get one column in the same order. */
+.overview > .sts { grid-area: sts; }
+.overview > .balance-card { grid-area: bal; align-self: start; }
+.overview > .next-income { grid-area: inc; align-self: end; } /* top and bottom of the right side line up with Safe to Spend */
 .overview > .outlook { grid-area: fore; }
-.overview > .side { grid-area: side; }
-/* V1: the headline cards are plain cards (no ambient light, glow, tint or gradient). */
-@media (max-width: 1080px) { .overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'bal' 'side' 'fore'; } }
-.hero-card .t-hero { margin: 6px 0 8px; }
+.overview > .upcoming-card { grid-area: up; }
+@media (max-width: 1080px) { .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'sts bal' 'sts inc' 'fore fore' 'up up'; } }
+@media (max-width: 767px) { .overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'sts' 'bal' 'inc' 'fore' 'up'; } }
+.sts .t-hero { margin: 6px 0 8px; }
+.sts .t-hero.short { color: var(--c-negative); }
+.sts-context { margin: 0 0 4px; }
+.balance-card .bal-k { font: inherit; margin: 0; }
 /* Long amounts: font size = the smaller of the design size and what fits the card (≈0.62em per character). */
-.card.hero-card, .card.outlook, .card.sts { container-type: inline-size; }
-/* (.card prefix: must beat .sts .metric / .t-hero media rules declared later) */
-.card .t-hero.fit, .card .metric.fit { white-space: nowrap; font-size: min(var(--fit-max), calc(100cqi / (var(--chars) * 0.62))); line-height: 1.1; }
+.card.outlook, .card.sts { container-type: inline-size; }
+.card .t-hero.fit { white-space: nowrap; font-size: min(var(--fit-max), calc(100cqi / (var(--chars) * 0.62))); line-height: 1.1; }
 .t-hero.fit { --fit-max: var(--fs-hero); }
-.sts .metric.fit { --fit-max: var(--fs-xxl); }
-/* V1: the hero stays 44px on phones too, so it stays larger than Safe to Spend (34px); .fit still shrinks long amounts */
-/* The chart takes the hero card's remaining height instead of leaving an empty block under it. */
+/* The chart takes its card's remaining height (beside the taller Upcoming card) instead of leaving an empty block. */
 .overview .card.outlook { display: flex; flex-direction: column; }
 .overview .card.outlook .chart-box { flex: 1 1 auto; }
-/* Phase 4B.2: the forecast card no longer shares a row with the taller Safe to Spend card, so give the chart its own height on desktop */
 @media (min-width: 1081px) { .overview .card.outlook .chart-area { min-height: 320px; } }
-@media (min-width: 1600px) { .overview { grid-template-columns: minmax(0, 1.85fr) minmax(360px, 1fr); } }
+@media (min-width: 1600px) { .overview { grid-template-columns: minmax(0, 1.45fr) minmax(400px, 1fr); } }
+/* Below the overview: what needs attention and recent activity, side by side when there is room (one fills the row alone). */
+.home-bottom { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
 .sts-after { margin: -6px 0 14px; max-width: 60ch; line-height: 18px; }
 /* Phase 4A.2: what Safe to Spend does not cover, visible on the card itself. */
 .sts-note { margin: 8px 0 12px; font-size: var(--fs-sm); line-height: 18px; color: var(--c-text-secondary); }
@@ -528,15 +532,12 @@ tr.fresh > td:first-child { animation-name: fresh; }
 .badge.est { background: transparent; box-shadow: inset 0 0 0 1px currentColor; border: 0; }
 .side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
 /* Phase 4B.2: Safe to Spend sizes to its content (it no longer holds the breakdown), so its actions sit under its text. */
-.overview > .side { align-self: start; }
 .next-income { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 16px 20px; }
 .delta { display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-md); line-height: 21px; color: var(--c-text-secondary); }
 .delta svg { flex: none; margin-top: 2px; }
 
 
 .sts { display: flex; flex-direction: column; }
-.sts .metric { font-size: var(--fs-xxl); line-height: 40px; font-weight: 600; letter-spacing: -0.6px; margin: 6px 0 4px; }
-.sts .metric.short { color: var(--c-negative); }
 .eq { display: grid; margin: 18px 0; border-top: 1px solid var(--c-border); }
 .eq > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--c-border); font-size: var(--fs-md); color: var(--c-text-secondary); }
 .eq > div > :last-child { color: var(--c-text); font-weight: 500; }
@@ -545,8 +546,6 @@ tr.fresh > td:first-child { animation-name: fresh; }
 .eq .total > :last-child { font-weight: 600; }
 /* Phase 4B.2: Home hierarchy. The recorded balance is the hero; the month-end projection and any low point that isn't
    already on screen sit below it as supporting figures, smaller than Safe to Spend's amount. */
-.hero-k { display: flex; align-items: center; gap: 4px; }
-.hero-sub { margin-top: -2px; }
 .outlook-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 20px; margin: 0 0 8px; }
 .fig { min-width: 0; }
 .fig .k { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-secondary); min-height: 22px; }

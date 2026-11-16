@@ -20,18 +20,18 @@ async function sample(page: Page, width: number, at?: string) {
 const y = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!.y;
 
 for (const w of [1440, 390]) {
-  test(`${w}px: recorded balance is the headline, Safe to Spend next, month-end supporting; each figure once`, async ({ page }) => {
+  test(`${w}px: Safe to Spend is the headline (V2), the recorded balance and month-end support it; each figure once`, async ({ page }) => {
     await sample(page, w);
     const balance = page.getByTestId('available-cash');
     await expect(balance).toHaveText('$2,871.23');
     await expect(page.getByRole('region', { name: 'Current recorded balance' })).toContainText('Across spendable accounts · $247.66 owed on cards');
-    // sizes: headline > Safe to Spend > month-end
+    // sizes (V2): Safe to Spend is clearly the largest; the recorded balance and month-end are supporting figures
     const size = (id: string) => page.getByTestId(id).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
     const [b, s, m] = [await size('available-cash'), await size('safe-to-spend'), await size('month-end')];
-    expect(b).toBeGreaterThan(s);
-    expect(s).toBeGreaterThan(m);
-    // order: on one column Safe to Spend comes right after the balance, before the forecast
-    if (w < 1080) expect((await y(page, 'available-cash')) < (await y(page, 'safe-to-spend')) && (await y(page, 'safe-to-spend')) < (await y(page, 'month-end'))).toBe(true);
+    expect(s).toBeGreaterThanOrEqual(1.5 * b);
+    expect(s).toBeGreaterThanOrEqual(1.5 * m);
+    // order: on phones Safe to Spend comes first, then the balance, then the forecast; with two columns they sit side by side
+    if (w < 768) expect((await y(page, 'safe-to-spend')) < (await y(page, 'available-cash')) && (await y(page, 'available-cash')) < (await y(page, 'month-end'))).toBe(true);
     else expect(Math.abs((await y(page, 'available-cash')) - (await y(page, 'safe-to-spend')))).toBeLessThan(60); // side by side
     // the two lows, named by their spans; repeats hidden
     await expect(page.getByTestId('lowest-month')).toContainText('Lowest balance this month');
@@ -68,7 +68,8 @@ test('Safe to Spend\'s "Why this number?" holds the full calculation, every item
 test('a shortfall (overdue bills, Jan 10, 2027): Short by, its status, its low and the not-counted income stay visible', async ({ page }) => {
   await sample(page, 1440, '2027-01-10T10:00:00');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('Short by $1,536.89');
-  await expect(page.locator('.card.sts')).toContainText('What is scheduled is more than your cash and reserve cover through Feb 28. Your balance is lowest on Jan 10.');
+  await expect(page.locator('.card.sts')).toContainText('What is scheduled is more than your cash and reserve cover through Feb 28.');
+  await expect(page.locator('.card.sts')).not.toContainText('Your balance is lowest on'); // V2: the date is on the low row only
   await expect(page.getByTestId('sts-low')).toHaveText('Lowest through Feb 28 · Jan 10−$1,336.89');
   await expect(page.getByTestId('sts-excluded')).toHaveText('4 income items are not counted because the amount is estimated, unknown or not yet recorded.');
   await expect(page.getByTestId('sts-next')).toBeVisible();

@@ -19,7 +19,8 @@ describe('shared Home view model', () => {
     expect(`${f(Math.abs(v.monthEndDeltaCents))} ${v.monthEndDeltaCents >= 0 ? 'more' : 'less'} than you have today, by ${s(d.monthEnd.date)}.`).toBe(X.monthEndDelta);
     expect(f(d.safeToSpend.cents)).toBe(X.safeToSpend);
     expect(d.safeToSpend.afterLow.note).toBe(X.safeToSpendAfterLow);
-    expect(`${d.safeToSpend.caption} Your balance is lowest on ${s(d.safeToSpend.lowPoint.date)}.`).toBe(X.safeToSpendLine);
+    expect(d.safeToSpend.caption).toBe(X.safeToSpendLine);
+    expect(`${X.stsLow}`).toBe(`Lowest through ${s(d.safeToSpend.horizonEnd)} · ${s(d.safeToSpend.lowPoint.date)}`); // the low's date, shown once
     expect(d.safeToSpend.nextAfterNote).toBe(X.safeToSpendNext);
     expect(f(d.balances.availableCashCents)).toBe(X.recordedBalance);
     expect([f(d.lowestThroughMonthEnd.cents), LOWEST_MONTH_SUB(s(d.lowestThroughMonthEnd.date), s(d.monthEnd.date))]).toEqual([X.lowest, X.lowestSub]);

@@ -25,7 +25,7 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     expect(ui.getByTestId('safe-to-spend')).toHaveTextContent(X.safeToSpend);
     expect(ui.getByText(X.safeToSpendLine)).toBeTruthy();
     expect(ui.getByTestId('sts-next')).toHaveTextContent(X.safeToSpendNext);
-    // Phase 4B.2: the recorded balance is the headline; Safe to Spend's own low is on its card, named by its span
+    // Safe to Spend's own low is on its card, named by its span (the date is shown once there)
     expect(ui.getByTestId('recorded-balance')).toHaveTextContent(X.recordedBalance);
     expect(ui.getByTestId('sts-low')).toHaveTextContent(`${X.stsLow}${X.stsLowAmount}`, { exact: false });
     expect(ui.getByTestId('lowest')).toHaveTextContent(`${X.lowest}${X.lowestSub}`, { exact: false });
@@ -40,18 +40,18 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     await fireEvent.press(ui.getByLabelText('Why this number? Lowest balance this month'));
     expect(a.explain).toHaveBeenNthCalledWith(1, v.lowestThroughMonthEnd.explanation);
     const whys = ui.getAllByText('Why this number?');
-    await fireEvent.press(whys[0]!); // recorded balance
-    await fireEvent.press(whys[1]!); // Safe to Spend
+    await fireEvent.press(whys[0]!); // Safe to Spend (V2: first)
+    await fireEvent.press(whys[1]!); // recorded balance
     await fireEvent.press(whys[2]!); // projected month-end
-    expect(a.explain).toHaveBeenNthCalledWith(2, v.recordedBalanceExplanation);
-    expect(a.explain).toHaveBeenNthCalledWith(3, view.stsExplanation);
+    expect(a.explain).toHaveBeenNthCalledWith(2, view.stsExplanation);
+    expect(a.explain).toHaveBeenNthCalledWith(3, v.recordedBalanceExplanation);
     expect(view.stsExplanation.summary).toContain(X.safeToSpendAfterLow);
     expect(a.explain).toHaveBeenNthCalledWith(4, v.monthEnd.explanation);
   });
 
-  it('the hierarchy: recorded balance, then Safe to Spend, then month-end (screen order)', async () => {
+  it('the hierarchy (V2): Safe to Spend, then the recorded balance, then month-end (screen order)', async () => {
     const ui = await show(data);
-    const ids = ['recorded-balance', 'safe-to-spend', 'month-end'];
+    const ids = ['safe-to-spend', 'recorded-balance', 'month-end'];
     const order = JSON.stringify(ui.toJSON());
     const at = ids.map((id) => order.indexOf(`"testID":"${id}"`));
     expect(at.every((x) => x >= 0)).toBe(true);
@@ -61,7 +61,7 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
   it('a shortfall (overdue bills, Jan 10, 2027): Short by, its low and the not-counted income stay on the card; repeats hidden', async () => {
     const ui = await show(data, '2027-01-10');
     expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('Short by$1,536.89');
-    expect(ui.getByTestId('sts-caption')).toHaveTextContent('What is scheduled is more than your cash and reserve cover through Feb 28. Your balance is lowest on Jan 10.');
+    expect(ui.getByTestId('sts-caption')).toHaveTextContent('What is scheduled is more than your cash and reserve cover through Feb 28.', { exact: true }); // V2: no repeated date
     expect(ui.getByTestId('sts-low')).toHaveTextContent('Lowest through Feb 28 · Jan 10−$1,336.89', { exact: false });
     expect(ui.getByTestId('sts-excluded')).toHaveTextContent('4 income items are not counted because the amount is estimated, unknown or not yet recorded.');
     for (const id of ['lowest', 'lowest-before-income', 'end-of-day']) expect(ui.queryByTestId(id)).toBeNull(); // all −$1,336.89 on Jan 10
