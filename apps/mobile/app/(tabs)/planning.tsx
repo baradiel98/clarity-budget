@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronUp, Plus } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, ChevronUp, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
 import { catchUp, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
 import { annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence } from '@clarity/engine';
-import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_DETAILS, LEDGER_DAY_LABEL, LEDGER_SHOW, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE } from '@clarity/shared';
+import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_SHOW, LEDGER_START_OF_DAY, LEDGER_START_SHORT, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE } from '@clarity/shared';
 import { setAddPrefill, setExplain } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
 import { Button, LinkButton } from '../../src/ui/Button';
@@ -13,7 +13,6 @@ import { DateField } from '../../src/ui/DateField';
 import { IconBubble, ListRow } from '../../src/ui/ListRow';
 import { Money } from '../../src/ui/Money';
 import { Screen } from '../../src/ui/Screen';
-import { StatusBadge } from '../../src/ui/status';
 import { T } from '../../src/ui/Text';
 import { useTheme } from '../../src/ui/theme';
 import { useToast } from '../../src/ui/Toast';
@@ -65,9 +64,9 @@ export default function Planning() {
   const scopeName = data.accounts.find((a) => a.id === scopeId)?.name ?? LEDGER_ALL_CASH;
   const ledger = useMemo(() => buildDailyLedger(engineInput(data, today), scopeId === 'cash' ? { kind: 'cash' } : { kind: 'account', accountId: scopeId }, { forecast }), [data, today, scopeId, forecast]);
   const dayDetails = (date: string) => { const ex = ledgerDayExplanation(engineInput(data, today), ledger, date, { forecast }); if (ex) { setExplain(ex); router.push('/explain'); } };
-  type Row = { key: string; label: string; cents: number; currency: string; occ?: Occurrence; excluded?: string; isIncome: boolean; covered?: number; overdrawn?: boolean; infoOnly?: boolean };
+  type Row = { key: string; label: string; cents: number; currency: string; occ?: Occurrence; excluded?: string; isIncome: boolean; covered?: number; overdrawn?: boolean; infoOnly?: boolean; planned?: boolean };
   const scheduleDays = useMemo(() => {
-    const out: { date: string; end: number; rows: Row[] }[] = [];
+    const out: { date: string; end: number; start: number; low: number | null; rows: Row[] }[] = [];
     for (const d of ledger.days) {
       const rows: Row[] = [];
       if (scopeId === 'cash') {
@@ -77,14 +76,16 @@ export default function Planning() {
           const cents = e.cashDeltaCents || (e.legs[0]?.deltaCents ?? 0);
           // an amount that isn't a cash effect is in the currency of its account (Phase 4A.4.4)
           const currency = e.cashDeltaCents ? cur : data.accounts.find((a) => a.id === (e.occurrence?.accountId ?? e.legs[0]?.accountId))?.currency ?? cur;
-          rows.push({ key: e.id, label: e.label, cents, currency, ...(e.occurrence ? { occ: e.occurrence } : {}), ...(e.excluded ? { excluded: e.excluded } : {}), isIncome });
+          rows.push({ key: e.id, label: e.label, cents, currency, ...(e.occurrence ? { occ: e.occurrence } : {}), ...(e.excluded ? { excluded: e.excluded } : {}), ...(e.source === 'scheduled_tx' ? { planned: true } : {}), isIncome });
         }
       } else {
-        for (const e of d.entries) rows.push({ key: e.eventId, label: e.label, cents: e.deltaCents, currency: ledger.currency, ...(e.occurrence ? { occ: e.occurrence } : {}), isIncome: e.deltaCents > 0, ...(e.coveredCents ? { covered: e.coveredCents, overdrawn: e.basis === 'overdrawn' } : {}), ...(e.deltaCents === 0 ? { infoOnly: true } : {}) });
+        for (const e of d.entries) rows.push({ key: e.eventId, label: e.label, cents: e.deltaCents, currency: ledger.currency, ...(e.occurrence ? { occ: e.occurrence } : {}), isIncome: e.deltaCents > 0, ...(e.basis === 'planned' ? { planned: true } : {}), ...(e.coveredCents ? { covered: e.coveredCents, overdrawn: e.basis === 'overdrawn' } : {}), ...(e.deltaCents === 0 ? { infoOnly: true } : {}) });
         for (const e of d.notCounted) rows.push({ key: e.id, label: e.label, cents: 0, currency: ledger.currency, ...(e.occurrence ? { occ: e.occurrence } : {}), excluded: e.excluded ?? 'unknown_amount', isIncome: true });
       }
       // today always: its details show how the day starts
-      if (rows.length || d.date === today) out.push({ date: d.date, end: d.endCents, rows });
+      // Visual V3: the lowest point is shown only where Day details shows it: below both the start and the end (not for cards)
+      const low = !ledger.isCard && d.entries.length > 0 && d.lowCents < Math.min(d.startCents, d.endCents) ? d.lowCents : null;
+      if (rows.length || d.date === today) out.push({ date: d.date, end: d.endCents, start: d.startCents, low, rows });
     }
     return out;
   }, [ledger, forecast, scopeId, today, data.accounts, cur]);
@@ -146,7 +147,7 @@ export default function Planning() {
   };
 
   return (
-    <Screen title={TERMS.tabs.planning} subtitle="Income, bills and transfers that shape your forecast." right={<LinkButton title={WHATIF_TITLE} accessibilityLabel={`${WHATIF_TITLE} ${WHATIF_ENTRY_HINT}`} onPress={() => router.push('/what-if')} testID="whatif-entry" />}>
+    <Screen title={TERMS.tabs.planning} subtitle="Income, bills and transfers that shape your forecast.">
       {(pastDue.count > 0 || hadPastDue.current) && (
         <Card title={pastDue.count > 0 ? `${CATCHUP_TITLE} · ${CATCHUP_COUNT(pastDue.count)}` : CATCHUP_TITLE}>
           {pastDue.count === 0 ? (
@@ -195,7 +196,9 @@ export default function Planning() {
         <LinkButton title={TERMS.whyThisNumber} onPress={() => { setExplain(onDate.explanation); router.push('/explain'); }} />
       </Card>
 
-      <Card title={`Through ${formatShortDate(windowEnd)}`}>
+      {/* Visual V3: the what-if entry sits on the forecast it changes */}
+      <Card title={`Through ${formatShortDate(windowEnd)}`} right={<Button small kind="secondary" title={WHATIF_TITLE} icon={<FlaskConical size={15} color={c.text} />} accessibilityLabel={`${WHATIF_TITLE} ${WHATIF_ENTRY_HINT}`} onPress={() => router.push('/what-if')} testID="whatif-entry" />}>
+        <T variant="footnote" color="textTertiary" testID="tl-what" style={{ marginBottom: 6 }}>{LEDGER_DAY_HINT('Tap')}</T>
         <T variant="footnote" color="textTertiary" testID="timeline-scope" style={{ marginBottom: 6 }}>
           {windowEnd === stsScope.horizonEnd
             ? `Shows what's scheduled through ${formatShortDate(windowEnd)}, the end of the Safe to Spend forecast. Recurring items continue after that; see the lists.`
@@ -214,24 +217,46 @@ export default function Planning() {
         {scopeId !== 'cash' && ledger.days.some((d) => d.entries.some((x) => x.coveredCents && x.basis !== 'overdrawn')) && <T variant="footnote" color="textTertiary" testID="ledger-shortfall-hint" style={{ marginBottom: 6 }}>{LEDGER_SHORTFALL_HINT(scopeName)}</T>}
         {!scheduleDays.some((d) => d.rows.length) && <T color="textSecondary">Nothing scheduled yet.</T>}
         {scheduleDays.map((d) => (
-          <View key={d.date} testID="tl-day" style={{ borderTopWidth: 1, borderTopColor: c.border, paddingVertical: 8 }}>
+          <View key={d.date} testID="tl-day" style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6, paddingBottom: 6 }}>
+            {/* Visual V3: the date opens Day details; the end-of-day balance is the day's main figure */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold', flex: 1 }}>{formatWeekdayDate(d.date)}</T>
-              {ledger.isCard ? (
-                <T variant="footnote" color="textSecondary" testID="tl-day-end">Owed {formatCents(-d.end, ledger.currency)}</T>
-              ) : (
-                <View testID="tl-day-end"><Money cents={d.end} currency={ledger.currency} variant="footnote" color={d.end < 0 ? 'negative' : 'textSecondary'} /></View>
-              )}
-              <LinkButton title={LEDGER_DAY_DETAILS} accessibilityLabel={LEDGER_DAY_LABEL(formatWeekdayDate(d.date), scopeName)} testID="day-details" onPress={() => dayDetails(d.date)} />
-            </View>
-            {d.rows.map((e) => (
-              <Pressable key={e.key} disabled={!e.occ} onPress={() => e.occ && occActions(e.occ, e.isIncome)} accessibilityRole={e.occ ? 'button' : undefined} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
-                <T style={{ flex: 1 }} numberOfLines={1}>{e.label}</T>
-                {e.excluded ? <Badge label={e.excluded === 'unknown_amount' ? 'Amount unknown' : 'Not counted'} tone="warn" /> : e.occ && e.occ.status !== 'expected' ? <StatusBadge u={{ status: e.occ.status, isIncome: e.isIncome }} /> : null}
-                {e.covered ? <View testID="covered-badge"><Badge label={LEDGER_COVER_BADGE(formatCents(e.covered, e.currency), e.overdrawn)} tone="warn" /></View> : null}
-                {e.excluded || e.infoOnly ? <T color="textTertiary">Not counted</T> : <Money cents={e.cents} currency={e.currency} sign="always" color={e.cents > 0 ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
+              <Pressable accessibilityRole="button" accessibilityLabel={LEDGER_DAY_LABEL(formatWeekdayDate(d.date), scopeName)} testID="day-details" onPress={() => dayDetails(d.date)} hitSlop={4}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, flexShrink: 1, opacity: pressed ? 0.6 : 1 })}>
+                <T style={{ fontFamily: 'Inter_600SemiBold' }} color="accent">{formatWeekdayDate(d.date)}</T>
+                <ChevronRight size={16} color={c.accent} />
               </Pressable>
-            ))}
+              {ledger.isCard ? (
+                <T variant="headline" num testID="tl-day-end" accessibilityLabel={`Owed at end of day: ${formatCents(-d.end, ledger.currency)}`}><T variant="footnote" color="textSecondary">Owed </T>{formatCents(-d.end, ledger.currency)}</T>
+              ) : (
+                <View testID="tl-day-end" accessibilityLabel={`Projected balance at end of day: ${formatCents(d.end, ledger.currency)}`} accessible><Money cents={d.end} currency={ledger.currency} variant="headline" color={d.end < 0 ? 'negative' : 'text'} /></View>
+              )}
+            </View>
+            <T variant="caption" color="textTertiary" num testID="tl-day-range" style={{ marginTop: -6, marginBottom: 2 }}
+              accessibilityLabel={`${ledger.isCard ? `${LEDGER_START_OF_DAY}, owed` : LEDGER_START_OF_DAY}: ${formatCents(ledger.isCard ? -d.start : d.start, ledger.currency)}${d.low !== null ? `, ${LEDGER_LOWEST}: ${formatCents(d.low, ledger.currency)}` : ''}`}>
+              {ledger.isCard ? LEDGER_OWED_START_SHORT : LEDGER_START_SHORT} {formatCents(ledger.isCard ? -d.start : d.start, ledger.currency)}
+              {d.low !== null ? <T variant="caption" color={d.low < 0 ? 'negative' : 'textTertiary'} testID="tl-day-low">{` · ${LEDGER_LOWEST_SHORT} ${formatCents(d.low, ledger.currency)}`}</T> : null}
+            </T>
+            {d.rows.map((e) => {
+              // a row with no schedule behind it (e.g. an overdrawn balance) has no status, as before
+              const status = e.excluded ? null : e.planned ? OCCURRENCE_STATUS_LABEL.scheduled_tx : e.occ ? (e.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL)[e.occ.status] : null;
+              const statusKey = e.planned || !e.occ ? 'scheduled_tx' : e.occ.status;
+              const tone = e.excluded || statusKey === 'estimated' || statusKey === 'unknown' || (statusKey === 'overdue' && e.isIncome) ? 'warning' : statusKey === 'overdue' ? 'negative' : statusKey === 'scheduled_tx' ? 'accent' : 'textTertiary';
+              return (
+                <Pressable key={e.key} disabled={!e.occ} onPress={() => e.occ && occActions(e.occ, e.isIncome)} accessibilityRole={e.occ ? 'button' : undefined} accessibilityHint={e.occ ? 'Opens actions for this item' : undefined} testID="tl-item"
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <T numberOfLines={2}>{e.label}</T>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                      {e.excluded ? <T variant="caption" color="warning">{e.excluded === 'unknown_amount' ? 'Amount unknown' : 'Not counted'}</T>
+                        : status ? <T variant="caption" color={tone} testID="tl-status" accessibilityLabel={`${status}: ${STATUS_HELP[statusKey](e.isIncome)}`}>{status}</T> : null}
+                      {e.covered ? <View testID="covered-badge"><Badge label={LEDGER_COVER_BADGE(formatCents(e.covered, e.currency), e.overdrawn)} tone="warn" /></View> : null}
+                    </View>
+                  </View>
+                  {e.excluded || e.infoOnly ? <T color="textTertiary">Not counted</T> : <Money cents={e.cents} currency={e.currency} sign="always" color={e.cents > 0 ? 'positive' : 'textSecondary'} />}
+                  {e.occ ? <MoreHorizontal size={18} color={c.textTertiary} /> : <View style={{ width: 18 }} />}
+                </Pressable>
+              );
+            })}
           </View>
         ))}
       </Card>

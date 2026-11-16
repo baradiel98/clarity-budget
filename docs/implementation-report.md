@@ -1073,6 +1073,16 @@ Checkpoint: `v2-checkpoint-before` (c314800). Home only; no financial, engine, s
 - **Tests updated to the new order:** `phase3.spec.ts`, `phase4b2.spec.ts` (Safe to Spend at least 1.5 times the size of the recorded balance and of month-end; order on phones; side by side on two columns; no repeated date), `phase3c.spec.ts` (comment), `apps/mobile/test/home.test.tsx` (order and the Why order), and the shared fixture `home-sample-nov13.ts` with `home-view.test.ts`.
 - **Verified (Chromium):** Home before/after at 320, 390, 834 and 1440 px in light and dark; no sideways scroll; Safe to Spend 44 px and the supporting figures 22 px at every width; the chart draws.
 
+## 7aq. Visual V3: Planning readability
+
+Checkpoint: `v3-checkpoint-before` (f8169b9). Planning only (web and mobile); no engine, forecast, ordering, Safe to Spend, balance, transfer/card, confirmation, same-moment, what-if, storage or backup change. No engine defect was found.
+- **Day details from the date:** the date heading (an `h3` on web) is a button named "Day details: <date>, <scope>"; it shows the date with a chevron. The repeated "Day details" links are gone. A hint on the forecast card says to select (web) or tap (mobile) a date. Keyboard: Tab reaches it, Enter or Space opens it, focus returns to it; the global focus ring applies.
+- **Hierarchy:** end-of-day balance at 17 px semibold (negative in red; cards "Owed"); under the date, "Start <amount>" and, where Day details shows one, "Lowest <amount>" (red when below zero), at 12 px. Item amounts 15 px medium in the secondary colour (income stays green). Each item's basis is a short coloured text under its name instead of a badge; the shortfall badge stays.
+- **Rows and actions:** on phones the direction icon is hidden so name, amount and ··· share one row (··· 40 px); the menu is anchored to its button. Planning header: two actions side by side, stacked below 380 px. What if… moved to the forecast card as a small secondary button.
+- **New tests:** `apps/web/e2e/v3planning.spec.ts` (7 tests: date opens Day details and no links remain, every end-of-day figure as before, records and Safe to Spend unchanged; keyboard and focus ring; 320/390 menu on the row without overlaps, touch size, header layout; a dense day with a long name and a day that dips below zero; one account and a card; a single-account workspace) and `apps/mobile/test/v3planning.test.tsx` (4 tests). Expected values are worked by hand from the sample.
+- **Verified (Chromium):** Planning before/after at 320, 390, 834 and 1440 px in light and dark, combined and one-account views, with an open menu. Mobile layout was checked by component tests only, not on a device.
+- **Trade-off:** on tablet and desktop each day is taller than before, so the schedule is longer; on phones it is about the same height (··· no longer takes its own line).
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.

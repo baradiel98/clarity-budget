@@ -839,3 +839,10 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Decision, owner]** No repeated dates: "Your balance is lowest on <date>." was removed from Safe to Spend's caption; the date appears once, on the "Lowest through <horizon> · <date>" row. Engine texts (caption, next-after note) are unchanged.
 - **[Lesson]** Full-page screenshots resize the page and restart entrance animations (figures and the chart look empty); capture with a tall viewport instead.
 
+## Visual V3 (2026-11-16): Planning readability
+- **[Decision, owner]** Planning reads as a ledger: each day's date is the control that opens Day details (no separate "Day details" link per day); the end-of-day balance is the day's main figure; item amounts are quieter. Web and mobile.
+- **[Verified implementation]** Each day shows "Start <amount>" and, only where Day details shows one (entries, lowest below both start and end, not a card), "Lowest <amount>"; cards show "Owed at start". Figures are the ledger's own `startCents`/`lowCents`/`endCents`; no new figure. An item's basis (Scheduled/Expected, Estimated, Planned, Skipped, Amount unknown, Not recorded…) is quiet text under its name; a row with no schedule behind it (e.g. an overdrawn balance) shows no status, as before.
+- **[Verified implementation]** Web phones (≤560 px): no direction icon, so name, amount and ··· stay on one row; the menu opens under its own button. Header: Planned expense + Add bill side by side (stacked below 380 px). What if… is a small secondary button on the forecast card (web and mobile), no longer in the page header.
+- **[Known trade-off]** On tablet and desktop each day is taller than before (the start line and the status line), so the schedule is longer to scroll; on phones about the same height, since ··· no longer takes its own line.
+- **[Lesson]** Measure popup positions after their entrance animation finishes (`el.getAnimations()`), or the test is flaky.
+

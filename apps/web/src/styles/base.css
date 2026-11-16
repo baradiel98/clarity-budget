@@ -303,22 +303,51 @@ button.list-row:hover { background: var(--c-surface-muted); }
 .cat-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--c-surface-muted); color: var(--c-text-secondary); flex: none; }
 .cat-icon.inflow { background: var(--c-positive-soft); color: var(--c-positive); }
 .cat-icon.sm { width: 28px; height: 28px; border-radius: 8px; }
-.tl-day { border-top: 1px solid var(--c-border); padding: 10px 0; }
-.tl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-/* Planning timeline item: the name/badge cell shrinks and wraps; the amount and the action button never do. */
-.tl-item { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 36px; align-items: center; gap: 4px 10px; padding: 6px 0; }
+.tl-day { border-top: 1px solid var(--c-border); padding: 8px 0 6px; }
+/* Visual V3: each day reads like a ledger entry. The date opens Day details; the end-of-day balance is the day's main
+   figure; start and lowest are smaller; item amounts are quieter than the day's balance. */
+.tl-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tl-date-h { margin: 0; font: inherit; min-width: 0; }
+.tl-date { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: var(--radius-control); background: none; color: var(--c-accent); font-size: var(--fs-md); font-weight: 600; cursor: pointer; text-align: left; transition: background var(--motion-fast); }
+.tl-date:hover { background: var(--c-surface-muted); text-decoration: underline; text-underline-offset: 3px; }
+.tl-chev { flex: none; opacity: 0.8; }
+.tl-end { font-size: var(--fs-lg); font-weight: 600; color: var(--c-text); white-space: nowrap; }
+.tl-end.neg { color: var(--c-negative); }
+.tl-end-k { font-size: var(--fs-sm); font-weight: 500; color: var(--c-text-secondary); }
+.tl-range { font-size: var(--fs-xs); line-height: 16px; color: var(--c-text-tertiary); margin: 0 0 2px; }
+.tl-range .neg { color: var(--c-negative); }
+.tl-card-head { margin-bottom: 6px; }
+.tl-what { margin: 0 0 10px; }
+/* Planning timeline item: the name cell shrinks and wraps; the amount and the action button never do. */
+.tl-item { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 36px; align-items: center; gap: 4px 10px; padding: 4px 0; }
 .tl-icon { width: 26px; height: 26px; border-radius: 8px; }
-.tl-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; overflow-wrap: break-word; }
-.tl-amt { font-weight: 600; text-align: right; white-space: nowrap; }
+.tl-label { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.tl-name { font-size: var(--fs-md); line-height: 20px; }
+.tl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tl-status { font-size: var(--fs-xs); line-height: 16px; font-weight: 500; color: var(--c-text-tertiary); }
+.tl-status.warn { color: var(--c-warning); }
+.tl-status.neg { color: var(--c-negative); }
+.tl-status.accent { color: var(--c-accent); }
+.tl-status.pos { color: var(--c-positive); }
+.tl-amt { font-size: var(--fs-md); font-weight: 500; color: var(--c-text-secondary); text-align: right; white-space: nowrap; }
+.tl-amt.pos { color: var(--c-positive); }
 .tl-act { width: 36px; height: 36px; }
-/* Phones: amount top-right with the actions button under it (as in Upcoming), so the name keeps the width. */
+.tl-act-cell { position: relative; display: inline-grid; } /* the menu opens just under its own ··· button */
+.tl-item .suggest { left: auto; right: 0; width: 220px; max-width: calc(100vw - 32px); }
+/* Phones: no direction icon (the sign and colour carry it), so the name, amount and ··· stay on one row. */
 @media (max-width: 560px) {
-  .tl-item { grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-areas: 'icon label amt' 'icon label act'; align-items: start; row-gap: 2px; }
-  .tl-icon { grid-area: icon; margin-top: 1px; }
-  .tl-label { grid-area: label; padding-top: 3px; }
-  .tl-amt { grid-area: amt; padding-top: 3px; }
-  .tl-act { grid-area: act; justify-self: end; width: 40px; height: 40px; }
+  .tl-item { grid-template-columns: minmax(0, 1fr) auto 40px; gap: 4px 8px; }
+  .tl-icon { display: none; }
+  .tl-act { width: 40px; height: 40px; margin-right: -8px; }
+  .tl-date { min-height: 40px; }
 }
+/* Planning header: two actions, laid out on purpose (side by side, or stacked on the narrowest phones) */
+.plan-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .plan-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .plan-actions .btn { justify-content: center; }
+}
+@media (max-width: 379px) { .plan-actions { grid-template-columns: 1fr; } }
 .item-row .hint .nowrap { white-space: nowrap; }
 .item-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-md); align-items: center; padding: 12px 0; border-top: 1px solid var(--c-border); }
 .item-row:first-child { border-top: 0; }

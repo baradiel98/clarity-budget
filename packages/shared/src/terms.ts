@@ -235,6 +235,11 @@ export const LEDGER_BASIS: Record<'recorded' | 'pending' | 'planned' | 'schedule
   overdrawn: 'Overdrawn balance, still owed',
 };
 export const LEDGER_START_OF_DAY = 'Start of day';
+/** Visual V3: Planning's day heading opens Day details; the short labels beside each day's figures (full names for screen readers). */
+export const LEDGER_DAY_HINT = (verb: 'Select' | 'Tap') => `${verb} a date to see Day details: how that day's balance is worked out.`;
+export const LEDGER_START_SHORT = 'Start';
+export const LEDGER_LOWEST_SHORT = 'Lowest';
+export const LEDGER_OWED_START_SHORT = 'Owed at start';
 export const LEDGER_END_OF_DAY = 'End of day';
 export const LEDGER_LOWEST = 'Lowest during the day';
 export const LEDGER_BALANCE_AFTER = 'Balance after';

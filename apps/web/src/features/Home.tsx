@@ -13,9 +13,12 @@ import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 
+export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
+  u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
+
 export function statusBadge(u: Pick<UpcomingItem, 'status' | 'isIncome'>) {
   const label = (u.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL)[u.status];
-  const tone = u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
+  const tone = STATUS_TONE(u);
   const help = STATUS_HELP[u.status]?.(u.isIncome) ?? '';
   return <span className={`badge ${tone}`} title={help}>{label}<span className="sr-only">: {help}</span></span>;
 }
