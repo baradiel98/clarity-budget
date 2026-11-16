@@ -15,7 +15,7 @@ async function sample(page: Page, width = 1440) {
   await page.setViewportSize({ width, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const details = (page: Page, date: string, scope: string) => page.getByRole('button', { name: `Day details: ${date}, ${scope}` });
 const lines = (page: Page) => page.getByRole('dialog').locator('.explain-line');
@@ -62,7 +62,7 @@ test('all spendable cash and one account: each day adds up, today starts from th
 
   // looking changed nothing
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await expect(page.getByTestId('available-cash')).toHaveText('$2,871.23');
 });
 

@@ -10,10 +10,12 @@ export const SAMPLE_TODAY = '2026-11-13';
 export const SAMPLE_NOW = Date.UTC(2026, 10, 13);
 
 export const HOME_SAMPLE = {
-  monthEnd: '$4,077.17',
-  monthEndDelta: '$1,205.94 more than you have today, by Nov 30.',
+  // Sample-data id fix (2026-11-16): the restored Nov 11 coffee ($5.75, Visa) raises the Nov 25 card payment, so month-end
+  // and Safe to Spend are $5.75 lower than before (were $4,077.17, $1,205.94 and $2,427.17).
+  monthEnd: '$4,071.42',
+  monthEndDelta: '$1,200.19 more than you have today, by Nov 30.',
   // Phase 4A: includes the Dec 1 rent (horizon = end of next month); was $2,579.83 when the horizon stopped at Nov 30.
-  safeToSpend: '$2,427.17',
+  safeToSpend: '$2,421.42',
   // Phase 4A.2: the card states the end date and the paycheck assumption (engine caption), and the next payment after it.
   // V2: the caption alone; the low point's date is on Safe to Spend's own low row (stsLow), not repeated in the sentence.
   safeToSpendLine: "Covers what's scheduled through Dec 31, if your paychecks arrive as scheduled.",
@@ -25,7 +27,7 @@ export const HOME_SAMPLE = {
   lowestSub: 'Nov 18 · through Nov 30',
   // Phase 4B.2: Safe to Spend's own low point, on its card, named by its span (a different point from this month's low)
   stsLow: 'Lowest through Dec 31 · Dec 1',
-  stsLowAmount: '$2,627.17',
+  stsLowAmount: '$2,621.42',
   // Phase 4B.2: hidden on Home because they repeat a figure already shown (values kept here to prove it):
   // the lowest before next income IS this month's low (same date and amount); end of today IS the recorded balance.
   lowestBeforeIncome: '$2,779.83',
@@ -36,7 +38,7 @@ export const HOME_SAMPLE = {
     ['Wed, Nov 18', 'Electricity', 'Estimated', '≈−$91.40'],
     ['Thu, Nov 19', 'Paycheck', 'Expected', '+$1,860.00'],
     ['Sun, Nov 22', 'Phone', 'Scheduled', '−$65.00'],
-    ['Wed, Nov 25', 'Card payment', 'Estimated', '≈−$247.66'],
+    ['Wed, Nov 25', 'Card payment', 'Estimated', '≈−$253.41'],
     ['Mon, Nov 30', 'Savings', 'Scheduled', '−$250.00'],
   ],
   /**
@@ -53,10 +55,10 @@ export const HOME_SAMPLE = {
   /** [date, title, category, amount] newest first */
   recent: [
     ['Nov 12', 'Whole Foods', 'Groceries', '−$64.12'],
+    ['Nov 11', 'Blue Bottle Coffee', 'Coffee', '−$5.75'],
     ['Nov 10', 'Shell', 'Fuel', '−$48.20'],
     ['Nov 9', 'Streaming', 'Subscriptions', '−$15.49'],
     ['Nov 8', 'Corner Bistro', 'Dining out', '−$38.60'],
     ['Nov 7', 'Trader Joe’s', 'Groceries', '−$52.33'],
-    ['Nov 5', 'Paycheck', 'Paycheck', '+$1,860.00'],
   ],
 } as const;

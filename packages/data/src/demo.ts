@@ -1,4 +1,4 @@
-import { addDays, addMonths, clampDay, diffDays, endOfMonth, makeIdFactory, parseISO, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { addDays, addMonths, clampDay, diffDays, endOfMonth, parseISO, type ISODate, type WorkspaceData } from '@clarity/shared';
 import { applyOps } from './ops';
 import { addTransaction, createAccount, createRecurring, defaultSettings, seedCategories, updateCategory, updateSettings, type Ctx } from './commands';
 import { emptyWorkspace } from './ops';
@@ -8,19 +8,18 @@ import { emptyWorkspace } from './ops';
  * only and every screen shows a "Sample data" banner.
  */
 export function buildDemoWorkspace(today: ISODate, now: number, seed = 1): WorkspaceData {
-  let s = seed;
-  const rand = (n: number) => {
-    const out = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      s = (s * 1103515245 + 12345) & 0x7fffffff;
-      out[i] = s & 0xff;
-    }
-    return out;
-  };
-  const newId = makeIdFactory(rand);
+  // Sample ids: a counter, so every id is unique and the same on every run (same shape as real ids: prefix + 16
+  // base-36 characters). The earlier byte generator multiplied past 2^53, lost its low bits to rounding and repeated ids,
+  // so some sample transactions silently replaced others. Real workspaces use the platform's secure random bytes.
+  let counter = 0;
+  const newId = (prefix: string): string => `${prefix}_${(seed * 1_000_000 + ++counter).toString(36).padStart(16, '0')}`;
   let data = emptyWorkspace(defaultSettings(now));
   const ctx = (): Ctx => ({ data, now, today, newId });
   const run = (ops: Parameters<typeof applyOps>[1]) => {
+    // A sample record is only ever created once: refuse a new record whose id is already taken instead of replacing it.
+    for (const op of ops) {
+      if (op.t === 'put' && op.table === 'transactions' && data.transactions.some((t) => t.id === op.value.id)) throw new Error(`Sample data: duplicate id ${op.value.id}`);
+    }
     data = applyOps(data, ops);
   };
   run(seedCategories(ctx()));

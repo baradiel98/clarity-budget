@@ -24,7 +24,7 @@ import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/h
 
 /**
  * Phase 4A.5.6 on mobile, the same scenario as apps/web/e2e/phase4a56.spec.ts: sample data + a $300 pending refund
- * into Everyday Checking. Safe to Spend stays $2,427.17; "Why this number?" shows the pending credit taken out;
+ * into Everyday Checking. Safe to Spend stays $2,421.42 (was $2,427.17 before the sample-data id fix); "Why this number?" shows the pending credit taken out;
  * Update balance shows Clarity's posted balance ($2,871.23), the hint and the pending item.
  */
 function scenario(): WorkspaceData {
@@ -38,7 +38,7 @@ it('"Why this number?" shows a pending credit as not yet available', async () =>
   const data = scenario();
   mockData = data;
   const sts = computeSafeToSpend(engineInput(data, SAMPLE_TODAY));
-  expect(sts.cents).toBe(242717); // unchanged by the pending refund (was 272717 before Phase 4A.5.6)
+  expect(sts.cents).toBe(242142); // unchanged by the pending refund (was 272717 before Phase 4A.5.6)
   mockCurrent = sts.explanation;
   const ui = await render(<Explain />);
   expect(ui.getByText('Everyday Checking: pending credit not yet available')).toBeTruthy();

@@ -19,7 +19,7 @@ async function sample(page: Page, opts: { width?: number; scheme?: 'light' | 'da
   await page.setViewportSize({ width: opts.width ?? 1440, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
 async function openWhatIf(page: Page) {
@@ -56,7 +56,7 @@ test.describe('5B.2 What-if', () => {
     const r = expected([{ id: 'w1', kind: 'purchase', accountId: checking, date: TODAY, amountCents: 10000, label: whatIfRecordLabel('Shoes', 'purchase'), status: 'confirmed' }]);
     await expect(row(page, 'sts').getByTestId('before')).toHaveText(fmt(r.diff.safeToSpend.cents.before));
     await expect(row(page, 'sts').getByTestId('after')).toHaveText(fmt(r.diff.safeToSpend.cents.after));
-    expect(r.diff.safeToSpend.cents.before).toBe(242717);
+    expect(r.diff.safeToSpend.cents.before).toBe(242142); // $2,421.42 before the sample-data id fix (Nov 11 coffee on the card)
     expect(r.diff.safeToSpend.deltaCents).toBe(-10000); // hand check: the low point is after today
     await expect(row(page, 'sts').getByTestId('delta')).toHaveText('−$100.00');
     await expect(row(page, 'monthEnd').getByTestId('after')).toHaveText(fmt(r.diff.monthEnd.after));
@@ -71,7 +71,7 @@ test.describe('5B.2 What-if', () => {
     await page.keyboard.press('Escape');
     // the real app is unchanged: Home and Transactions show no what-if record
     await go(page, '/');
-    await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+    await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
     await go(page, '/transactions');
     await expect(page.locator('body')).not.toContainText('What-if');
   });
@@ -160,14 +160,14 @@ test.describe('5B.2 What-if', () => {
     await sample(page);
     await openWhatIf(page);
     await addChange(page, 'purchase', async (p) => { await p.getByTestId('whatif-amount').fill('40'); });
-    await expect(row(page, 'sts').getByTestId('before')).toHaveText('$2,427.17');
+    await expect(row(page, 'sts').getByTestId('before')).toHaveText('$2,421.42');
     // a real transaction recorded meanwhile (same tab, Add shortcut): baseline and result follow the real data
     await page.keyboard.press('n');
     await page.getByTestId('amount').fill('10');
     await page.getByTestId('merchant').fill('Coffee');
     await page.getByTestId('save-tx').click();
-    await expect(row(page, 'sts').getByTestId('before')).toHaveText('$2,417.17');
-    await expect(row(page, 'sts').getByTestId('after')).toHaveText('$2,377.17');
+    await expect(row(page, 'sts').getByTestId('before')).toHaveText('$2,411.42');
+    await expect(row(page, 'sts').getByTestId('after')).toHaveText('$2,371.42');
   });
 
   test('midnight: a change dated yesterday makes the scenario invalid; no stale result is shown', async ({ page }) => {
@@ -270,13 +270,13 @@ test.describe('5B.2 review corrections', () => {
     await addChange(page, 'purchase', async (p) => { await p.getByTestId('whatif-amount').fill('100'); await p.getByRole('dialog').getByLabel('Pay with').selectOption(visa.id); });
     await expect(page.getByTestId('whatif-today-start')).toHaveCount(0); // F3: all cash isn't touched by a card purchase
     await page.getByTestId('whatif-scope').selectOption(visa.id);
-    await expect(page.getByTestId('whatif-today-start')).toContainText('Start of today (owed): $247.66 → $347.66');
+    await expect(page.getByTestId('whatif-today-start')).toContainText('Start of today (owed): $253.41 → $353.41');
     await expect(page.getByTestId('whatif-today-start')).toContainText('Includes 1 what-if change recorded today');
     await expect(page.getByTestId('whatif-days').locator('thead')).toContainText('Owed now');
     await expect(page.getByTestId('whatif-days').locator('thead')).toContainText('Owed with these changes');
     const first = page.getByTestId('whatif-day').first();
-    await expect(first.getByTestId('before')).toHaveText('$247.66');
-    await expect(first.getByTestId('after')).toHaveText('$347.66');
+    await expect(first.getByTestId('before')).toHaveText('$253.41');
+    await expect(first.getByTestId('after')).toHaveText('$353.41');
     // F3: Savings isn't touched either
     await page.getByTestId('whatif-scope').selectOption(demo().accounts.find((a) => a.type === 'savings')!.id);
     await expect(page.getByTestId('whatif-today-start')).toHaveCount(0);

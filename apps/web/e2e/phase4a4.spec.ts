@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Phase 4A.4 through the real UI, on sample data (Safe to Spend $2,427.17). Today is Fri, Nov 13, 2026. */
+/** Phase 4A.4 through the real UI, on sample data (Safe to Spend $2,421.42). Today is Fri, Nov 13, 2026. */
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: 'Savings' | 'Cash', balance: string) {
@@ -42,8 +42,8 @@ test('F1: a bill paid from an empty savings account is counted against spendable
   await d.getByLabel('Date', { exact: true }).fill('2026-11-13');
   await d.getByRole('button', { name: 'Save' }).click();
   await go(page, '/');
-  // every day's low drops by $500: 2,427.17 − 500.00 (before Phase 4A.4 it stayed $2,427.17)
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,927.17');
+  // every day's low drops by $500: 2,421.42 − 500.00 (before Phase 4A.4 it stayed $2,421.42)
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,921.42');
   const w = page.getByTestId('warnings');
   await expect(w).toContainText("Tuition: College fund can't cover it");
   await expect(w).toContainText('Safe to Spend counts the other $500.00 against your spendable accounts.');

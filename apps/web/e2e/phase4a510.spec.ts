@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Phase 4A.5.10 through the real UI: a statement row with the same amount as a pending transaction needs an explicit
  * decision; "Same transaction" posts the pending one once and adds nothing; "Different transaction" imports it as well.
- * Sample data: Safe to Spend $2,427.17, Everyday Checking posted $2,871.23. Today Fri, Nov 13, 2026.
+ * Sample data: Safe to Spend $2,421.42, Everyday Checking posted $2,871.23. Today Fri, Nov 13, 2026.
  */
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -11,7 +11,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function pendingRefund(page: Page) {
@@ -44,7 +44,7 @@ test('"Same transaction": the pending refund is posted once, nothing is added, a
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-done')).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,727.17'); // +300 once
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,721.42'); // +300 once
   await expect(page.getByTestId('available-cash')).toHaveText('$3,171.23');
   await go(page, '/transactions');
   await page.getByLabel('Search transactions').fill('Store return');
@@ -61,6 +61,6 @@ test('"Different transaction": both are kept; the pending one stays pending (not
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-done')).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,727.17'); // the imported +300; the pending +300 not yet
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,721.42'); // the imported +300; the pending +300 not yet
   await expect(page.getByTestId('available-cash')).toHaveText('$3,471.23'); // recorded includes both
 });

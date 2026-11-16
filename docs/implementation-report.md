@@ -1117,6 +1117,14 @@ Checkpoint: `p6a-checkpoint-before` (f87c808). New package `packages/insights` (
 - **Tests:** `packages/insights/test/recurring.test.ts` (28): the sample data (no new pattern; three suppressed; the coffee and Phone cases), each cadence, Possible/Likely, fixed/variable at the 10% boundary, interval and month-end boundaries (Feb 28/29, wrap from the 30th to the 1st, a 4-day drift), active at exactly 1.5 cycles, irregular payments, a missed cycle, an extra or same-day payment, excluded kinds, currencies, payee normalization, linked/name/uncertain scheduled items, order independence, and 20,000 transactions (median about 37–42 ms on Node).
 - **Found, not fixed:** the sample builder's ids repeat and drop some sample transactions (see PROJECT_MEMORY).
 
+## 7av. Sample-data id fix
+
+Checkpoint: `sample-ids-checkpoint-before` (587e02b). Sample data only (`packages/data/src/demo.ts`); no engine, storage, real-workspace id or Phase 6A rule change.
+- **Cause:** the sample's byte generator multiplied past 2^53 in floating point, lost its low bits and repeated ids; three sample transactions were replaced (Phone Sep 22, Shell Sep 26, Blue Bottle Coffee Nov 11). Other sample entities were not affected.
+- **Fix:** a deterministic counter for sample ids (same shape as real ids) and a guard that refuses a repeated sample transaction id. 100 sample transactions (was 97).
+- **Expected values updated** where the restored records change them (each checked by hand; every Safe-to-Spend-type figure moved by exactly −$5.75, the card balance by +$5.75, the Jan 10, 2027 shortfall by +$11.50): the shared Home fixture, 4 data tests, 7 mobile test files, the Phase 6A sample cases, and the sample's starting Safe to Spend and dependent figures in 30 web e2e specs. See PROJECT_MEMORY for the figures.
+- **New test:** `packages/data/test/demo-ids.test.ts` (unique ids across every table, the real id shape, 100 transactions month by month, the three restored records, identical output for the same inputs).
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.

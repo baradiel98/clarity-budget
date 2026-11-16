@@ -17,14 +17,14 @@ import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/h
 /**
  * Phase 4A.5.2 on mobile: "Why this number?" names the card, the amount owed now, and that no payment is scheduled.
  * The same scenario as apps/web/e2e/phase4a52.spec.ts: sample data + a Store card owing $250 with no payment →
- * every day's low drops by $250: 2,427.17 − 250 = 2,177.17.
+ * every day's low drops by $250: 2,421.42 − 250 = 2,171.42 (sample-data id fix: was 2,427.17 − 250 = 2,177.17).
  */
 it('the Safe to Spend explanation shows the card debt counted as owed now', async () => {
   const d = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
   const card: Account = { id: 'store', name: 'Store card', type: 'credit_card', currency: 'USD', openingBalanceCents: -25000, openingDate: SAMPLE_TODAY, spendable: false, archived: false, createdAt: SAMPLE_NOW, updatedAt: SAMPLE_NOW };
   const data: WorkspaceData = { ...d, accounts: [...d.accounts, card] };
   const sts = computeSafeToSpend(engineInput(data, SAMPLE_TODAY));
-  expect(sts.cents).toBe(217717);
+  expect(sts.cents).toBe(217142);
   mockCurrent = sts.explanation;
   const ui = await render(<Explain />);
   expect(ui.getByText('Store card: owed now')).toBeTruthy();

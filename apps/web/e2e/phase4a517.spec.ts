@@ -2,10 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 4A.5.17 through the real UI (production build, sample data; today Fri, Nov 13, 2026). A Store card owing $250
- * with no payment scheduled: Safe to Spend $2,177.17. A $100 card payment from Everyday Checking, posted by neither
- * side, is counted once ($2,177.17). The checking statement shows the debit and the returned payment: the review lists
- * the return option for the payment; confirming it keeps Safe to Spend at $2,177.17 (the card owes $250 again and the
- * money is back). Importing the return as separate income would give $2,277.17.
+ * with no payment scheduled: Safe to Spend $2,171.42. A $100 card payment from Everyday Checking, posted by neither
+ * side, is counted once ($2,171.42). The checking statement shows the debit and the returned payment: the review lists
+ * the return option for the payment; confirming it keeps Safe to Spend at $2,171.42 (the card owes $250 again and the
+ * money is back). Importing the return as separate income would give $2,271.42.
  */
 const SHOTS = process.env.SHOTS_DIR;
 async function setup(page: Page) {
@@ -14,7 +14,7 @@ async function setup(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await page.evaluate(() => { history.pushState({}, '', '/settings'); dispatchEvent(new PopStateEvent('popstate')); });
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
@@ -40,7 +40,7 @@ async function setup(page: Page) {
 test('F1: the returned card payment is offered on its row; confirming it records the return (not income) and the card debt counts again', async ({ page }) => {
   await setup(page);
   await page.evaluate(() => { history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   await page.getByRole('link', { name: 'Import Statement' }).click();
   await page.getByLabel('Import into account').selectOption({ label: 'Everyday Checking' });
   await page.getByTestId('import-file').setInputFiles({ name: 'nov.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Amount,Balance\n2026-11-13,STORE CARD PAYMENT,-100.00,2771.23\n2026-11-13,RETURNED PAYMENT STORE CARD,100.00,2871.23\n') });
@@ -57,7 +57,7 @@ test('F1: the returned card payment is offered on its row; confirming it records
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('0 new transactions imported · 1 existing transaction linked (1 marked posted) · 1 returned card payment recorded');
   await page.evaluate(() => { history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   await page.getByTestId('why-sts').click();
   await expect(page.getByRole('dialog')).not.toContainText('not yet posted by the card issuer');
   await expect(page.getByRole('dialog')).toContainText('−$250.00');

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Phase 4A.5.12 through the real UI: every candidate listed (closest first, none pre-selected), a non-closest choice,
  * a different-amount candidate with its difference, an existing transfer linked from the other account's statement,
- * and the undo message. Sample data: Safe to Spend $2,427.17, Everyday Checking posted $2,871.23, Savings $5,200.00.
+ * and the undo message. Sample data: Safe to Spend $2,421.42, Everyday Checking posted $2,871.23, Savings $5,200.00.
  */
 const SHOTS = process.env.SHOTS_DIR;
 async function sample(page: Page) {
@@ -12,7 +12,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addTx(page: Page, o: { kind: 'Refund' | 'Transfer'; amount: string; merchant?: string; date: string; pending?: boolean; to?: string }) {
@@ -59,7 +59,7 @@ test('two identical pending refunds: both listed, closest first, none pre-select
   await page.getByRole('button', { name: 'Undo import' }).click();
   await expect(page.getByText('Import undone. Removed 0 imported transactions; “Refund A” in Everyday Checking is pending again and no longer linked to the statement.')).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 });
 
 test('a pending $300 refund cleared as $290: listed with the difference; choosing it explains that the amount is kept and the difference shows in the balance check', async ({ page }) => {
@@ -76,7 +76,7 @@ test('a pending $300 refund cleared as $290: listed with the difference; choosin
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-done')).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,717.17'); // 2,427.17 + 290, once
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,711.42'); // 2,421.42 + 290, once
 });
 
 test('an existing transfer to Savings: the Savings statement row is linked to it, not imported as new income', async ({ page }) => {

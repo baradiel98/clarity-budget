@@ -13,7 +13,7 @@ async function sample(page: Page, at: string, width = 1440) {
   await page.setViewportSize({ width, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   if (at !== '2026-11-13') {
     await page.clock.setFixedTime(new Date(`${at}T10:00:00`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));

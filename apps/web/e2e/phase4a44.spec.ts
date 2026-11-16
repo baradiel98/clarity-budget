@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Phase 4A.4.4 through the real UI, on sample data (Safe to Spend $2,427.17, lowest on Dec 1). Today is Fri, Nov 13, 2026. */
+/** Phase 4A.4.4 through the real UI, on sample data (Safe to Spend $2,421.42, lowest on Dec 1). Today is Fri, Nov 13, 2026. */
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: 'Cash' | 'Credit card', amount: string) {
@@ -33,8 +33,8 @@ test('archiving an overdrawn account: the review names the debt, and Safe to Spe
   await add.getByLabel('Account').selectOption({ label: 'Old wallet' });
   await add.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // every day's low drops by $300: 2,427.17 − 300 = 2,127.17
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,127.17');
+  // every day's low drops by $300: 2,421.42 − 300 = 2,121.42
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,121.42');
 
   await go(page, '/settings');
   await page.getByRole('button', { name: 'Archive Old wallet' }).click();
@@ -42,7 +42,7 @@ test('archiving an overdrawn account: the review names the debt, and Safe to Spe
   await page.getByRole('dialog').getByTestId('archive-confirm').click();
   await expect(page.getByRole('button', { name: 'Restore Old wallet' })).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,127.17'); // before Phase 4A.4.4: $2,427.17
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,121.42'); // before Phase 4A.4.4: $2,421.42
   await go(page, '/planning');
   await expect(page.getByTestId('all-warnings')).toContainText('Old wallet is archived and overdrawn by $300.00');
 });
@@ -56,8 +56,8 @@ test('archiving a card that still owes money keeps its warning, and the review s
   await page.getByRole('dialog').getByTestId('archive-confirm').click();
   await go(page, '/');
   // Phase 4A.5.2 (Policy B): no payment is scheduled for the $250, so it is owed now and lowers every day, including
-  // the Dec 1 low: 2,427.17 − 250 = 2,177.17. (Phase 4A.5: $2,427.17, set aside only at the end of the forecast.)
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  // the Dec 1 low: 2,421.42 − 250 = 2,171.42. (Phase 4A.5: $2,421.42, set aside only at the end of the forecast.)
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   const w = page.getByTestId('warnings');
   await expect(w).toContainText('$250.00 on Store card with no payment scheduled');
   await expect(w).toContainText("Store card is archived; archiving doesn't clear what it owes.");

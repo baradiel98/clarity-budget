@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 4A.5.9 through the real UI: a negative savings balance reduces Safe to Spend; a partial pending match in
- * Update balance; a statement row that is a pending deposit clearing. Sample data: Safe to Spend $2,427.17,
+ * Update balance; a statement row that is a pending deposit clearing. Sample data: Safe to Spend $2,421.42,
  * Everyday Checking posted $2,871.23. Today Fri, Nov 13, 2026.
  */
 async function sample(page: Page) {
@@ -11,7 +11,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function pendingRefund(page: Page, amount: string, merchant: string) {
@@ -37,7 +37,7 @@ test('a savings account at −$50 reduces Safe to Spend by $50 and is named; a p
   await a.getByLabel('Balance today').fill('-50');
   await a.getByRole('button', { name: 'Save' }).click();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,377.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,371.42');
   await expect(page.getByTestId('warnings')).toContainText('Holiday fund is overdrawn by $50.00');
   await page.getByTestId('why-sts').click();
   await expect(page.getByRole('dialog')).toContainText('Holiday fund overdrawn balance');
@@ -61,7 +61,7 @@ test('Update balance: a +$200 difference with a $300 pending deposit is flagged 
   await u.getByTestId('pending-unrelated').check();
   await u.getByRole('button', { name: 'Record adjustment' }).click();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,627.17'); // +200; the pending $300 still not spendable
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,621.42'); // +200; the pending $300 still not spendable
 });
 
 test('import: a statement row that is a pending deposit clearing is left out and named; Mark posted reconciles without an adjustment', async ({ page }) => {
@@ -85,5 +85,5 @@ test('import: a statement row that is a pending deposit clearing is left out and
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-done')).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,727.17'); // +300 once
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,721.42'); // +300 once
 });

@@ -13,7 +13,7 @@ async function sample(page: Page, width = 1440) {
   await page.setViewportSize({ width, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const rows = (page: Page) => page.getByTestId('paid-row');
 
@@ -49,7 +49,7 @@ test('collapsed by default; opens and closes from the keyboard; lists the three 
   await expect(rows(page)).toHaveCount(0);
   // looking at the history changed nothing
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await expect(page.getByTestId('available-cash')).toHaveText('$2,871.23');
 });
 

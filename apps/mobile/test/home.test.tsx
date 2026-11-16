@@ -60,11 +60,11 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
 
   it('a shortfall (overdue bills, Jan 10, 2027): Short by, its low and the not-counted income stay on the card; repeats hidden', async () => {
     const ui = await show(data, '2027-01-10');
-    expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('Short by$1,536.89');
+    expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('Short by$1,548.39');
     expect(ui.getByTestId('sts-caption')).toHaveTextContent('What is scheduled is more than your cash and reserve cover through Feb 28.', { exact: true }); // V2: no repeated date
-    expect(ui.getByTestId('sts-low')).toHaveTextContent('Lowest through Feb 28 · Jan 10−$1,336.89', { exact: false });
+    expect(ui.getByTestId('sts-low')).toHaveTextContent('Lowest through Feb 28 · Jan 10−$1,348.39', { exact: false });
     expect(ui.getByTestId('sts-excluded')).toHaveTextContent('4 income items are not counted because the amount is estimated, unknown or not yet recorded.');
-    for (const id of ['lowest', 'lowest-before-income', 'end-of-day']) expect(ui.queryByTestId(id)).toBeNull(); // all −$1,336.89 on Jan 10
+    for (const id of ['lowest', 'lowest-before-income', 'end-of-day']) expect(ui.queryByTestId(id)).toBeNull(); // all −$1,348.39 on Jan 10 (two overdue card payments, each $5.75 more since the sample-data id fix)
     expect(ui.getByTestId('recorded-balance')).toHaveTextContent('$2,871.23');
   });
 

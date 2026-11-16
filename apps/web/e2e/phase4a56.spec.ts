@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 4A.5.6 through the real UI: pending credits and the balance convention.
- * Sample data: Safe to Spend $2,427.17 (lowest Dec 1), Everyday Checking. Today is Fri, Nov 13, 2026.
+ * Sample data: Safe to Spend $2,421.42 (lowest Dec 1), Everyday Checking. Today is Fri, Nov 13, 2026.
  */
 const HINT = 'Enter the posted (cleared) balance your bank shows right now, without pending items';
 async function sample(page: Page) {
@@ -11,7 +11,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 
@@ -40,9 +40,9 @@ test('a pending refund into checking is visible but not spendable; marking it po
   await d.getByLabel(/Pending/).check();
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // recorded balance shows it (2,871.23 + 300), Safe to Spend doesn't (was $2,727.17 before Phase 4A.5.6)
+  // recorded balance shows it (2,871.23 + 300), Safe to Spend doesn't (was $2,721.42 before Phase 4A.5.6)
   await expect(page.getByTestId('available-cash')).toHaveText('$3,171.23');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await page.getByTestId('why-sts').click();
   const why = page.getByRole('dialog');
   await expect(why).toContainText('Everyday Checking: pending credit not yet available');
@@ -52,7 +52,7 @@ test('a pending refund into checking is visible but not spendable; marking it po
   await page.getByRole('button', { name: 'Why this number? Current recorded balance' }).click();
   await expect(page.getByRole('dialog')).toContainText("includes $300.00 of pending credits, which aren't available to spend until they clear");
   await page.keyboard.press('Escape');
-  // affordability uses the same money: lowest point 2,627.17 before the $200 reserve → $2,700 is short
+  // affordability uses the same money: lowest point 2,621.42 before the $200 reserve → $2,700 is short
   await page.getByRole('button', { name: 'Can I afford this?' }).first().click();
   await page.getByRole('dialog').getByTestId('afford-amount').fill('2700');
   await expect(page.getByTestId('afford-headline')).toHaveText('Not without coming up short');
@@ -66,7 +66,7 @@ test('a pending refund into checking is visible but not spendable; marking it po
   await page.getByRole('dialog').getByLabel(/Pending/).uncheck();
   await page.getByTestId('save-tx').click();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,727.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,721.42');
   await expect(page.getByTestId('available-cash')).toHaveText('$3,171.23');
 });
 

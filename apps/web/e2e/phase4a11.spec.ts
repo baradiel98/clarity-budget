@@ -17,7 +17,7 @@ async function sample(page: Page, iso = '2026-11-13T10:00:00') {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 async function expense(page: Page, amount: string, merchant: string, date: string) {
   await page.keyboard.press('n');

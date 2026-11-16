@@ -4,7 +4,7 @@ import { fresh, PASS, toDashboard } from './helpers';
 /**
  * Phase 4A.5.8 through the real UI: signed balances, card credit, the "Already included" rules, the pending-match
  * safeguard in Update balance, per-account transfer inclusion, backdated entries and history labels.
- * Sample data: Safe to Spend $2,427.17, Everyday Checking $2,871.23 (opened Oct 14). Today is Fri, Nov 13, 2026.
+ * Sample data: Safe to Spend $2,421.42, Everyday Checking $2,871.23 (opened Oct 14). Today is Fri, Nov 13, 2026.
  */
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -12,7 +12,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: string, amount: string, cardMode?: 'Owed' | 'In credit') {
@@ -47,7 +47,7 @@ test('D1: an overdrawn account keeps its minus sign; invalid input gets a messag
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('−$50.00').first()).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,377.17'); // 2,427.17 − 50 (not + 50)
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,371.42'); // 2,421.42 − 50 (not + 50)
   await expect(page.getByTestId('warnings')).toContainText('Overdrawn is overdrawn: −$50.00 today');
   // update it to a different negative figure
   await go(page, '/settings');
@@ -58,7 +58,7 @@ test('D1: an overdrawn account keeps its minus sign; invalid input gets a messag
   await expect(a.getByTestId('adjustment-preview')).toContainText('−$70.00');
   await a.getByRole('button', { name: 'Record adjustment' }).click();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,307.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,301.42');
 });
 
 test('D1 in onboarding: "-100" stays −$100 (it was saved as +$100 before Phase 4A.5.8)', async ({ page }) => {
@@ -84,7 +84,7 @@ test('D4: a card in credit is shown and reconciled as a credit, never as money o
   await a.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('In credit $50.00')).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17'); // a credit isn't spendable and nothing is owed
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42'); // a credit isn't spendable and nothing is owed
   await go(page, '/settings');
   await page.getByRole('button', { name: 'Update balance of Store card' }).click();
   const u = page.getByRole('dialog');
@@ -100,7 +100,7 @@ test('D4: a card in credit is shown and reconciled as a credit, never as money o
   await u.getByRole('button', { name: 'Record adjustment' }).click();
   await expect(page.getByText('Owed $30.00')).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,397.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,391.42');
 });
 
 test('D2/D8: a difference that matches a pending item must be resolved; marking it posted reconciles once, with no adjustment', async ({ page }) => {
@@ -121,7 +121,7 @@ test('D2/D8: a difference that matches a pending item must be resolved; marking 
   await u.getByRole('button', { name: 'Confirm balance' }).click();
   await expect(page.getByText("Everyday Checking matches your bank's posted balance as of Nov 13. No adjustment needed.")).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,727.17'); // +300 once
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,721.42'); // +300 once
   await expect(page.getByTestId('available-cash')).toHaveText('$3,171.23');
   // the "unrelated" path keeps the item pending and records the adjustment
   await addPendingRefund(page, '40', 'Second return');
@@ -131,7 +131,7 @@ test('D2/D8: a difference that matches a pending item must be resolved; marking 
   await u.getByTestId('pending-unrelated').check();
   await u.getByRole('button', { name: 'Record adjustment' }).click();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,767.17'); // +40 adjustment; the pending $40 still not spendable
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,761.42'); // +40 adjustment; the pending $40 still not spendable
   await page.getByTestId('why-sts').click();
   await expect(page.getByRole('dialog')).toContainText('Everyday Checking: pending credit not yet available');
   await expect(page.getByRole('dialog')).toContainText('−$40.00');
@@ -185,7 +185,7 @@ test('D6/D7: a backdated purchase after a confirmed balance is history, labelled
   await expect(d.getByTestId('already-included').getByRole('checkbox')).toBeChecked(); // before the Nov 13 confirmation
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await go(page, '/transactions');
   await page.getByLabel('Search transactions').fill('Late receipt');
   const badge = page.getByTestId('history-only').first();

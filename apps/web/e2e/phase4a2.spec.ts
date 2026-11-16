@@ -112,7 +112,7 @@ test('entering the scheduled rent through Add Transaction links it to the bill: 
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await page.keyboard.press('n');
   await page.getByTestId('amount').fill('1450');
   await page.getByTestId('merchant').fill('Rent');
@@ -120,6 +120,6 @@ test('entering the scheduled rent through Add Transaction links it to the bill: 
   await expect(page.getByRole('dialog')).toContainText("This pays Rent due Dec 1, so it won't be counted again in your forecast.");
   await page.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17'); // not $977.17: counted once
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42'); // not $977.17: counted once
   await expect(page.getByTestId('warnings')).toHaveCount(0);
 });

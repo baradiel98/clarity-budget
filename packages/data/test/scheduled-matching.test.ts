@@ -154,7 +154,7 @@ describe('the suggestion: amount and date alone never link', () => {
 });
 
 describe('the original discrepancy (sample data, Phase 4A.8 report)', () => {
-  it('"PAYMENT TO STORE CARD −$100" is not offered against the Electricity bill (estimated $91.40, Nov 18): Safe to Spend stays $2,177.17', () => {
+  it('"PAYMENT TO STORE CARD −$100" is not offered against the Electricity bill (estimated $91.40, Nov 18): Safe to Spend stays $2,171.42', () => {
     const NOW = Date.UTC(2026, 10, 13, 15);
     const b = new Book();
     b.data = buildDemoWorkspace('2026-11-13', NOW);
@@ -163,15 +163,15 @@ describe('the original discrepancy (sample data, Phase 4A.8 report)', () => {
     b.data = applyOps(b.data, r.ops);
     const chk = b.data.accounts.find((a) => a.name === 'Everyday Checking')!.id;
     const elec = expandOccurrences(b.data.recurring, b.data.exceptions, b.data.transactions, { from: '2026-11-01', to: '2026-11-30', today: b.today }).find((o) => o.name === 'Electricity')!;
-    expect([elec.date, elec.amountCents, elec.amountBasis, b.sts()]).toEqual(['2026-11-18', 9140, 'history_average', 217717]);
+    expect([elec.date, elec.amountCents, elec.amountBasis, b.sts()]).toEqual(['2026-11-18', 9140, 'history_average', 217142]); // sample $2,421.42 − Store card $250.00
     const lines: Line[] = [['2026-11-12', 'PAYMENT TO STORE CARD', -10000, 277123], ['2026-11-13', 'RETURNED PAYMENT', 10000, 287123]];
     const rv = b.review(chk, lines, undefined, { schedules: true });
     // before 4A.9 this row was offered Electricity (amount within 25% of $91.40, 6 days before it) and it was ticked
     expect(row(rv, 'PAYMENT TO STORE CARD').occurrenceMatch).toBeNull();
     commitDefaults(b, rv, { 'PAYMENT TO STORE CARD': 'auto', 'RETURNED PAYMENT': `row:${row(rv, 'RETURNED PAYMENT').statementReturnOf![0]!.paymentRow}` }, { other: { 'PAYMENT TO STORE CARD': r.account.id } });
-    // Checking −100 + 100; Store card still owes 250; Electricity still due → $2,177.17 (it was $2,268.57)
+    // Checking −100 + 100; Store card still owes 250; Electricity still due → $2,171.42 (it was $2,262.82: $91.40 more)
     const after = expandOccurrences(b.data.recurring, b.data.exceptions, b.data.transactions, { from: '2026-11-01', to: '2026-11-30', today: b.today }).find((o) => o.name === 'Electricity')!;
-    expect([b.sts(), after.status]).toEqual([217717, 'estimated']);
+    expect([b.sts(), after.status]).toEqual([217142, 'estimated']);
     // the pre-4A.8 shape (the row imported as an expense with no payee named): still only a suggestion, not selected
     const rv2 = b.review(chk, [['2026-11-12', 'ONLINE PMT 7781', -10000, 277123]], undefined, { schedules: true });
     expect(row(rv2, 'ONLINE PMT 7781').occurrenceMatch).toMatchObject({ name: 'Electricity', strong: false });

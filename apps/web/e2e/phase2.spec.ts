@@ -14,14 +14,14 @@ async function sampleOn(page: Page, date: string, width = 1440) {
 test.describe('dashboard (sample data, Nov 13 2026)', () => {
   test('every item behind the month-end figure is listed; Safe to Spend explains the later items', async ({ page }) => {
     await sampleOn(page, '2026-11-13');
-    await expect(page.getByTestId('month-end')).toHaveText('$4,077.17');
+    await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
     await expect(page.getByRole('heading', { name: /Upcoming · through Nov 30/ })).toBeVisible();
     const up = page.getByTestId('upcoming');
-    for (const [name, amt] of [['Electricity', '−$91.40'], ['Paycheck', '+$1,860.00'], ['Phone', '−$65.00'], ['Card payment', '−$247.66'], ['Savings', '−$250.00']] as const) {
+    for (const [name, amt] of [['Electricity', '−$91.40'], ['Paycheck', '+$1,860.00'], ['Phone', '−$65.00'], ['Card payment', '−$253.41'], ['Savings', '−$250.00']] as const) {
       await expect(up.locator('.list-row', { hasText: name })).toContainText(amt);
     }
     // Phase 4A: Safe to Spend now covers the Dec 1 rent (horizon = end of next month); it was $2,579.83 when it stopped at Nov 30.
-    await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+    await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
     // Phase 4B.2: the sentence about the later items is in "Why this number?" (no longer on the card), with each item listed
     await expect(page.getByTestId('sts-after')).toHaveCount(0);
     await page.getByTestId('why-sts').click();

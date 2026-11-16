@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Phase 4A.5.15 through the real UI (production build, sample data: Safe to Spend $2,427.17; today Fri, Nov 13, 2026).
- * A Store card owing $250 with no payment scheduled lowers it to $2,177.17. A $100 payment from Everyday Checking that
- * neither bank has posted yet is counted exactly once: checking −$100, the card owes $150 → still $2,177.17
- * (4A.5.14 counted it twice: $2,077.17). The same scenario as apps/mobile/test/card-payment-transit.test.tsx.
+ * Phase 4A.5.15 through the real UI (production build, sample data: Safe to Spend $2,421.42; today Fri, Nov 13, 2026).
+ * A Store card owing $250 with no payment scheduled lowers it to $2,171.42. A $100 payment from Everyday Checking that
+ * neither bank has posted yet is counted exactly once: checking −$100, the card owes $150 → still $2,171.42
+ * (4A.5.14 counted it twice: $2,071.42). The same scenario as apps/mobile/test/card-payment-transit.test.tsx.
  */
 const SHOTS = process.env.SHOTS_DIR;
 async function sample(page: Page) {
@@ -13,7 +13,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 
@@ -27,7 +27,7 @@ test('a card payment pending at both banks is counted once; "Why this number?" n
   await a.getByLabel('Amount owed today').fill('250');
   await a.getByRole('button', { name: /^(Add account|Save)$/ }).click();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   await page.keyboard.press('n');
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
@@ -40,7 +40,7 @@ test('a card payment pending at both banks is counted once; "Why this number?" n
   if (await occ.count()) await occ.uncheck();
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   await page.getByTestId('why-sts').click();
   const why = page.getByRole('dialog');
   await expect(why).toContainText('Store card: $100.00 payment from Everyday Checking not yet posted by the card issuer');
@@ -57,5 +57,5 @@ test('a card payment pending at both banks is counted once; "Why this number?" n
   await e.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
 });

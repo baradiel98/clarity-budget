@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 4A.5.18 through the real UI (production build, sample data; today Fri, Nov 13, 2026). A Store card owing $250
- * (no payment scheduled): Safe to Spend $2,177.17; a $100 card payment from Everyday Checking posted by neither side is
- * counted once ($2,177.17). Recorded as separate income the returned $100 would give $2,277.17.
+ * (no payment scheduled): Safe to Spend $2,171.42; a $100 card payment from Everyday Checking posted by neither side is
+ * counted once ($2,171.42). Recorded as separate income the returned $100 would give $2,271.42.
  */
 const SHOTS = process.env.SHOTS_DIR;
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
@@ -13,7 +13,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 async function addAccount(page: Page, name: string, type: 'Credit card' | 'Checking', amount: string) {
   await go(page, '/settings');
@@ -40,10 +40,10 @@ async function cardPayment(page: Page) {
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
 }
 
-test('manual entry: $100 income offered as the return of the card payment; a decision is required; recording it keeps $2,177.17', async ({ page }) => {
+test('manual entry: $100 income offered as the return of the card payment; a decision is required; recording it keeps $2,171.42', async ({ page }) => {
   await sample(page);
   await cardPayment(page);
   await page.keyboard.press('n');
@@ -63,7 +63,7 @@ test('manual entry: $100 income offered as the return of the card payment; a dec
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/518-01-manual-return.png`, fullPage: false });
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   // nothing left to return: a second $100 deposit isn't offered as a return
   await page.keyboard.press('n');
   await page.getByRole('dialog').getByRole('button', { name: 'Income', exact: true }).click();
@@ -89,15 +89,15 @@ test('import: a $40 "PAYMENT RETURNED" row is offered as a partial return; the r
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('0 new transactions imported · 1 returned card payment recorded');
   await go(page, '/');
-  // checking −100 + 40; Store card 250 − 60 = 190 → 2,427.17 − 60 − 190 = 2,177.17
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  // checking −100 + 40; Store card 250 − 60 = 190 → 2,421.42 − 60 − 190 = 2,171.42
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
 });
 
 test('opening balance: a pending $50 from before "New checking" was added counts; the user can say it had already posted', async ({ page }) => {
   await sample(page);
   await addAccount(page, 'New checking', 'Checking', '500');
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,927.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,921.42');
   await page.keyboard.press('n');
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('50');
@@ -108,11 +108,11 @@ test('opening balance: a pending $50 from before "New checking" was added counts
   await d.getByLabel(/Pending/).check();
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,877.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,871.42');
   await page.getByRole('link', { name: 'Transactions' }).first().click();
   await page.getByRole('button', { name: 'Old hold', exact: true }).first().click();
   await expect(page.getByRole('dialog').getByTestId('opening-posted')).toContainText('because the balance you entered was the posted balance');
   await page.getByRole('dialog').getByRole('button', { name: 'It had already posted when I added New checking' }).click();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,927.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,921.42');
 });

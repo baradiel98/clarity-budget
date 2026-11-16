@@ -7,7 +7,7 @@ import { fresh, onboard, toDashboard } from './helpers';
  * warnings, then the days that change. Production build, sample data, today Fri, Nov 13, 2026.
  *
  * Hand-worked "heavy" scenario (a $4,000.00 purchase posted today, the Nov 19 paycheck skipped, Rent changed to $1,900.00):
- *   start of today $2,871.23 − $4,000.00 = −$1,128.77; month-end (Nov 30) $4,077.17 − $4,000.00 − $1,860.00 = −$1,782.83
+ *   start of today $2,871.23 − $4,000.00 = −$1,128.77; month-end (Nov 30) $4,071.42 − $4,000.00 − $1,860.00 = −$1,788.58
  *   (Rent is Dec 1, after month-end).
  */
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
@@ -17,7 +17,7 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.setViewportSize({ width, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await go(page, '/planning');
   await page.getByTestId('whatif-entry').click();
   await expect(page.getByTestId('whatif-baseline')).toBeVisible();
@@ -86,8 +86,8 @@ test('heavy scenario: results, then warnings, then days; negative figures in red
   await expect(page.getByTestId('whatif-today-start')).toContainText('$2,871.23');
   await expect(page.getByTestId('whatif-today-start')).toContainText('−$1,128.77');
   const me = page.getByTestId('whatif-row-monthEnd');
-  await expect(me.getByTestId('before')).toHaveText('$4,077.17');
-  await expect(me.getByTestId('after')).toHaveText('−$1,782.83');
+  await expect(me.getByTestId('before')).toHaveText('$4,071.42');
+  await expect(me.getByTestId('after')).toHaveText('−$1,788.58');
   await expect(me.getByTestId('after').locator('.money')).toHaveClass(/neg/);
   await expect(me.getByTestId('before').locator('.money')).not.toHaveClass(/neg/);
   await expect(page.getByTestId('whatif-day').first().getByTestId('after').locator('.money')).toHaveClass(/neg/);

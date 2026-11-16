@@ -66,8 +66,8 @@ describe('Planning · daily ledger (mobile)', () => {
     const ui = await render(<Planning />);
     await act(async () => { fireEvent.press(ui.getByTestId('ledger-scope')); });
     expect(ui.getByTestId('ledger-card-note')).toHaveTextContent("Projected card balances include only charges, payments and refunds you recorded or scheduled. Interest and fees you haven't recorded aren't included.");
-    // the sample's Visa owes $247.66 today
-    expect(ui.getAllByTestId('tl-day-end')[0]).toHaveTextContent('Owed $247.66');
+    // the sample's Visa owes $253.41 today (247.66 + the Nov 11 coffee restored by the sample-data id fix)
+    expect(ui.getAllByTestId('tl-day-end')[0]).toHaveTextContent('Owed $253.41');
     sheet.mockRestore();
   });
 });

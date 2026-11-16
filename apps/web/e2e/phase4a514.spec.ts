@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Phase 4A.5.14 through the real UI (production build, sample data; Safe to Spend $2,427.17, Everyday Checking posted
+ * Phase 4A.5.14 through the real UI (production build, sample data; Safe to Spend $2,421.42, Everyday Checking posted
  * $2,871.23, Savings $5,200.00; today Fri, Nov 13, 2026): each transfer leg settles on its own; money on its way in is
  * not spendable; a transfer fee is explicit; old pending items are listed; the import says exactly what it did; the
  * Add form never hides a pending setting.
@@ -13,7 +13,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 /** A transfer recorded through the form; `status` is the visible Status choice. */
@@ -61,7 +61,7 @@ test('D7: Pending ticked on an expense, then Transfer: the Status choice shows i
 test('D1/D8: checking → savings; the checking statement links ITS leg only ("Sent · awaiting deposit"); the import says 0 imported, 1 linked; undo names both sides', async ({ page }) => {
   await sample(page);
   await transfer(page, { amount: '100', from: 'Everyday Checking', to: 'Savings', date: '2026-11-12', status: 'Not posted by either bank yet' });
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,327.17'); // money going out counts at once
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,321.42'); // money going out counts at once
   await importCsv(page, 'Everyday Checking', '2026-11-13,ONLINE TRANSFER TO SAV,-100.00,2771.23\n');
   const choice = page.getByTestId('match-choice-2');
   await choice.getByLabel("It's this one: Nov 12 · Transfer · −$100.00 · Everyday Checking · pending · transfer").check();
@@ -79,18 +79,18 @@ test('D1/D8: checking → savings; the checking statement links ITS leg only ("S
   await expect(badges.filter({ hasText: 'Sent from Everyday Checking · awaiting deposit' }).first()).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/514-02-sent-awaiting-deposit.png`, fullPage: false });
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,327.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,321.42');
   await go(page, '/import');
   await page.getByRole('button', { name: 'Undo' }).first().click();
   await expect(page.getByText('Import undone. Removed 0 imported transactions; “Transfer” in Everyday Checking is pending again and no longer linked to the statement; the other side in Savings is unchanged (pending).')).toBeVisible();
 });
 
-test('D2: savings → checking still pending at checking: not spendable ($2,427.17, not $2,527.17); "Why this number?" says so', async ({ page }) => {
+test('D2: savings → checking still pending at checking: not spendable ($2,421.42, not $2,521.42); "Why this number?" says so', async ({ page }) => {
   await sample(page);
   await transfer(page, { amount: '100', from: 'Savings', to: 'Everyday Checking', date: '2026-11-12', status: 'Sent · awaiting deposit' });
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await transfer(page, { amount: '50', from: 'Savings', to: 'Everyday Checking', date: '2026-11-12', status: 'Posted by both banks' });
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,477.17'); // a transfer both banks posted counts
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,471.42'); // a transfer both banks posted counts
   await page.getByTestId('why-sts').click();
   await expect(page.getByRole('dialog')).toContainText('Everyday Checking: pending credit not yet available');
 });
@@ -107,12 +107,12 @@ test('D6: $100 sent, $95 arrived: linked only with the $5 fee confirmed; the fee
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('0 new transactions imported · 1 existing transaction linked (1 marked posted) · 1 transfer fee recorded · 1 transfer awaiting the other bank');
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,327.17'); // checking: −$95 transfer and −$5 fee, both still pending
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,321.42'); // checking: −$95 transfer and −$5 fee, both still pending
   await go(page, '/settings');
   await expect(page.getByRole('main')).toContainText('$5,295.00');
 });
 
-test('D4: a check entered Oct 20 and cashed Nov 12 is listed as an older pending transaction; linked once ($2,227.17, not $2,027.17)', async ({ page }) => {
+test('D4: a check entered Oct 20 and cashed Nov 12 is listed as an older pending transaction; linked once ($2,221.42, not $2,021.42)', async ({ page }) => {
   await sample(page);
   await page.keyboard.press('n');
   const d = page.getByRole('dialog');
@@ -124,7 +124,7 @@ test('D4: a check entered Oct 20 and cashed Nov 12 is listed as an older pending
   await d.getByLabel(/Pending/).check();
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,227.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,221.42');
   await importCsv(page, 'Everyday Checking', '2026-11-12,CHECK 12,-200.00,2671.23\n');
   await expect(page.getByTestId('match-stale-2')).toHaveText('Older pending transactions (outside the normal 10-day matching window)');
   await expect(page.getByLabel('Import row 2')).toBeDisabled();
@@ -133,5 +133,5 @@ test('D4: a check entered Oct 20 and cashed Nov 12 is listed as an older pending
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('0 new transactions imported · 1 existing transaction linked (1 marked posted)');
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,227.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,221.42');
 });

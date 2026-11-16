@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 4A.8 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026). A Store card owing
- * $250 (no payment scheduled): Safe to Spend $2,177.17 (sample $2,427.17 − 250).
+ * $250 (no payment scheduled): Safe to Spend $2,171.42 (sample $2,421.42 − 250).
  * - A checking statement with "PAYMENT TO STORE CARD −$100" and "RETURNED PAYMENT +$100" (neither in Clarity): paired,
- *   Checking −100 + 100 and the card still owed $250 → $2,177.17. As a separate refund it would be $2,277.17.
+ *   Checking −100 + 100 and the card still owed $250 → $2,171.42. As a separate refund it would be $2,271.42.
  * - A $100 payment fully returned; the Store card statement shows $80 received: no fee option (returns can't exceed
  *   the payment).
  */
@@ -16,7 +16,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await go(page, '/settings');
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
@@ -26,7 +26,7 @@ async function sample(page: Page) {
   await a.getByRole('button', { name: /^(Add account|Save)$/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
 }
 const CSV = 'Date,Description,Amount,Balance\n2026-11-12,PAYMENT TO STORE CARD,-100.00,2771.23\n2026-11-13,RETURNED PAYMENT,100.00,2871.23\n';
 async function review(page: Page) {
@@ -42,7 +42,7 @@ async function review(page: Page) {
 }
 const PAIR = "It's the return of the card payment in row 2: Nov 12 · PAYMENT TO STORE CARD · −$100.00";
 
-test('a statement with a card payment and its return: paired on confirmation; Safe to Spend stays $2,177.17', async ({ page }) => {
+test('a statement with a card payment and its return: paired on confirmation; Safe to Spend stays $2,171.42', async ({ page }) => {
   await sample(page);
   await review(page);
   // the payment row: a transfer with Store card suggested, not selected yet; the return row: unselected, a decision asked
@@ -64,10 +64,10 @@ test('a statement with a card payment and its return: paired on confirmation; Sa
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('1 new transaction imported · 1 returned card payment recorded');
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
 });
 
-test('the user says the return is a separate transaction: imported as new (their decision) → $2,277.17', async ({ page }) => {
+test('the user says the return is a separate transaction: imported as new (their decision) → $2,271.42', async ({ page }) => {
   await sample(page);
   await review(page);
   await page.getByLabel('Import row 2').check();
@@ -75,8 +75,8 @@ test('the user says the return is a separate transaction: imported as new (their
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('2 new transactions imported · 1 transfer awaiting the other bank');
   await go(page, '/');
-  // Checking −100 + 100; Store card 250 − 100 on its way = 150 → 2,427.17 − 150
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,277.17');
+  // Checking −100 + 100; Store card 250 − 100 on its way = 150 → 2,421.42 − 150
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,271.42');
 });
 
 test('a fully returned $100 payment: the card statement\'s $80 can\'t be linked as the payment with a fee', async ({ page }) => {
@@ -104,7 +104,7 @@ test('a fully returned $100 payment: the card statement\'s $80 can\'t be linked 
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   // the Store card statement: $80 received
   await page.getByRole('link', { name: 'Import Statement' }).click();
   await page.getByLabel('Import into account').selectOption({ label: 'Store card' });
@@ -117,7 +117,7 @@ test('a fully returned $100 payment: the card statement\'s $80 can\'t be linked 
   await expect(choice.getByRole('radio', { name: /Nov 12 · .*\+\$100\.00 · Store card/ })).toBeDisabled();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4a8-02-fee-refused.png`, fullPage: true });
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,177.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
 });
 
 test('Capture: once "It\'s the return of this card payment" is chosen, Category is hidden (as in the Add form)', async ({ page }) => {

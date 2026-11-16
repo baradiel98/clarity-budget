@@ -7,10 +7,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  *
  * Hand-worked end-of-day figures for all spendable cash (sample data; each follows from the one before):
  *   Nov 13 $2,871.23 (recorded balance) · Nov 18 −$91.40 → $2,779.83 · Nov 19 +$1,860.00 → $4,639.83 ·
- *   Nov 22 −$65.00 → $4,574.83 · Nov 25 −$247.66 → $4,327.17 · Nov 30 −$250.00 → $4,077.17 · Dec 1 −$1,450.00 → $2,627.17 ·
- *   Dec 3 +$1,860.00 → $4,487.17 · Dec 9 (Streaming is charged to the card) $4,487.17 · Dec 17 +$1,860.00 → $6,347.17 ·
- *   Dec 18 −$91.40 → $6,255.77 · Dec 22 −$65.00 → $6,190.77 · Dec 25 −$15.49 → $6,175.28 ·
- *   Dec 31 −$250.00 (lowest $5,925.28) +$1,860.00 → $7,785.28.
+ *   Nov 22 −$65.00 → $4,574.83 · Nov 25 −$253.41 → $4,321.42 · Nov 30 −$250.00 → $4,071.42 · Dec 1 −$1,450.00 → $2,621.42 ·
+ *   Dec 3 +$1,860.00 → $4,481.42 · Dec 9 (Streaming is charged to the card) $4,481.42 · Dec 17 +$1,860.00 → $6,341.42 ·
+ *   Dec 18 −$91.40 → $6,250.02 · Dec 22 −$65.00 → $6,185.02 · Dec 25 −$15.49 → $6,169.53 ·
+ *   Dec 31 −$250.00 (lowest $5,919.53) +$1,860.00 → $7,779.53.
  */
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light') {
@@ -19,14 +19,14 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.setViewportSize({ width, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const day = (page: Page, date: string) => page.getByTestId('tl-day').filter({ has: page.getByRole('button', { name: new RegExp(`^Day details: ${date},`) }) });
 const box = async (l: Locator) => (await l.boundingBox())!;
 const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
   a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 
-const CASH_ENDS = ['$2,871.23', '$2,779.83', '$4,639.83', '$4,574.83', '$4,327.17', '$4,077.17', '$2,627.17', '$4,487.17', '$4,487.17', '$6,347.17', '$6,255.77', '$6,190.77', '$6,175.28', '$7,785.28'];
+const CASH_ENDS = ['$2,871.23', '$2,779.83', '$4,639.83', '$4,574.83', '$4,321.42', '$4,071.42', '$2,621.42', '$4,481.42', '$4,481.42', '$6,341.42', '$6,250.02', '$6,185.02', '$6,169.53', '$7,779.53'];
 
 test('the date opens Day details; no separate Day details link; figures and records unchanged', async ({ page }) => {
   await sample(page);
@@ -44,19 +44,19 @@ test('the date opens Day details; no separate Day details link; figures and reco
   // start and lowest come from the same ledger as Day details
   await expect(day(page, 'Wed, Nov 18').getByTestId('tl-day-range')).toHaveText('Start Start of day: $2,871.23');
   await expect(day(page, 'Wed, Nov 18').getByTestId('tl-day-low')).toHaveCount(0); // lowest = end: not repeated
-  await expect(day(page, 'Thu, Dec 31').getByTestId('tl-day-low')).toContainText('$5,925.28');
+  await expect(day(page, 'Thu, Dec 31').getByTestId('tl-day-low')).toContainText('$5,919.53');
   await btn.click();
   const d = page.getByRole('dialog');
   await expect(d).toContainText('Wed, Nov 18 · All spendable cash');
   await expect(d.locator('.explain-line').filter({ hasText: 'End of day' })).toContainText('$2,779.83');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Day details: Thu, Dec 31, All spendable cash' }).click();
-  await expect(d.locator('.explain-line').filter({ hasText: 'Lowest during the day' })).toContainText('$5,925.28');
-  await expect(d.locator('.explain-line').filter({ hasText: 'End of day' })).toContainText('$7,785.28');
+  await expect(d.locator('.explain-line').filter({ hasText: 'Lowest during the day' })).toContainText('$5,919.53');
+  await expect(d.locator('.explain-line').filter({ hasText: 'End of day' })).toContainText('$7,779.53');
   await page.keyboard.press('Escape');
   // nothing was recorded or changed by looking
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await expect(page.getByTestId('available-cash')).toContainText('$2,871.23');
 });
 
@@ -140,9 +140,9 @@ test('dense day with a long name, and a day that dips below zero: whole figures,
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await go(page, '/planning');
-  // Dec 1: $4,077.17 − $1,450.00 − $1,234.56 = $1,392.61 (no money in, so the lowest is the end: not repeated)
+  // Dec 1: $4,071.42 − $1,450.00 − $1,234.56 = $1,386.86 (no money in, so the lowest is the end: not repeated)
   const dec1 = day(page, 'Tue, Dec 1');
-  await expect(dec1.getByTestId('tl-day-end')).toContainText('$1,392.61');
+  await expect(dec1.getByTestId('tl-day-end')).toContainText('$1,386.86');
   await expect(dec1.getByTestId('tl-day-low')).toHaveCount(0);
   await expect(dec1.getByTestId('tl-item')).toHaveCount(2);
   const item = dec1.getByTestId('tl-item').filter({ hasText: 'Annual car insurance' });
@@ -152,17 +152,17 @@ test('dense day with a long name, and a day that dips below zero: whole figures,
   expect(overlaps(nm, amt)).toBe(false);
   expect(overlaps(amt, act)).toBe(false);
   expect(await item.locator('.tl-amt').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  // Dec 3: $1,392.61 − $3,000.00 = −$1,607.39 lowest, then + $1,860.00 → $252.61 at the end
+  // Dec 3: $1,386.86 − $3,000.00 = −$1,613.14 lowest, then + $1,860.00 → $246.86 at the end
   const dec3 = day(page, 'Thu, Dec 3');
-  await expect(dec3.getByTestId('tl-day-start')).toContainText('$1,392.61');
-  await expect(dec3.getByTestId('tl-day-low')).toContainText('−$1,607.39');
+  await expect(dec3.getByTestId('tl-day-start')).toContainText('$1,386.86');
+  await expect(dec3.getByTestId('tl-day-low')).toContainText('−$1,613.14');
   await expect(dec3.getByTestId('tl-day-low')).toHaveClass(/neg/);
-  await expect(dec3.getByTestId('tl-day-end')).toContainText('$252.61');
+  await expect(dec3.getByTestId('tl-day-end')).toContainText('$246.86');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole('button', { name: 'Day details: Thu, Dec 3, All spendable cash' }).click();
   const d = page.getByRole('dialog');
-  await expect(d.locator('.explain-line').filter({ hasText: 'Lowest during the day' })).toContainText('−$1,607.39');
-  await expect(d.locator('.explain-line').filter({ hasText: 'End of day' })).toContainText('$252.61');
+  await expect(d.locator('.explain-line').filter({ hasText: 'Lowest during the day' })).toContainText('−$1,613.14');
+  await expect(d.locator('.explain-line').filter({ hasText: 'End of day' })).toContainText('$246.86');
 });
 
 test('one account chosen: the same figures as its own view; a card shows what is owed', async ({ page }) => {

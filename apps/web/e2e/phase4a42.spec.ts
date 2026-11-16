@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Phase 4A.4.2 through the real UI, on sample data (Safe to Spend $2,427.17, lowest on Dec 1). Today is Fri, Nov 13, 2026. */
+/** Phase 4A.4.2 through the real UI, on sample data (Safe to Spend $2,421.42, lowest on Dec 1). Today is Fri, Nov 13, 2026. */
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: 'Savings' | 'Cash', balance: string) {
@@ -52,8 +52,8 @@ test('archiving an account with a scheduled bill: review, cancel, then keep — 
   await addAccount(page, 'Old wallet', 'Cash', '0');
   await addBill(page, 'Gym', 'Old wallet', '800', '2026-12-01');
   await go(page, '/');
-  // the lowest day (Dec 1) and every later day drop by $800: 2,427.17 − 800 = 1,627.17
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,627.17');
+  // the lowest day (Dec 1) and every later day drop by $800: 2,421.42 − 800 = 1,621.42
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,621.42');
 
   await go(page, '/settings');
   await page.getByRole('button', { name: 'Archive Old wallet' }).click();
@@ -63,15 +63,15 @@ test('archiving an account with a scheduled bill: review, cancel, then keep — 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Archive Old wallet' })).toBeVisible(); // still active
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,627.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,621.42');
 
   await go(page, '/settings');
   await page.getByRole('button', { name: 'Archive Old wallet' }).click();
   await page.getByRole('dialog').getByTestId('archive-confirm').click(); // every item left on "Keep"
   await expect(page.getByRole('button', { name: 'Restore Old wallet' })).toBeVisible();
   await go(page, '/');
-  // still $1,627.17 (before Phase 4A.4.2 archiving dropped the bill: $2,427.17, no warning)
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,627.17');
+  // still $1,621.42 (before Phase 4A.4.2 archiving dropped the bill: $2,421.42, no warning)
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,621.42');
   await go(page, '/planning');
   const all = page.getByTestId('all-warnings');
   await expect(all).toContainText("Gym: Old wallet can't cover it");
@@ -89,7 +89,7 @@ test('archiving with "Move to Everyday Checking": the bill moves, nothing else c
   await d.getByTestId('archive-confirm').click();
   await expect(page.getByRole('button', { name: 'Restore Old wallet' })).toBeVisible();
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,627.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,621.42');
   await go(page, '/planning');
   // nothing uses the archived account any more, and the sample data has no other warnings: no list at all
   await expect(page.getByTestId('all-warnings')).toHaveCount(0);

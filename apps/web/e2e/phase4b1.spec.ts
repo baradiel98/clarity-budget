@@ -71,7 +71,7 @@ test('narrow window: Add Transaction stays reachable from the tab bar', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
   await expect(page.getByRole('dialog', { name: 'Add Transaction' })).toBeVisible();
 });
@@ -80,7 +80,7 @@ test('Capture: the default-account note appears once for the batch, not on each 
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await go(page, '/capture');
   await page.getByTestId('capture-text').fill('Spent $14.50 on lunch at Panera yesterday and $60 on gas today');
   await page.getByTestId('capture-read').click();
@@ -101,5 +101,5 @@ test('Capture: the default-account note appears once for the batch, not on each 
   await expect(page.getByTestId('capture-batch-note')).toHaveCount(0);
   await expect(drafts.first()).toContainText('No account was mentioned, so Everyday Checking is used.');
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 });

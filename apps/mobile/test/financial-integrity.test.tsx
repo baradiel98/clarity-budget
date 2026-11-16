@@ -10,9 +10,9 @@ import { HomeView, type HomeActions } from '../src/features/Home';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
 /**
- * Phase 4A.4 F1 on mobile, the same scenario as apps/web/e2e/phase4a4.spec.ts: sample data (Safe to Spend $2,427.17)
+ * Phase 4A.4 F1 on mobile, the same scenario as apps/web/e2e/phase4a4.spec.ts: sample data (Safe to Spend $2,421.42)
  * plus an empty savings account paying a $500 bill today. Savings can't pay it, so the $500 has to come from the
- * spendable accounts: every day's low drops by $500 → $2,427.17 − $500.00 = $1,927.17.
+ * spendable accounts: every day's low drops by $500 → $2,421.42 − $500.00 = $1,921.42.
  */
 function withSavingsBill(): WorkspaceData {
   const d = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
@@ -27,7 +27,7 @@ function withSavingsBill(): WorkspaceData {
 it('a bill paid from an empty savings account lowers Safe to Spend and is explained (same result as web)', async () => {
   const actions: HomeActions = { explain: jest.fn(), open: jest.fn(), add: jest.fn() };
   const ui = await render(<HomeView data={withSavingsBill()} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions} />);
-  expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('$1,927.17');
+  expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('$1,921.42');
   expect(ui.getByText("Tuition: College fund can't cover it")).toBeTruthy();
   expect(ui.getByText(/Safe to Spend counts the other \$500\.00 against your spendable accounts/)).toBeTruthy();
 });

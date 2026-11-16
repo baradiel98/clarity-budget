@@ -16,7 +16,7 @@ test('a payment Savings can only partly cover: its own balance, the part counted
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
   await page.keyboard.press('n');
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('6000');

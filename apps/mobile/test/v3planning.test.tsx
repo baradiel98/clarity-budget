@@ -28,11 +28,12 @@ import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/h
  * The date opens Day details; each day's end-of-day balance is its main figure with the start (and, where Day details
  * shows one, the lowest point) beside it. Hand-worked ends for all spendable cash, each following from the one before:
  * Nov 13 $2,871.23 · Nov 18 −$91.40 → $2,779.83 · Nov 19 +$1,860.00 → $4,639.83 · Nov 22 −$65.00 → $4,574.83 ·
- * Nov 25 −$247.66 → $4,327.17 · Nov 30 −$250.00 → $4,077.17 · Dec 1 −$1,450.00 → $2,627.17 · Dec 3 +$1,860.00 → $4,487.17 ·
- * Dec 9 (charged to the card) $4,487.17 · Dec 17 +$1,860.00 → $6,347.17 · Dec 18 −$91.40 → $6,255.77 ·
- * Dec 22 −$65.00 → $6,190.77 · Dec 25 −$15.49 → $6,175.28 · Dec 31 −$250.00 (lowest $5,925.28) +$1,860.00 → $7,785.28.
+ * Nov 25 −$253.41 → $4,321.42 · Nov 30 −$250.00 → $4,071.42 · Dec 1 −$1,450.00 → $2,621.42 · Dec 3 +$1,860.00 → $4,481.42 ·
+ * Dec 9 (charged to the card) $4,481.42 · Dec 17 +$1,860.00 → $6,341.42 · Dec 18 −$91.40 → $6,250.02 ·
+ * Dec 22 −$65.00 → $6,185.02 · Dec 25 −$15.49 → $6,169.53 · Dec 31 −$250.00 (lowest $5,919.53) +$1,860.00 → $7,779.53.
+ * (The Nov 25 card payment includes the Nov 11 coffee restored by the sample-data id fix: $5.75 more than before.)
  */
-const ENDS = ['$2,871.23', '$2,779.83', '$4,639.83', '$4,574.83', '$4,327.17', '$4,077.17', '$2,627.17', '$4,487.17', '$4,487.17', '$6,347.17', '$6,255.77', '$6,190.77', '$6,175.28', '$7,785.28'];
+const ENDS = ['$2,871.23', '$2,779.83', '$4,639.83', '$4,574.83', '$4,321.42', '$4,071.42', '$2,621.42', '$4,481.42', '$4,481.42', '$6,341.42', '$6,250.02', '$6,185.02', '$6,169.53', '$7,779.53'];
 
 describe('Planning · V3 ledger layout (mobile)', () => {
   beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); (router.push as jest.Mock).mockClear(); });
@@ -63,11 +64,11 @@ describe('Planning · V3 ledger layout (mobile)', () => {
     const ranges = ui.getAllByTestId('tl-day-range');
     expect(days).toHaveLength(ENDS.length);
     expect(ranges[1]!.props.accessibilityLabel).toBe('Start of day: $2,871.23'); // Nov 18: lowest = end, not repeated
-    expect(ranges[13]!.props.accessibilityLabel).toBe('Start of day: $6,175.28, Lowest during the day: $5,925.28'); // Dec 31
+    expect(ranges[13]!.props.accessibilityLabel).toBe('Start of day: $6,169.53, Lowest during the day: $5,919.53'); // Dec 31
     expect(ui.getAllByTestId('tl-day-low')).toHaveLength(1);
     await act(async () => { fireEvent.press(ui.getByLabelText('Day details: Thu, Dec 31, All spendable cash')); });
     const ex = takeExplain()!;
-    expect(ex.lines.find((l) => l.label === 'Lowest during the day')!.cents).toBe(592528);
+    expect(ex.lines.find((l) => l.label === 'Lowest during the day')!.cents).toBe(591953);
   });
 
   it('items show their basis as text, one row each with the actions on it; What if… is on the forecast card', async () => {
@@ -96,9 +97,9 @@ describe('Planning · V3 ledger layout (mobile)', () => {
     expect(ui.getAllByTestId('tl-day-end')[1]!.props.accessibilityLabel).toBe('Projected balance at end of day: $2,779.83');
     pick = 'Visa Card';
     await act(async () => { fireEvent.press(ui.getByTestId('ledger-scope')); });
-    // the sample's Visa owes $247.66 today
-    expect(ui.getAllByTestId('tl-day-end')[0]).toHaveTextContent('Owed $247.66');
-    expect(ui.getAllByTestId('tl-day-range')[0]).toHaveTextContent('Owed at start $247.66');
+    // the sample's Visa owes $253.41 today
+    expect(ui.getAllByTestId('tl-day-end')[0]).toHaveTextContent('Owed $253.41');
+    expect(ui.getAllByTestId('tl-day-range')[0]).toHaveTextContent('Owed at start $253.41');
     expect(ui.queryAllByTestId('tl-day-low')).toHaveLength(0);
     sheet.mockRestore();
   });

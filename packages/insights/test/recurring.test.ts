@@ -28,26 +28,27 @@ describe('sample data (Fri, Nov 13, 2026)', () => {
   const d = buildDemoWorkspace('2026-11-13', Date.UTC(2026, 10, 13, 10));
   const r = detectRecurringPayments({ transactions: d.transactions, accounts: d.accounts, recurring: d.recurring, today: '2026-11-13' });
 
-  it('reports no new pattern; Rent, Streaming and Electricity are already scheduled (their latest payments are linked)', () => {
+  it('reports no new pattern; Rent, Streaming, Electricity and Phone are already scheduled (their latest payments are linked)', () => {
     // Rent: Jun 1 … Oct 1 (history) + Nov 1 (linked) = 6; Streaming: Jun 9 … Oct 9 + Nov 9 (linked, on the card) = 6;
-    // Electricity: Jun 18 … Sep 18 + Oct 18 (linked) = 5. Every step is 30 or 31 days on the same day of the month.
+    // Electricity: Jun 18 … Sep 18 + Oct 18 (linked) = 5; Phone: Jun 22 … Sep 22 + Oct 22 (linked) = 5.
+    // Every step is 30 or 31 days on the same day of the month.
     expect(r.patterns).toEqual([]);
-    expect(r.suppressed.map((s) => [s.merchantKey, s.reason, s.transactionIds.length])).toEqual([['electricity', 'linked', 5], ['rent', 'linked', 6], ['streaming', 'linked', 6]]);
+    expect(r.suppressed.map((s) => [s.merchantKey, s.reason, s.transactionIds.length])).toEqual([['electricity', 'linked', 5], ['phone', 'linked', 5], ['rent', 'linked', 6], ['streaming', 'linked', 6]]);
     const rent = d.recurring.find((x) => x.name === 'Rent')!;
     expect(r.suppressed.find((s) => s.merchantKey === 'rent')!.recurringId).toBe(rent.id);
   });
 
   it('Blue Bottle Coffee is not a pattern, although its dates repeat (4th and 15th of every month)', () => {
     const coffee = d.transactions.filter((t) => t.merchant === 'Blue Bottle Coffee').map((t) => t.date).sort();
-    expect(coffee).toEqual(['2026-06-04', '2026-06-15', '2026-07-04', '2026-07-15', '2026-08-04', '2026-08-15', '2026-09-04', '2026-09-15', '2026-10-04', '2026-11-01']);
-    // steps 11, 19, 11, 20, 11, 20, 11, 19, 28: they alternate, so no run fits one rhythm; only the last step
-    // (Oct 4 → Nov 1, 28 days, 3 days apart in the month) is monthly-sized, and two payments are not enough
+    expect(coffee).toEqual(['2026-06-04', '2026-06-15', '2026-07-04', '2026-07-15', '2026-08-04', '2026-08-15', '2026-09-04', '2026-09-15', '2026-10-04', '2026-11-01', '2026-11-11']);
+    // steps 11, 19, 11, 20, 11, 20, 11, 19, 28, 10: they alternate, so no run fits one rhythm; the latest step
+    // (Nov 1 → Nov 11, 10 days) fits none, so the latest run is a single payment
     expect(r.patterns.some((p) => p.merchantKey === 'blue bottle coffee')).toBe(false);
   });
 
-  it('Phone is a missed cycle in the sample (Jun 22, Jul 22, Aug 22, then Oct 22): no run of three, so nothing is reported', () => {
-    expect(d.transactions.filter((t) => t.merchant === 'Phone').map((t) => t.date).sort()).toEqual(['2026-06-22', '2026-07-22', '2026-08-22', '2026-10-22']);
-    expect(r.patterns.some((p) => p.merchantKey === 'phone') || r.suppressed.some((s) => s.merchantKey === 'phone')).toBe(false);
+  it('Phone has every month (Sep 22 restored by the sample-data id fix) and is suppressed, not reported', () => {
+    expect(d.transactions.filter((t) => t.merchant === 'Phone').map((t) => t.date).sort()).toEqual(['2026-06-22', '2026-07-22', '2026-08-22', '2026-09-22', '2026-10-22']);
+    expect(r.patterns.some((p) => p.merchantKey === 'phone')).toBe(false);
   });
 
   it('nothing is created or changed', () => {

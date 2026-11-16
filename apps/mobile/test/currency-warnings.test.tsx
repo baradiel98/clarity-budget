@@ -34,6 +34,6 @@ it('an archived card that still owes money keeps its warning on mobile Home (sam
   const ui = await render(<HomeView data={data} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions} />);
   expect(ui.getByText(w.title)).toBeTruthy();
   expect(ui.getByText(w.detail)).toBeTruthy();
-  // Phase 4A.5.2 (Policy B): no payment is scheduled for the $250, so it is owed now: 2,427.17 − 250 (Phase 4A.4.4: $2,427.17)
-  expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('$2,177.17');
+  // Phase 4A.5.2 (Policy B): no payment is scheduled for the $250, so it is owed now: 2,421.42 − 250 (Phase 4A.4.4: $2,427.17; $2,421.42 since the sample-data id fix)
+  expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('$2,171.42');
 });

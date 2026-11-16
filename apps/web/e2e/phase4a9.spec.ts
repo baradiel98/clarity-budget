@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 4A.9 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026; Safe to Spend
- * $2,427.17). The sample schedules Electricity, a variable bill estimated at $91.40 due Nov 18, from Everyday Checking.
+ * $2,421.42). The sample schedules Electricity, a variable bill estimated at $91.40 due Nov 18, from Everyday Checking.
  * - "ONLINE PMT 7781 −$100" (Nov 12): within 25% and 7 days of it, but nothing names it → suggested, NOT ticked;
- *   imported as an expense: Checking −100, Electricity still due → $2,327.17.
+ *   imported as an expense: Checking −100, Electricity still due → $2,321.42.
  * - "CITY ELECTRICITY CO −$91.40" (Nov 12): the bill's name is in the description → ticked; imported and linked:
- *   Checking −91.40, Electricity paid (no longer forecast) → $2,427.17.
+ *   Checking −91.40, Electricity paid (no longer forecast) → $2,421.42.
  */
 const SHOTS = process.env.SHOTS_DIR;
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
@@ -16,7 +16,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 async function review(page: Page, csv: string) {
   await page.getByRole('link', { name: 'Import Statement' }).click();
@@ -26,7 +26,7 @@ async function review(page: Page, csv: string) {
   await expect(page.getByTestId('review-table')).toBeVisible();
 }
 
-test('amount and date only: the Electricity suggestion is shown but not ticked; the import leaves the bill due → $2,327.17', async ({ page }) => {
+test('amount and date only: the Electricity suggestion is shown but not ticked; the import leaves the bill due → $2,321.42', async ({ page }) => {
   await sample(page);
   await review(page, '2026-11-12,ONLINE PMT 7781,-100.00,2771.23\n');
   await expect(page.getByLabel('Row 2 pays Electricity')).not.toBeChecked();
@@ -36,10 +36,10 @@ test('amount and date only: the Electricity suggestion is shown but not ticked; 
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('1 new transaction imported');
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,327.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,321.42');
 });
 
-test('the bill\'s name in the description: ticked by default; imported and linked → $2,427.17', async ({ page }) => {
+test('the bill\'s name in the description: ticked by default; imported and linked → $2,421.42', async ({ page }) => {
   await sample(page);
   await review(page, '2026-11-12,CITY ELECTRICITY CO,-91.40,2779.83\n');
   await expect(page.getByLabel('Row 2 pays Electricity')).toBeChecked();
@@ -48,7 +48,7 @@ test('the bill\'s name in the description: ticked by default; imported and linke
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('1 new transaction imported');
   await go(page, '/');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 });
 
 test('Add form: a $100 expense near the Electricity due date is offered but not ticked, with the reason', async ({ page }) => {

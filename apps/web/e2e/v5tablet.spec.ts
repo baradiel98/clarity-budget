@@ -14,7 +14,7 @@ async function sample(page: Page, width = 1440, height = 1000) {
   await page.setViewportSize({ width, height });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,427.17');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 const box = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
 const noSideways = async (page: Page, w: number) => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
