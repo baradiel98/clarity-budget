@@ -776,3 +776,17 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Decision/Verified]** F3: same-time records are never ordered by time. A placement is used only when exactly one combination makes the stored figure add up and nothing was edited after the confirmation; otherwise the trail says "can't tell".
 - **[Lesson]** The data test helper (`Book`) moves its clock only when an id is created, so a confirmation with no new record shares its time with the next record. Tests that need distinct times must advance it (`b.ctx().newId(...)`).
 - **[Lesson]** Browser QA with a frozen clock gives every record the same time; real-clock checks are needed for anything that is decided by time.
+
+## Release: Phase 5A.3 to production (2026-11-16)
+- **[Verified]** Production went from `d1c3cd5` to `a0f115a` by a fast-forward push (`d1c3cd5..a0f115a`). No tags were pushed and none moved. The live page reported build `a0f115a` about 80 s after the push (03:09:03 UTC). Commits released: `8d2423c` (docs), `3db4824` (F1–F3 fixes), `a0f115a` (F3 tests only).
+- **[Verified]** The F3 tests detect the change: 7 of 8 fail against the `d1c3cd5` engine. Boundary mutants at limits of 11 and 13 are each caught. A scratchpad comparison over 40 workspaces with 245 same-moment records showed identical Safe to Spend, dashboard, ledgers and trail figures; only the trail wording changed.
+- **[Verified]** After the release, on the live site (fresh browsers, fictional data):
+  - sample figures: Safe to Spend $2,427.17, Nov 18 Day details $2,779.83, Savings shortfall −$800.00 with its badge;
+  - Catch up and Paid this month work;
+  - F1: ↓ focuses the table row, which shows a ring in the focus colour;
+  - F2: one-account view, no chooser, the trail starts at the confirmed balance;
+  - login and lock work;
+  - backups made on `316a147`, `d1c3cd5` and `a0f115a` restore with identical figures;
+  - no console errors or failed requests.
+- **[Lesson]** A comparison only tests a code path its inputs actually reach. The first 67-workspace comparison held no same-moment records, so it said nothing about F3. Check what the inputs actually cover before citing a comparison as evidence.
+- **[Open]** Real Safari (S1–S3, D3, plus F1 and F2), VoiceOver/TalkBack (including the focused Transactions row) and native device QA (P1–P8, A1–A4, M13–M25) are NOT RUN. Native iOS testing is postponed: the owner's 2019 MacBook Air can't run Xcode 26.4+ (needed for Expo SDK 58), and no Apple Developer membership or EAS setup for now.
