@@ -1109,6 +1109,14 @@ Checkpoint: `v6-checkpoint-before` (f3c99a7). CSS only, Home only, desktop only 
 - **Correction:** `grid-template-rows: 1fr auto auto` (the extra height goes to the first row) and `align-self: stretch` on the balance card, desktop only. The tablet rule from V5 is the same idea with four rows.
 - **Verified (Chromium, light and dark):** gap 16 px at 1081, 1280 and 1440 (the grid's normal gap); the balance card's top and next income's bottom line up with Safe to Spend; Safe to Spend's height and the forecast and Upcoming positions unchanged; 834 and 390 px measurements identical to before; no sideways scroll; the three headline figures unchanged. New e2e checks in `v5tablet.spec.ts` (1081, 1280, 1440).
 
+## 7au. Phase 6A: repeated-payment detection core
+
+Checkpoint: `p6a-checkpoint-before` (f87c808). New package `packages/insights` (pure TypeScript, no UI, no storage, no network); lockfile gains only its local workspace link. No engine, data, web or mobile change.
+- **API:** `detectRecurringPayments(input)` returns `patterns` (id, payee, currency, cadence, Likely/Possible, active, new/possibly scheduled with the candidate items, the supporting transactions with ids, dates and amounts, the intervals, days since the last one, the amount min/max/median/spread and fixed/variable) and `suppressed` (payee, currency, linked/name match, the scheduled item, the transactions).
+- **Rules:** see PROJECT_MEMORY (Phase 6A). Reuses engine `merchantKey` and `occurrenceEvidence`; amounts are compared only within one currency.
+- **Tests:** `packages/insights/test/recurring.test.ts` (28): the sample data (no new pattern; three suppressed; the coffee and Phone cases), each cadence, Possible/Likely, fixed/variable at the 10% boundary, interval and month-end boundaries (Feb 28/29, wrap from the 30th to the 1st, a 4-day drift), active at exactly 1.5 cycles, irregular payments, a missed cycle, an extra or same-day payment, excluded kinds, currencies, payee normalization, linked/name/uncertain scheduled items, order independence, and 20,000 transactions (median about 37–42 ms on Node).
+- **Found, not fixed:** the sample builder's ids repeat and drop some sample transactions (see PROJECT_MEMORY).
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.
