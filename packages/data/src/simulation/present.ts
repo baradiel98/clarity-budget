@@ -1,4 +1,4 @@
-import { expandOccurrences, ledgerAccounts, ledgerDayExplanation, OVERDUE_LOOKBACK_DAYS, planningWindowEnd, type DailyLedger, type Explanation, type LedgerEntry, type Occurrence, type Warning } from '@clarity/engine';
+import { expandOccurrences, isCashAccount, ledgerAccounts, ledgerDayExplanation, OVERDUE_LOOKBACK_DAYS, planningWindowEnd, type DailyLedger, type Explanation, type LedgerEntry, type Occurrence, type Warning } from '@clarity/engine';
 import {
   addDays, formatCents, formatShortDate, legsPendingOf, transferChoiceOf, WHATIF_BADGE, WHATIF_KIND_LABELS, WHATIF_RECORD_LABEL, WHATIF_STATUS_PENDING,
   WHATIF_STATUS_PLANNED, WHATIF_STATUS_POSTED, WHATIF_STATUS_SCHEDULED, type Account, type ID, type ISODate, type TransferSettlementChoice, type WorkspaceData,
@@ -123,6 +123,19 @@ export interface SummaryRow {
   deltaCents?: number;
   changed: boolean;
 }
+/** The low point is Safe to Spend's: through its horizon, which can end after month-end (review F1). */
+export const lowPointLabel = (before: ISODate, after: ISODate) =>
+  before === after ? `Lowest point through ${formatShortDate(before)}` : `Lowest point through ${formatShortDate(before)} (now) / ${formatShortDate(after)} (with changes)`;
+/**
+ * The explanation behind a summary row, for the version shown: Safe to Spend's own explanation for Safe to Spend, its
+ * shortfall and its low point (it lists "Lowest point: <date>" with that amount); the dashboard's for month-end.
+ */
+export function rowExplanation(key: SummaryRow['key'], o: Outcome): Explanation | null {
+  if (key === 'sts' || key === 'low' || key === 'shortfall') return o.safeToSpend.explanation;
+  if (key === 'monthEnd') return o.dashboard.monthEnd.explanation;
+  if (key === 'lowNext') return o.dashboard.lowestBeforeNextIncome?.explanation ?? null;
+  return null;
+}
 const HORIZON_REASON = { next_month_end: 'end of next month', next_income: 'first dependable paycheck after this month' } as const;
 export function summaryRows(r: Extract<SimulationResult, { ok: true }>): SummaryRow[] {
   const d = r.diff;
@@ -131,7 +144,7 @@ export function summaryRows(r: Extract<SimulationResult, { ok: true }>): Summary
   const rows: SummaryRow[] = [
     { key: 'sts', label: 'Safe to Spend', before: { cents: s.cents.before }, after: { cents: s.cents.after }, deltaCents: s.deltaCents, changed: s.deltaCents !== 0 },
     { key: 'shortfall', label: 'Shortfall', before: { cents: s.shortfallCents.before }, after: { cents: s.shortfallCents.after }, changed: s.shortfallCents.before !== s.shortfallCents.after },
-    { key: 'low', label: 'Lowest point', before: { cents: s.lowPoint.before.cents, date: s.lowPoint.before.date }, after: { cents: s.lowPoint.after.cents, date: s.lowPoint.after.date }, changed: !eq(s.lowPoint.before, s.lowPoint.after) },
+    { key: 'low', label: lowPointLabel(s.horizonEnd.before, s.horizonEnd.after), before: { cents: s.lowPoint.before.cents, date: s.lowPoint.before.date }, after: { cents: s.lowPoint.after.cents, date: s.lowPoint.after.date }, changed: !eq(s.lowPoint.before, s.lowPoint.after) },
     { key: 'monthEnd', label: 'Month-end', before: { cents: d.monthEnd.before }, after: { cents: d.monthEnd.after }, deltaCents: d.monthEnd.deltaCents, changed: d.monthEnd.deltaCents !== 0 },
     {
       key: 'lowNext', label: 'Lowest before next income',
@@ -169,7 +182,10 @@ export function isWhatIfEntry(e: Pick<LedgerEntry, 'txId' | 'occurrence'>, marks
 export function todayStart(r: Extract<SimulationResult, { ok: true }>, scope: 'cash' | ID, edits: readonly ScenarioEdit[], today: ISODate) {
   const b = ledgerOf(r.baseline, scope)?.days.find((d) => d.date === today);
   const a = ledgerOf(r.scenario, scope)?.days.find((d) => d.date === today);
-  const whatIfToday = edits.filter((e) => (e.kind === 'purchase' || e.kind === 'income' || e.kind === 'transfer') && e.date === today).length;
+  // only changes dated today that touch this scope: the account itself, or for all cash any spendable account (review F3)
+  const accounts = r.baseline.input.accounts;
+  const inScope = (id: ID) => (scope === 'cash' ? accounts.some((a) => a.id === id && isCashAccount(a, r.baseline.input.baseCurrency)) : id === scope);
+  const whatIfToday = edits.filter((e) => (e.kind === 'transfer' ? e.date === today && (inScope(e.fromAccountId) || inScope(e.toAccountId)) : (e.kind === 'purchase' || e.kind === 'income') && e.date === today && inScope(e.accountId))).length;
   return { before: b?.startCents ?? null, after: a?.startCents ?? null, whatIfToday };
 }
 

@@ -193,7 +193,7 @@ function Shell() {
         <button className="tab" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={21} strokeWidth={1.9} />More</button>
       </nav>
 
-      {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} />}
+      {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
       {afford && <AffordDialog onClose={() => setAfford(false)} />}
       {explain && <ExplainDialog ex={explain} currency={explain.currency ?? data.settings.baseCurrency} onClose={() => setExplain(null)} />}
       {more && (

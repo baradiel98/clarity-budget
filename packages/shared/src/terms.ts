@@ -316,6 +316,8 @@ export const WHATIF_BADGE = 'What-if';
 /** The label the engine sees for a hypothetical record, so every engine text (Day details, warnings) names it as one. */
 export const WHATIF_RECORD_LABEL = (label: string) => `What-if: ${label}`;
 export const WHATIF_INVOLVES = 'Involves a what-if change';
+/** Review F7: the real Add form opened while What-if is on screen. */
+export const WHATIF_REAL_TX = "This records a real transaction. It isn't part of the what-if.";
 export const WHATIF_ENTRY = 'Try a what-if';
 export const WHATIF_ENTRY_HINT = 'See how a purchase, income, transfer or a change to a scheduled item would affect Safe to Spend. Nothing is saved.';
 export const WHATIF_FROM_AFFORD = 'Try more changes in What-if';

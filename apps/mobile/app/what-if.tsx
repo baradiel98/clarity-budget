@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
+import { router, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   changedDays, describeEdit, editBadge, engineInput, evaluate, issuesByField, occurrenceChoices, pendingMoneyIn, proposeEdits, realExceptionOf,
-  resultAnnouncement, simulate, statusChoiceAllowed, summaryRows, todayStart, transferChoiceOfEdit, transferStatusOf, userLabelOf, warningChanges,
+  resultAnnouncement, rowExplanation, simulate, statusChoiceAllowed, summaryRows, todayStart, transferChoiceOfEdit, transferStatusOf, userLabelOf, warningChanges,
   whatIfDayExplanation, whatIfKindLabel, whatIfLedgerChoices, whatIfRecordLabel, WHATIF_KINDS, type Outcome, type ScenarioEdit, type ScenarioIssue,
   type SimulationResult, type SummaryRow, type WhatIfKind,
 } from '@clarity/data';
@@ -55,6 +55,20 @@ export default function WhatIfScreen() {
   const baselineCache = useRef<{ data: WorkspaceData; today: ISODate; outcome: Outcome } | null>(null);
   const latest = useRef({ data, today });
   latest.current = { data, today };
+  /** Review F4: the latest change list, updated the moment the user acts; every action and recalculation starts from it. */
+  const editsRef = useRef<readonly ScenarioEdit[]>([]);
+  const commit = (next: readonly ScenarioEdit[]) => { editsRef.current = next; setEdits(next); };
+  /**
+   * Review F8: every way of leaving (Close, iOS swipe-down, Android back) asks first while there are changes. The
+   * navigator blocks native dismissal while this is on; "Discard" turns it off and repeats the blocked action once.
+   */
+  const [leaving, setLeaving] = useState(false);
+  usePreventRemove(edits.length > 0 && !leaving, ({ repeat }) => {
+    Alert.alert(WHATIF_DISCARD_CONFIRM, undefined, [
+      { text: 'Keep', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat(); } },
+    ]);
+  });
 
   const calculate = useCallback((next: readonly ScenarioEdit[], draft?: { kind: WhatIfKind; edit: ScenarioEdit }) => {
     const id = ++seq.current;
@@ -69,6 +83,7 @@ export default function WhatIfScreen() {
       setBusy(false);
       if (draft && result && !result.ok) { setForm({ kind: draft.kind, edit: draft.edit, issues: result.issues }); return; }
       if (draft) setForm(null);
+      editsRef.current = next;
       setEdits(next);
       setCalc({ data: d, today: t, edits: next, baseline, result });
       const msg = result?.ok ? resultAnnouncement(result, d.settings.baseCurrency) : result ? WHATIF_INVALID(new Set(result.issues.map((i) => i.editId)).size) : '';
@@ -82,7 +97,7 @@ export default function WhatIfScreen() {
     else calculate([]);
   }, [calculate]);
   useEffect(() => {
-    if (calc && (calc.data !== data || calc.today !== today)) calculate(edits);
+    if (calc && (calc.data !== data || calc.today !== today)) calculate(editsRef.current);
     // (recalculate only when the real data or the date changes)
   }, [data, today]);
 
@@ -90,21 +105,20 @@ export default function WhatIfScreen() {
   const result = current?.result ?? null;
   const ok = result?.ok ? result : null;
   const invalid = result && !result.ok ? result.issues : null;
-  const close = () => {
-    if (!edits.length) { router.back(); return; }
-    Alert.alert(WHATIF_DISCARD_CONFIRM, undefined, [{ text: 'Keep', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => router.back() }]);
-  };
+  // Close just goes back; the navigator's removal check above asks first when there are changes (one prompt, never two).
+  const close = () => router.back();
   const startOver = () => {
-    if (edits.length < 2) { calculate([]); return; }
-    Alert.alert(WHATIF_START_OVER_CONFIRM, undefined, [{ text: 'Cancel', style: 'cancel' }, { text: WHATIF_START_OVER, style: 'destructive', onPress: () => calculate([]) }]);
+    if (editsRef.current.length < 2) { commit([]); calculate([]); return; }
+    Alert.alert(WHATIF_START_OVER_CONFIRM, undefined, [{ text: 'Cancel', style: 'cancel' }, { text: WHATIF_START_OVER, style: 'destructive', onPress: () => { commit([]); calculate([]); } }]);
   };
+  const remove = (id: string) => { const next = editsRef.current.filter((x) => x.id !== id); commit(next); calculate(next); };
 
   if (form) {
     return form.kind === null ? (
       <Chooser onPick={(k) => setForm({ kind: k })} onCancel={() => setForm(null)} />
     ) : (
       <EditForm key={`${form.kind}-${form.edit?.id ?? 'new'}`} kind={form.kind} edit={form.edit} issues={form.issues} edits={edits} busy={busy} newId={() => `w${++nextId.current}`}
-        onCancel={() => setForm(null)} onSubmit={(k, e) => calculate(proposeEdits(edits, e, today), { kind: k, edit: e })} />
+        onCancel={() => setForm(null)} onSubmit={(k, e) => calculate(proposeEdits(editsRef.current, e, today), { kind: k, edit: e })} />
     );
   }
 
@@ -133,7 +147,7 @@ export default function WhatIfScreen() {
                 {errs.map((m) => <T key={m} variant="footnote" color="negative" testID="whatif-card-error">{m}</T>)}
                 <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
                   <LinkButton title="Edit" accessibilityLabel={`Edit ${d.title}`} onPress={() => setForm({ kind: e.kind, edit: e })} testID="whatif-edit" />
-                  <LinkButton title="Remove" color="negative" accessibilityLabel={`Remove ${d.title}`} onPress={() => calculate(edits.filter((x) => x.id !== e.id))} testID="whatif-remove" />
+                  <LinkButton title="Remove" color="negative" accessibilityLabel={`Remove ${d.title}`} onPress={() => remove(e.id)} testID="whatif-remove" />
                 </View>
               </View>
             );
@@ -198,11 +212,6 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
   const shown = allDays ? days : days.slice(0, DAYS_SHOWN);
   const start = todayStart(r, scopeId, edits, today);
   const w = warningChanges(r);
-  const explainFor: Partial<Record<SummaryRow['key'], [Explanation, Explanation]>> = {
-    sts: [r.baseline.safeToSpend.explanation, r.scenario.safeToSpend.explanation],
-    monthEnd: [r.baseline.dashboard.monthEnd.explanation, r.scenario.dashboard.monthEnd.explanation],
-    low: [r.baseline.dashboard.lowestThroughMonthEnd.explanation, r.scenario.dashboard.lowestThroughMonthEnd.explanation],
-  };
   const dayEx = (o: Outcome, date: ISODate, whatIf: boolean) => { const ex = whatIfDayExplanation(o, scopeId, date); if (ex) showExplain(whatIf ? whatIfExplanation(ex) : ex); };
   return (
     <View style={{ gap: 14 }} testID="whatif-result">
@@ -212,12 +221,16 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
           <Line label={WHATIF_BEFORE}><View testID="before"><Fig v={x.before} currency={currency} /></View></Line>
           <Line label={`With changes (${WHATIF_BADGE})`}><View testID="after"><Fig v={x.after} currency={currency} /></View></Line>
           <Line label="Change"><View testID="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" /> : <T variant="footnote" color="textSecondary">{x.changed ? 'Changed' : 'No change'}</T>}</View></Line>
-          {explainFor[x.key] && (
-            <View style={{ flexDirection: 'row', gap: 16 }}>
-              <LinkButton title="Why now?" onPress={() => showExplain(explainFor[x.key]![0])} />
-              <LinkButton title="Why with changes?" onPress={() => showExplain(whatIfExplanation(explainFor[x.key]![1]))} testID={`whatif-why-${x.key}`} />
-            </View>
-          )}
+          {(() => {
+            // each version's own explanation of this very figure (review F1)
+            const now = rowExplanation(x.key, r.baseline), withChanges = rowExplanation(x.key, r.scenario);
+            return (now || withChanges) && (
+              <View style={{ flexDirection: 'row', gap: 16 }}>
+                {now && <LinkButton title="Why now?" onPress={() => showExplain(now)} testID={`whatif-why-now-${x.key}`} />}
+                {withChanges && <LinkButton title="Why with changes?" onPress={() => showExplain(whatIfExplanation(withChanges))} testID={`whatif-why-${x.key}`} />}
+              </View>
+            );
+          })()}
         </View>
       ))}
 
@@ -230,9 +243,9 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
       )}
       {start.before !== null && (start.whatIfToday > 0 || start.before !== start.after) && (
         <View testID="whatif-today-start" style={{ gap: 2 }}>
-          <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{WHATIF_TODAY_START}</T>
-          <Line label={WHATIF_BEFORE}><Money cents={start.before} currency={ledgerCur} /></Line>
-          <Line label={`With changes (${WHATIF_BADGE})`}><Money cents={start.after ?? start.before} currency={ledgerCur} /></Line>
+          <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{WHATIF_TODAY_START}{isCard ? ' (owed)' : ''}</T>
+          <Line label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="start-before"><Money cents={isCard ? -start.before : start.before} currency={ledgerCur} /></View></Line>
+          <Line label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`}><View testID="start-after"><Money cents={isCard ? -(start.after ?? start.before) : (start.after ?? start.before)} currency={ledgerCur} /></View></Line>
           {start.whatIfToday > 0 && <T variant="footnote" color="textSecondary">{WHATIF_TODAY_START_NOTE(start.whatIfToday)}</T>}
         </View>
       )}
@@ -242,7 +255,7 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
             <View key={d.date} testID="whatif-day" style={{ gap: 2, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: c.border }}>
               <T style={{ fontFamily: FONT.medium }}>{formatWeekdayDate(d.date)}</T>
               <Line label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="before">{d.before === null ? <T color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} />}</View></Line>
-              <Line label={`With changes (${WHATIF_BADGE})`}><View testID="after">{d.after === null ? <T color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} />}</View></Line>
+              <Line label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`}><View testID="after">{d.after === null ? <T color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} />}</View></Line>
               <View style={{ flexDirection: 'row', gap: 16 }}>
                 {d.before !== null && <LinkButton title="Day details now" accessibilityLabel={`Day details now: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.baseline, d.date, false)} />}
                 {d.after !== null && <LinkButton title="With changes" accessibilityLabel={`Day details with these changes: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.scenario, d.date, true)} testID="whatif-day-details" />}
@@ -326,6 +339,11 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
   const isToday = statusChoiceAllowed(date, today);
   const isOcc = kind === 'skip' || kind === 'move' || kind === 'setAmount';
   const toCard = data.accounts.find((a) => a.id === toAccountId)?.type === 'credit_card';
+  /** Review F5: To never offers the From account, so a clash moves To to another account (what is shown is what is sent). */
+  const changeFrom = (id: string) => {
+    setAccountId(id);
+    if (kind === 'transfer' && id === toAccountId) setToAccountId(active.find((a) => a.id !== id)?.id ?? '');
+  };
   const build = (): ScenarioEdit => {
     const [recurringId, originalDate] = occ.split('|') as [string, string];
     switch (kind) {
@@ -350,7 +368,7 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
         {!isOcc && <>
           <Field label="Amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="Amount" testID="whatif-amount" /></Field>
           <Field label={kind === 'transfer' ? 'From' : kind === 'income' ? 'Into' : 'Pay with'} error={errs.accountId ?? errs.fromAccountId}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{active.map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}</ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{active.map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => changeFrom(a.id)} />)}</ScrollView>
           </Field>
           {kind === 'transfer' && <Field label="To" error={errs.toAccountId}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{active.filter((a) => a.id !== accountId).map((a) => <Chip key={a.id} label={a.name} on={a.id === toAccountId} onPress={() => setToAccountId(a.id)} />)}</ScrollView>

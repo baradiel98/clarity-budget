@@ -2,7 +2,7 @@ import { FlaskConical, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   changedDays, describeEdit, editBadge, engineInput, evaluate, issuesByField, occurrenceChoices, pendingMoneyIn, proposeEdits, realExceptionOf,
-  resultAnnouncement, simulate, statusChoiceAllowed, summaryRows, todayStart, transferChoiceOfEdit, transferStatusOf, userLabelOf, warningChanges,
+  resultAnnouncement, rowExplanation, simulate, statusChoiceAllowed, summaryRows, todayStart, transferChoiceOfEdit, transferStatusOf, userLabelOf, warningChanges,
   whatIfDayExplanation, whatIfKindLabel, whatIfLedgerChoices, whatIfRecordLabel, WHATIF_KINDS, type Outcome, type ScenarioEdit, type ScenarioIssue,
   type SimulationResult, type SummaryRow, type WhatIfKind,
 } from '@clarity/data';
@@ -57,6 +57,14 @@ export function WhatIf() {
   const latest = useRef({ data, today });
   latest.current = { data, today };
   const focusId = useRef<string | null>(null);
+  /** Where focus goes after a Remove: the next change's Edit button, else "Add a change" (review F6). */
+  const focusAfterRemove = useRef<{ editOf: string } | 'add' | null>(null);
+  /**
+   * The latest change list, updated the moment the user acts (review F4): every action and every recalculation starts
+   * from it, never from a render's snapshot, so a quick second action or a data change can't bring back a removed change.
+   */
+  const editsRef = useRef<readonly ScenarioEdit[]>([]);
+  const commit = (next: readonly ScenarioEdit[]) => { editsRef.current = next; setEdits(next); };
 
   /** Baseline for the current data and date, reused until either changes. */
   const baselineFor = (d: WorkspaceData, t: ISODate) => {
@@ -82,6 +90,7 @@ export function WhatIf() {
       setBusy(false);
       if (draft && result && !result.ok) { setForm({ kind: draft.kind, edit: draft.edit, issues: result.issues }); return; }
       if (draft) { setForm(null); focusId.current = draft.edit.id; }
+      editsRef.current = next;
       setEdits(next);
       setCalc({ data: d, today: t, edits: next, baseline, result });
       setAnnounce(result?.ok ? resultAnnouncement(result, d.settings.baseCurrency) : result ? WHATIF_INVALID(new Set(result.issues.map((i) => i.editId)).size) : '');
@@ -97,14 +106,17 @@ export function WhatIf() {
 
   // Real data or the date changed (another tab, an import, midnight): recalculate everything from the real data.
   useEffect(() => {
-    if (calc && (calc.data !== data || calc.today !== today)) calculate(edits);
+    if (calc && (calc.data !== data || calc.today !== today)) calculate(editsRef.current);
   }, [data, today]);
 
-  // Move focus to a change card after it is added or saved.
+  // Move focus to a change card after it is added or saved, and to the next control after a Remove.
   useEffect(() => {
-    if (!focusId.current) return;
-    document.getElementById(`whatif-card-${focusId.current}`)?.focus();
-    focusId.current = null;
+    if (focusId.current) { document.getElementById(`whatif-card-${focusId.current}`)?.focus(); focusId.current = null; }
+    const f = focusAfterRemove.current;
+    if (f) {
+      focusAfterRemove.current = null;
+      ((f !== 'add' && document.getElementById(`whatif-edit-${f.editOf}`)) || document.querySelector<HTMLElement>('[data-testid="whatif-add"]'))?.focus();
+    }
   });
 
   const current = calc && calc.data === data && calc.today === today && calc.edits === edits ? calc : null;
@@ -112,10 +124,19 @@ export function WhatIf() {
   const ok = result?.ok ? result : null;
   const invalid = result && !result.ok ? result.issues : null;
 
-  const remove = (id: string) => calculate(edits.filter((e) => e.id !== id));
-  const startOver = () => { if (edits.length < 2 || window.confirm(WHATIF_START_OVER_CONFIRM)) calculate([]); };
+  const remove = (id: string) => {
+    const list = editsRef.current;
+    const i = list.findIndex((e) => e.id === id);
+    if (i < 0) return;
+    const next = list.filter((e) => e.id !== id);
+    const neighbour = next[i] ?? next[i - 1];
+    focusAfterRemove.current = neighbour ? { editOf: neighbour.id } : 'add';
+    commit(next); // shown at once; the old result no longer matches, so it is hidden until this list is calculated
+    calculate(next);
+  };
+  const startOver = () => { if (editsRef.current.length < 2 || window.confirm(WHATIF_START_OVER_CONFIRM)) { focusAfterRemove.current = 'add'; commit([]); calculate([]); } };
   const close = () => { if (!edits.length || window.confirm(WHATIF_DISCARD_CONFIRM)) navigate('/planning'); };
-  const submit = (kind: WhatIfKind, e: ScenarioEdit) => calculate(proposeEdits(edits, e, today), { kind, edit: e });
+  const submit = (kind: WhatIfKind, e: ScenarioEdit) => calculate(proposeEdits(editsRef.current, e, today), { kind, edit: e });
   const newId = () => `w${++nextId.current}`;
 
   return (
@@ -152,7 +173,7 @@ export function WhatIf() {
                       {errs.map((m) => <div key={m} className="t-footnote neg" role="alert" data-testid="whatif-card-error">{m}</div>)}
                     </div>
                     <div className="row" style={{ gap: 4 }}>
-                      <button className="btn btn-ghost btn-sm" aria-label={`Edit ${d.title}`} onClick={() => setForm({ kind: e.kind, edit: e })} data-testid="whatif-edit"><Pencil size={14} /> Edit</button>
+                      <button className="btn btn-ghost btn-sm" id={`whatif-edit-${e.id}`} aria-label={`Edit ${d.title}`} onClick={() => setForm({ kind: e.kind, edit: e })} data-testid="whatif-edit"><Pencil size={14} /> Edit</button>
                       <button className="btn btn-ghost btn-sm" aria-label={`Remove ${d.title}`} onClick={() => remove(e.id)} data-testid="whatif-remove"><Trash2 size={14} /> Remove</button>
                     </div>
                   </li>
@@ -215,16 +236,11 @@ function Results({ r, edits, today, currency, scope, setScope, onExplain }: { r:
   const choices = whatIfLedgerChoices(r);
   const scopeId = choices.length === 1 ? choices[0]!.id : scope !== 'cash' && choices.some((a) => a.id === scope) ? scope : 'cash';
   const ledgerCur = scopeId === 'cash' ? currency : (r.baseline.accounts[scopeId]?.currency ?? currency);
+  const isCard = scopeId !== 'cash' && !!r.baseline.accounts[scopeId]?.isCard;
   const days = changedDays(r, scopeId);
   const start = todayStart(r, scopeId, edits, today);
   const w = warningChanges(r);
-  const explainFor: Partial<Record<SummaryRow['key'], [Explanation, Explanation]>> = {
-    sts: [r.baseline.safeToSpend.explanation, r.scenario.safeToSpend.explanation],
-    monthEnd: [r.baseline.dashboard.monthEnd.explanation, r.scenario.dashboard.monthEnd.explanation],
-    low: [r.baseline.dashboard.lowestThroughMonthEnd.explanation, r.scenario.dashboard.lowestThroughMonthEnd.explanation],
-  };
   const explain = (o: Outcome, date: ISODate, whatIf: boolean) => { const ex = whatIfDayExplanation(o, scopeId, date); if (ex) onExplain(whatIf ? whatIfExplanation(ex) : ex); };
-  const isCard = scopeId !== 'cash' && r.baseline.accounts[scopeId]?.isCard;
   const [allDays, setAllDays] = useState(false);
   const shownDays = allDays ? days : days.slice(0, DAYS_SHOWN);
   return (
@@ -235,10 +251,14 @@ function Results({ r, edits, today, currency, scope, setScope, onExplain }: { r:
           <tbody>
             {rows.map((x) => (
               <tr key={x.key} data-testid={`whatif-row-${x.key}`} className={x.changed ? 'changed' : ''}>
-                <th scope="row">{x.label}{explainFor[x.key] && <div className="row" style={{ gap: 8 }}>
-                  <button className="btn-link t-footnote" onClick={() => onExplain(explainFor[x.key]![0])}>Why now?</button>
-                  <button className="btn-link t-footnote" onClick={() => onExplain(whatIfExplanation(explainFor[x.key]![1]))} data-testid={`whatif-why-${x.key}`}>Why with changes?</button>
-                </div>}</th>
+                <th scope="row">{x.label}{(() => {
+                  // each version's own explanation of this very figure (review F1)
+                  const now = rowExplanation(x.key, r.baseline), withChanges = rowExplanation(x.key, r.scenario);
+                  return (now || withChanges) && <div className="row" style={{ gap: 8 }}>
+                    {now && <button className="btn-link t-footnote" onClick={() => onExplain(now)} data-testid={`whatif-why-now-${x.key}`}>Why now?</button>}
+                    {withChanges && <button className="btn-link t-footnote" onClick={() => onExplain(whatIfExplanation(withChanges))} data-testid={`whatif-why-${x.key}`}>Why with changes?</button>}
+                  </div>;
+                })()}</th>
                 <td className="num" data-label={WHATIF_BEFORE} data-testid="before"><Fig v={x.before} currency={currency} /></td>
                 <td className="num" data-label={`With changes (${WHATIF_BADGE})`} data-testid="after"><Fig v={x.after} currency={currency} /></td>
                 <td className="num" data-label="Change" data-testid="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" /> : x.changed ? <span className="t-footnote muted">Changed</span> : <span className="t-footnote faint">No change</span>}</td>
@@ -263,20 +283,20 @@ function Results({ r, edits, today, currency, scope, setScope, onExplain }: { r:
         </div>
         {start.before !== null && (start.whatIfToday > 0 || start.before !== start.after) && (
           <p className="t-footnote" data-testid="whatif-today-start">
-            <strong>{WHATIF_TODAY_START}:</strong> <Money cents={start.before} currency={ledgerCur} /> → <Money cents={start.after ?? start.before} currency={ledgerCur} /> <span className="badge whatif">{WHATIF_BADGE}</span> {start.whatIfToday > 0 && WHATIF_TODAY_START_NOTE(start.whatIfToday)}
+            <strong>{WHATIF_TODAY_START}{isCard ? ' (owed)' : ''}:</strong> <Money cents={isCard ? -start.before : start.before} currency={ledgerCur} /> → <Money cents={isCard ? -(start.after ?? start.before) : (start.after ?? start.before)} currency={ledgerCur} /> <span className="badge whatif">{WHATIF_BADGE}</span> {start.whatIfToday > 0 && WHATIF_TODAY_START_NOTE(start.whatIfToday)}
           </p>
         )}
         {days.length === 0 ? <p className="t-callout muted" data-testid="whatif-no-days">{WHATIF_NO_CHANGED_DAYS}</p> : (
           <div className="table-wrap">
             <table className="data whatif-stack" data-testid="whatif-days">
               <caption className="sr-only">{isCard ? 'Amount owed' : 'Closing balance'} on each day that changes</caption>
-              <thead><tr><th scope="col">Day</th><th scope="col" className="num">{WHATIF_BEFORE}</th><th scope="col" className="num">{WHATIF_AFTER} <span className="badge whatif">{WHATIF_BADGE}</span></th><th scope="col"><span className="sr-only">Day details</span></th></tr></thead>
+              <thead><tr><th scope="col">Day</th><th scope="col" className="num">{isCard ? `Owed ${WHATIF_BEFORE.toLowerCase()}` : WHATIF_BEFORE}</th><th scope="col" className="num">{isCard ? `Owed ${WHATIF_AFTER.toLowerCase()}` : WHATIF_AFTER} <span className="badge whatif">{WHATIF_BADGE}</span></th><th scope="col"><span className="sr-only">Day details</span></th></tr></thead>
               <tbody>
                 {shownDays.map((d) => (
                   <tr key={d.date} data-testid="whatif-day">
                     <th scope="row">{formatWeekdayDate(d.date)}</th>
-                    <td className="num" data-label={WHATIF_BEFORE} data-testid="before">{d.before === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} />}</td>
-                    <td className="num" data-label={`With changes (${WHATIF_BADGE})`} data-testid="after">{d.after === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} />}</td>
+                    <td className="num" data-label={isCard ? `Owed ${WHATIF_BEFORE.toLowerCase()}` : WHATIF_BEFORE} data-testid="before">{d.before === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} />}</td>
+                    <td className="num" data-label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`} data-testid="after">{d.after === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} />}</td>
                     <td className="whatif-day-links"><span className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
                       {d.before !== null && <button className="btn-link t-footnote" onClick={() => explain(r.baseline, d.date, false)} aria-label={`Day details now: ${formatWeekdayDate(d.date)}`}>Now</button>}
                       {d.after !== null && <button className="btn-link t-footnote" onClick={() => explain(r.scenario, d.date, true)} aria-label={`Day details with these changes: ${formatWeekdayDate(d.date)}`} data-testid="whatif-day-details">With changes</button>}
@@ -357,6 +377,11 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
   const title = `${edit ? 'Edit' : 'Add'}: ${whatIfKindLabel(kind)}`;
   const toCard = data.accounts.find((a) => a.id === toAccountId)?.type === 'credit_card';
   const isOcc = kind === 'skip' || kind === 'move' || kind === 'setAmount';
+  /** Review F5: the To list never offers the From account, so a clash moves To to another account (what is shown is what is sent). */
+  const changeFrom = (id: string) => {
+    setAccountId(id);
+    if (kind === 'transfer' && id === toAccountId) setToAccountId(data.accounts.find((a) => !a.archived && a.id !== id)?.id ?? '');
+  };
   return (
     <Dialog title={title} onClose={onCancel} footer={<>
       <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
@@ -369,7 +394,7 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
         {!isOcc && <>
           <Field label="Amount" error={errs.amount}>{(fid) => <AmountInput id={fid} value={amount} onChange={setAmount} currency={acctCur} large autoFocus data-testid="whatif-amount" />}</Field>
           <div className="form-grid">
-            <Field label={kind === 'transfer' ? 'From' : kind === 'income' ? 'Into' : 'Pay with'} error={errs.accountId ?? errs.fromAccountId}>{(fid) => <AccountSelect id={fid} value={accountId} onChange={setAccountId} />}</Field>
+            <Field label={kind === 'transfer' ? 'From' : kind === 'income' ? 'Into' : 'Pay with'} error={errs.accountId ?? errs.fromAccountId}>{(fid) => <AccountSelect id={fid} value={accountId} onChange={changeFrom} />}</Field>
             {kind === 'transfer' && <Field label="To" error={errs.toAccountId}>{(fid) => <AccountSelect id={fid} value={toAccountId} onChange={setToAccountId} exclude={accountId} />}</Field>}
             <Field label="Date" error={errs.date} hint={!isToday && date ? WHATIF_PLANNED_HINT(formatShortDate(date)) : undefined}>{(fid) => <input id={fid} className="input" type="date" min={today} max={windowEnd} value={date} onChange={(ev) => setDate(ev.target.value)} data-testid="whatif-date" />}</Field>
             <Field label="What is it? (optional)" error={errs.label}>{(fid) => <input id={fid} className="input" value={label} onChange={(ev) => setLabel(ev.target.value)} data-testid="whatif-label" />}</Field>

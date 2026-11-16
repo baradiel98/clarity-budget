@@ -176,6 +176,9 @@ None of these steps has been run on a real iPhone, a real Android phone, a simul
 | W10 | Close with changes (mobile: Close; web: Close) | Asks "Discard this what-if? Nothing was saved."; reopening What-if is empty. Planning, Home and Transactions are unchanged | NOT RUN |
 | W11 | Test workspace (fictional numbers): add three what-if changes, then lock the app and unlock | What-if is empty after unlocking; Transactions and Planning show none of the changes | NOT RUN |
 | W12 | Smallest phone, largest text size: W2 results | Every figure and its label ("Now", "With changes (What-if)", "Change") is readable, nothing cut off | NOT RUN |
+| W13 | iPhone: add a change, then swipe the What-if sheet down | The sheet doesn't close; "Discard this what-if? Nothing was saved." appears once. Keep stays; Discard closes once (no second prompt). With no changes, the swipe closes it at once | NOT RUN |
+| W14 | Android: add a change, then press the system Back button (or back gesture) | Same as W13 | NOT RUN |
+| W15 | Show → Visa Card after a $100 card purchase dated today | "Start of today (owed)" and every day show the amount owed as positive figures, under "Owed" labels; the note counts the card change only under Visa Card | NOT RUN |
 
 ### Accessibility (VoiceOver, TalkBack): NOT RUN
 | # | Steps | Expected | Status |

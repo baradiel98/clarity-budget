@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildDailyLedger, buildForecast, ledgerDayExplanation, planningWindowEnd } from '@clarity/engine';
 import { WHATIF_INVOLVES, type WorkspaceData } from '@clarity/shared';
 import {
-  applyOps, applyScenario, changedDays, createRecurring, describeEdit, editBadge, editStatus, engineInput, isWhatIfEntry, issuesByField, normalizeEdit,
+  applyOps, applyScenario, changedDays, rowExplanation, createRecurring, describeEdit, editBadge, editStatus, engineInput, isWhatIfEntry, issuesByField, normalizeEdit,
   occurrenceChoices, pendingMoneyIn, proposeEdits, resultAnnouncement, simulate, statusChoiceAllowed, summaryRows, todayStart, transferStatusOf,
   userLabelOf, validateScenario, warningChanges, whatIfDayExplanation, whatIfLedgerChoices, whatIfRecordLabel, type ScenarioEdit, type SimulationResult,
 } from '../src';
@@ -182,5 +182,48 @@ describe('5B.2 D4: explanations from each version\'s own engine input', () => {
     expect(JSON.stringify(whatIfDayExplanation(r.baseline, C, '2026-11-25'))).not.toContain('What-if');
     // and the real workspace never contains the temporary records
     expect(data.transactions.some((t) => t.id.startsWith('sim_'))).toBe(false);
+  });
+});
+
+describe('5B.2 review corrections', () => {
+  it('F1: the Lowest point row is explained by each version\'s own Safe to Spend explanation, even when the low is after month-end', () => {
+    const { data, C } = setup();
+    // hand-worked: low is Dec 20 ($1,000 − $65 − $65 = $870.00; with a $100 purchase on Nov 25: $770.00), after month-end Nov 30
+    const r = ok(data, [purchase(C, '2026-11-25', 10000, 'Desk')]);
+    const low = summaryRows(r).find((x) => x.key === 'low')!;
+    expect(low.label).toBe('Lowest point through Dec 31');
+    expect([low.before, low.after]).toEqual([{ cents: 87000, date: '2026-12-20' }, { cents: 77000, date: '2026-12-20' }]);
+    for (const [o, v] of [[r.baseline, low.before!], [r.scenario, low.after!]] as const) {
+      const ex = rowExplanation('low', o)!;
+      expect(ex).toBe(o.safeToSpend.explanation);
+      const line = ex.lines.find((l) => l.label.startsWith('Lowest point'))!;
+      expect([line.label, line.cents]).toEqual([`Lowest point: Dec 20`, v.cents]); // the very amount and date shown
+      expect(ex.resultCents).toBe(o.safeToSpend.cents); // and its result is the Safe to Spend figure shown above it (reserve $0)
+    }
+    // the month-end low is a different figure (Nov 20, $935.00): it must not explain this row
+    expect([r.baseline.dashboard.lowestThroughMonthEnd.cents, r.baseline.dashboard.lowestThroughMonthEnd.date]).toEqual([93500, '2026-11-20']);
+    expect(rowExplanation('low', r.baseline)).not.toBe(r.baseline.dashboard.lowestThroughMonthEnd.explanation);
+    expect(rowExplanation('monthEnd', r.scenario)).toBe(r.scenario.dashboard.monthEnd.explanation);
+  });
+
+  it('F3: the start-of-today note counts only changes that touch the scope shown', () => {
+    const b = new Book(); b.at('2026-11-01');
+    const C = b.acct('Checking', 'checking', 100000), S = b.acct('Savings', 'savings', 50000), V = b.acct('Visa', 'credit_card', 20000);
+    b.at(TODAY);
+    const edits: ScenarioEdit[] = [
+      purchase(C, TODAY, 1000, 'a'),
+      purchase(V, TODAY, 2000, 'b'),
+      { id: 't', kind: 'transfer', fromAccountId: S, toAccountId: C, date: TODAY, amountCents: 3000, label: whatIfRecordLabel('', 'transfer') },
+      purchase(S, '2026-11-20', 4000, 'later'), // not today: never counted
+    ];
+    const r = ok(b.data, edits);
+    // Checking is the only spendable account (savings and cards aren't): all cash = Checking's changes
+    expect(todayStart(r, 'cash', edits, TODAY).whatIfToday).toBe(2);
+    expect(todayStart(r, C, edits, TODAY).whatIfToday).toBe(2);
+    expect(todayStart(r, S, edits, TODAY).whatIfToday).toBe(1);
+    expect(todayStart(r, V, edits, TODAY).whatIfToday).toBe(1);
+    // a card purchase posted today: the card's own start (owed is negative in the engine; screens show it as owed)
+    const v = todayStart(r, V, edits, TODAY);
+    expect([v.before, v.after]).toEqual([-20000, -22000]);
   });
 });

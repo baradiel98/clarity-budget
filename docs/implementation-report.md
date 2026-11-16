@@ -1040,6 +1040,21 @@ Checkpoint: `phase5b2-checkpoint-before` (440fabe).
 
 **Not verified:** Safari, VoiceOver, TalkBack, iPhone, Android and simulators (`docs/device-test-script.md` §2d, all NOT RUN). Phone performance of a what-if calculation is unmeasured.
 
+## 7an. Phase 5B.2 review corrections (F1–F8)
+
+From the adversarial review of 9c4264f. No financial rule changed; every figure and explanation still comes from `simulate()` and the engine.
+- **F1 (High):** the Lowest point row is Safe to Spend's low; its "Why" now opens each version's Safe to Spend explanation (`rowExplanation` in present.ts), never the month-end low's; label "Lowest point through <horizon>".
+- **F2:** for a card, the start of today is shown as owed (positive) like the days, with visible "Owed" headings on web and labels on mobile.
+- **F3:** the start-of-today note counts only today's changes that touch the account shown (spendable accounts for all cash).
+- **F4:** actions update the change list at once and start from the latest list (a ref); an unfinished calculation is superseded; a real-data change during a pending action recalculates the latest list.
+- **F5:** choosing as From the account that was To moves To to another account (web and mobile).
+- **F6 (web):** after Remove, focus moves to the next change's Edit, else to "Add a change".
+- **F7 (web):** the real Add transaction form opened on the What-if screen (N or the Add button) shows "This records a real transaction. It isn't part of the what-if."
+- **F8 (mobile):** leaving with changes goes through `usePreventRemove` (expo-router): Close, iOS swipe-down and Android back ask once; Discard leaves once.
+
+**Tests:** `simulation-present.test.ts` (+2: F1 with a low after month-end, F3 for all cash, checking, savings and card), `whatif.test.tsx` (+5: F1, F2/F3, F4 with held frames, F5, F8), `whatif.spec.ts` (+6: F1, F2/F3, F4 with held frames, F5, F6, F7). Mutation checks: F1 with the month-end explanation fails unit, mobile and web tests; the original F4 bug (list updated only after the calculation) fails web and mobile tests. Using the render's list instead of the ref, with the list still updated at once, is equivalent and passes (the ref is a safeguard).
+**Not verified on devices:** F8's swipe and back (W13, W14) and F2 on a phone (W15): NOT RUN.
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.

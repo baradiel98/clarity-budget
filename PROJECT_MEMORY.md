@@ -820,3 +820,9 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Lesson]** Adding the What-if button to Planning's header made 320–390px pages scroll sideways (caught by the existing phone-width specs, fixed by letting the row wrap). Run the phone-width specs after any header change.
 - **[Open]** Device, Safari and screen-reader checks for What-if are NOT RUN (device-test-script §2d). Phone calculation time is unmeasured.
 
+## Phase 5B.2 review corrections (2026-11-16)
+- **[Verified]** F1–F8 from the adversarial review fixed (implementation-report §7an). The What-if Lowest point is Safe to Spend's low (through its horizon); explain it only with Safe to Spend's explanation, never the month-end low.
+- **[Lesson]** A figure and its "Why" must come from the same engine object; test the explanation's own line against the row, including a low after month-end.
+- **[Lesson]** Update a list in state the moment the user acts; deferring the update until a calculation finishes lets a quick second action start from a stale list.
+- **[Open]** F8 (iOS swipe, Android back) and card display on phones are NOT RUN (device-test-script W13–W15).
+

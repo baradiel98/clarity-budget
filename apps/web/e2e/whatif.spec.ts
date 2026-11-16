@@ -236,6 +236,131 @@ test.describe('5B.2 What-if', () => {
   }
 });
 
+test.describe('5B.2 review corrections', () => {
+  const hold = (page: Page) => page.evaluate(() => { const w = window as unknown as { __held: FrameRequestCallback[]; __raf: typeof requestAnimationFrame }; w.__held = []; w.__raf = window.requestAnimationFrame; window.requestAnimationFrame = (cb) => { w.__held.push(cb); return 0; }; });
+  const release = (page: Page) => page.evaluate(() => { const w = window as unknown as { __held: FrameRequestCallback[]; __raf: typeof requestAnimationFrame }; window.requestAnimationFrame = w.__raf; for (const cb of w.__held.splice(0)) w.__raf(cb); });
+  const buy = (page: Page, amount: string, date?: string) => addChange(page, 'purchase', async (p) => { await p.getByTestId('whatif-amount').fill(amount); if (date) await p.getByTestId('whatif-date').fill(date); });
+
+  test('F1: the Lowest point row (after month-end) opens each version\'s Safe to Spend explanation with that low', async ({ page }) => {
+    await sample(page);
+    await openWhatIf(page);
+    await buy(page, '100');
+    const checking = demo().settings.defaultAccountId!;
+    const r = expected([{ id: 'w1', kind: 'purchase', accountId: checking, date: TODAY, amountCents: 10000, label: whatIfRecordLabel('', 'purchase'), status: 'confirmed' }]);
+    const low = r.diff.safeToSpend.lowPoint;
+    expect(low.before.date > '2026-11-30').toBe(true); // the low is after month-end (Dec 1)
+    await expect(row(page, 'low').locator('th')).toContainText('Lowest point through Dec 31');
+    await expect(row(page, 'low').getByTestId('before')).toHaveText(`${fmt(low.before.cents)} Dec 1`);
+    await row(page, 'low').getByTestId('whatif-why-now-low').click();
+    const dlg = page.getByRole('dialog');
+    await expect(page.getByRole('dialog', { name: 'Why this number? · Safe to Spend' })).toBeVisible();
+    await expect(dlg).toContainText('Lowest point: Dec 1');
+    await expect(dlg).toContainText(fmt(low.before.cents));
+    await expect(dlg).not.toContainText('Lowest balance this month');
+    await page.keyboard.press('Escape');
+    await row(page, 'low').getByTestId('whatif-why-low').click();
+    await expect(page.getByRole('dialog', { name: 'Why this number? · What-if: Safe to Spend' })).toBeVisible();
+    await expect(dlg).toContainText(fmt(low.after.cents));
+  });
+
+  test('F2: a card purchase posted today: start of today and every day read as owed, positive, under visible "Owed" headings', async ({ page }) => {
+    await sample(page);
+    await openWhatIf(page);
+    const visa = demo().accounts.find((a) => a.type === 'credit_card')!;
+    await addChange(page, 'purchase', async (p) => { await p.getByTestId('whatif-amount').fill('100'); await p.getByRole('dialog').getByLabel('Pay with').selectOption(visa.id); });
+    await expect(page.getByTestId('whatif-today-start')).toHaveCount(0); // F3: all cash isn't touched by a card purchase
+    await page.getByTestId('whatif-scope').selectOption(visa.id);
+    await expect(page.getByTestId('whatif-today-start')).toContainText('Start of today (owed): $247.66 → $347.66');
+    await expect(page.getByTestId('whatif-today-start')).toContainText('Includes 1 what-if change recorded today');
+    await expect(page.getByTestId('whatif-days').locator('thead')).toContainText('Owed now');
+    await expect(page.getByTestId('whatif-days').locator('thead')).toContainText('Owed with these changes');
+    const first = page.getByTestId('whatif-day').first();
+    await expect(first.getByTestId('before')).toHaveText('$247.66');
+    await expect(first.getByTestId('after')).toHaveText('$347.66');
+    // F3: Savings isn't touched either
+    await page.getByTestId('whatif-scope').selectOption(demo().accounts.find((a) => a.type === 'savings')!.id);
+    await expect(page.getByTestId('whatif-today-start')).toHaveCount(0);
+  });
+
+  test('F4: two removals before the first is calculated both apply; a date change during a pending removal never restores it', async ({ page }) => {
+    await sample(page);
+    await openWhatIf(page);
+    for (const a of ['11', '12', '13']) await buy(page, a, '2026-11-20');
+    await expect(page.getByTestId('whatif-card')).toHaveCount(3);
+    await hold(page);
+    await page.getByTestId('whatif-remove').first().click();
+    await page.getByTestId('whatif-remove').first().click();
+    await expect(page.getByTestId('whatif-card')).toHaveCount(1);
+    await expect(page.getByTestId('whatif-result')).toHaveCount(0); // never the old result meanwhile
+    await release(page);
+    await expect(page.getByTestId('whatif-result')).toBeVisible();
+    await expect(page.getByTestId('whatif-card')).toHaveCount(1);
+    await expect(page.getByTestId('whatif-card')).toContainText('$13.00');
+    await buy(page, '14', '2026-11-21');
+    await expect(page.getByTestId('whatif-card')).toHaveCount(2);
+    await hold(page);
+    await page.getByTestId('whatif-remove').first().click();
+    await page.clock.setFixedTime(new Date('2026-11-14T00:01:00')); // the real date changes before that removal is calculated
+    await page.evaluate(() => dispatchEvent(new Event('focus')));
+    await release(page);
+    await expect(page.getByTestId('whatif-result')).toBeVisible();
+    await expect(page.getByTestId('whatif-card')).toHaveCount(1);
+    await expect(page.getByTestId('whatif-card')).toContainText('$14.00');
+  });
+
+  test('F5: choosing as From the account that was To moves To; the shown accounts are the ones used', async ({ page }) => {
+    await sample(page);
+    await openWhatIf(page);
+    await page.getByTestId('whatif-add').click();
+    await page.getByTestId('whatif-kind-transfer').click();
+    const dlg = page.getByRole('dialog');
+    await page.getByTestId('whatif-amount').fill('40');
+    const to = await dlg.getByLabel('To', { exact: true }).inputValue();
+    await dlg.getByLabel('From', { exact: true }).selectOption(to);
+    const newTo = await dlg.getByLabel('To', { exact: true }).inputValue();
+    expect(newTo).not.toBe(to);
+    expect(await dlg.getByLabel('To', { exact: true }).locator('option:checked').getAttribute('value')).toBe(newTo);
+    const name = (id: string) => demo().accounts.find((a) => a.id === id)!.name;
+    await page.getByTestId('whatif-save').click();
+    await expect(page.getByTestId('whatif-card')).toContainText(`${name(to)} → ${name(newTo)}`);
+  });
+
+  test('F6: after Remove (keyboard), focus moves to the next change\'s Edit, then to Add a change', async ({ page }) => {
+    await sample(page);
+    await openWhatIf(page);
+    await buy(page, '5');
+    await expect(page.getByTestId('whatif-card')).toHaveCount(1);
+    await buy(page, '6');
+    await expect(page.getByTestId('whatif-card')).toHaveCount(2);
+    await expect(page.getByTestId('whatif-result')).toBeVisible();
+    await page.getByTestId('whatif-remove').first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('whatif-card')).toHaveCount(1);
+    await expect(page.locator('#whatif-edit-w2')).toBeFocused();
+    await page.keyboard.press('Tab'); // to its Remove
+    await expect(page.getByTestId('whatif-remove')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('whatif-empty')).toBeVisible();
+    await expect(page.getByTestId('whatif-add')).toBeFocused();
+  });
+
+  test('F7: the real Add transaction opened on What-if (N or the Add button) says it records a real transaction', async ({ page }) => {
+    await sample(page);
+    await openWhatIf(page);
+    await page.keyboard.press('n');
+    await expect(page.getByTestId('add-real-note')).toHaveText("This records a real transaction. It isn't part of the what-if.");
+    await page.keyboard.press('Escape');
+    await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name: 'Add Transaction' }).click();
+    await expect(page.getByTestId('add-real-note')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await go(page, '/planning');
+    await page.getByRole('heading', { name: 'Planning', exact: true }).click();
+    await page.keyboard.press('n');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByTestId('add-real-note')).toHaveCount(0); // only on the What-if screen
+  });
+});
+
 test.describe('5B.2 What-if never touches saved data', () => {
   test('a real workspace: encrypted records and revision are byte-identical after a what-if session; no browser storage used', async ({ page }) => {
     await fresh(page);
