@@ -790,3 +790,17 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   - no console errors or failed requests.
 - **[Lesson]** A comparison only tests a code path its inputs actually reach. The first 67-workspace comparison held no same-moment records, so it said nothing about F3. Check what the inputs actually cover before citing a comparison as evidence.
 - **[Open]** Real Safari (S1–S3, D3, plus F1 and F2), VoiceOver/TalkBack (including the focused Transactions row) and native device QA (P1–P8, A1–A4, M13–M25) are NOT RUN. Native iOS testing is postponed: the owner's 2019 MacBook Air can't run Xcode 26.4+ (needed for Expo SDK 58), and no Apple Developer membership or EAS setup for now.
+
+## Phase 5B.1 (2026-11-16): simulation core (no UI)
+- **[Decision, owner]** A what-if edit runs the same command as recording it (`addTransaction`, `setOccurrenceException`) on a temporary copy (`applyOps`). The unchanged engine calculates both versions. Owner choices:
+  - all-or-nothing validation;
+  - dates from today through the Planning window;
+  - today's changes are posted unless marked pending;
+  - warnings from what-if records are shown and flagged;
+  - full-balance card bills follow web Planning (Change amount allowed);
+  - no lint change.
+  - **Excluded:** saved scenarios, refunds, loans, restoring skips, early payment.
+- **[Verified]** No saving: the input is unchanged (frozen and compared); the store's records, revision, undo and backup are unchanged after 50 simulations; no `sim_` id is ever stored. A simulation equals applying the same commands through a real store, and a purchase gives the same Safe to Spend as "Can I afford this?".
+- **[Verified]** Mobile Planning offers only Mark paid and Skip (no Move date or Change amount); web Planning offers all four, and its Move date dialog has no minimum date.
+- **[Open, owner]** Engine cost grows with (unposted card payments × transactions): about 13 s for one evaluation at 20,000 transactions with 2,000 unposted card payments, versus about 0.2 s with 20. Speeding it up needs an engine change (separate decision).
+- **[Lesson]** A mutation test can survive when test data is too small (an empty list) or a change cancels itself out (reversing an even number of times). Use data that would show the change.

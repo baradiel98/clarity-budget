@@ -969,6 +969,29 @@ Checkpoint `phase5a3-checkpoint-before` (8d2423c).
 
 **Not run:** Safari, devices, screen readers.
 
+## 7ak. Phase 5B.1: simulation core (no UI)
+
+Checkpoint: `phase5b1-checkpoint-before` (fb6910a).
+- **New code:** `packages/data/src/simulation/` (`types.ts`, `validate.ts`, `apply.ts`, `evaluate.ts`, `compare.ts`, `index.ts` with `simulate`), exported from `@clarity/data`.
+- **Unchanged:** the engine and shared packages, no dependencies added.
+- **Design:** each edit runs the real command on a temporary copy; the engine calculates both versions. Rules are in calculation-rules.md, "What-if simulations".
+- **Owner decisions applied:**
+  - warnings from what-if records are shown and flagged;
+  - full-balance card bills follow Planning (the web allows "Change amount" for them);
+  - automated tests guard against saving, with no lint change;
+  - dates run from today through the window;
+  - all-or-nothing validation;
+  - an edit replaces a real exception in the copy only;
+  - today's changes are posted by default, with an option for pending;
+  - temporary ids are `sim_…`.
+
+**Tests:**
+- `simulation.test.ts`: 27 tests covering validation, the copy, hand-worked results, comparison, the real-store check, the "Can I afford this?" cross-check and the no-saving checks.
+- `simulation-perf.test.ts`: 4 tests, each a 12-change scenario.
+- Mutation checks: all 6 faults from the design are caught (M5 only after the input tests were strengthened).
+
+**Limitation:** the engine itself slows with (unposted card payments × transactions). With 20,000 transactions and 2,000 unposted card payments, one evaluation takes about 13 s (the live dashboard too); with 20 it takes about 0.2 s. A simulation adds about one evaluation. The engine was not changed.
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.

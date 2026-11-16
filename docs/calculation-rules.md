@@ -306,6 +306,42 @@ Anchor + listed items (+ any change line) = the recorded balance today. Then rec
 
 `packages/data/test/daily-ledger.test.ts`.
 
+## What-if simulations (Phase 5B.1)
+A scenario is a list of temporary edits. It is calculated by the same engine and saved nowhere.
+
+**Edits:**
+- purchase or income (today = as if recorded now, posted unless marked pending; later = planned);
+- transfer (an extra card payment is a transfer into the card);
+- skip, move (a delay is a later move) or change the amount of one scheduled occurrence.
+
+**How it works** (`packages/data/src/simulation/`):
+1. **Validate** (`validateScenario`). All-or-nothing: any problem rejects the whole scenario.
+   - amounts are whole cents above zero;
+   - dates run from today through the Planning window end;
+   - accounts exist and are active; a transfer's two accounts differ;
+   - an occurrence edit names an occurrence in the window that isn't already paid, and edits it only once;
+   - a move needs a different date.
+2. **Apply** (`applyScenario`). Each edit runs **the same command as recording it for real** (`addTransaction`, `setOccurrenceException`) on an in-memory copy made with `applyOps`, which never changes its input.
+   - Commands may only touch transactions, exceptions and the backup counter in settings.
+   - Any command error (for example, a transfer between currencies) rejects the scenario.
+   - Temporary ids are `sim_<prefix>_<n>`, checked against every real id.
+   - An edit to an occurrence that already has a real exception replaces it in the copy only.
+   - Full-balance card bills can have their amount changed, as Planning's "Change amount" allows.
+3. **Evaluate** (`evaluate`): Safe to Spend, the dashboard, the Planning window end, and the daily ledger for all spendable cash and each account, all from the unchanged engine.
+4. **Compare** (`compareOutcomes`): before, after and the difference for each figure.
+   - Figures: Safe to Spend (with its end date and reason, low point and shortfall), month-end, the two lowest balances, and the window end.
+   - Changed days: a day outside one version's window is null, never $0.
+   - Warnings, matched by id: added, removed or changed. A warning is flagged as scenario-generated when it names a record or occurrence the scenario created or edited.
+
+**Guarantees and their tests:**
+- the engine is unchanged;
+- a simulation equals applying the same commands through a real store;
+- a purchase gives the same Safe to Spend as "Can I afford this?";
+- the input data, the store's records, its revision, undo history and backup are unchanged after repeated simulations, and no `sim_` id is ever stored;
+- removing or reordering edits recomputes from the real data.
+
+**Not in 5B.1:** saved scenarios, refunds, loans, restoring skips, paying a scheduled bill early, and any screen.
+
 ## Headline numbers
 - **Projected end of today** = today's recorded cash + today's remaining scheduled items.
 - **Upcoming (dashboard)** lists overdue items and everything from today through **at least month-end** (or 14 days, whichever is later). The cash items listed therefore add up to the projected month-end; a test checks this identity on 90 consecutive days of sample data.
