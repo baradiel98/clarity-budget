@@ -12,9 +12,9 @@ Only what is listed as done has evidence. Everything else has **not been perform
 | Mobile app rendered through React Native for Web in Chromium | **Done, Phase 4B.5 only**: a layout approximation | `docs/implementation-report.md` §7af |
 | Real iPhone (native app) | **NOT PERFORMED** | §1, §2, §2b, §2c, §2d |
 | Real Android phone (native app) | **NOT PERFORMED** | §1, §2, §2b, §2c, §2d |
-| Safari (macOS and iOS) | **NOT PERFORMED** for any listed step | §2c "Safari", §3 D3. The owner only confirmed the hosted web app loads on iPhone Safari (Results table) |
-| VoiceOver (iPhone) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3, §2d WA1–WA3 |
-| TalkBack (Android) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3, §2d WA1–WA3 |
+| Safari (macOS and iOS) | **NOT PERFORMED** for any listed step | §2c "Safari", §2d WS1–WS4, §3 D3. The owner only confirmed the hosted web app loads on iPhone Safari (Results table) |
+| VoiceOver (iPhone) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3, §2d WA1–WA4 |
+| TalkBack (Android) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3, §2d WA1–WA4 |
 
 **How to record a result:** write PASS or FAIL in the Status column (or the Results table), with the device, OS version, date and tester. For a FAIL, note what you saw. Never mark a step PASS from a browser test.
 
@@ -158,40 +158,59 @@ Turn on VoiceOver (Settings → Accessibility → VoiceOver) or TalkBack (Settin
 | S3 | P8 on the web app | Same as P8 | NOT RUN |
 
 ## 2d. Phase 5B.2: What-if on iPhone, Android and Safari (NOT RUN on any device)
-None of these steps has been run on a real iPhone, a real Android phone, a simulator, Safari, VoiceOver or TalkBack. Chromium (`apps/web/e2e/whatif.spec.ts`, `whatif-test-mode.spec.ts`) and Node component tests (`apps/mobile/test/whatif.test.tsx`) cover the web layout, the calculations and the "nothing saved" checks only.
+None of these steps has been run on a real iPhone, a real Android phone, a simulator or emulator, Safari, VoiceOver or TalkBack. Chromium (`apps/web/e2e/whatif.spec.ts`, `whatif-test-mode.spec.ts`) and Node component tests (`apps/mobile/test/whatif.test.tsx`) cover the web layout, the calculations and the "nothing saved" checks only. Never mark a step PASS from those tests.
 
-**Where:** Planning → **What if…** (mobile: top right of the Planning screen; web: in the Planning header). Use **Sample data** unless a step says otherwise. Nothing in What-if is ever saved; every step should leave your real data unchanged.
+**Where each kind of check can run**
+| Kind | Where | Notes |
+|---|---|---|
+| Functional (W1–W16) | Physical iPhone or Android phone; an Android emulator (Android Studio) is acceptable for Android | iOS Simulator is acceptable for iOS but is blocked on the owner's Mac (Xcode 26.4+ needed for Expo SDK 58) |
+| Performance (WP1–WP2) | **Physical phones only** | Simulators and emulators don't reflect real speed |
+| Screen readers (WA1–WA4) | **Physical phones**: VoiceOver (iPhone), TalkBack (Android) | An emulator with TalkBack can give a first look, but only a phone counts as PASS |
+| Safari (WS1–WS4) | Safari on a Mac and on an iPhone, using a hosted build that includes What-if | The production site at a0f115a does not include What-if yet |
 
+**Where:** Planning → **What if…** (mobile: top right of the Planning screen; web: in the Planning header). Use **Sample data** unless a step says otherwise. Sample figures are made from the device's own date, so compare figures with each other rather than with fixed amounts. Nothing in What-if is ever saved; every step should leave your real data unchanged.
+
+### Functional (iPhone, Android)
 | # | Steps | Expected | Status |
 |---|---|---|---|
-| W1 | Planning → What if… | A dashed banner says "What-if: nothing here is saved…". "Changes (0)" and your current Safe to Spend, lowest point and month-end are shown | NOT RUN |
-| W2 | Add a change → Purchase → $100.00, today, Posted → Add change | The change card is dashed and labelled "What-if · Posted today". Safe to Spend: Now vs With changes, Change −$100.00 (when the low point is after today). "Start of today" shows both figures and "Includes 1 what-if change recorded today" | NOT RUN |
-| W3 | Add a change → Income → $500.00, today, **Pending** | Labelled "What-if · Pending", with the note that pending money in isn't spendable; Safe to Spend change $0.00 | NOT RUN |
-| W4 | Add a change → Purchase, date one week ahead | No Posted/Pending choice; the hint says it is planned; the card reads "What-if · Planned <date>" | NOT RUN |
-| W5 | Add a change → Skip, then Move (pick a new date), then Change amount on scheduled items | Each card reads "What-if · Scheduled item". On mobile, Move and Change amount are offered here even though mobile Planning can't do them for real (decision D2) | NOT RUN |
-| W6 | Edit a change (amount), then Remove one, then Start over | Edit replaces the same card; Remove recalculates; Start over asks first when there are 2 or more changes and leaves an empty what-if | NOT RUN |
-| W7 | Add a Move to the scheduled item's own date | The form stays open with "Choose a different date."; nothing is added and the results don't change | NOT RUN |
+| W1 | Planning → What if… | A dashed banner says "What-if: nothing here is saved…". "Changes (0)" and your current Safe to Spend, Lowest point and Month-end are shown | NOT RUN |
+| W2 | Add a change → Purchase → 100, today, Posted → **Add change** | The change card is dashed and labelled "What-if · Posted today". Safe to Spend: Now vs With changes, Change −$100.00 (when the low point is after today). "Start of today" shows both figures and "Includes 1 what-if change recorded today" | NOT RUN |
+| W3 | Add a change → Income → 500, today, **Pending** | Labelled "What-if · Pending", with the note that pending money in isn't spendable; Safe to Spend change $0.00. The "Start of today" line also appears, with the same figure for Now and With changes, and "Includes 1 what-if change recorded today" | NOT RUN |
+| W4 | Add a change → Purchase, date one week ahead | No Posted/Pending choice; the hint says it is planned; the card reads "What-if · Planned <date>". The date picker (iOS: inline; Android: a dialog) allows no date before today or after the end of the forecast | NOT RUN |
+| W5 | Add a change → Skip, then Move (pick a new date), then Change amount on scheduled items | Each card reads "What-if · Scheduled item". An item already changed in this what-if is no longer offered. On mobile, Move and Change amount are offered here even though mobile Planning can't do them for real (decision D2) | NOT RUN |
+| W6 | Edit a change (amount → **Save change**), then Remove one, then **Start over** (top right) | Edit replaces the same card; Remove recalculates; Start over asks first only when there are 2 or more changes, and leaves an empty what-if | NOT RUN |
+| W7 | Add a change → Move a scheduled item to its own date. **Mobile:** the new date starts at the item's own date, so tap **Add change** without changing it. **Web:** pick the item's own date (an empty date gives "Enter a valid date." instead) | The form stays open with "Choose a different date."; nothing is added and the results don't change | NOT RUN |
 | W8 | Days that change → "With changes" on any day | Day details titled "What-if: …"; a what-if purchase appears as "What-if: <name>" | NOT RUN |
-| W9 | Can I afford this? → $80 → Try more changes in What-if | What-if opens with that purchase as a change; Transactions doesn't list it | NOT RUN |
-| W10 | Close with changes (mobile: Close; web: Close) | Asks "Discard this what-if? Nothing was saved."; reopening What-if is empty. Planning, Home and Transactions are unchanged | NOT RUN |
+| W9 | Can I afford this? → 80 → **Try more changes in What-if** | What-if opens with that purchase as a change. **Mobile** (no name field there): the card reads "Purchase". **Web**: "Purchase: <name>" when a name was entered. Transactions doesn't list it | NOT RUN |
+| W10 | With changes: Close → choose to keep; then Close → choose to discard | **Mobile:** one prompt "Discard this what-if? Nothing was saved." with **Keep** and **Discard** (Close, swipe-down and Back all use this same single prompt). **Web:** the browser's own prompt with OK / Cancel. Keep/Cancel stays; Discard/OK leaves once; reopening What-if is empty. Planning, Home and Transactions are unchanged | NOT RUN |
 | W11 | Test workspace (fictional numbers): add three what-if changes, then lock the app and unlock | What-if is empty after unlocking; Transactions and Planning show none of the changes | NOT RUN |
 | W12 | Smallest phone, largest text size: W2 results | Every figure and its label ("Now", "With changes (What-if)", "Change") is readable, nothing cut off | NOT RUN |
-| W13 | iPhone: add a change, then swipe the What-if sheet down | The sheet doesn't close; "Discard this what-if? Nothing was saved." appears once. Keep stays; Discard closes once (no second prompt). With no changes, the swipe closes it at once | NOT RUN |
-| W14 | Android: add a change, then press the system Back button (or back gesture) | Same as W13 | NOT RUN |
-| W15 | Show → Visa Card after a $100 card purchase dated today | "Start of today (owed)" and every day show the amount owed as positive figures, under "Owed" labels; the note counts the card change only under Visa Card | NOT RUN |
+| W13 | **iPhone only.** Add a change, then swipe the What-if sheet down. Then Start over and swipe down again with no changes | With changes: the sheet doesn't close; "Discard this what-if? Nothing was saved." appears once; Keep stays; Discard closes once (no second prompt). With no changes: the swipe closes it at once | NOT RUN |
+| W14 | **Android only.** Add a change, then press the system Back button (or use the back gesture). Then Start over and press Back again with no changes | Same as W13 | NOT RUN |
+| W15 | Add a change → Purchase 100, **Pay with: Visa Card**, today. Then in "Days that change" tap the **Visa Card** chip, then **All spendable cash**, then **Savings** | Visa Card: a "Start of today (owed)" line with "Now · owed" and "Owed with changes (What-if)"; both are positive amounts owed, and owed with changes = owed now + $100.00; each day row uses the same "owed" labels and positive amounts. All spendable cash and Savings: **no** Start of today line (a card isn't a spendable account) | NOT RUN |
+| W16 | After W2: on the **"Lowest point through <date>"** row, tap **Why now?**, then **Why with changes?** | The row's label names the end of the Safe to Spend forecast. Why now? opens the Safe to Spend explanation; Why with changes? opens "What-if: Safe to Spend". In each, the line "Lowest point: <date>" shows the same amount and date as that column of the row. Neither is titled "Lowest balance this month" | NOT RUN |
 
-### Accessibility (VoiceOver, TalkBack): NOT RUN
+### Performance (physical phones only)
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| WP1 | On each phone, Sample data: W2. Time from tapping **Add change** to the results appearing (a stopwatch or screen recording is enough) | "Calculating…" appears at once; results follow in under about 2 seconds; the screen keeps responding to scrolling meanwhile. **Record the time and the phone model** | NOT RUN |
+| WP2 | Optional. Test workspace (fictional numbers only) with a large imported CSV (a few thousand rows), then W2 and a Remove | Same as WP1. Record both times; no phone timing has been measured so far | NOT RUN |
+
+### Screen readers (VoiceOver on iPhone, TalkBack on Android; physical phones)
 | # | Steps | Expected | Status |
 |---|---|---|---|
 | WA1 | After W2 | The result is announced once: "With these changes, Safe to Spend would be …, down $100.00." | NOT RUN |
-| WA2 | Swipe through a change card | The badge "What-if · Posted today", the title, the detail and Edit/Remove (named with the change) are read | NOT RUN |
-| WA3 | W7 | The error is read when it appears | NOT RUN |
+| WA2 | Swipe through a change card | The badge "What-if · Posted today", the title, the detail, then "Edit <title>" and "Remove <title>" are read | NOT RUN |
+| WA3 | W7 | The error is read when it appears. Known risk: on mobile the error is marked as an alert, and iOS VoiceOver may not read such alerts automatically; a FAIL here is a real finding | NOT RUN |
+| WA4 | Add a change, then Remove one | Focus stays within the What-if screen (not lost and not trapped in a closed form). **Record where focus lands** after each: mobile does not move focus on purpose, so this is an observation step | NOT RUN |
 
-### Safari (macOS and iOS), web app: NOT RUN
+### Safari (macOS and iOS), web app: needs a hosted build with What-if
 | # | Steps | Expected | Status |
 |---|---|---|---|
-| WS1 | W1–W10 in Safari | Same as above; date fields keep today as the earliest and the forecast end as the latest date | NOT RUN |
+| WS1 | Mac Safari and iPhone Safari: W1–W10, W15 and W16 | Same as above; date fields allow only today through the end of the forecast; W10 uses the browser's OK / Cancel prompt | NOT RUN |
 | WS2 | iPhone Safari, portrait: W2 | Results stack (Now / With changes / Change on separate lines); no sideways scrolling | NOT RUN |
+| WS3 | Mac Safari, on the What-if screen: press **N**; close it; click **Add Transaction** in the sidebar. Then do the same on Planning | On What-if both forms show "This records a real transaction. It isn't part of the what-if." and save normally; on Planning the note is absent | NOT RUN |
+| WS4 | Mac Safari with VoiceOver: W2, then with the keyboard Remove the first of two changes, then the last | The result is announced; after the first Remove, focus is on the remaining change's **Edit**; after the last, on **Add a change**. Safari moves to buttons with Tab only when Safari → Settings → Advanced → "Press Tab to highlight each item" is on; otherwise use Option-Tab | NOT RUN |
 
 ## 3. Desktop web only
 | # | Step | Expected |
