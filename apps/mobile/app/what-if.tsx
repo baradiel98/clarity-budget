@@ -130,29 +130,29 @@ export default function WhatIfScreen() {
         {edits.length ? <LinkButton title={WHATIF_START_OVER} color="textSecondary" onPress={startOver} testID="whatif-start-over" /> : <View style={{ width: 60 }} />}
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
-        <View testID="whatif-banner" style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent, backgroundColor: c.accentSoft, borderRadius: 12, padding: 12 }}>
-          <T style={{ fontFamily: FONT.medium }}>{WHATIF_BANNER}</T>
+        {/* Visual V4: one quiet what-if marker (an accent rule), no dashed outlines */}
+        <View testID="whatif-banner" style={{ borderWidth: 1, borderColor: c.border, borderLeftWidth: 3, borderLeftColor: c.accent, backgroundColor: c.accentSoft, borderRadius: 6, paddingVertical: 10, paddingHorizontal: 12 }}>
+          <T variant="footnote" style={{ fontFamily: FONT.medium }}>{WHATIF_BANNER}</T>
         </View>
 
-        <Card title={`Changes (${edits.length})`}>
+        <Card title={`Changes (${edits.length})`} right={<Button small title={WHATIF_ADD} onPress={() => setForm({ kind: null })} testID="whatif-add" />}>
           {edits.length === 0 ? <T color="textSecondary" testID="whatif-empty">{WHATIF_EMPTY}</T> : edits.map((e) => {
             const d = describeEdit(e, data);
             const errs = invalid ? Object.values(issuesByField(invalid, e.id)) : [];
             return (
-              <View key={e.id} testID="whatif-card" accessible={false} style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: errs.length ? c.negative : c.borderStrong, borderRadius: 12, padding: 12, marginBottom: 10, gap: 2 }}>
+              <View key={e.id} testID="whatif-card" accessible={false} style={{ borderWidth: 1, borderColor: errs.length ? c.negative : c.border, borderLeftWidth: 3, borderLeftColor: errs.length ? c.negative : c.accent, backgroundColor: errs.length ? c.negativeSoft : c.surface, borderRadius: 6, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, gap: 2 }}>
                 <WhatIfTag label={editBadge(e, today)} testID="whatif-badge" />
                 <T style={{ fontFamily: FONT.semibold }} testID="whatif-card-title">{d.title}</T>
                 <T variant="footnote" color="textSecondary">{d.detail}</T>
                 {pendingMoneyIn(e, today) && <T variant="footnote" color="textSecondary" testID="whatif-pending-note">{WHATIF_PENDING_INCOME}</T>}
                 {errs.map((m) => <T key={m} variant="footnote" color="negative" testID="whatif-card-error">{m}</T>)}
-                <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
+                <View style={{ flexDirection: 'row', gap: 20, marginTop: 4, minHeight: 36, alignItems: 'center' }}>
                   <LinkButton title="Edit" accessibilityLabel={`Edit ${d.title}`} onPress={() => setForm({ kind: e.kind, edit: e })} testID="whatif-edit" />
                   <LinkButton title="Remove" color="negative" accessibilityLabel={`Remove ${d.title}`} onPress={() => remove(e.id)} testID="whatif-remove" />
                 </View>
               </View>
             );
           })}
-          <Button title={WHATIF_ADD} onPress={() => setForm({ kind: null })} testID="whatif-add" />
         </Card>
 
         <Card title={edits.length ? `${WHATIF_BEFORE} vs ${WHATIF_AFTER.toLowerCase()}` : 'Your forecast now'}>
@@ -181,19 +181,29 @@ export default function WhatIfScreen() {
 function WhatIfTag({ label, testID }: { label: string; testID?: string }) {
   const { c } = useTheme();
   return (
-    <View testID={testID} style={{ alignSelf: 'flex-start', borderWidth: 1, borderStyle: 'dashed', borderColor: c.accent, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, backgroundColor: c.surface }}>
-      <T variant="caption" color="textSecondary" style={{ fontFamily: FONT.semibold }}>{label}</T>
+    <View testID={testID} style={{ alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, backgroundColor: c.accentSoft }}>
+      <T variant="caption" color="accent" style={{ fontFamily: FONT.semibold }}>{label}</T>
+    </View>
+  );
+}
+/** Visual V4: one labelled figure in a row of figures; the what-if one is tinted. */
+function Cell({ label, tint, children }: { label: string; tint?: boolean; children: React.ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 1, ...(tint ? { backgroundColor: c.accentSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginVertical: -3 } : {}) }}>
+      <T variant="caption" color="textTertiary">{label}</T>
+      {children}
     </View>
   );
 }
 function Line({ label, children }: { label: string; children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><T variant="footnote" color="textTertiary">{label}</T><View>{children}</View></View>;
 }
-function Fig({ v, currency }: { v: SummaryRow['before']; currency: string }) {
+function Fig({ v, currency, strong }: { v: SummaryRow['before']; currency: string; strong?: boolean }) {
   if (!v) return <T color="textSecondary">{WHATIF_OUTSIDE}</T>;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-      {v.cents !== undefined && <Money cents={v.cents} currency={currency} />}
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, flexWrap: 'wrap' }}>
+      {v.cents !== undefined && <Money cents={v.cents} currency={currency} variant={strong ? 'body' : 'callout'} color={v.cents < 0 ? 'negative' : strong ? 'text' : 'textSecondary'} style={strong ? { fontFamily: FONT.semibold } : undefined} />}
       {v.date && <T variant="footnote" color="textTertiary">{formatShortDate(v.date)}</T>}
       {v.text && <T variant="footnote" color="textSecondary">{v.text}</T>}
     </View>
@@ -215,12 +225,15 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
   const dayEx = (o: Outcome, date: ISODate, whatIf: boolean) => { const ex = whatIfDayExplanation(o, scopeId, date); if (ex) showExplain(whatIf ? whatIfExplanation(ex) : ex); };
   return (
     <View style={{ gap: 14 }} testID="whatif-result">
+      {/* Visual V4: each figure is one compact block: Now, With these changes (tinted, the what-if), Change */}
       {rows.map((x) => (
-        <View key={x.key} testID={`whatif-row-${x.key}`} style={{ gap: 4, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.border }}>
-          <T style={{ fontFamily: x.changed ? FONT.semibold : FONT.medium }}>{x.label}</T>
-          <Line label={WHATIF_BEFORE}><View testID="before"><Fig v={x.before} currency={currency} /></View></Line>
-          <Line label={`With changes (${WHATIF_BADGE})`}><View testID="after"><Fig v={x.after} currency={currency} /></View></Line>
-          <Line label="Change"><View testID="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" /> : <T variant="footnote" color="textSecondary">{x.changed ? 'Changed' : 'No change'}</T>}</View></Line>
+        <View key={x.key} testID={`whatif-row-${x.key}`} style={{ gap: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.border }}>
+          <T style={{ fontFamily: x.changed ? FONT.semibold : FONT.medium }} color={x.changed ? 'text' : 'textSecondary'}>{x.label}</T>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Cell label={WHATIF_BEFORE}><View testID="before"><Fig v={x.before} currency={currency} /></View></Cell>
+            <Cell label={`With changes (${WHATIF_BADGE})`} tint><View testID="after"><Fig v={x.after} currency={currency} strong /></View></Cell>
+            <Cell label="Change"><View testID="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" variant="callout" color={x.deltaCents < 0 ? 'negative' : 'text'} /> : <T variant="footnote" color="textSecondary">{x.changed ? 'Changed' : 'No change'}</T>}</View></Cell>
+          </View>
           {(() => {
             // each version's own explanation of this very figure (review F1)
             const now = rowExplanation(x.key, r.baseline), withChanges = rowExplanation(x.key, r.scenario);
@@ -234,38 +247,7 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
         </View>
       ))}
 
-      <T variant="headline" accessibilityRole="header">Days that change</T>
-      {choices.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} testID="whatif-scope">
-          <Chip label={LEDGER_ALL_CASH} on={scopeId === 'cash'} onPress={() => setScope('cash')} />
-          {choices.map((a) => <Chip key={a.id} label={a.name} on={scopeId === a.id} onPress={() => setScope(a.id)} />)}
-        </ScrollView>
-      )}
-      {start.before !== null && (start.whatIfToday > 0 || start.before !== start.after) && (
-        <View testID="whatif-today-start" style={{ gap: 2 }}>
-          <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{WHATIF_TODAY_START}{isCard ? ' (owed)' : ''}</T>
-          <Line label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="start-before"><Money cents={isCard ? -start.before : start.before} currency={ledgerCur} /></View></Line>
-          <Line label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`}><View testID="start-after"><Money cents={isCard ? -(start.after ?? start.before) : (start.after ?? start.before)} currency={ledgerCur} /></View></Line>
-          {start.whatIfToday > 0 && <T variant="footnote" color="textSecondary">{WHATIF_TODAY_START_NOTE(start.whatIfToday)}</T>}
-        </View>
-      )}
-      {days.length === 0 ? <T color="textSecondary" testID="whatif-no-days">{WHATIF_NO_CHANGED_DAYS}</T> : (
-        <View style={{ gap: 8 }}>
-          {shown.map((d) => (
-            <View key={d.date} testID="whatif-day" style={{ gap: 2, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: c.border }}>
-              <T style={{ fontFamily: FONT.medium }}>{formatWeekdayDate(d.date)}</T>
-              <Line label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="before">{d.before === null ? <T color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} />}</View></Line>
-              <Line label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`}><View testID="after">{d.after === null ? <T color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} />}</View></Line>
-              <View style={{ flexDirection: 'row', gap: 16 }}>
-                {d.before !== null && <LinkButton title="Day details now" accessibilityLabel={`Day details now: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.baseline, d.date, false)} />}
-                {d.after !== null && <LinkButton title="With changes" accessibilityLabel={`Day details with these changes: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.scenario, d.date, true)} testID="whatif-day-details" />}
-              </View>
-            </View>
-          ))}
-          {days.length > DAYS_SHOWN && <LinkButton title={allDays ? `Show the first ${DAYS_SHOWN} days` : `Show all ${days.length} days that change`} onPress={() => setAllDays((v) => !v)} testID="whatif-days-toggle" />}
-        </View>
-      )}
-
+      {/* Visual V4: what the changes would cause comes before the day-by-day list */}
       {(w.added.length > 0 || w.removed.length > 0 || w.changed.length > 0) && (
         <View testID="whatif-warnings" style={{ gap: 8 }}>
           <T variant="headline" accessibilityRole="header">Warnings</T>
@@ -287,6 +269,42 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
           ))}
         </View>
       )}
+      <T variant="headline" accessibilityRole="header">Days that change</T>
+      {choices.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} testID="whatif-scope">
+          <Chip label={LEDGER_ALL_CASH} on={scopeId === 'cash'} onPress={() => setScope('cash')} />
+          {choices.map((a) => <Chip key={a.id} label={a.name} on={scopeId === a.id} onPress={() => setScope(a.id)} />)}
+        </ScrollView>
+      )}
+      {start.before !== null && (start.whatIfToday > 0 || start.before !== start.after) && (
+        <View testID="whatif-today-start" style={{ gap: 2 }}>
+          <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{WHATIF_TODAY_START}{isCard ? ' (owed)' : ''}</T>
+          <Line label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="start-before"><Money cents={isCard ? -start.before : start.before} currency={ledgerCur} /></View></Line>
+          <Line label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`}><View testID="start-after"><Money cents={isCard ? -(start.after ?? start.before) : (start.after ?? start.before)} currency={ledgerCur} /></View></Line>
+          {start.whatIfToday > 0 && <T variant="footnote" color="textSecondary">{WHATIF_TODAY_START_NOTE(start.whatIfToday)}</T>}
+        </View>
+      )}
+      {days.length === 0 ? <T color="textSecondary" testID="whatif-no-days">{WHATIF_NO_CHANGED_DAYS}</T> : (
+        <View style={{ gap: 8 }}>
+          {shown.map((d) => (
+            <View key={d.date} testID="whatif-day" style={{ gap: 4, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: c.border }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <T style={{ fontFamily: FONT.medium }}>{formatWeekdayDate(d.date)}</T>
+                <View style={{ flexDirection: 'row', gap: 16 }}>
+                  {d.before !== null && <LinkButton title="Now" accessibilityLabel={`Day details now: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.baseline, d.date, false)} />}
+                  {d.after !== null && <LinkButton title="With changes" accessibilityLabel={`Day details with these changes: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.scenario, d.date, true)} testID="whatif-day-details" />}
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Cell label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="before">{d.before === null ? <T variant="footnote" color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} variant="callout" color={!isCard && d.before < 0 ? 'negative' : 'textSecondary'} />}</View></Cell>
+                <Cell label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`} tint><View testID="after">{d.after === null ? <T variant="footnote" color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} color={!isCard && d.after < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} />}</View></Cell>
+              </View>
+            </View>
+          ))}
+          {days.length > DAYS_SHOWN && <LinkButton title={allDays ? `Show the first ${DAYS_SHOWN} days` : `Show all ${days.length} days that change`} onPress={() => setAllDays((v) => !v)} testID="whatif-days-toggle" />}
+        </View>
+      )}
+
     </View>
   );
 }

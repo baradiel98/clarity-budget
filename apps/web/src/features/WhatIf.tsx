@@ -147,17 +147,17 @@ export function WhatIf() {
           <h1 className="t-title1">{WHATIF_TITLE}</h1>
           <div className="sub muted t-callout">Try changes and compare them with your real forecast.</div>
         </div>
-        <div className="row" style={{ flexWrap: 'wrap' }}>
+        <div className="whatif-head-actions">
           {edits.length > 0 && <button className="btn btn-ghost" onClick={startOver} data-testid="whatif-start-over">{WHATIF_START_OVER}</button>}
           <button className="btn btn-secondary" onClick={close} data-testid="whatif-close"><X size={15} /> Close</button>
-          <button className="btn btn-primary" onClick={() => setChooser(true)} data-testid="whatif-add"><Plus size={15} /> {WHATIF_ADD}</button>
         </div>
       </div>
       <div className="sr-only" aria-live="polite" data-testid="whatif-live">{announce}</div>
 
       <div className="grid whatif-grid">
         <section className="card" aria-labelledby="h-changes" data-testid="whatif-changes">
-          <div className="card-head"><h2 className="card-title" id="h-changes">Changes ({edits.length})</h2></div>
+          {/* Visual V4: adding sits with the changes it adds to */}
+          <div className="card-head"><h2 className="card-title" id="h-changes">Changes ({edits.length})</h2><button className="btn btn-primary btn-sm" onClick={() => setChooser(true)} data-testid="whatif-add"><Plus size={14} /> {WHATIF_ADD}</button></div>
           {edits.length === 0 ? <p className="t-callout muted" data-testid="whatif-empty" style={{ margin: 0 }}>{WHATIF_EMPTY}</p> : (
             <ul className="whatif-list">
               {edits.map((e) => {
@@ -172,7 +172,7 @@ export function WhatIf() {
                       {pendingMoneyIn(e, today) && <div className="hint" data-testid="whatif-pending-note">{WHATIF_PENDING_INCOME}</div>}
                       {errs.map((m) => <div key={m} className="t-footnote neg" role="alert" data-testid="whatif-card-error">{m}</div>)}
                     </div>
-                    <div className="row" style={{ gap: 4 }}>
+                    <div className="whatif-card-acts">
                       <button className="btn btn-ghost btn-sm" id={`whatif-edit-${e.id}`} aria-label={`Edit ${d.title}`} onClick={() => setForm({ kind: e.kind, edit: e })} data-testid="whatif-edit"><Pencil size={14} /> Edit</button>
                       <button className="btn btn-ghost btn-sm" aria-label={`Remove ${d.title}`} onClick={() => remove(e.id)} data-testid="whatif-remove"><Trash2 size={14} /> Remove</button>
                     </div>
@@ -224,8 +224,8 @@ function Fig({ v, currency, outside }: { v: SummaryRow['before']; currency: stri
   if (!v || outside) return <span className="muted">{WHATIF_OUTSIDE}</span>;
   return (
     <span>
-      {v.cents !== undefined && <Money cents={v.cents} currency={currency} />}
-      {v.date && <span className="faint t-footnote"> {formatShortDate(v.date)}</span>}
+      {v.cents !== undefined && <Money cents={v.cents} currency={currency} className={v.cents < 0 ? 'neg' : ''} />}
+      {v.date && <span className="faint t-footnote whatif-date"> {formatShortDate(v.date)}</span>}
       {v.text && <span className="t-footnote muted"> {v.text}</span>}
     </span>
   );
@@ -247,28 +247,50 @@ function Results({ r, edits, today, currency, scope, setScope, onExplain }: { r:
     <div className="stack" data-testid="whatif-result">
       <div className="table-wrap">
         <table className="data whatif-summary whatif-stack" data-testid="whatif-summary">
-          <thead><tr><th scope="col">Figure</th><th scope="col" className="num">{WHATIF_BEFORE}</th><th scope="col" className="num">{WHATIF_AFTER} <span className="badge whatif">{WHATIF_BADGE}</span></th><th scope="col" className="num">Change</th></tr></thead>
+          <thead><tr><th scope="col">Figure</th><th scope="col" className="num">{WHATIF_BEFORE}</th><th scope="col" className="num whatif-after">{WHATIF_AFTER} <span className="badge whatif">{WHATIF_BADGE}</span></th><th scope="col" className="num">Change</th></tr></thead>
           <tbody>
             {rows.map((x) => (
               <tr key={x.key} data-testid={`whatif-row-${x.key}`} className={x.changed ? 'changed' : ''}>
-                <th scope="row">{x.label}{(() => {
+                <th scope="row"><span className="whatif-row-label">{x.label}</span>{(() => {
                   // each version's own explanation of this very figure (review F1)
                   const now = rowExplanation(x.key, r.baseline), withChanges = rowExplanation(x.key, r.scenario);
-                  return (now || withChanges) && <div className="row" style={{ gap: 8 }}>
+                  return (now || withChanges) && <div className="row whatif-why" style={{ gap: 8 }}>
                     {now && <button className="btn-link t-footnote" onClick={() => onExplain(now)} data-testid={`whatif-why-now-${x.key}`}>Why now?</button>}
                     {withChanges && <button className="btn-link t-footnote" onClick={() => onExplain(whatIfExplanation(withChanges))} data-testid={`whatif-why-${x.key}`}>Why with changes?</button>}
                   </div>;
                 })()}</th>
                 <td className="num" data-label={WHATIF_BEFORE} data-testid="before"><Fig v={x.before} currency={currency} /></td>
-                <td className="num" data-label={`With changes (${WHATIF_BADGE})`} data-testid="after"><Fig v={x.after} currency={currency} /></td>
-                <td className="num" data-label="Change" data-testid="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" /> : x.changed ? <span className="t-footnote muted">Changed</span> : <span className="t-footnote faint">No change</span>}</td>
+                <td className="num whatif-after" data-label={`With changes (${WHATIF_BADGE})`} data-testid="after"><Fig v={x.after} currency={currency} /></td>
+                <td className="num" data-label="Change" data-testid="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" className={x.deltaCents < 0 ? 'neg' : ''} /> : x.changed ? <span className="t-footnote muted">Changed</span> : <span className="t-footnote faint">No change</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <div>
+      {/* Visual V4: what the changes would cause comes before the day-by-day list */}
+      {(w.added.length > 0 || w.removed.length > 0 || w.changed.length > 0) && (
+        <div className="whatif-section" data-testid="whatif-warnings">
+          <h3 className="t-headline whatif-h">Warnings</h3>
+          {w.added.length > 0 && <div data-testid="whatif-warnings-added"><h4 className="t-footnote muted">New with these changes</h4>
+            {w.added.map((x) => (
+              <div key={x.warning.id}>
+                {x.involvesWhatIf && <span className="badge whatif" data-testid="whatif-involves">{WHATIF_INVOLVES}</span>}
+                <WarningList warnings={[x.warning]} currency={currency} />
+              </div>
+            ))}</div>}
+          {w.removed.length > 0 && <div data-testid="whatif-warnings-removed"><h4 className="t-footnote muted">Would clear</h4><WarningList warnings={w.removed} currency={currency} /></div>}
+          {w.changed.length > 0 && <div data-testid="whatif-warnings-changed"><h4 className="t-footnote muted">Would change</h4>
+            {w.changed.map((x) => (
+              <div key={x.after.id}>
+                {x.involvesWhatIf && <span className="badge whatif" data-testid="whatif-involves">{WHATIF_INVOLVES}</span>}
+                <p className="t-footnote muted" style={{ margin: '4px 0' }}>{WHATIF_BEFORE}: {x.before.detail}</p>
+                <WarningList warnings={[x.after]} currency={currency} />
+              </div>
+            ))}</div>}
+        </div>
+      )}
+      <div className="whatif-section">
         <div className="card-head" style={{ marginBottom: 6 }}>
           <h3 className="t-headline" style={{ margin: 0 }}>Days that change</h3>
           {choices.length > 1 && (
@@ -288,15 +310,15 @@ function Results({ r, edits, today, currency, scope, setScope, onExplain }: { r:
         )}
         {days.length === 0 ? <p className="t-callout muted" data-testid="whatif-no-days">{WHATIF_NO_CHANGED_DAYS}</p> : (
           <div className="table-wrap">
-            <table className="data whatif-stack" data-testid="whatif-days">
+            <table className="data whatif-stack whatif-days" data-testid="whatif-days">
               <caption className="sr-only">{isCard ? 'Amount owed' : 'Closing balance'} on each day that changes</caption>
-              <thead><tr><th scope="col">Day</th><th scope="col" className="num">{isCard ? `Owed ${WHATIF_BEFORE.toLowerCase()}` : WHATIF_BEFORE}</th><th scope="col" className="num">{isCard ? `Owed ${WHATIF_AFTER.toLowerCase()}` : WHATIF_AFTER} <span className="badge whatif">{WHATIF_BADGE}</span></th><th scope="col"><span className="sr-only">Day details</span></th></tr></thead>
+              <thead><tr><th scope="col">Day</th><th scope="col" className="num">{isCard ? `Owed ${WHATIF_BEFORE.toLowerCase()}` : WHATIF_BEFORE}</th><th scope="col" className="num whatif-after">{isCard ? `Owed ${WHATIF_AFTER.toLowerCase()}` : WHATIF_AFTER} <span className="badge whatif">{WHATIF_BADGE}</span></th><th scope="col"><span className="sr-only">Day details</span></th></tr></thead>
               <tbody>
                 {shownDays.map((d) => (
                   <tr key={d.date} data-testid="whatif-day">
                     <th scope="row">{formatWeekdayDate(d.date)}</th>
-                    <td className="num" data-label={isCard ? `Owed ${WHATIF_BEFORE.toLowerCase()}` : WHATIF_BEFORE} data-testid="before">{d.before === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} />}</td>
-                    <td className="num" data-label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`} data-testid="after">{d.after === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} />}</td>
+                    <td className="num" data-label={isCard ? `Owed ${WHATIF_BEFORE.toLowerCase()}` : WHATIF_BEFORE} data-testid="before">{d.before === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} className={!isCard && d.before < 0 ? 'neg' : ''} />}</td>
+                    <td className="num whatif-after" data-label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`} data-testid="after">{d.after === null ? <span className="muted">{WHATIF_OUTSIDE}</span> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} className={!isCard && d.after < 0 ? 'neg' : ''} />}</td>
                     <td className="whatif-day-links"><span className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
                       {d.before !== null && <button className="btn-link t-footnote" onClick={() => explain(r.baseline, d.date, false)} aria-label={`Day details now: ${formatWeekdayDate(d.date)}`}>Now</button>}
                       {d.after !== null && <button className="btn-link t-footnote" onClick={() => explain(r.scenario, d.date, true)} aria-label={`Day details with these changes: ${formatWeekdayDate(d.date)}`} data-testid="whatif-day-details">With changes</button>}
@@ -310,27 +332,6 @@ function Results({ r, edits, today, currency, scope, setScope, onExplain }: { r:
         )}
       </div>
 
-      {(w.added.length > 0 || w.removed.length > 0 || w.changed.length > 0) && (
-        <div data-testid="whatif-warnings">
-          <h3 className="t-headline">Warnings</h3>
-          {w.added.length > 0 && <div data-testid="whatif-warnings-added"><h4 className="t-footnote muted">New with these changes</h4>
-            {w.added.map((x) => (
-              <div key={x.warning.id}>
-                {x.involvesWhatIf && <span className="badge whatif" data-testid="whatif-involves">{WHATIF_INVOLVES}</span>}
-                <WarningList warnings={[x.warning]} currency={currency} />
-              </div>
-            ))}</div>}
-          {w.removed.length > 0 && <div data-testid="whatif-warnings-removed"><h4 className="t-footnote muted">Would clear</h4><WarningList warnings={w.removed} currency={currency} /></div>}
-          {w.changed.length > 0 && <div data-testid="whatif-warnings-changed"><h4 className="t-footnote muted">Would change</h4>
-            {w.changed.map((x) => (
-              <div key={x.after.id}>
-                {x.involvesWhatIf && <span className="badge whatif" data-testid="whatif-involves">{WHATIF_INVOLVES}</span>}
-                <p className="t-footnote muted" style={{ margin: '4px 0' }}>{WHATIF_BEFORE}: {x.before.detail}</p>
-                <WarningList warnings={[x.after]} currency={currency} />
-              </div>
-            ))}</div>}
-        </div>
-      )}
     </div>
   );
 }

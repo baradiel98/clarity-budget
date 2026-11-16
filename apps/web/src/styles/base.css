@@ -1070,32 +1070,66 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .past-due .title { font-size: var(--fs-md); font-weight: 600; }
 .past-due .meta { font-size: var(--fs-xs); color: var(--c-text-secondary); }
 
-/* ───────── Phase 5B.2: What-if (hypothetical; always labelled in words, dashed outline as a second cue) ───────── */
-.whatif-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: var(--space-lg); border: 1.5px dashed var(--c-accent); border-radius: var(--radius-card); background: var(--c-accent-soft); color: var(--c-text); font-weight: 500; }
+/* ───────── What-if (Phase 5B.2; Visual V4). Hypothetical things are always labelled in words; the visual cue is one quiet
+   accent marker: a solid rule on change cards and the banner, a light tint on the "With these changes" column. ───────── */
+.whatif-banner { display: flex; align-items: center; gap: 10px; padding: 9px 14px; margin-bottom: var(--space-lg); border: 1px solid var(--c-border); border-left: 3px solid var(--c-accent); border-radius: var(--radius-control); background: var(--c-accent-soft); color: var(--c-text); font-size: var(--fs-sm); font-weight: 500; }
 .whatif-banner svg { flex: none; color: var(--c-accent); }
-.badge.whatif { background: var(--c-surface); color: var(--c-text-secondary); box-shadow: inset 0 0 0 1px var(--c-accent); border: 1px dashed var(--c-accent); }
-.whatif-grid { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.2fr); align-items: start; }
+.badge.whatif { background: var(--c-accent-soft); color: var(--c-accent); }
+.whatif .page-head { margin-bottom: 20px; }
+.whatif-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.whatif-grid { grid-template-columns: minmax(280px, 1fr) minmax(0, 2.2fr); align-items: start; }
 @media (max-width: 1280px) { .whatif-grid { grid-template-columns: minmax(0, 1fr); } }
-.whatif-summary td, .whatif-summary th { white-space: nowrap; }
-.whatif-summary th[scope="row"] { white-space: normal; }
-.whatif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.whatif-card { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 1.5px dashed var(--c-border-strong); border-radius: var(--radius-card); }
-.whatif-card.invalid { border-color: var(--c-negative); }
+.whatif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.whatif-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 10px 6px 12px; border: 1px solid var(--c-border); border-left: 3px solid var(--c-accent); border-radius: var(--radius-control); background: var(--c-surface); }
+.whatif-card.invalid { border-color: var(--c-negative); border-left-color: var(--c-negative); background: var(--c-negative-soft); }
 .whatif-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
-.whatif-card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; }
+.whatif-card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .whatif-card-main .badge { align-self: flex-start; }
 .whatif-card-main .t { font-weight: 600; overflow-wrap: anywhere; }
-.whatif-invalid { padding: 12px 14px; border-radius: var(--radius-card); background: var(--c-negative-soft); color: var(--c-text); }
-.whatif-summary tr.changed th { font-weight: 600; }
-.whatif-summary th[scope="row"] { text-align: left; font-weight: 500; }
-/* narrow screens: each row stacks, every value keeps its column name (Now / With these changes (What-if) / Change) */
-@media (max-width: 640px) {
+.whatif-card-acts { display: flex; gap: 2px; margin-left: -8px; }
+.whatif-card-acts .btn { padding: 0 8px; }
+.whatif-invalid { padding: 12px 14px; border-radius: var(--radius-control); background: var(--c-negative-soft); color: var(--c-text); margin-bottom: 12px; }
+.whatif-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* results: one summary table, warnings, then the day-by-day list */
+.whatif-summary td, .whatif-summary th { white-space: nowrap; }
+.whatif-summary th[scope="row"] { white-space: normal; text-align: left; font-weight: 500; }
+.whatif-summary tr.changed .whatif-row-label { font-weight: 600; color: var(--c-text); }
+.whatif-why { margin-top: 2px; flex-wrap: wrap; row-gap: 0; }
+.whatif-why .btn-link { font-size: var(--fs-xs); }
+.whatif-stack td.whatif-after, .whatif-stack th.whatif-after { background: var(--c-accent-soft); }
+.whatif-stack td.whatif-after { font-weight: 600; }
+.whatif-stack td[data-testid="before"] { color: var(--c-text-secondary); }
+.whatif-section { border-top: 1px solid var(--c-border); padding-top: var(--space-md); }
+.whatif-h { margin: 0 0 6px; }
+.whatif-section h4 { margin: 10px 0 4px; font-weight: 500; }
+/* tablets and phones: no repeated column headings; each figure is one compact block */
+@media (max-width: 767px) {
   .whatif-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-  .whatif-stack, .whatif-stack tbody, .whatif-stack tr, .whatif-stack th, .whatif-stack td { display: block; width: 100%; }
-  .whatif-stack tr { padding: 8px 0; border-bottom: 1px solid var(--c-border); }
-  .whatif-stack td, .whatif-stack th { border: 0; padding: 2px 0; text-align: left; }
-  .whatif-stack td[data-label] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; white-space: normal; }
-  .whatif-stack td[data-label] > * { margin-left: auto; }
-  .whatif-stack td[data-label]::before { content: attr(data-label); color: var(--c-text-tertiary); font-size: var(--fs-xs); }
-  .whatif-stack td.whatif-day-links .row { justify-content: flex-start; }
+  .whatif-stack, .whatif-stack tbody { display: block; width: 100%; }
+  .whatif-stack tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding: 10px 0; border-bottom: 1px solid var(--c-border); }
+  .whatif-stack th, .whatif-stack td { display: block; border: 0; padding: 0; text-align: left; white-space: normal; min-width: 0; }
+  .whatif-stack th[scope="row"] { grid-column: 1 / -1; }
+  .whatif-stack td[data-label]::before { content: attr(data-label); display: block; color: var(--c-text-tertiary); font-size: var(--fs-xs); font-weight: 400; line-height: 16px; }
+  .whatif-stack td[data-label] { font-size: var(--fs-sm); }
+  .whatif-stack td.whatif-after { padding: 2px 6px; margin: -2px 0; border-radius: var(--radius-control); }
+  .whatif-stack .whatif-date { display: block; }
+  /* days: the date and its Day details links on one line, the two balances under them */
+  .whatif-days tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .whatif-days th[scope="row"] { grid-column: 1; grid-row: 1; align-self: center; }
+  .whatif-days td.whatif-day-links { grid-column: 2; grid-row: 1; }
+  .whatif-days td.whatif-day-links .row { justify-content: flex-end; }
+  .whatif-days .whatif-day-links .btn-link { min-height: 32px; white-space: nowrap; }
+}
+/* narrow phones: Now and With these changes side by side; Change on its own line under them; a day's links keep their width */
+@media (max-width: 440px) {
+  .whatif-summary tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .whatif-summary td[data-testid="delta"] { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; }
+  .whatif-summary td[data-testid="delta"]::before { display: inline; }
+  .whatif-days tr { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 560px) {
+  .whatif-head-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .whatif-head-actions .btn:only-child { grid-column: 1 / -1; }
+  .whatif-card-acts .btn { height: 40px; }
+  .whatif-facts { grid-template-columns: minmax(0, 1fr); }
 }

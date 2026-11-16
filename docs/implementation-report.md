@@ -1083,6 +1083,16 @@ Checkpoint: `v3-checkpoint-before` (f8169b9). Planning only (web and mobile); no
 - **Verified (Chromium):** Planning before/after at 320, 390, 834 and 1440 px in light and dark, combined and one-account views, with an open menu. Mobile layout was checked by component tests only, not on a device.
 - **Trade-off:** on tablet and desktop each day is taller than before, so the schedule is longer; on phones it is about the same height (··· no longer takes its own line).
 
+## 7ar. Visual V4: What-if layout
+
+Checkpoint: `v4-checkpoint-before` (81dd342). What-if screens only (web and mobile); no simulation, calculation, forecast, Safe to Spend, warning, attribution, account, card-payment or storage change. Home and Planning untouched.
+- **Pre-check (read-only):** recorded transactions remain traceable from Planning: an account's today Day details lists each one since the opening or confirmed balance; Transactions lists all. V3 removed no rows. Gap noted, not changed: the combined view's today Day details shows only the recorded balance, and the "Start" label doesn't say it includes recorded transactions.
+- **Real vs hypothetical:** one quiet marker replaces the dashed outlines: a 3 px accent rule on the banner and on each change card, a light accent tint on the "With these changes" column (desktop table and phone blocks), solid "What-if" tags. Every hypothetical item is still labelled in words.
+- **Hierarchy:** results first (the summary table, what-if column semibold, "Now" in the secondary colour, negatives in red), then warnings, then the days that change (previously after the days). "Add a change" moved onto the Changes card; Start over and Close stay in the header.
+- **Phones:** summary rows went from about 150 px (three stacked label/value lines) to one block: Now and With these changes side by side, Change under them on narrow phones; each day from about 140 px to two lines. Edit and Remove are 40 px targets.
+- **New tests:** `apps/web/e2e/v4whatif.spec.ts` (6: marker and no dashed outlines; heavy scenario order, red negatives and hand-worked figures; 320/390 empty, single, multi and heavy scenarios with a long day list: no sideways scroll, no figure outside its cell, no overlaps, touch sizes; keyboard and labels; a real workspace where adding, editing, removing and resetting leaves the stored records, revision, browser storage, backup rows and undo history unchanged) and `apps/mobile/test/v4whatif.test.tsx` (3).
+- **Verified (Chromium):** before/after at 320, 390, 834 and 1440 px, light and dark, for empty, single, multiple and heavy (warnings, negative balance, all days expanded) scenarios. Mobile by component tests only.
+
 ## 8. Owner decisions still open
 - App name and icon. "Clarity" is a working name and the trademark has not been checked.
 - Bundle IDs. The placeholder `app.clarity.budget.dev` must be changed.
