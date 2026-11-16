@@ -18,7 +18,7 @@ export function RecoveryKeyStep({ recoveryKey, onDone, inDialog }: { recoveryKey
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => { void navigator.clipboard?.writeText(recoveryKey); setCopied(true); }}><Copy size={14} /> {copied ? 'Copied' : 'Copy'}</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`clarity-recovery-key-${stamp()}.txt`, `Clarity recovery key\n\n${recoveryKey}\n\nKeep this private. Anyone with this key and your data or backup file can read your finances.\n`, 'text/plain')}><Download size={14} /> Download</button>
       </div>
-      <div className="callout warn" style={{ marginTop: 16 }}>If you lose both your passphrase and this recovery key, no one — including us — can recover your data.</div>
+      <div className="callout warn" style={{ marginTop: 16 }}>If you lose both your passphrase and this recovery key, no one, including us, can recover your data.</div>
       <div style={{ marginTop: 16 }}>
         <Field label={`To confirm you saved it, type the last group (${last.length} characters)`}>
           {(id) => <input id={id} className="input" value={check} onChange={(e) => setCheck(e.target.value)} autoComplete="off" spellCheck={false} />}

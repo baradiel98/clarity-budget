@@ -23,7 +23,7 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
         {
           minHeight: small ? 36 : 50,
           paddingHorizontal: small ? 14 : 20,
-          borderRadius: small ? 10 : radius.md,
+          borderRadius: radius.control,
           backgroundColor: bg,
           borderWidth: kind === 'secondary' ? 1 : 0,
           borderColor: c.borderStrong,

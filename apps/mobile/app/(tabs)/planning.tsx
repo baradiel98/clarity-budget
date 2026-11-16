@@ -167,7 +167,7 @@ export default function Planning() {
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                           <T variant="footnote" color="textSecondary" style={{ flex: 1 }}>{formatWeekdayDate(u.date)}{!u.affectsCash ? ' · charged to a card' : ''}</T>
                           <Badge label={(u.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL).overdue} />
-                          {o.amountBasis === 'unknown' ? <T color="textTertiary">—</T> : <T style={{ fontFamily: 'Inter_600SemiBold' }}>{approx ? '≈' : ''}{formatCents(u.cents, u.currency ?? cur, { sign: 'always' })}</T>}
+                          {o.amountBasis === 'unknown' ? <T color="textTertiary">Not set</T> : <T style={{ fontFamily: 'Inter_600SemiBold' }}>{approx ? '≈' : ''}{formatCents(u.cents, u.currency ?? cur, { sign: 'always' })}</T>}
                         </View>
                         <View style={{ flexDirection: 'row', gap: 8 }}>
                           <Button small kind="secondary" title={verb} accessibilityLabel={CATCHUP_ACTION_LABEL(verb, g.name, due)}
@@ -229,7 +229,7 @@ export default function Planning() {
                 <T style={{ flex: 1 }} numberOfLines={1}>{e.label}</T>
                 {e.excluded ? <Badge label={e.excluded === 'unknown_amount' ? 'Amount unknown' : 'Not counted'} tone="warn" /> : e.occ && e.occ.status !== 'expected' ? <StatusBadge u={{ status: e.occ.status, isIncome: e.isIncome }} /> : null}
                 {e.covered ? <View testID="covered-badge"><Badge label={LEDGER_COVER_BADGE(formatCents(e.covered, e.currency), e.overdrawn)} tone="warn" /></View> : null}
-                {e.excluded || e.infoOnly ? <T color="textTertiary">—</T> : <Money cents={e.cents} currency={e.currency} sign="always" color={e.cents > 0 ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
+                {e.excluded || e.infoOnly ? <T color="textTertiary">Not counted</T> : <Money cents={e.cents} currency={e.currency} sign="always" color={e.cents > 0 ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
               </Pressable>
             ))}
           </View>

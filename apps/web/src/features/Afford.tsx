@@ -58,7 +58,7 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
         </div>
         {result && (
           <div className="card" style={{ background: 'var(--c-surface-muted)', border: 0 }} data-testid="afford-result" aria-live="polite">
-            <div className={`row ${tone}`} style={{ fontWeight: 600, fontSize: 16 }} data-testid="afford-headline"><Icon size={20} /> {result.headline}</div>
+            <div className={`row ${tone}`} style={{ fontWeight: 600, fontSize: 'var(--fs-lg)' }} data-testid="afford-headline"><Icon size={20} /> {result.headline}</div>
             {result.verdict !== 'unverified' && <div className="facts" style={{ borderTop: 0, paddingTop: 0 }}>
               <div><div className="k">{TERMS.safeToSpend} now</div><div className="v"><Money cents={result.before.cents} currency={cur} /></div></div>
               <div><div className="k">Safe to Spend after this purchase</div><div className={`v ${result.after.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.cents} currency={cur} /></div></div>

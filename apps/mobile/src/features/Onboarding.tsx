@@ -12,7 +12,7 @@ import { Keypad } from '../ui/Keypad';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
-import { useTheme } from '../ui/theme';
+import { fontSize, useTheme } from '../ui/theme';
 import { Panel } from './Panel';
 import { Check } from './Welcome';
 
@@ -34,10 +34,10 @@ export function RecoveryKeyView({ recoveryKey, onDone }: { recoveryKey: string; 
       <T variant="title1" accessibilityRole="header">Save your recovery key</T>
       <T color="textSecondary">Shown only once. Keep it somewhere safe and separate from this phone, such as a password manager or printed at home.</T>
       <View style={{ backgroundColor: c.surfaceMuted, borderRadius: 14, padding: 16 }}>
-        <T selectable style={{ fontFamily: 'Courier', fontSize: 18, lineHeight: 28, textAlign: 'center', letterSpacing: 1 }}>{recoveryKey.replace(/-/g, ' - ')}</T>
+        <T selectable style={{ fontFamily: 'Courier', fontSize: fontSize.lg, lineHeight: 26, textAlign: 'center', letterSpacing: 1 }}>{recoveryKey.replace(/-/g, ' - ')}</T>
       </View>
       <Button title="Save to password manager or notes" kind="secondary" small onPress={() => void Share.share({ message: `Clarity recovery key: ${recoveryKey}` })} />
-      <T color="warning" variant="callout">If you lose both your passphrase and this recovery key, no one — including us — can recover your data.</T>
+      <T color="warning" variant="callout">If you lose both your passphrase and this recovery key, no one, including us, can recover your data.</T>
       <Field label={`To confirm, type the last group (${last.length} characters)`}>
         <Input value={check} onChangeText={setCheck} autoCapitalize="characters" autoCorrect={false} />
       </Field>
@@ -148,7 +148,7 @@ export function Onboarding() {
           <Field label="Next payday"><DateField label="Next payday" value={nextPay} minimum={s.today} onChange={setNextPay} /></Field>
         )}
         {!varies && (
-          <Field label="Usual paycheck amount (optional)" hint="After taxes — what actually arrives in your account.">
+          <Field label="Usual paycheck amount (optional)" hint="After taxes: what actually arrives in your account.">
             <Input value={pay} onChangeText={(t) => setPay(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" />
           </Field>
         )}

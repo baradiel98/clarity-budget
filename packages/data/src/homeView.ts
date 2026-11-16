@@ -74,7 +74,7 @@ export function buildHomeView(data: WorkspaceData, today: ISODate): HomeView {
 export function recentRow(t: Transaction, categoryName: string | undefined): { title: string; meta: string; cents: number; sign: 'always' | 'never'; inflow: boolean } {
   const transfer = t.kind === 'transfer';
   return {
-    title: transfer ? 'Transfer' : t.merchant || (t.kind === 'income' ? 'Income' : '—'),
+    title: transfer ? 'Transfer' : t.merchant || (t.kind === 'income' ? 'Income' : 'No description'),
     meta: transfer ? 'Between accounts' : categoryName ?? 'Uncategorized',
     cents: transfer ? Math.abs(t.amountCents) : t.amountCents,
     sign: transfer ? 'never' : 'always',

@@ -135,7 +135,7 @@ export function Budget() {
         <BudgetInput key={`${r.categoryId}:${r.budgetCents}`} row={r} />
         <span className="right col-left">
           {r.remainingCents === null ? (
-            <span className="faint">{r.spentCents > 0 ? 'Not budgeted' : '—'}</span>
+            <span className="faint">Not budgeted</span>
           ) : r.over ? (
             <span key="over" className="left-text neg value-in"><AlertTriangle size={14} /> Over by <Money cents={-r.remainingCents} currency={cur} animate /></span>
           ) : (

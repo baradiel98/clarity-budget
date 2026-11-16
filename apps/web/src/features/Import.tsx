@@ -393,7 +393,7 @@ export function ImportPage() {
                             // Phase 4A.5.17: a link and a return of the same payment can be in one statement; two of the same kind can't
                         const taken = rows.find((o) => o !== r && o.include && o.matchChoice === v.txId && (liveOf(o).find((m) => m.txId === v.txId)?.basis === 'return') === v.isReturn);
                             return (
-                              <label key={v.txId} className="check" style={{ fontSize: 12.5 }}>
+                              <label key={v.txId} className="check" style={{ fontSize: 'var(--fs-xs)' }}>
                                 <input type="radio" name={`match-${r.rowNumber}`} checked={r.matchChoice === v.txId} disabled={!!taken || !!v.disabledReason} onChange={() => setRow(i, { matchChoice: v.txId, include: true })} />
                                 <span>{v.label}{taken ? ` (${MATCH_TAKEN(taken.rowNumber)})` : ''}{v.disabledReason && <span className="hint warn" style={{ display: 'block' }}>{v.disabledReason}</span>}</span>
                               </label>
@@ -401,19 +401,19 @@ export function ImportPage() {
                           };
                           return (
                             <div role="radiogroup" aria-label={`Row ${r.rowNumber}: ${live.length ? MATCH_CHOICE_TITLE : STATEMENT_RETURN_TITLE}`} className="stack" style={{ gap: 2, marginTop: 6 }} data-testid={`match-choice-${r.rowNumber}`}>
-                              <strong style={{ fontSize: 12.5 }}>{live.length ? MATCH_CHOICE_TITLE : STATEMENT_RETURN_TITLE}</strong>
+                              <strong style={{ fontSize: 'var(--fs-xs)' }}>{live.length ? MATCH_CHOICE_TITLE : STATEMENT_RETURN_TITLE}</strong>
                               {views.filter((v) => !v.stale).map(option)}
                               {views.some((v) => v.stale) && <div className="hint warn" style={{ marginTop: 4 }} data-testid={`match-stale-${r.rowNumber}`}>{MATCH_STALE_TITLE(MATCH_WINDOWS.pending.daysAfter)}</div>}
                               {views.filter((v) => v.stale).map(option)}
                               {/* Phase 4A.8 (N1): the card payment may be in this same statement */}
                               {pairs.map((o) => (
-                                <label key={`row-${o.paymentRow}`} className="check" style={{ fontSize: 12.5 }}>
+                                <label key={`row-${o.paymentRow}`} className="check" style={{ fontSize: 'var(--fs-xs)' }}>
                                   <input type="radio" name={`match-${r.rowNumber}`} checked={r.matchChoice === STATEMENT_RETURN_CHOICE(o.paymentRow)} onChange={() => setRow(i, { matchChoice: STATEMENT_RETURN_CHOICE(o.paymentRow), include: true })} />
                                   <span>{STATEMENT_RETURN_LABEL(o.paymentRow, formatShortDate(o.date), o.rawDescription, formatCents(o.amountCents, cur, { sign: 'always' }))}</span>
                                 </label>
                               ))}
-                              <label className="check" style={{ fontSize: 12.5 }}><input type="radio" name={`match-${r.rowNumber}`} checked={r.matchChoice === 'none'} onChange={() => setRow(i, { matchChoice: 'none', include: true })} /><span>{live.length ? MATCH_NONE_LABEL(live.length + pairs.length) : STATEMENT_RETURN_NONE_LABEL}</span></label>
-                              <label className="check" style={{ fontSize: 12.5 }}><input type="radio" name={`match-${r.rowNumber}`} checked={r.matchChoice === null} onChange={() => setRow(i, { matchChoice: null, include: false })} /><span>{MATCH_SKIP_LABEL}</span></label>
+                              <label className="check" style={{ fontSize: 'var(--fs-xs)' }}><input type="radio" name={`match-${r.rowNumber}`} checked={r.matchChoice === 'none'} onChange={() => setRow(i, { matchChoice: 'none', include: true })} /><span>{live.length ? MATCH_NONE_LABEL(live.length + pairs.length) : STATEMENT_RETURN_NONE_LABEL}</span></label>
+                              <label className="check" style={{ fontSize: 'var(--fs-xs)' }}><input type="radio" name={`match-${r.rowNumber}`} checked={r.matchChoice === null} onChange={() => setRow(i, { matchChoice: null, include: false })} /><span>{MATCH_SKIP_LABEL}</span></label>
                               {chosen && <div className="hint" data-testid={`match-note-${r.rowNumber}`}>{chosen.note}</div>}
                               {isStatementReturnChoice(r.matchChoice) && <div className="hint" data-testid={`match-note-${r.rowNumber}`}>{STATEMENT_RETURN_NOTE(Number(r.matchChoice!.slice(4)))}</div>}
                               {paymentRowProblem(r) && <div className="hint warn" role="alert" data-testid={`pair-problem-${r.rowNumber}`}>{paymentRowProblem(r)}</div>}

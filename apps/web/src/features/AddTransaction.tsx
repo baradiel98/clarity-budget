@@ -318,7 +318,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
             {overdue && showOlder && markPaid.candidates.length === 0 && <div className="hint" data-testid="mark-paid-no-older">{MARK_PAID_NO_OLDER(OVERDUE_LINK_WINDOW_DAYS)}</div>}
             {markPaid.candidates.length > 0 && (
               <div role="radiogroup" aria-label={MARK_PAID_EXISTING_TITLE} className="stack" style={{ gap: 4, marginTop: 6 }}>
-                <strong style={{ fontSize: 13 }}>{MARK_PAID_EXISTING_TITLE}</strong>
+                <strong style={{ fontSize: 'var(--fs-sm)' }}>{MARK_PAID_EXISTING_TITLE}</strong>
                 {markPaid.candidates.map((c) => (
                   <label key={c.tx.id} className="check"><input type="radio" name="mark-paid" checked={payChoice === c.tx.id} onChange={() => { setPayChoice(c.tx.id); setErrors({}); }} /><span>{linkCandidateLabel(c, data, { showDays: showOlder })}</span></label>
                 ))}

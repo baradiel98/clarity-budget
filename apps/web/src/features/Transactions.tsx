@@ -315,7 +315,7 @@ export function Transactions() {
     const acct = accounts.get(t.accountId);
     const other = t.transferGroupId ? data.transactions.find((x) => x.transferGroupId === t.transferGroupId && x.id !== t.id) : undefined;
     const icon = t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon;
-    const name = t.kind === 'transfer' ? `${t.amountCents < 0 ? 'To' : 'From'} ${other ? accounts.get(other.accountId)?.name ?? '' : ''}` : t.merchant || (t.kind === 'income' ? 'Income' : '—');
+    const name = t.kind === 'transfer' ? `${t.amountCents < 0 ? 'To' : 'From'} ${other ? accounts.get(other.accountId)?.name ?? '' : ''}` : t.merchant || (t.kind === 'income' ? 'Income' : 'No description');
     const catName = t.splits?.length ? t.splits.map((x) => categories.get(x.categoryId)?.name).join(', ') : t.kind === 'transfer' ? 'Transfer' : t.kind === 'adjustment' ? 'Adjustment' : cat?.name ?? 'Uncategorized';
     const inflow = t.amountCents > 0 && t.kind !== 'transfer';
     return { cat, acct, icon, name, catName, inflow };

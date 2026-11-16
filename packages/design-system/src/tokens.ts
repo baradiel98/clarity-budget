@@ -4,7 +4,9 @@
  * mobile imports these objects directly into StyleSheets.
  *
  * Principles: cool blue-tinted neutrals, navy text, one blue accent, semantic colors used sparingly,
- * glass only for floating chrome (navigation, sheets, toasts), solid surfaces for data.
+ * glass only for floating chrome (navigation, sheets, toasts), solid surfaces for data. V1 foundation: three clearly
+ * distinct text greys (about 15:1, 9:1 and 5:1 on the card surface), a six-size type scale, three radius roles, and
+ * no gradients or glows on content.
  */
 
 export interface ColorScheme {
@@ -49,8 +51,8 @@ export const light: ColorScheme = {
   surfaceMuted: '#EEF3FA',
   surfacePressed: '#E2E9F4',
   text: '#12263F',
-  textSecondary: '#4A5C75',
-  textTertiary: '#56677F',
+  textSecondary: '#3A4A60',
+  textTertiary: '#5E6C80',
   border: 'rgba(18, 38, 63, 0.08)',
   borderStrong: 'rgba(18, 38, 63, 0.15)',
   accent: '#2559DB',
@@ -83,8 +85,8 @@ export const dark: ColorScheme = {
   surfaceMuted: '#1A2232',
   surfacePressed: '#232D40',
   text: '#EEF3FB',
-  textSecondary: '#A6B3C8',
-  textTertiary: '#8F9DB4',
+  textSecondary: '#B8C3D5',
+  textTertiary: '#8593A9',
   border: 'rgba(200, 220, 255, 0.08)',
   borderStrong: 'rgba(200, 220, 255, 0.15)',
   accent: '#79A6FF',
@@ -116,24 +118,34 @@ export const fontFamily = {
   webStack: "-apple-system, BlinkMacSystemFont, 'Inter Variable', 'Inter', 'Segoe UI', Roboto, sans-serif",
 } as const;
 
-/** Type scale (px). Financial numbers use tabular figures everywhere. */
+/**
+ * Type sizes (px): six steps, plus `hero` for the single headline figure. Weights are 400, 500 and 600 only.
+ * Financial numbers use tabular figures everywhere.
+ */
+export const fontSize = { xs: 12, sm: 13, md: 15, lg: 17, xl: 22, xxl: 34, hero: 44 } as const;
+
+/** Text styles built only from `fontSize` (mobile variants; the web uses the same sizes as CSS variables). */
 export const type = {
-  hero: { size: 44, line: 48, weight: 600, tracking: -0.9 },
-  display: { size: 34, line: 40, weight: 600, tracking: -0.6 },
-  title1: { size: 26, line: 32, weight: 600, tracking: -0.4 },
-  title2: { size: 20, line: 26, weight: 600, tracking: -0.2 },
-  headline: { size: 16, line: 22, weight: 600, tracking: -0.1 },
-  body: { size: 15, line: 22, weight: 400, tracking: 0 },
-  callout: { size: 14, line: 20, weight: 400, tracking: 0 },
-  footnote: { size: 13, line: 18, weight: 400, tracking: 0 },
-  caption: { size: 12, line: 16, weight: 500, tracking: 0.1 },
-  overline: { size: 11, line: 14, weight: 600, tracking: 0.6 },
+  hero: { size: fontSize.hero, line: 48, weight: 600, tracking: -0.9 },
+  display: { size: fontSize.xxl, line: 40, weight: 600, tracking: -0.6 },
+  title1: { size: fontSize.xl, line: 28, weight: 600, tracking: -0.3 },
+  title2: { size: fontSize.lg, line: 22, weight: 600, tracking: -0.2 },
+  headline: { size: fontSize.lg, line: 22, weight: 600, tracking: -0.1 },
+  body: { size: fontSize.md, line: 22, weight: 400, tracking: 0 },
+  callout: { size: fontSize.md, line: 21, weight: 400, tracking: 0 },
+  footnote: { size: fontSize.sm, line: 18, weight: 400, tracking: 0 },
+  caption: { size: fontSize.xs, line: 16, weight: 500, tracking: 0.1 },
+  overline: { size: fontSize.xs, line: 16, weight: 600, tracking: 0.5 },
 } as const;
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3: 32, x4: 40, x5: 48, x6: 64 } as const;
 
-/** One radius scale. Cards 20, sheets 26, inputs 12, chips 8; buttons and segmented controls are pills. */
-export const radius = { sm: 8, md: 12, lg: 20, xl: 26, pill: 999 } as const;
+/**
+ * Radius roles: `control` 6 (buttons, inputs, segmented controls, chips), `card` 10 (cards, callouts, list tiles),
+ * `dialog` 14 (dialogs, sheets, floating bars), `badge` full rounding (small status badges only).
+ * `sm`/`md`/`lg`/`xl` are kept as aliases of those roles for existing code; `pill` is the badge rounding.
+ */
+export const radius = { control: 6, card: 10, dialog: 14, badge: 999, sm: 6, md: 6, lg: 10, xl: 14, pill: 999 } as const;
 
 /**
  * Motion. Short and calm: most feedback is `fast`, things that appear use `base`,

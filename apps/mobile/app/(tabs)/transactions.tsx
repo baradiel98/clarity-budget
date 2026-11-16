@@ -93,7 +93,7 @@ export default function Transactions() {
           // Phase 4A.5.14: where a transfer leg is in its settlement ("Sent · awaiting deposit"), never "posted" for both sides
           const settle = transferSettlement(t, data.transactions, data.accounts);
           const other = t.transferGroupId ? data.transactions.find((x) => x.transferGroupId === t.transferGroupId && x.id !== t.id) : undefined;
-          const title = t.kind === 'transfer' ? `${t.amountCents < 0 ? 'To' : 'From'} ${other ? accts.get(other.accountId)?.name ?? '' : ''}` : t.merchant || (t.kind === 'income' ? 'Income' : '—');
+          const title = t.kind === 'transfer' ? `${t.amountCents < 0 ? 'To' : 'From'} ${other ? accts.get(other.accountId)?.name ?? '' : ''}` : t.merchant || (t.kind === 'income' ? 'Income' : 'No description');
           return (
             <Pressable
               accessibilityRole="button"

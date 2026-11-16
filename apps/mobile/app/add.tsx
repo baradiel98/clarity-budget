@@ -16,7 +16,7 @@ import { Keypad } from '../src/ui/Keypad';
 import { Money } from '../src/ui/Money';
 import { Segmented } from '../src/ui/Segmented';
 import { T } from '../src/ui/Text';
-import { FONT, useTheme } from '../src/ui/theme';
+import { FONT, radius, useTheme } from '../src/ui/theme';
 import { useToast } from '../src/ui/Toast';
 
 type Kind = TxInput['kind'];
@@ -24,7 +24,7 @@ type Kind = TxInput['kind'];
 export function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} style={{ paddingHorizontal: 12, minHeight: 36, borderRadius: 10, justifyContent: 'center', backgroundColor: on ? c.accentSoft : c.surface, borderWidth: 1, borderColor: on ? c.accent : c.border }}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress} style={{ paddingHorizontal: 12, minHeight: 36, borderRadius: radius.control, justifyContent: 'center', backgroundColor: on ? c.accentSoft : c.surface, borderWidth: 1, borderColor: on ? c.accent : c.border }}>
       <T variant="footnote" color={on ? 'accent' : 'text'} style={{ fontFamily: FONT.medium }} numberOfLines={1}>{label}</T>
     </Pressable>
   );

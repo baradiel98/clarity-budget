@@ -13,7 +13,7 @@ import { IconBubble, ListRow } from '../ui/ListRow';
 import { Money } from '../ui/Money';
 import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
-import { ambientGlow, useTheme } from '../ui/theme';
+import { useTheme } from '../ui/theme';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
@@ -63,12 +63,10 @@ export function HomeView({ data, today, backup, actions }: { data: WorkspaceData
       )}
 
       <View style={{ gap: 16 }}>
-        {/* soft ambient blue light behind the headline cards (decorative) */}
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', top: -40, left: 0, right: 0, bottom: -24, backgroundImage: ambientGlow(c) }} />
 
         {/* Phase 4B.2 hierarchy: 1. what you have (recorded balance), 2. what you can safely spend (Safe to Spend),
             3. where you are heading (month-end and the forecast, below). Same rules as web, from view.show. */}
-        <Card title={TERMS.recordedBalance} glow="hero">
+        <Card title={TERMS.recordedBalance}>
           <Money cents={d.balances.availableCashCents} currency={cur} variant="hero" color={d.balances.availableCashCents < 0 ? 'negative' : 'text'} testID="recorded-balance" numberOfLines={1} adjustsFontSizeToFit />
           <T variant="footnote" color="textSecondary" testID="recorded-balance-sub">
             {d.balances.cardOwedCents > 0 ? `Across spendable accounts · ${formatCents(d.balances.cardOwedCents, cur)} ${TERMS.cardOwed.toLowerCase()}` : 'Across spendable accounts'}
@@ -77,7 +75,7 @@ export function HomeView({ data, today, backup, actions }: { data: WorkspaceData
         </Card>
 
         {/* 2. Safe to Spend: the amount and its status; the full arithmetic is behind "Why this number?" */}
-        <Card title={TERMS.safeToSpend} glow="sts">
+        <Card title={TERMS.safeToSpend}>
           <View testID="safe-to-spend">
             {sts.cents < 0 ? (
               <View><T variant="footnote" color="negative">{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="display" color="negative" numberOfLines={1} adjustsFontSizeToFit /></View>
@@ -261,7 +259,7 @@ function Stat({ label, cents, cur, sub, onWhy, testID }: { label: string; cents:
         {onWhy && <CircleHelp size={13} color={c.textTertiary} />}
       </Pressable>
       {cents === null ? (
-        <T variant="headline" color="textTertiary">—</T>
+        <T variant="headline" color="textTertiary">Not available</T>
       ) : (
         <Money cents={cents} currency={cur} variant="headline" color={cents < 0 ? 'negative' : 'text'} numberOfLines={1} adjustsFontSizeToFit />
       )}
@@ -271,7 +269,7 @@ function Stat({ label, cents, cur, sub, onWhy, testID }: { label: string; cents:
 }
 
 function UpcomingAmount({ u, cur }: { u: UpcomingItem; cur: string }) {
-  if (u.status === 'unknown') return <T color="textTertiary">—</T>;
+  if (u.status === 'unknown') return <T color="textTertiary">Not set</T>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', paddingTop: 1 }}>
       {u.status === 'estimated' && <T color="warning" accessibilityLabel="about" style={{ fontFamily: 'Inter_600SemiBold' }}>≈</T>}

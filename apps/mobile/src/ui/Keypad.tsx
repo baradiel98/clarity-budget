@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Delete } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { T } from './Text';
-import { FONT, useTheme } from './theme';
+import { FONT, fontSize, useTheme } from './theme';
 
 /** One-handed amount entry. Produces a decimal string like "12.5"; parsing stays in parseAmountInput. */
 export function Keypad({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -29,7 +29,7 @@ export function Keypad({ value, onChange }: { value: string; onChange: (v: strin
           onLongPress={k === 'del' ? () => onChange('') : undefined}
           style={({ pressed }) => ({ width: '33.333%', height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}
         >
-          {k === 'del' ? <Delete color={c.text} size={24} strokeWidth={1.8} /> : <T style={{ fontSize: 26, lineHeight: 32, fontFamily: FONT.medium }}>{k}</T>}
+          {k === 'del' ? <Delete color={c.text} size={24} strokeWidth={1.8} /> : <T style={{ fontSize: fontSize.xl, lineHeight: 28, fontFamily: FONT.medium }}>{k}</T>}
         </Pressable>
       ))}
     </View>

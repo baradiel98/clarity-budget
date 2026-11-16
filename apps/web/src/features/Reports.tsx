@@ -121,9 +121,9 @@ export function Reports() {
                     {[...series].reverse().map((p) => (
                       <tr key={p.month} aria-selected={p.month === sel} onClick={() => setPicked(p.month)} style={{ cursor: 'pointer' }}>
                         <td>{formatMonthYear(`${p.month}-01`)}{p.month === today.slice(0, 7) ? <span className="faint"> · so far</span> : ''}</td>
-                        <td className="right num">{p.count ? <Money cents={p.incomeCents} currency={cur} /> : <span className="faint">—</span>}</td>
-                        <td className="right num">{p.count ? <Money cents={p.spendingCents} currency={cur} /> : <span className="faint">—</span>}</td>
-                        <td className={`right num ${p.netCents < 0 ? 'neg' : ''}`} style={{ fontWeight: 600 }}>{p.count ? <Money cents={p.netCents} currency={cur} sign="always" /> : <span className="faint">—</span>}</td>
+                        <td className="right num">{p.count ? <Money cents={p.incomeCents} currency={cur} /> : <span className="faint">None</span>}</td>
+                        <td className="right num">{p.count ? <Money cents={p.spendingCents} currency={cur} /> : <span className="faint">None</span>}</td>
+                        <td className={`right num ${p.netCents < 0 ? 'neg' : ''}`} style={{ fontWeight: 600 }}>{p.count ? <Money cents={p.netCents} currency={cur} sign="always" /> : <span className="faint">None</span>}</td>
                       </tr>
                     ))}
                     <tr className="group">

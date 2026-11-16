@@ -9,7 +9,7 @@ const SYMBOL: Record<string, string> = { USD: '$', CAD: '$', AUD: '$', MXN: '$',
 export function AmountInput({ value, onChange, currency, large, signed, ...rest }: { value: string; onChange: (v: string) => void; currency: string; large?: boolean; signed?: boolean } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   return (
     <div className="amount-wrap">
-      <span className="currency" aria-hidden style={large ? undefined : { fontSize: 15, left: 12 }}>{SYMBOL[currency] ?? currency}</span>
+      <span className="currency" aria-hidden style={large ? undefined : { fontSize: 'var(--fs-md)', left: 12 }}>{SYMBOL[currency] ?? currency}</span>
       <input
         {...rest}
         className={`input num ${large ? 'amount-input' : ''}`}

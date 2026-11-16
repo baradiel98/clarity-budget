@@ -7,7 +7,7 @@ import { Card } from '../../src/ui/Card';
 import { Field, Input } from '../../src/ui/Field';
 import { SubScreen } from '../../src/ui/SubScreen';
 import { T } from '../../src/ui/Text';
-import { useTheme } from '../../src/ui/theme';
+import { fontSize, useTheme } from '../../src/ui/theme';
 import { useToast } from '../../src/ui/Toast';
 
 export default function Security() {
@@ -79,7 +79,7 @@ export default function Security() {
         <T color="textSecondary">{hasRecovery ? 'Set up. Creating a new one makes the old key stop working.' : 'Not set up. Without one, a forgotten passphrase means your data cannot be recovered.'}</T>
         {newKey && (
           <View style={{ marginTop: 10, gap: 8 }}>
-            <T selectable style={{ fontFamily: 'Courier', fontSize: 16, textAlign: 'center' }}>{newKey}</T>
+            <T selectable style={{ fontFamily: 'Courier', fontSize: fontSize.lg, textAlign: 'center' }}>{newKey}</T>
             <Button title="Save to password manager or notes" small kind="secondary" onPress={() => void Share.share({ message: `Clarity recovery key: ${newKey}` })} />
             <T variant="footnote" color="warning">Shown only once. Save it now.</T>
           </View>

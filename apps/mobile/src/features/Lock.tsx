@@ -61,7 +61,7 @@ export function LockScreen() {
           onPress={() =>
             Alert.alert(
               'If you lost your passphrase and recovery key',
-              'Your data is encrypted with keys only you hold. Without them, no one — including us — can unlock it. If you have a backup file and remember the passphrase used to make it, delete this data and restore the backup.',
+              'Your data is encrypted with keys only you hold. Without them, no one, including us, can unlock it. If you have a backup file and remember the passphrase used to make it, delete this data and restore the backup.',
               [{ text: 'Back', style: 'cancel' }, { text: 'Delete data and start over', style: 'destructive', onPress: () => confirmWipe(s.wipe) }],
             )
           }

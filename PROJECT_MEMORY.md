@@ -826,3 +826,9 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Lesson]** Update a list in state the moment the user acts; deferring the update until a calculation finishes lets a quick second action start from a stale list.
 - **[Open]** F8 (iOS swipe, Android back) and card display on phones are NOT RUN (device-test-script W13–W15).
 
+## Visual V1 (2026-11-16): tokens and type foundation
+- **[Decision, owner]** Type scale 12/13/15/17/22/34 px, 44 px for the hero figure only; weights 400/500/600; radius roles control 6, card 10, dialog 14, badge full; three distinct text greys; no gradients or glows on content; no em dashes in copy. Engine explanation wording with em dashes is deferred (owner).
+- **[Rule]** New styles use `--fs-*` and `--radius-control/card/dialog/badge` (web) or `fontSize`/`radius.control|card|dialog` (mobile), never literal sizes or radii. Buttons are rounded rectangles; only small status badges are fully rounded.
+- **[Lesson]** A 1 px larger text size can re-wrap tight headers: compare page heights before and after and check 320/390 px. A frozen test clock stops the Home figures animating in on a second visit, so capture Home on the first visit.
+- **[Correction]** The audit's Settings "copy error" was a misread screenshot; the text uses a colon.
+

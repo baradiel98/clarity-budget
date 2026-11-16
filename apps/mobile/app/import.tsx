@@ -167,7 +167,7 @@ export default function ImportScreen() {
 
   return (
     <SubScreen title={TERMS.importStatement}>
-      <T variant="footnote" color="textSecondary">Read on this phone only. The file is never uploaded or kept — only the transactions you approve are saved, encrypted.</T>
+      <T variant="footnote" color="textSecondary">Read on this phone only. The file is never uploaded or kept. Only the transactions you approve are saved, encrypted.</T>
       {error && <T color="negative" accessibilityRole="alert">{error}</T>}
       {busy && <ActivityIndicator />}
 

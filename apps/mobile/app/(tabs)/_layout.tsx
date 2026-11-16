@@ -53,7 +53,7 @@ function GlassTabBar({ state, navigateToTab }: { state: { index: number; routes:
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom, 12) }}>
       {demo && (
         <Pressable onPress={s.exitDemo} accessibilityRole="button" style={{ alignSelf: 'center', marginBottom: 8, backgroundColor: c.warningSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-          <T variant="caption" color="warning">Sample data — nothing is saved · Tap to exit</T>
+          <T variant="caption" color="warning">Sample data: nothing is saved · Tap to exit</T>
         </Pressable>
       )}
       <Glass style={{ borderRadius: 28, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 4 }}>
