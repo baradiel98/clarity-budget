@@ -10,3 +10,4 @@ export * from './homeView';
 export * from './recurringView';
 export * from './paidHistory';
 export * from './simulation';
+export * from './dayDetails';

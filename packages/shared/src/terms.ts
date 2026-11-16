@@ -240,6 +240,11 @@ export const LEDGER_DAY_HINT = (verb: 'Select' | 'Tap') => `${verb} a date to se
 export const LEDGER_START_SHORT = 'Start';
 export const LEDGER_LOWEST_SHORT = 'Lowest';
 export const LEDGER_OWED_START_SHORT = 'Owed at start';
+/** Visual V5: the combined view's starting balance already includes recorded activity (there is no combined transaction list). */
+export const LEDGER_START_INCLUDES_RECORDED = "Start already includes every transaction you've recorded through today.";
+export const LEDGER_PENDING_IN_LATER = 'Pending money in counts once it clears.';
+export const LEDGER_RECORDED_ACTIVITY_NOTE = "Includes every transaction you've recorded through today on your spendable accounts. To see them one by one, open Transactions.";
+export const LEDGER_VIEW_TRANSACTIONS = 'View transactions';
 export const LEDGER_END_OF_DAY = 'End of day';
 export const LEDGER_LOWEST = 'Lowest during the day';
 export const LEDGER_BALANCE_AFTER = 'Balance after';

@@ -37,6 +37,8 @@ export default function Explain() {
             </View>
           </View>
         ))}
+        {/* Visual V5: a way to the records behind a figure (presentation only) */}
+        {ex.link && <View style={{ alignSelf: 'flex-start', marginTop: 8 }}><LinkButton title={ex.link.label} onPress={() => { router.back(); router.push(`/${ex.link!.to}`); }} testID="explain-link" /></View>}
         <T variant="headline" style={{ marginTop: 20 }}>Assumptions</T>
         {ex.assumptions.map((a) => <T key={a} variant="footnote" color="textSecondary" style={{ marginTop: 6 }}>• {a}</T>)}
       </ScrollView>

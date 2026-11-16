@@ -9,7 +9,7 @@ export function Input({ invalid, style, ...rest }: ComponentProps<typeof TextInp
   return (
     <TextInput
       placeholderTextColor={c.textTertiary}
-      style={[{ minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: invalid ? c.negative : c.borderStrong, backgroundColor: c.surface, color: c.text, paddingHorizontal: 14, fontSize: 16, fontFamily: FONT.regular }, style]}
+      style={[{ minHeight: 48, borderRadius: radius.control, borderWidth: 1, borderColor: invalid ? c.negative : c.borderStrong, backgroundColor: c.surface, color: c.text, paddingHorizontal: 14, fontSize: 16, fontFamily: FONT.regular }, style]}
       maxFontSizeMultiplier={1.6}
       {...rest}
     />

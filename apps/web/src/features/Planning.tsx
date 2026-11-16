@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarPlus, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
-  catchUp, clearOccurrenceException, createRecurring, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
+  catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
   type RecurringInput,
 } from '@clarity/data';
@@ -9,7 +9,7 @@ import {
   annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence,
 } from '@clarity/engine';
 import {
-  addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_SHOW, LEDGER_START_OF_DAY, LEDGER_START_SHORT, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
+  addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
   type RecurringItem, type RecurringKind, type Schedule, type WeekendRule,
   WHATIF_ENTRY_HINT, WHATIF_TITLE,
 } from '@clarity/shared';
@@ -112,7 +112,8 @@ export function Planning() {
   const isCard = ledger.isCard;
   // Visual V3: each listed day's start and lowest point, straight from the ledger (the same figures Day details shows)
   const ledgerDay = useMemo(() => new Map(ledger.days.map((d) => [d.date, d])), [ledger]);
-  const dayDetails = (date: string) => { const ex = ledgerDayExplanation(engineInput(data, today), ledger, date, { forecast }); if (ex) ui.explain(ex); };
+  // Visual V5: the combined view has no list of recorded transactions; its today Day details says they are in the balance and links to Transactions
+  const dayDetails = (date: string) => { const ex = ledgerDayExplanation(engineInput(data, today), ledger, date, { forecast }); if (ex) ui.explain(scopeId === 'cash' ? withRecordedActivity(ex) : ex); };
 
   const timeline = useMemo(() => {
     if (scopeId !== 'cash') {
@@ -276,6 +277,11 @@ export function Planning() {
                       <span data-testid="tl-day-start"><span aria-hidden>{isCard ? LEDGER_OWED_START_SHORT : LEDGER_START_SHORT} </span><span className="sr-only">{isCard ? `${LEDGER_START_OF_DAY}, owed: ` : `${LEDGER_START_OF_DAY}: `}</span><Money cents={isCard ? -ld.startCents : ld.startCents} currency={scopeCur} /></span>
                       {low !== null && <span className={low < 0 ? 'neg' : ''} data-testid="tl-day-low"><span aria-hidden> · {LEDGER_LOWEST_SHORT} </span><span className="sr-only">, {LEDGER_LOWEST}: </span><Money cents={low} currency={scopeCur} /></span>}
                     </div>
+                  )}
+                  {scopeId === 'cash' && d.date === today && (
+                    <p className="tl-recorded" data-testid="tl-recorded-note">
+                      {LEDGER_START_INCLUDES_RECORDED}{forecast.pendingCredits.length > 0 ? ` ${LEDGER_PENDING_IN_LATER}` : ''} <Link to="/transactions" data-testid="tl-recorded-link">{LEDGER_VIEW_TRANSACTIONS}</Link>
+                    </p>
                   )}
                   {d.items.map((it) => (
                     <div key={it.key} className="tl-item" data-testid="tl-item">

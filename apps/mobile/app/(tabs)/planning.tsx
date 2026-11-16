@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, ChevronUp, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
-import { catchUp, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
+import { withRecordedActivity, catchUp, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
 import { annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence } from '@clarity/engine';
-import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_SHOW, LEDGER_START_OF_DAY, LEDGER_START_SHORT, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE } from '@clarity/shared';
+import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE } from '@clarity/shared';
 import { setAddPrefill, setExplain } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
 import { Button, LinkButton } from '../../src/ui/Button';
@@ -63,7 +63,8 @@ export default function Planning() {
   const scopeId = ledgerChoices.length === 1 ? ledgerChoices[0]!.id : scope !== 'cash' && ledgerChoices.some((a) => a.id === scope) ? scope : 'cash';
   const scopeName = data.accounts.find((a) => a.id === scopeId)?.name ?? LEDGER_ALL_CASH;
   const ledger = useMemo(() => buildDailyLedger(engineInput(data, today), scopeId === 'cash' ? { kind: 'cash' } : { kind: 'account', accountId: scopeId }, { forecast }), [data, today, scopeId, forecast]);
-  const dayDetails = (date: string) => { const ex = ledgerDayExplanation(engineInput(data, today), ledger, date, { forecast }); if (ex) { setExplain(ex); router.push('/explain'); } };
+  // Visual V5: the combined view has no list of recorded transactions; its today Day details says they are in the balance and links to Transactions
+  const dayDetails = (date: string) => { const ex = ledgerDayExplanation(engineInput(data, today), ledger, date, { forecast }); if (ex) { setExplain(scopeId === 'cash' ? withRecordedActivity(ex) : ex); router.push('/explain'); } };
   type Row = { key: string; label: string; cents: number; currency: string; occ?: Occurrence; excluded?: string; isIncome: boolean; covered?: number; overdrawn?: boolean; infoOnly?: boolean; planned?: boolean };
   const scheduleDays = useMemo(() => {
     const out: { date: string; end: number; start: number; low: number | null; rows: Row[] }[] = [];
@@ -236,6 +237,12 @@ export default function Planning() {
               {ledger.isCard ? LEDGER_OWED_START_SHORT : LEDGER_START_SHORT} {formatCents(ledger.isCard ? -d.start : d.start, ledger.currency)}
               {d.low !== null ? <T variant="caption" color={d.low < 0 ? 'negative' : 'textTertiary'} testID="tl-day-low">{` · ${LEDGER_LOWEST_SHORT} ${formatCents(d.low, ledger.currency)}`}</T> : null}
             </T>
+            {scopeId === 'cash' && d.date === today && (
+              <View testID="tl-recorded-note" style={{ marginBottom: 4, gap: 2 }}>
+                <T variant="caption" color="textSecondary">{LEDGER_START_INCLUDES_RECORDED}{forecast.pendingCredits.length > 0 ? ` ${LEDGER_PENDING_IN_LATER}` : ''}</T>
+                <LinkButton title={LEDGER_VIEW_TRANSACTIONS} onPress={() => router.push('/transactions')} testID="tl-recorded-link" />
+              </View>
+            )}
             {d.rows.map((e) => {
               // a row with no schedule behind it (e.g. an overdrawn balance) has no status, as before
               const status = e.excluded ? null : e.planned ? OCCURRENCE_STATUS_LABEL.scheduled_tx : e.occ ? (e.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL)[e.occ.status] : null;

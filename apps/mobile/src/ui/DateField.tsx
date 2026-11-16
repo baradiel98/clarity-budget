@@ -16,7 +16,7 @@ export function DateField({ value, onChange, minimum, maximum, label, testID }: 
   const max = maximum ? at(maximum) : undefined;
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatWeekdayDate(value)}`} testID={testID} onPress={() => setOpen(!open)} style={{ minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: 14, justifyContent: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatWeekdayDate(value)}`} testID={testID} onPress={() => setOpen(!open)} style={{ minHeight: 48, borderRadius: radius.control, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surface, paddingHorizontal: 14, justifyContent: 'center' }}>
         <T>{formatWeekdayDate(value)}</T>
       </Pressable>
       {open && (

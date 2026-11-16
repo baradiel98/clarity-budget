@@ -1,11 +1,13 @@
-import type { Explanation } from '@clarity/engine';
+import type { ExplanationView } from '@clarity/data';
 import { formatShortDate } from '@clarity/shared';
 import { LEDGER_BALANCE_AFTER, TERMS } from '@clarity/shared';
+import { useRouter } from '../lib/router';
 import { Dialog } from './Dialog';
 import { Money } from './Money';
 
 /** "Why this number?" — renders the engine's own line items, never recomputes. */
-export function ExplainDialog({ ex, currency, onClose }: { ex: Explanation; currency: string; onClose: () => void }) {
+export function ExplainDialog({ ex, currency, onClose }: { ex: ExplanationView; currency: string; onClose: () => void }) {
+  const { navigate } = useRouter();
   const hasRunning = ex.lines.some((l) => l.balanceAfterCents !== undefined);
   return (
     <Dialog title={hasRunning ? ex.title : `${TERMS.whyThisNumber} · ${ex.title}`} onClose={onClose} variant="drawer" labelId="explain-title">
@@ -32,6 +34,8 @@ export function ExplainDialog({ ex, currency, onClose }: { ex: Explanation; curr
           </div>
         ))}
       </div>
+      {/* Visual V5: a way to the records behind a figure (presentation only) */}
+      {ex.link && <p style={{ margin: '12px 0 0' }}><button type="button" className="btn btn-secondary btn-sm" data-testid="explain-link" onClick={() => { onClose(); navigate(`/${ex.link!.to}`); }}>{ex.link.label}</button></p>}
       <h3 className="t-headline" style={{ marginTop: 24 }}>Assumptions</h3>
       <ul className="assumptions">
         {ex.assumptions.map((a) => (

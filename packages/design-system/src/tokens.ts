@@ -145,7 +145,8 @@ export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3
  * `dialog` 14 (dialogs, sheets, floating bars), `badge` full rounding (small status badges only).
  * `sm`/`md`/`lg`/`xl` are kept as aliases of those roles for existing code; `pill` is the badge rounding.
  */
-export const radius = { control: 6, card: 10, dialog: 14, badge: 999, sm: 6, md: 6, lg: 10, xl: 14, pill: 999 } as const;
+/** Four roles (V1). The size aliases sm/md/lg/xl/pill were removed in V5 once nothing used them. */
+export const radius = { control: 6, card: 10, dialog: 14, badge: 999 } as const;
 
 /**
  * Motion. Short and calm: most feedback is `fast`, things that appear use `base`,

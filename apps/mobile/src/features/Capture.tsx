@@ -104,7 +104,7 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.accentSoft, padding: 14, gap: 10 }}>
+      <View style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.accentSoft, padding: 14, gap: 10 }}>
         <Input testID="capture-text" accessibilityLabel="Describe what you spent, earned or paid" value={st.text} onChangeText={(t) => captureStore.set({ text: t, error: null })}
           placeholder="Tell me what you spent, earned, or paid today…" multiline style={{ minHeight: 96, paddingTop: 12, textAlignVertical: 'top', borderWidth: 0, paddingHorizontal: 0 }} />
         {!st.text && st.drafts.length === 0 && (
@@ -182,7 +182,7 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
   const label = d.merchant || KIND_LABEL[d.kind];
 
   return (
-    <View testID="draft" accessibilityLabel={`Draft: ${label}`} style={{ backgroundColor: c.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, borderLeftWidth: 3, borderLeftColor: blocking.length ? c.warning : c.positive, padding: 14, gap: 12 }}>
+    <View testID="draft" accessibilityLabel={`Draft: ${label}`} style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, borderLeftWidth: 3, borderLeftColor: blocking.length ? c.warning : c.positive, padding: 14, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T variant="footnote" color={blocking.length ? 'warning' : 'positive'} style={{ fontFamily: FONT.semibold, flex: 1 }}>{blocking.length ? 'Needs attention' : 'Ready'}</T>
         <Pressable accessibilityRole="button" accessibilityLabel={`Remove draft ${label}`} onPress={onRemove} hitSlop={10}><Trash2 size={18} color={c.textTertiary} /></Pressable>
