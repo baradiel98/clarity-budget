@@ -31,7 +31,7 @@ clarity-budget/
 | Low-point explanation (Phase 6C) | insights (`buildLowPointExplanation`, read from `buildDailyLedger`) | panel in Planning's forecast card, follows the ledger scope | panel in Planning's forecast card, follows the ledger scope |
 | Spending changes (Phase 6D) | insights (`buildSpendingView`, `SPENDING_RULES`; amounts from engine `periodTotals` / `spendingByCategory`; only months in which every included account has recorded transactions) | section on the `/insights` page | section on the `insights` screen |
 | Unusual activity (Phase 6E) | insights (`buildUnusualView`, `UNUSUAL_RULES`; duplicates via engine `findPossibleDuplicates`; months/accounts via the Phase 6D rules) | section on the `/insights` page | section on the `insights` screen |
-| Ask Clarity (Phase 7A, no UI yet) | ask (`ask`, `answer`, `validateResponse`, `isStale`; figures from engine / insights / `simulate`) | not built yet | not built yet |
+| Ask Clarity (Phase 7A core, 7B web) | ask (`ask`, `answer`, `validateResponse`, `isStale`; figures from engine / insights / `simulate`) | `/ask` page from a Home line (session-only history in `AskProvider`; revision via `useWorkspaceRevision`) | not built yet |
 | Transaction search (Phase 7A) | data (`queryTransactions`; options keep each screen's rules: web also searches the raw bank description) | Transactions page | Transactions tab |
 | UI | design-system tokens, terms | React DOM components, sidebar layout | React Native components, tab layout |
 

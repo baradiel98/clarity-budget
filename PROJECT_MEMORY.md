@@ -975,3 +975,22 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   - The UI (7B/7C) needs the store's revision, which is private in `WorkspaceStore` today.
   - Follow-up questions, multi-change What-ifs and transfers are not supported.
   - The existing currency-total concern in Budget, Reports and Transactions (they pass all transactions to `budgetSummary` / `periodTotals`) remains a separately tracked audit item, not changed here.
+
+## Phase 7B (2026-11-17): Ask Clarity web interface
+- **[Verified implementation]** `/ask` page (`apps/web/src/features/Ask.tsx`), opened from a quiet "Ask Clarity" line on Home under Clarity Capture (no sidebar item; first placed in the page header, which broke the Phase 4B.1 rule that the Home header has no buttons, so moved). Styles in the "Phase 7B: Ask Clarity" section of base.css, existing tokens only. Design and behaviour: docs/ask.md.
+- **[Decision]** Workspace revision: `WorkspaceStore.currentRevision` (a read-only getter, opaque string) plus the web hook `useWorkspaceRevision()`, which returns only that string. The Ask UI never receives the store.
+  - `useSyncExternalStore` on `store.subscribe`.
+  - The revision changes on every apply, undo and reload (unit test `packages/data/test/current-revision.test.ts`).
+- **[Verified]** Session-only history: `AskProvider` (React state) inside `Unlocked`, keyed per store instance (`workspaceKey`). Lock (manual or idle), demo exit, restore and reload clear it.
+  - Browser tests check reload and lock → unlock (test-mode build).
+  - They also check that there are no network requests and no change to local/session storage or the IndexedDB database list.
+- **[Verified]** Out-of-date answers (`isStale` with the revision and today) are marked, dimmed and struck through, never recalculated. "Ask again" adds a new entry. Browser tests change the data and roll the date over.
+- **[Decision]** Only working actions are shown:
+  - an explanation, only when the answer's own evidence names it and the answer is current;
+  - Planning, Insights and Settings (backup);
+  - Transactions, only without an account filter, since the screen has no account link.
+  - The What-if, Can I afford this? and Capture handoffs stay hidden (Phase 7D). A Capture handoff shows a plain link to Capture, and the sentence is not carried.
+- **[Verified]** Browser QA (Chromium): light and dark at 320, 390, 834, 1080 and 1440 px, with no sideways scrolling and no element past the viewport edge (all details opened).
+  - **Fix from QA:** at phone width the figures table's date sat alone on a third row; amount, basis and date now share one row.
+  - **Not verified:** Safari, real devices and screen readers.
+- **[Open]** Mobile Ask (7C) and handoffs (7D). Each question stands alone, so follow-up references ("and the month before?") are not answered.

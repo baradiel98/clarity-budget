@@ -275,6 +275,15 @@ export function useStore(): { store: WorkspaceStore; demo: boolean } {
   return { store: phase.store, demo: phase.demo };
 }
 
+/**
+ * Phase 7B: the workspace revision only (an opaque string, or null), updated whenever the data changes. For Ask Clarity's
+ * out-of-date check: it gives the caller no access to the store, its data-changing methods or any key material.
+ */
+export function useWorkspaceRevision(): string | null {
+  const { store } = useStore();
+  return useSyncExternalStore(useCallback((cb: () => void) => store.subscribe(cb), [store]), () => store.currentRevision);
+}
+
 export function useData(): WorkspaceData {
   const { store } = useStore();
   return useSyncExternalStore(

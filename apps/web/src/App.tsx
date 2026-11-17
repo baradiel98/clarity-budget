@@ -5,10 +5,12 @@ import { TERMS } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession } from './state/session';
 import { InsightsProvider } from './state/insights';
+import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
 import { ExplainDialog } from './ui/Explain';
 import { Dialog } from './ui/Dialog';
 import { AccountPreview } from './features/AccountPreview';
+import { Ask } from './features/Ask';
 import { AddTransactionDialog } from './features/AddTransaction';
 import { AffordDialog } from './features/Afford';
 import { Budget } from './features/Budget';
@@ -77,7 +79,8 @@ function Unlocked() {
     else root.dataset.theme = theme;
   }, [theme]);
   if (!data.settings.onboardingComplete || session.introActive || session.pendingRecoveryKey) return <Onboarding />;
-  return <InsightsProvider><Shell /></InsightsProvider>;
+  // Phase 7B: Ask Clarity's session history lives here, keyed to the open workspace: a lock, demo exit or restore unmounts it
+  return <InsightsProvider><AskProvider key={session.phase.kind === 'ready' ? workspaceKey(session.phase.store) : 'none'}><Shell /></AskProvider></InsightsProvider>;
 }
 
 const NAV = [
@@ -132,6 +135,7 @@ function Shell() {
   else if (path === '/what-if') page = <WhatIf />;
   else if (path === '/reports') page = <Reports />;
   else if (path === '/insights') page = <Insights />;
+  else if (path === '/ask') page = <Ask />;
   else if (path === '/settings') page = <Settings />;
   else if (path === '/import') page = <ImportPage />;
   else if (path === '/privacy') page = <PrivacyCenter />;

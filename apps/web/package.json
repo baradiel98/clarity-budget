@@ -11,6 +11,7 @@
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "@clarity/ask": "*",
     "@clarity/data": "*",
     "@clarity/design-system": "*",
     "@clarity/engine": "*",

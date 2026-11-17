@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, Info, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, Info, MessageSquareText, TrendingDown, TrendingUp } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, buildHomeView, recentRow, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
@@ -82,6 +82,12 @@ export function Home() {
 
       <div className="stack stagger">
         <CaptureLauncher onOpen={() => navigate('/capture')} />
+        {/* Phase 7B: Ask Clarity's entry point, one quiet line (no sidebar item; the page header stays without buttons) */}
+        <p className="hint home-ask" data-testid="home-ask-line">
+          <MessageSquareText size={14} aria-hidden />
+          <span>Have a question about your records, schedule or forecast?</span>
+          <button className="btn-link" data-testid="home-ask" onClick={() => navigate('/ask')}>Ask Clarity</button>
+        </p>
         <div className="overview">
           {/* V2 hierarchy: 1. what you can safely spend (Safe to Spend, the headline), 2. what you have (recorded balance)
               and the next income, 3. where you are heading (month-end, the month's low, the chart), 4. what is coming.

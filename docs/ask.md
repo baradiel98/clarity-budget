@@ -1,11 +1,11 @@
-# Ask Clarity (Phase 7A: deterministic core, no UI yet)
+# Ask Clarity (Phase 7A: deterministic core; Phase 7B: web interface)
 
 Ask Clarity answers a **fixed set of questions** about the user's own records, schedule and forecast, using the same
 calculations as the rest of the app. It is a rule-based assistant, not a language model. It understands the phrasings
 listed below and close variations of them. Anything else gets an honest "can't answer that yet" with examples, or a
 clarifying question. It never guesses.
 
-`packages/ask` is pure TypeScript (no React, DOM or React Native). Web and mobile screens are a later phase.
+`packages/ask` is pure TypeScript (no React, DOM or React Native). The web screen is `/ask` (Phase 7B, below); mobile is a later phase.
 
 ## Pipeline
 ```
@@ -132,4 +132,29 @@ Every question is also run on deeply frozen data.
 - **Payee names:** payees are matched by the engine's `merchantKey`. A payee whose name is a common question word ("Rent", "Pay") is matched only after "at/to/from".
 - **What-ifs:** one change per question (skip, move or change one scheduled payment; one purchase or income). Transfers are not offered.
 - **Afford notes:** Can I afford this? notes that contain amounts are not repeated; the action opens the full screen.
-- **Not built yet:** no UI, no history, no language model.
+- **Not built yet:** no mobile screen, no saved history, no language model, and no What-if / Can I afford this? / Capture pre-filling (Phase 7D).
+
+## Web interface (Phase 7B, `apps/web/src/features/Ask.tsx`, `apps/web/src/state/ask.tsx`)
+- **Where:** `/ask`, opened from a quiet "Ask Clarity" line on Home, under Clarity Capture (no sidebar item; the Home page header stays without buttons, as Phase 4B.1 requires).
+- **Form:** a question box with an Ask button (Enter submits; focus stays in the box), and six suggested questions. Suggestions use only supported question types and are worded for any workspace.
+- **Response types:** each is shown differently.
+  - **Answer:** the kinds of figures it contains; the headline and lines with amounts taken from Facts; a "Figures in this answer" table (amount with its currency code, basis label, date); what the answer counts (caveats); "Show records" (collapsed) listing the transactions and scheduled dates behind it.
+  - **What-if:** flagged "What-if · Hypothetical. Nothing was saved."
+  - **Clarification:** "Needs more detail", with option buttons. Choosing one answers that complete question as a new entry.
+  - **Unsupported:** "Not answered", with example questions.
+  - **Capture handoff:** "Not a question", "Nothing was recorded…", and a plain link to Clarity Capture. The sentence is not carried over; that is Phase 7D.
+- **Actions shown:** only actions that work now:
+  - "Why this number?", only when the answer's own evidence names that explanation and the answer is current;
+  - Open Planning, Insights or Backup (Settings);
+  - Transactions, only when it can show the same filter (it has no account filter).
+- **Out of date:** `isStale(response, { revision, today })` with the workspace revision (`useWorkspaceRevision`, below) and today.
+  - An out-of-date answer is marked "may be out of date", dimmed with its amounts struck through, and never recalculated.
+  - "Ask again" adds a new entry.
+- **Session-only history:** React state in `AskProvider`, mounted inside the unlocked app and keyed to the open workspace. A lock (manual or idle), leaving demo mode, a restore or a reload unmounts it, so nothing remains. Nothing is written to local/session storage, IndexedDB, the URL or a log, and earlier questions are never passed to later ones.
+- **Workspace revision:** `WorkspaceStore.currentRevision` is a read-only getter returning the opaque revision string. The web hook `useWorkspaceRevision()` exposes only that string; the Ask UI never receives the store.
+- **Accessibility:**
+  - the form is a labelled search landmark ("Your question");
+  - answers are a list of articles, each headed by its question;
+  - a polite live region announces each new answer, clarification or refusal;
+  - native `<details>` controls are used for figures and records;
+  - existing focus rings apply.

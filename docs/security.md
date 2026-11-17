@@ -81,6 +81,8 @@ Dismissed and reviewed insights are rows of the logical table `insightStates`, e
 - **What-if:** What-if answers use the existing in-memory `simulate`.
 - **Actions:** suggested actions only open or pre-fill existing screens.
 
+Web screen (Phase 7B): the question history is React state only, cleared by lock, demo exit, restore and reload; it never reaches browser storage, the URL or a log. The UI reads the workspace revision through a read-only getter (`currentRevision`) exposed as a string, never the store. Browser tests check that asking makes no network request and leaves local/session storage and the IndexedDB database list unchanged.
+
 The interpreter interface is shaped like Capture's (`runsOn`), with `parseQuery` validating its output as untrusted. Only the on-device interpreter exists. An external model would need an owner decision, consent, a server, a CSP change and new privacy wording.
 
 ## Remembered devices (web, "Remember this device")

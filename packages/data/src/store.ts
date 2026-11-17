@@ -152,6 +152,15 @@ export class WorkspaceStore {
     return this._data;
   }
 
+  /**
+   * Phase 7B: the storage revision this copy of the data corresponds to: an opaque string (null before the first
+   * guarded write), replaced by every saved change, undo and reload. Read-only; it grants nothing (a write still needs
+   * `apply`). Ask Clarity compares it with an answer's `asOf.revision` to tell when the answer may be out of date.
+   */
+  get currentRevision(): string | null {
+    return this.revision;
+  }
+
   get vaultMeta(): VaultMeta {
     return this.meta;
   }
