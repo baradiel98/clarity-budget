@@ -7,19 +7,31 @@ import { daysInMonth, formatCents, formatShortDate, monthNameLong, monthNameShor
  * They run on one currency at a time; currencies are never added together or compared. Nothing here changes a record,
  * a budget or a schedule, and nothing is stored.
  *
- * Two comparisons, each against the median of earlier complete months (so one unusual month doesn't decide it):
- *   - the last complete month vs the complete months before it;
- *   - this month so far (day 1 to today) vs the same days of the complete months before it, never a whole month.
+ * Clarity can't know whether every transaction was recorded: no transactions on a day may be no spending, or missing
+ * records. So (coverage fix, 2026-11-17) a comparison only uses what it can see was recorded:
+ *   - Accounts are judged one by one. An account counts in a month (or a part of one) only if it has at least one
+ *     recorded transaction of any kind in it, and never in its first month of records (even when that starts on the
+ *     1st). A month or period with no records is skipped; it is never read as $0 of spending.
+ *   - Each comparison uses ONE set of accounts for the period compared and every earlier month it is compared with:
+ *     accounts are added oldest first (by first record) while at least `minHistoryMonths` earlier months remain in
+ *     which every included account has records. Accounts that would break that are left out and named.
+ *   - Earlier months are looked for in the `maxHistoryMonths` calendar months before the period; the ones that can't be
+ *     used are named as skipped. The median is taken over the months actually used, from the included accounts only.
+ *   - Two comparisons: the last calendar month vs those earlier months; this month so far (day 1 to today, from day
+ *     `minElapsedDays`) vs the same days of those months. For a month in progress only increases are reported: missing
+ *     recent entries can only make it look lower. The same when an account left out has spending in the compared
+ *     period (e.g. a newly added card): that spending isn't compared, so a lower amount could just mean it moved there.
  * A change is reported only when it is at least `minPctChange` % of the median AND at least `minAbsChangeCents`.
+ * This is conservative, not proof of complete records: a month with some transactions may still be partly recorded.
  */
 export const SPENDING_RULES = {
   /** Percentage change from the median (inclusive). */
   minPctChange: 25,
   /** Absolute change from the median, in cents (inclusive): $50.00. */
   minAbsChangeCents: 5000,
-  /** Earlier complete months needed before any comparison is made. */
+  /** Earlier months with recorded transactions needed before any comparison is made. */
   minHistoryMonths: 3,
-  /** Earlier complete months used at most (the most recent ones). */
+  /** Calendar months before the compared period that are looked at (at most this many are used). */
   maxHistoryMonths: 6,
   /** Days of the current month that must have passed before it is compared at all. */
   minElapsedDays: 7,
@@ -29,12 +41,12 @@ export const SPENDING_RULES = {
 export type SpendingRules = { [K in keyof typeof SPENDING_RULES]: number };
 
 export const SPENDING_TITLE = 'Spending changes';
-export const SPENDING_INTRO = 'Compares your recorded spending with the median of earlier complete months. Only what you have recorded or imported is counted: expenses minus refunds; transfers and card payments are never spending.';
-export const SPENDING_INSUFFICIENT_TITLE = 'Not enough history to compare yet';
+export const SPENDING_INTRO = 'Compares your recorded spending with the median of earlier months that have recorded transactions. Clarity sees only what you have recorded or imported: it can’t tell a quiet month from one that wasn’t recorded, and it may miss spending that was never entered. Expenses minus refunds; transfers and card payments are never spending.';
+export const SPENDING_INSUFFICIENT_TITLE = 'Not enough recorded history to compare yet';
 export const SPENDING_INSUFFICIENT = (months: number) =>
-  `Clarity needs ${SPENDING_RULES.minHistoryMonths} earlier complete months of recorded transactions before it compares spending. ${months === 0 ? 'There isn’t a complete month on record yet.' : `There ${months === 1 ? 'is 1 complete month' : `are ${months} complete months`} on record so far.`}`;
+  `Clarity compares only months with recorded transactions, and needs ${SPENDING_RULES.minHistoryMonths} earlier months with recorded transactions in the same accounts (not counting each account’s first month of records). ${months === 0 ? 'No account has one yet.' : `The account with the most has ${months} so far.`} A month with no records is skipped, never counted as $0.`;
 export const SPENDING_NONE_TITLE = 'No large changes in recorded spending';
-export const SPENDING_NONE = `Nothing changed by both ${SPENDING_RULES.minPctChange}% and ${formatCents(SPENDING_RULES.minAbsChangeCents, 'USD')} or more from its usual (median) level.`;
+export const SPENDING_NONE = `Nothing in your recorded transactions changed by both ${SPENDING_RULES.minPctChange}% and ${formatCents(SPENDING_RULES.minAbsChangeCents, 'USD')} or more from its usual (median) level.`;
 export const SPENDING_MORE = (n: number) => `${n} smaller change${n === 1 ? '' : 's'} not listed.`;
 
 const monthOf = (d: ISODate) => d.slice(0, 7);
@@ -44,6 +56,7 @@ const lastDay = (m: string) => { const { y, m: mm } = ym(m); return daysInMonth(
 const monthLabel = (m: string) => `${monthNameLong(ym(m).m)} ${ym(m).y}`;
 const monthShort = (m: string) => `${monthNameShort(ym(m).m)} ${ym(m).y}`;
 const dayOf = (m: string, d: number) => `${m}-${String(Math.min(d, lastDay(m))).padStart(2, '0')}` as ISODate;
+const listOf = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 /** Median of integer cents; for an even count, the lower-rounded mean of the middle two (integers only). */
 export function medianCents(values: readonly Cents[]): Cents {
@@ -80,9 +93,13 @@ export interface SpendingCard {
   /** Whole percent, or null when the median is $0 (new spending). */
   pct: number | null;
   sentence: string;
-  /** The earlier months' recorded amounts the median is taken from (same days for this month so far). */
+  /** The earlier months actually used and their recorded amounts (same days for this month so far). */
   history: { label: string; amountText: string }[];
   historyText: string;
+  /** The accounts this comparison uses (the same for the period and every earlier month). */
+  accountsText: string;
+  /** Earlier months looked at but not used, accounts left out, and why only increases are reported, when there are any. */
+  skippedText?: string;
   /** Transactions behind the compared period's amount (for a category, the split part in that category). */
   evidence: SpendingEvidence[];
   transactions: { from: ISODate; to: ISODate; category?: string; q?: string };
@@ -95,10 +112,10 @@ export interface SpendingView {
   /** Changes beyond `maxShown` (per currency), counted not listed. */
   moreCount: number;
   dismissedCount: number;
-  /** What was compared, in words (also shown when nothing changed). */
+  /** What was compared (or why something wasn't), in words. */
   checked: string[];
-  /** Complete months on record in the currency with the most (for the insufficient-history message). */
-  completeMonths: number;
+  /** Earlier months with recorded transactions (excluding its first month) of the account with the most, before this month. */
+  monthsWithRecords: number;
 }
 
 export interface SpendingInput {
@@ -109,30 +126,38 @@ export interface SpendingInput {
   baseCurrency: CurrencyCode;
 }
 
-interface Window { kind: 'month' | 'month_to_date'; target: { from: ISODate; to: ISODate; label: string }; history: { month: string; from: ISODate; to: ISODate }[] }
+interface Period { month: string; from: ISODate; to: ISODate }
+interface AccountRecords { id: ID; name: string; first: ISODate; firstMonth: string; dates: readonly ISODate[] }
+interface Comparison {
+  kind: 'month' | 'month_to_date';
+  target: Period & { label: string };
+  /** Earlier months used, oldest first. */
+  used: Period[];
+  /** Earlier months looked at but not used, oldest first. */
+  skipped: Period[];
+  accounts: AccountRecords[];
+  /** Accounts with spending, left out of this comparison. */
+  excluded: AccountRecords[];
+}
 
-function windows(txs: readonly Transaction[], today: ISODate, rules: SpendingRules): { list: Window[]; complete: number } {
-  if (txs.length === 0) return { list: [], complete: 0 };
-  const first = txs.reduce((m, t) => (t.date < m ? t.date : m), txs[0]!.date);
-  // a month counts only if records cover all of it: from its 1st, or the first record falls on the 1st
-  const firstMonth = first.endsWith('-01') ? monthOf(first) : (() => { const { y, m } = ym(monthOf(first)); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; })();
-  const current = monthOf(today);
-  const before = (m: string) => { const out: string[] = []; for (let x = prevMonth(m); x >= firstMonth && out.length < rules.maxHistoryMonths; x = prevMonth(x)) out.push(x); return out.reverse(); };
-  let complete = 0;
-  for (let x = prevMonth(current); x >= firstMonth; x = prevMonth(x)) complete++;
-  const list: Window[] = [];
-  const last = prevMonth(current);
-  if (last >= firstMonth) {
-    const h = before(last);
-    if (h.length >= rules.minHistoryMonths) list.push({ kind: 'month', target: { from: `${last}-01`, to: dayOf(last, 31), label: monthLabel(last) }, history: h.map((m) => ({ month: m, from: `${m}-01`, to: dayOf(m, 31) })) });
+/** Does the account count in this period: records in it, and not its first month of records? */
+const counts = (a: AccountRecords, p: Period) => p.month > a.firstMonth && a.dates.some((d) => d >= p.from && d <= p.to);
+
+/**
+ * One comparison's accounts and earlier months: accounts that count in the target period, added oldest first while at
+ * least `minHistoryMonths` of the looked-at months remain in which every included account counts. `none` when none qualify.
+ */
+function compare(kind: Comparison['kind'], target: Comparison['target'], lookAt: Period[], accounts: AccountRecords[], rules: SpendingRules): Comparison | { kind: Comparison['kind']; target: Comparison['target']; none: true } {
+  const candidates = accounts.filter((a) => counts(a, target)).sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : a.id < b.id ? -1 : 1));
+  let chosen: AccountRecords[] = [];
+  let months = lookAt;
+  for (const a of candidates) {
+    const next = months.filter((p) => counts(a, p));
+    if (next.length >= rules.minHistoryMonths) { chosen = [...chosen, a]; months = next; }
   }
-  const elapsed = Number(today.slice(8, 10));
-  if (elapsed >= rules.minElapsedDays && elapsed < lastDay(current)) {
-    const h = before(current);
-    const { y, m } = ym(current);
-    if (h.length >= rules.minHistoryMonths) list.push({ kind: 'month_to_date', target: { from: `${current}-01`, to: today, label: `${monthNameShort(m)} 1–${elapsed}, ${y}` }, history: h.map((x) => ({ month: x, from: `${x}-01`, to: dayOf(x, elapsed) })) });
-  }
-  return { list, complete };
+  if (chosen.length === 0) return { kind, target, none: true };
+  const ids = new Set(chosen.map((a) => a.id));
+  return { kind, target, used: months, skipped: lookAt.filter((p) => !months.includes(p)), accounts: chosen, excluded: accounts.filter((a) => !ids.has(a.id)) };
 }
 
 /** The changes in recorded spending, largest first; `dismissed` holds ids hidden for this session. */
@@ -142,61 +167,109 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
   const catName = new Map(input.categories.map((c) => [c.id, c.name] as const));
   const byId = new Map(input.transactions.map((t) => [t.id, t] as const));
   const currencies = [...new Set(input.accounts.map((a) => a.currency))].sort((a, b) => (a === input.baseCurrency ? -1 : b === input.baseCurrency ? 1 : a < b ? -1 : 1));
+  const current = monthOf(input.today);
+  const elapsed = Number(input.today.slice(8, 10));
   const found: SpendingCard[] = [];
   const checked: string[] = [];
   let anyComparison = false;
-  let completeMonths = 0;
+  let monthsWithRecords = 0;
 
   for (const cur of currencies) {
-    // recorded spending in this currency only, up to today
     const txs = input.transactions.filter((t) => curOf.get(t.accountId) === cur && t.date <= input.today);
-    const spend = txs.filter((t) => t.kind === 'expense' || t.kind === 'refund');
-    const { list, complete } = windows(txs, input.today, rules);
-    completeMonths = Math.max(completeMonths, complete);
-    if (list.length === 0) continue;
-    anyComparison = true;
-    const money = (c: Cents) => formatCents(c, cur);
-    // a refund counts against the payee of the purchase it refunds, when known
-    const payeeKey = (t: Transaction) => merchantKey((t.refundOfId ? byId.get(t.refundOfId)?.merchant : undefined) ?? t.merchant);
-    const payees = new Map<string, string>();
-    for (const t of spend) { const k = payeeKey(t); if (k && t.kind === 'expense') payees.set(k, t.merchant); }
-    const categories = new Set<ID | null>();
-    for (const t of spend) { if (t.splits?.length) for (const s of t.splits) categories.add(s.categoryId); else categories.add(t.categoryId); }
-
-    type Group = { kind: SpendingGroupKind; key: string; label: string; title: string; amount: (from: ISODate, to: ISODate) => Cents; evidence: (from: ISODate, to: ISODate) => SpendingEvidence[]; link: { category?: string; q?: string } };
-    const ev = (t: Transaction, cents: Cents): SpendingEvidence => ({ transactionId: t.id, date: t.date, dateText: formatShortDate(t.date), label: t.merchant || (t.kind === 'refund' ? 'Refund' : 'Purchase'), amountText: formatCents(-cents, cur, { sign: 'always' }), accountName: accountName(t.accountId) });
-    const inRange = (t: Transaction, from: ISODate, to: ISODate) => t.date >= from && t.date <= to;
-    const byDate = (a: SpendingEvidence, b: SpendingEvidence) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.transactionId < b.transactionId ? -1 : 1);
-    const groups: Group[] = [
-      { kind: 'total', key: 'all', label: 'All spending', title: cur === input.baseCurrency ? 'All recorded spending' : `All recorded spending in ${cur}`, amount: (f, t) => periodTotals(txs, f, t).spendingCents, evidence: (f, to) => spend.filter((t) => inRange(t, f, to)).map((t) => ev(t, -t.amountCents)).sort(byDate), link: {} },
-      ...[...categories].map((id): Group => ({
-        kind: 'category', key: id ?? 'none', label: 'Category', title: id === null ? 'Uncategorized' : catName.get(id) ?? 'Unknown category',
-        amount: (f, t) => spendingByCategory(txs, f, t).get(id) ?? 0,
-        evidence: (f, to) => spend.filter((t) => inRange(t, f, to)).flatMap((t) => (t.splits?.length ? t.splits.filter((s) => s.categoryId === id).map((s) => ev(t, -s.amountCents)) : t.categoryId === id ? [ev(t, -t.amountCents)] : [])).sort(byDate),
-        link: { category: id ?? '__none' },
-      })),
-      ...[...payees].map(([k, name]): Group => {
-        const mine = spend.filter((t) => payeeKey(t) === k);
-        return { kind: 'merchant', key: k, label: 'Payee', title: name, amount: (f, t) => periodTotals(mine, f, t).spendingCents, evidence: (f, to) => mine.filter((t) => inRange(t, f, to)).map((t) => ev(t, -t.amountCents)).sort(byDate), link: { q: name } };
-      }),
+    if (txs.length === 0) continue;
+    const curTag = cur === input.baseCurrency ? '' : ` (${cur})`;
+    // each account's own records (any kind): the only evidence of which periods it was recorded in
+    const records = new Map<ID, ISODate[]>();
+    for (const t of txs) records.set(t.accountId, [...(records.get(t.accountId) ?? []), t.date]);
+    const spenders = new Set(txs.filter((t) => t.kind === 'expense' || t.kind === 'refund').map((t) => t.accountId));
+    // only accounts with spending can change a spending figure; transfer-only accounts never limit a comparison
+    const accounts: AccountRecords[] = [...records].filter(([id]) => spenders.has(id)).map(([id, dates]) => {
+      const first = dates.reduce((m, d) => (d < m ? d : m), dates[0]!);
+      return { id, name: accountName(id), first, firstMonth: monthOf(first), dates };
+    });
+    for (const a of accounts) monthsWithRecords = Math.max(monthsWithRecords, new Set(a.dates.map(monthOf).filter((m) => m > a.firstMonth && m < current)).size);
+    if (accounts.length === 0) continue;
+    const lookBack = (m: string, to: (x: string) => ISODate): Period[] => {
+      const out: Period[] = [];
+      for (let x = prevMonth(m), i = 0; i < rules.maxHistoryMonths; x = prevMonth(x), i++) out.unshift({ month: x, from: `${x}-01`, to: to(x) });
+      return out;
+    };
+    const last = prevMonth(current);
+    const results = [
+      compare('month', { month: last, from: `${last}-01`, to: dayOf(last, 31), label: monthLabel(last) }, lookBack(last, (x) => dayOf(x, 31)), accounts, rules),
+      ...(elapsed >= rules.minElapsedDays && elapsed < lastDay(current)
+        ? [compare('month_to_date', { month: current, from: `${current}-01`, to: input.today, label: `${monthNameShort(ym(current).m)} 1–${elapsed}, ${ym(current).y}` }, lookBack(current, (x) => dayOf(x, elapsed)), accounts, rules)]
+        : []),
     ];
 
-    for (const w of list) {
-      checked.push(w.kind === 'month'
-        ? `${w.target.label}${cur === input.baseCurrency ? '' : ` (${cur})`} compared with ${w.history.length} complete months before it (${monthShort(w.history[0]!.month)} – ${monthShort(w.history.at(-1)!.month)}).`
-        : `${w.target.label}${cur === input.baseCurrency ? '' : ` (${cur})`} compared with the same days of ${w.history.length} complete months before it (${monthShort(w.history[0]!.month)} – ${monthShort(w.history.at(-1)!.month)}).`);
+    for (const r of results) {
+      if ('none' in r) {
+        checked.push(`${r.target.label}${curTag} not compared: no account has recorded transactions in it and in ${rules.minHistoryMonths} of the ${rules.maxHistoryMonths} months before it (an account’s first month of records doesn’t count).`);
+        continue;
+      }
+      anyComparison = true;
+      const w = r;
+      const money = (c: Cents) => formatCents(c, cur);
+      const usedNames = w.used.map((p) => monthShort(p.month));
+      const accountsText = `Accounts compared: ${listOf(w.accounts.map((a) => a.name))}.`;
+      const skippedParts = [
+        ...(w.skipped.length ? [`Skipped: ${listOf(w.skipped.map((p) => monthShort(p.month)))} (no recorded transactions in these accounts, or an account’s first month of records).`] : []),
+        ...(w.excluded.length ? [`Not included: ${listOf(w.excluded.map((a) => a.name))} (no recorded transactions in every period compared, or its first month of records).`] : []),
+      ];
+      // An account left out that has spending in the compared period: that spending isn't in the comparison, so a lower
+      // amount may only mean spending moved to it (e.g. a new card). Only increases are reported then, as for a month in progress.
+      const movedTo = w.excluded.filter((a) => txs.some((t) => t.accountId === a.id && (t.kind === 'expense' || t.kind === 'refund') && t.date >= w.target.from && t.date <= w.target.to));
+      if (movedTo.length) skippedParts.push(`Only increases are reported: ${listOf(movedTo.map((a) => a.name))} also ${movedTo.length === 1 ? 'has' : 'have'} recorded spending in ${w.target.label} that isn’t part of this comparison, so a lower amount could just mean spending moved there.`);
+      const increasesOnly = w.kind === 'month_to_date' || movedTo.length > 0;
+      const skippedText = skippedParts.length ? skippedParts.join(' ') : undefined;
+      const historyText = w.kind === 'month'
+        ? `median of ${w.used.length} earlier months with recorded transactions (${listOf(usedNames)})`
+        : `median of the same days in ${w.used.length} earlier months with recorded transactions (${listOf(usedNames)})`;
+      checked.push(`${w.target.label}${curTag} compared with ${w.kind === 'month' ? '' : 'the same days in '}${w.used.length} earlier months with recorded transactions (${listOf(usedNames)}).${w.kind === 'month_to_date' ? ' A month in progress is checked for increases only.' : ''} ${accountsText}${skippedText ? ` ${skippedText}` : ''}`);
+
+      // only the included accounts' transactions, for the period and every month used
+      const ids = new Set(w.accounts.map((a) => a.id));
+      const mineTx = txs.filter((t) => ids.has(t.accountId));
+      const spend = mineTx.filter((t) => t.kind === 'expense' || t.kind === 'refund');
+      // a refund counts against the payee of the purchase it refunds, when known
+      const payeeKey = (t: Transaction) => merchantKey((t.refundOfId ? byId.get(t.refundOfId)?.merchant : undefined) ?? t.merchant);
+      const payees = new Map<string, string>();
+      for (const t of spend) { const k = payeeKey(t); if (k && t.kind === 'expense') payees.set(k, t.merchant); }
+      const categories = new Set<ID | null>();
+      for (const t of spend) { if (t.splits?.length) for (const s of t.splits) categories.add(s.categoryId); else categories.add(t.categoryId); }
+
+      type Group = { kind: SpendingGroupKind; key: string; label: string; title: string; amount: (from: ISODate, to: ISODate) => Cents; evidence: (from: ISODate, to: ISODate) => SpendingEvidence[]; link: { category?: string; q?: string } };
+      const ev = (t: Transaction, cents: Cents): SpendingEvidence => ({ transactionId: t.id, date: t.date, dateText: formatShortDate(t.date), label: t.merchant || (t.kind === 'refund' ? 'Refund' : 'Purchase'), amountText: formatCents(-cents, cur, { sign: 'always' }), accountName: accountName(t.accountId) });
+      const inRange = (t: Transaction, from: ISODate, to: ISODate) => t.date >= from && t.date <= to;
+      const byDate = (a: SpendingEvidence, b: SpendingEvidence) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.transactionId < b.transactionId ? -1 : 1);
+      const groups: Group[] = [
+        { kind: 'total', key: 'all', label: 'All spending', title: cur === input.baseCurrency ? 'All recorded spending' : `All recorded spending in ${cur}`, amount: (f, t) => periodTotals(mineTx, f, t).spendingCents, evidence: (f, to) => spend.filter((t) => inRange(t, f, to)).map((t) => ev(t, -t.amountCents)).sort(byDate), link: {} },
+        ...[...categories].map((id): Group => ({
+          kind: 'category', key: id ?? 'none', label: 'Category', title: id === null ? 'Uncategorized' : catName.get(id) ?? 'Unknown category',
+          amount: (f, t) => spendingByCategory(mineTx, f, t).get(id) ?? 0,
+          evidence: (f, to) => spend.filter((t) => inRange(t, f, to)).flatMap((t) => (t.splits?.length ? t.splits.filter((s) => s.categoryId === id).map((s) => ev(t, -s.amountCents)) : t.categoryId === id ? [ev(t, -t.amountCents)] : [])).sort(byDate),
+          link: { category: id ?? '__none' },
+        })),
+        ...[...payees].map(([k, name]): Group => {
+          const mine = spend.filter((t) => payeeKey(t) === k);
+          return { kind: 'merchant', key: k, label: 'Payee', title: name, amount: (f, t) => periodTotals(mine, f, t).spendingCents, evidence: (f, to) => mine.filter((t) => inRange(t, f, to)).map((t) => ev(t, -t.amountCents)).sort(byDate), link: { q: name } };
+        }),
+      ];
+
       for (const g of groups) {
-        const current = g.amount(w.target.from, w.target.to);
-        const past = w.history.map((h) => g.amount(h.from, h.to));
+        const currentCents = g.amount(w.target.from, w.target.to);
+        // a category or payee absent in a month counts as $0 there only because every included account has records in it
+        const past = w.used.map((h) => g.amount(h.from, h.to));
         // refunds larger than purchases leave a negative amount: nothing meaningful to compare
-        if (current < 0 || past.some((p) => p < 0)) continue;
+        if (currentCents < 0 || past.some((p) => p < 0)) continue;
         const median = medianCents(past);
-        if (!isMeaningfulChange(current, median, rules)) continue;
-        const change = current - median;
+        if (!isMeaningfulChange(currentCents, median, rules)) continue;
+        const change = currentCents - median;
+        // a month in progress may simply not be fully entered yet, and spending in a left-out account isn't counted:
+        // in either case never claim it is lower than usual
+        if (increasesOnly && change < 0) continue;
         const pct = median > 0 ? Math.round((Math.abs(change) * 100) / median) : null;
         const dir = change > 0 ? 'up' : 'down';
-        const range = `${monthShort(w.history[0]!.month)} – ${monthShort(w.history.at(-1)!.month)}`;
-        const historyText = w.kind === 'month' ? `median of ${w.history.length} complete months, ${range}` : `median of the same days in ${w.history.length} complete months, ${range}`;
         const what = g.kind === 'total' ? 'All recorded spending' : g.kind === 'merchant' ? `Recorded spending with ${g.title}` : g.key === 'none' ? 'Uncategorized recorded spending' : `Recorded spending in ${g.title}`;
         const changeText = `${formatCents(change, cur, { sign: 'always' })}${pct === null ? '' : ` (${dir === 'up' ? '+' : '−'}${pct}%)`}`;
         found.push({
@@ -205,10 +278,12 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
           ...(cur !== input.baseCurrency ? { currencyNote: `Amounts in ${cur}` } : {}),
           comparison: w.kind, group: g.kind, groupLabel: g.label, title: g.title, direction: dir,
           periodText: w.target.label,
-          amountText: money(current), medianText: money(median), changeText, pct,
-          sentence: `${what} in ${w.target.label} was ${money(current)}, ${money(Math.abs(change))} ${pct === null ? '' : `(${pct}%) `}${dir === 'up' ? 'more' : 'less'} than the ${historyText} (${money(median)}).`,
-          history: w.history.map((h, i) => ({ label: w.kind === 'month' ? monthShort(h.month) : `${monthNameShort(ym(h.month).m)} 1–${Number(h.to.slice(8, 10))}, ${ym(h.month).y}`, amountText: money(past[i]!) })),
+          amountText: money(currentCents), medianText: money(median), changeText, pct,
+          sentence: `${what} in ${w.target.label} was ${money(currentCents)}, ${money(Math.abs(change))} ${pct === null ? '' : `(${pct}%) `}${dir === 'up' ? 'more' : 'less'} than the ${historyText}: ${money(median)}.`,
+          history: w.used.map((h, i) => ({ label: w.kind === 'month' ? monthShort(h.month) : `${monthNameShort(ym(h.month).m)} 1–${Number(h.to.slice(8, 10))}, ${ym(h.month).y}`, amountText: money(past[i]!) })),
           historyText,
+          accountsText,
+          ...(skippedText ? { skippedText } : {}),
           evidence: g.evidence(w.target.from, w.target.to),
           transactions: { from: w.target.from, to: w.target.to, ...g.link },
           changeCents: change,
@@ -238,6 +313,6 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
     moreCount,
     dismissedCount: kept.filter((c) => dismissed.has(c.id)).length,
     checked,
-    completeMonths,
+    monthsWithRecords,
   };
 }

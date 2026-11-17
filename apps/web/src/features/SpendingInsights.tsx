@@ -24,7 +24,7 @@ export function SpendingInsights() {
       ) : v.state === 'insufficient_history' ? (
         <div className="spending-empty" data-testid="spending-insufficient">
           <div className="t-headline">{SPENDING_INSUFFICIENT_TITLE}</div>
-          <p className="t-callout muted">{SPENDING_INSUFFICIENT(v.completeMonths)}</p>
+          <p className="t-callout muted">{SPENDING_INSUFFICIENT(v.monthsWithRecords)}</p>
         </div>
       ) : v.state === 'none' ? (
         <div className="spending-empty" data-testid="spending-none">
@@ -78,7 +78,8 @@ function Change({ c }: { c: SpendingCard }) {
       <p className="t-callout" data-testid="spending-sentence">{c.sentence}</p>
       <details className="insight-why">
         <summary>Months compared and transactions</summary>
-        <p className="hint" style={{ margin: '8px 0 4px' }}>Recorded in the earlier months ({c.historyText}):</p>
+        <p className="hint" style={{ margin: '8px 0 4px' }} data-testid="spending-accounts">{c.accountsText}{c.skippedText ? ` ${c.skippedText}` : ''}</p>
+        <p className="hint" style={{ margin: '8px 0 4px' }}>Recorded in the months compared (the usual amount is their median):</p>
         <ul className="insight-evidence spending-history" aria-label={`Months compared for ${c.title}`} data-testid="spending-history">
           {c.history.map((h) => <li key={h.label}><span>{h.label}</span><span className="num">{h.amountText}</span></li>)}
         </ul>

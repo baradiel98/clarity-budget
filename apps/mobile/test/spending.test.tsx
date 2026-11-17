@@ -64,7 +64,8 @@ describe('Insights · spending changes (mobile)', () => {
     const g = change(ui, 'Groceries');
     await act(async () => { fireEvent.press(within(g).getByTestId('spending-toggle')); });
     const ev = within(g).getByTestId('spending-evidence');
-    expect(ev).toHaveTextContent('Jun 2026: $400.00', { exact: false });
+    expect(ev).toHaveTextContent('Jul 2026: $400.00Aug 2026: $400.00Sep 2026: $400.00', { exact: false });
+    expect(ev).toHaveTextContent('Accounts compared: Checking and Visa.', { exact: false });
     const rows = within(g).getAllByTestId('spending-evidence-row');
     expect(rows.map((r) => r.props.accessibilityLabel)).toEqual([
       'Open transaction: Market refund, Oct 22, +$60.00', 'Open transaction: Market, Oct 20, −$260.00', 'Open transaction: Costco, Oct 12, −$100.00', 'Open transaction: Market, Oct 5, −$200.00',
@@ -96,13 +97,14 @@ describe('Insights · spending changes (mobile)', () => {
     mockData = sample();
     const ui = await show();
     expect(ui.getByTestId('spending-none')).toHaveTextContent('No large changes in recorded spending', { exact: false });
-    expect(ui.getByTestId('spending-none')).toHaveTextContent('October 2026 compared with 4 complete months before it (Jun 2026 – Sep 2026).', { exact: false });
+    expect(ui.getByTestId('spending-none')).toHaveTextContent('October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Everyday Checking.', { exact: false });
+    expect(ui.getByTestId('spending-none')).toHaveTextContent('Only increases are reported: Visa Card also has recorded spending in October 2026', { exact: false });
   });
 
   it('too little history: says so, and doesn\'t claim anything', async () => {
     mockData = { ...mockData, transactions: mockData.transactions.filter((t) => t.date >= '2026-09-02') };
     const ui = await show();
-    expect(ui.getByTestId('spending-insufficient')).toHaveTextContent('There is 1 complete month on record so far.', { exact: false });
+    expect(ui.getByTestId('spending-insufficient')).toHaveTextContent('The account with the most has 1 so far. A month with no records is skipped, never counted as $0.', { exact: false });
     expect(ui.queryAllByTestId('spending-insight')).toHaveLength(0);
   });
 });

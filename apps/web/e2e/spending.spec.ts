@@ -32,9 +32,10 @@ test('sample data: compared, no large change; what was compared is stated; repea
   const s = page.getByTestId('spending');
   await expect(s.getByRole('heading', { name: 'Spending changes' })).toBeVisible();
   await expect(s.getByTestId('spending-none')).toContainText('No large changes in recorded spending');
-  await expect(s.getByTestId('spending-none')).toContainText('Nothing changed by both 25% and $50.00 or more from its usual (median) level.');
-  await expect(s.getByTestId('spending-none')).toContainText('October 2026 compared with 4 complete months before it (Jun 2026 – Sep 2026).');
-  await expect(s.getByTestId('spending-none')).toContainText('Nov 1–13, 2026 compared with the same days of 5 complete months before it (Jun 2026 – Oct 2026).');
+  await expect(s.getByTestId('spending-none')).toContainText('Nothing in your recorded transactions changed by both 25% and $50.00 or more from its usual (median) level.');
+  await expect(s.getByTestId('spending-none')).toContainText('October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Everyday Checking.');
+  await expect(s.getByTestId('spending-none')).toContainText('Nov 1–13, 2026 compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only.');
+  await expect(s.getByTestId('spending-intro')).toContainText('it can’t tell a quiet month from one that wasn’t recorded');
   await expect(page.getByTestId('insights-none')).toContainText('No repeated payments found'); // Phase 6B section intact
   await expect(s.getByTestId('spending-intro')).toContainText('transfers and card payments are never spending');
 });
@@ -51,9 +52,11 @@ test('a change: period, recorded amount, median, change; the transactions behind
   await expect(card.getByTestId('spending-median')).toHaveText('$0.00');
   await expect(card.getByTestId('spending-change')).toHaveText('+$300.00');
   await expect(card.getByTestId('spending-direction')).toHaveText('More than usual');
-  await expect(card.getByTestId('spending-sentence')).toContainText('in October 2026 was $300.00, $300.00 more than the median of 4 complete months, Jun 2026 – Sep 2026 ($0.00).');
+  await expect(card.getByTestId('spending-sentence')).toContainText('in October 2026 was $300.00, $300.00 more than the median of 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026): $0.00.');
   await card.getByText('Months compared and transactions').click();
-  await expect(card.getByTestId('spending-history').locator('li')).toHaveCount(4);
+  await expect(card.getByTestId('spending-history').locator('li')).toHaveCount(3);
+  await expect(card.getByTestId('spending-accounts')).toContainText('Accounts compared: Everyday Checking.');
+  await expect(card.getByTestId('spending-accounts')).toContainText('Not included: Visa Card');
   await expect(card.getByTestId('spending-evidence')).toContainText(/hardware store/i);
   await card.getByTestId('spending-evidence').getByRole('button').first().click();
   await expect(page.getByRole('dialog').getByTestId('merchant')).toHaveValue(/hardware store/i);

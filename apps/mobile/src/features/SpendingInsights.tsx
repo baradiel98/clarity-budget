@@ -31,7 +31,7 @@ export function SpendingInsights() {
         ) : v.state === 'insufficient_history' ? (
           <View testID="spending-insufficient" style={{ gap: 4 }}>
             <T variant="headline">{SPENDING_INSUFFICIENT_TITLE}</T>
-            <T color="textSecondary">{SPENDING_INSUFFICIENT(v.completeMonths)}</T>
+            <T color="textSecondary">{SPENDING_INSUFFICIENT(v.monthsWithRecords)}</T>
           </View>
         ) : v.state === 'none' ? (
           <View testID="spending-none" style={{ gap: 4 }}>
@@ -92,7 +92,8 @@ function Change({ c, first }: { c: SpendingCard; first: boolean }) {
       <LinkButton title={open ? 'Hide months and transactions' : 'Months compared and transactions'} onPress={() => setOpen((x) => !x)} testID="spending-toggle" />
       {open && (
         <View style={{ gap: 4 }} testID="spending-evidence">
-          <T variant="footnote" color="textTertiary">Recorded in the earlier months ({c.historyText}):</T>
+          <T variant="footnote" color="textTertiary" testID="spending-accounts">{c.accountsText}{c.skippedText ? ` ${c.skippedText}` : ''}</T>
+          <T variant="footnote" color="textTertiary">Recorded in the months compared (the usual amount is their median):</T>
           {c.history.map((h) => <T key={h.label} variant="footnote" color="textSecondary">{h.label}: {h.amountText}</T>)}
           <T variant="footnote" color="textTertiary" style={{ marginTop: 4 }}>{c.periodText}: {c.evidence.length} transaction{c.evidence.length === 1 ? '' : 's'}</T>
           {c.evidence.map((e) => (
