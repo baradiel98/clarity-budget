@@ -3,7 +3,7 @@ import { Search, Sparkles, Upload } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deleteProblem, deleteTransaction, transferSettlement } from '@clarity/data';
+import { deleteProblem, deleteTransaction, queryTransactions, transferSettlement } from '@clarity/data';
 import { balanceAsOfDate, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
@@ -34,12 +34,8 @@ export default function Transactions() {
   const range = period === 'this' ? [startOfMonth(today), endOfMonth(today)] : period === 'last' ? [startOfMonth(addDays(startOfMonth(today), -1)), endOfMonth(addDays(startOfMonth(today), -1))] : period === '90' ? [addDays(today, -89), today] : ['0000-01-01', '9999-12-31'];
   const cats = useMemo(() => new Map(data.categories.map((x) => [x.id, x])), [data.categories]);
   const accts = useMemo(() => new Map(data.accounts.map((x) => [x.id, x])), [data.accounts]);
-  const rows = useMemo(() => {
-    const n = q.trim().toLowerCase();
-    return data.transactions
-      .filter((t) => t.date >= range[0]! && t.date <= range[1]! && (!n || `${t.merchant} ${t.notes} ${cats.get(t.categoryId ?? '')?.name ?? ''}`.toLowerCase().includes(n)))
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt));
-  }, [data.transactions, range[0], range[1], q, cats]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Phase 7A: the shared search (packages/data `queryTransactions`): payee, notes and category name; newest first.
+  const rows = useMemo(() => queryTransactions(data.transactions, cats, { from: range[0]!, to: range[1]!, text: q }), [data.transactions, range[0], range[1], q, cats]); // eslint-disable-line react-hooks/exhaustive-deps
   const sections = useMemo(() => {
     const m = new Map<string, typeof rows>();
     for (const t of rows) m.set(t.date, [...(m.get(t.date) ?? []), t]);

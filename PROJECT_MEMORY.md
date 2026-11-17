@@ -931,3 +931,47 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified implementation]** Keys: spending `spending:<cur>:month|mtd:<YYYY-MM>:<group>:<key>`; frequency `unusual:<cur>:frequency:<YYYY-MM>:<kind>:<key>`; others unchanged. Fingerprints: repeated payment `confidence|qualification|fixed/variable|cadence`; spending month `direction`, month so far `direction|band` (`mtdBand`, 'new' for a $0 median); large / first purchase: amount after linked refunds (cents); duplicate: the records' ids; frequency: the month's count. A different fingerprint shows the finding again, unacknowledged, with "Shown again: its evidence changed…" / "No longer marked Reviewed…".
 - **[Decision]** Demo mode stays session-only (in-memory `createSessionDismissals`, now also holding acknowledgements and fingerprints). The 6B/6D/6E mobile component tests mock demo mode; the saved path is tested with a real encrypted store (mobile) and the test-mode build (web: reload, lock → unlock, two tabs).
 - **[Limit]** Real-device storage (iOS/Android SQLite, Safari IndexedDB) not verified; only the fake SQLite and Chromium.
+
+## Phase 7A (2026-11-17): Ask Clarity deterministic core (no UI)
+- **[Confirmed decisions]**
+  - Local, deterministic assistant with a fixed set of question types; English only; no LLM, server or network.
+  - Conversation history will be session-only in the future UI. Ask stays separate from Capture.
+  - Budget questions work through Ask on both platforms, although mobile has no Budget screen.
+  - Evidence comes from a mapper inside packages/ask; `ExplainLine` and the engine are unchanged.
+  - The shared transaction search is extracted without changing behaviour.
+- **[Verified implementation]** `packages/ask`, pipeline interpret → parseQuery → resolve → execute → validateResponse (`ask`, `answer`). Design and phrasings: docs/ask.md.
+  - Every amount is a Fact: integer cents, currency, basis (Recorded / Pending / Scheduled / Estimated / Projection / What-if / Detected pattern / Set by you), and the source function.
+  - Text is built from fixed templates; money never appears in template text.
+  - Responses carry `asOf { today, revision }`, and `isStale` compares them.
+  - Reconciliations appear only for totals with a complete component list, and each component is re-derived from its record by the validator.
+  - An answer that fails validation is replaced by an honest "couldn't verify" message.
+- **[Verified implementation]** New deterministic functions:
+  - `parsePeriod`: independent of Capture. Weeks run Monday to Sunday; "last N months" means the full months before this one; dates without a year lean by question; numeric dates that read both ways and vague words go to clarification.
+  - `resolveEntities`: matches the user's records only, with plural folding and word starts of 5+ letters; type words (checking/savings/card) are used only when no name matches.
+  - `matchIntent` (rule table `INTENT_RULES` with documented examples).
+  - `spendingFor`, `comparePeriods`, `balanceHistoryOn`, `findScheduled`, `averageCents`, `payeeKeyOf`, `scopedTransactions`.
+  - Evidence mappers.
+  - `validateResponse`, `isStale`.
+- **[Verified implementation]** `packages/data/src/transactionQuery.ts` `queryTransactions`, now used by both Transactions screens.
+  - Option `searchRawDescription` keeps the web screen searching the bank's raw description; mobile still doesn't.
+  - Mobile's newest-first order is the default sort.
+  - Regression test against frozen copies of both screens' old code: 4,608 web filter combinations and every mobile combination.
+- **[Confirmed rules]**
+  - **Balances:** a past date never uses `balanceOnDate` (it returns today's projection); it uses `cashHistory` / `accountBalance`.
+  - **Spending:** spending and income count recorded transactions only, through today. Planned ones are left out and counted; pending ones are counted and mentioned.
+  - **Currencies:** never combined. With more than one currency, Ask asks, unless an account, a written currency, or a payee/category used in only one currency settles it.
+  - **Budget:** follows the Budget screen's whole month on base-currency accounts only.
+  - **Next income:** includes estimated income, labelled (the dashboard's `nextIncome` leaves it out).
+- **[Verified]** Boundaries: `boundary.test.ts`.
+  - From @clarity/data, packages/ask may import only `engineInput`, `simulate`, `backupDue`, `queryTransactions` and `recurringAmountView`. From @clarity/capture, only `findAmounts`.
+  - The source contains no network, storage, logging, timer or UI code.
+  - Every question also runs on deeply frozen data.
+  - Suggested actions only navigate or pre-fill.
+- **[Verified]** Performance with 20,000 extra transactions (median of 3, this container): most query types took 3–95 ms and What-if took 160 ms. Spending by payee went from 2.6 s to 29 ms after grouping payees in one pass.
+- **[Mistakes corrected during 7A]**
+  - Two fixture values I first worked out were wrong, because overdue unpaid bills and both past-due Gym dates count.
+  - The validator caught answers carrying an unshown figure (Afford "no", Safe to Spend when short), example amounts inside clarification text, and an over-broad "was added" completion rule.
+- **[Open]**
+  - The UI (7B/7C) needs the store's revision, which is private in `WorkspaceStore` today.
+  - Follow-up questions, multi-change What-ifs and transfers are not supported.
+  - The existing currency-total concern in Budget, Reports and Transactions (they pass all transactions to `budgetSummary` / `periodTotals`) remains a separately tracked audit item, not changed here.

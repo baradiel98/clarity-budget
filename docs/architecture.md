@@ -10,6 +10,7 @@ clarity-budget/
     data/           workspace store (encrypt → atomic write → memory), commands, undo, migrations, CSV export, demo data
     capture/        Clarity Capture: on-device, rule-based reading of plain-language text → draft transactions, validation, review rules (no AI model, no network)
     insights/       Insights: detection and the Insights screen's views (repeated payments, spending changes, unusual activity), keys and fingerprints for saved dismissals/acknowledgements (Phase 6F, table `insightStates` in data); read-only on financial data, no network
+    ask/            Ask Clarity (Phase 7A, core only): fixed question types → deterministic queries over existing engine/insights/simulation results; structured facts with currency, basis and source; response validation; read-only, no network (docs/ask.md)
     design-system/  tokens (colors, type, spacing, radii, motion, glass) → CSS variables for web, objects for mobile
   apps/
     web/            React + Vite desktop app (Dexie storage adapter, WebCrypto provider)
@@ -30,6 +31,8 @@ clarity-budget/
 | Low-point explanation (Phase 6C) | insights (`buildLowPointExplanation`, read from `buildDailyLedger`) | panel in Planning's forecast card, follows the ledger scope | panel in Planning's forecast card, follows the ledger scope |
 | Spending changes (Phase 6D) | insights (`buildSpendingView`, `SPENDING_RULES`; amounts from engine `periodTotals` / `spendingByCategory`; only months in which every included account has recorded transactions) | section on the `/insights` page | section on the `insights` screen |
 | Unusual activity (Phase 6E) | insights (`buildUnusualView`, `UNUSUAL_RULES`; duplicates via engine `findPossibleDuplicates`; months/accounts via the Phase 6D rules) | section on the `/insights` page | section on the `insights` screen |
+| Ask Clarity (Phase 7A, no UI yet) | ask (`ask`, `answer`, `validateResponse`, `isStale`; figures from engine / insights / `simulate`) | not built yet | not built yet |
+| Transaction search (Phase 7A) | data (`queryTransactions`; options keep each screen's rules: web also searches the raw bank description) | Transactions page | Transactions tab |
 | UI | design-system tokens, terms | React DOM components, sidebar layout | React Native components, tab layout |
 
 ## Data flow
@@ -44,6 +47,7 @@ clarity-budget/
    - approved drafts go through `toTxInput` → `addTransactions` (one atomic change).
 
    Drafts live only in memory and are cleared on lock. The engine computes every number; the interpreter never does.
+6. **Ask Clarity** (Phase 7A, `packages/ask`) reads the same in-memory `WorkspaceData` and calls the same engine, insights and simulation functions as the screens. It never calls a command or the store. Each answer is validated (`validateResponse`) and records the workspace revision it was calculated from (`isStale`).
 
 ## Build variants (web)
 - **Production** (`npm run build`): what Render serves.

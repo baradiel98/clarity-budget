@@ -1,0 +1,135 @@
+# Ask Clarity (Phase 7A: deterministic core, no UI yet)
+
+Ask Clarity answers a **fixed set of questions** about the user's own records, schedule and forecast, using the same
+calculations as the rest of the app. It is a rule-based assistant, not a language model. It understands the phrasings
+listed below and close variations of them. Anything else gets an honest "can't answer that yet" with examples, or a
+clarifying question. It never guesses.
+
+`packages/ask` is pure TypeScript (no React, DOM or React Native). Web and mobile screens are a later phase.
+
+## Pipeline
+```
+interpret (text → AskRequest: which question type, by a fixed rule table)
+  → parseQuery (validates the request as untrusted: known question types and fields only)
+  → resolve (dates, amounts and names read on the device against the user's own records → Query, or a clarification)
+  → execute (existing engine / reports / insights / simulation functions → Response)
+  → validateResponse (an answer that fails is never shown; an honest message replaces it)
+```
+- **Entry points:** `ask(text, ctx)`, and `answer(query, ctx)` for a clarification option the user picked.
+- **Context:** `ctx = { data, today, now, revision, demo? }`.
+- **No hidden state:** Ask keeps no history, writes nothing and makes no network request. The UI phase will keep the conversation in memory for the session only (approved decision).
+
+## Response model (`packages/ask/src/types.ts`)
+- **Response types:**
+  - `answer`: a headline, lines, Facts, Evidence, Reconciliations, caveats and suggested actions;
+  - `clarify`: a question, each option a complete `Query`;
+  - `unsupported`: a message and examples;
+  - `capture_handoff`: "I spent $45 at Walmart" opens Capture; Ask never records anything.
+- **Calculation date:** every response carries `asOf: { today, revision }`. `isStale(response, { revision, today })` is true once the workspace revision or the day changes.
+- **Facts:** every amount is a **Fact**: integer `cents`, `currency`, `basis` and `source` (the function it comes from).
+- **Bases (shown as labels):** Recorded, Pending, Scheduled, Estimated, Projection, What-if, Detected pattern, Set by you.
+- **Text:** built from fixed templates (`Segment` = template text | `{ fact }` | `{ name }`). Money never appears inside template text; the UI renders `{ fact }` with its money component.
+- **Evidence:** transactions, scheduled occurrences (item + original date), scheduled items, insight keys, and the existing explanations (Safe to Spend, month-end, a day of Planning's ledger).
+  - `ExplainLine` carries no record ids, so the evidence is mapped from forecast events, daily-ledger entries, Upcoming items, low-point contributors and Insights evidence.
+  - No engine type was changed.
+- **Reconciliations:** only for totals whose **complete** list of components is known (spending, income, category, payee and budget totals; single transactions). Balances and forecasts are never presented as reconciling to a partial list.
+- **Suggested actions:** navigation or pre-filling only: open What-if (seed), Can I afford this? (prefill), Capture (text), Transactions (filter), an explanation, Planning, Insights, Backup. The destination screen validates, confirms and saves.
+
+## Supported questions
+The examples in `INTENT_RULES` (`packages/ask/src/intents.ts`) are the documented list; a test checks every one.
+
+| Question type | Example phrasings | Source of the figures |
+|---|---|---|
+| Safe to Spend and why | "What is my Safe to Spend?", "How much can I spend?", "Why is Safe to Spend so low?" | `computeSafeToSpend` |
+| Balances now (total, per account) | "What is my balance?", "What is in my Everyday Checking?" | `buildDashboard().balances` (`balanceSummary`); other-currency accounts by `accountBalance`, shown apart |
+| Historical balance (past date) | "What was my balance on Nov 1?" | `cashHistory` / `accountBalance`; **never** `balanceOnDate` (it turns a past date into today) |
+| Projected balance (future date) | "How much will I have on Dec 15?" | `balanceOnDate` (all spendable cash); an account: Planning's daily ledger |
+| Month-end | "How much will I have at the end of the month?" | `buildDashboard().monthEnd` |
+| Lowest point and next income | "What is my lowest projected balance?", "When is my next paycheck?" | 6C `buildLowPointExplanation` on `buildDailyLedger`; engine `nextIncome` (estimated income included and labelled) |
+| Upcoming payments and income | "What bills are due this week?", "What income is coming up in the next 14 days?" | `buildDashboard().upcoming` + `upcomingLater` |
+| Why a day is low | "Why is Dec 3 so low?", "What happens on Dec 1?" | `buildDailyLedger` + `ledgerDayExplanation` |
+| Can I afford | "Can I afford $300 on Friday from Everyday Checking?" | `canIAfford` |
+| Spending / income for a period | "How much did I spend last month?", "How much did I earn in October?" | `periodTotals` |
+| By category / payee / account | "Spending by category last month", "Where did I spend the most last month?", "Spending by account this month" | `spendingByCategory`, `periodTotals` per payee/account |
+| Monthly history | "Show my monthly spending for the last 6 months" | `monthlySeries` |
+| Two periods compared | "Did I spend more in October than in September?", "Groceries this month vs last month" | `periodTotals` / `spendingByCategory` per period |
+| Budget (month, one category) | "How is my budget this month?", "How much is left in my Groceries budget?" | `budgetSummary` |
+| Find transactions | "Show transactions at Costco last month", "Find purchases in Groceries this month" | shared `queryTransactions` (web's rules, raw bank description included) |
+| Largest purchases | "What were my largest purchases last month?" | the records themselves |
+| Counts and averages | "How many times did I go to Costco last month?", "What is my average purchase at Costco?" | the records themselves (purchases only) |
+| A scheduled item | "When is Rent due?", "How much is my Phone bill?" | `expandOccurrences`, `recurringAmountView` |
+| Insights | repeated payments, spending changes, unusual activity, possible duplicates | `buildInsightsView`, `buildSpendingView`, `buildUnusualView` (saved dismissals applied) |
+| What-if | "What if I skip Rent on Dec 1?", "What if I move Phone bill to Dec 20?", "What if Electricity is $150 on Dec 18?", "What if I spend $300 on Friday?" | `simulate` (in memory; "Nothing was saved") |
+| Backup | "Do I need a backup?" | `backupDue` |
+
+**Not answered:**
+- **Advice** ("Should I…", "What should I invest in", "recommend") is declined.
+- **Anything else outside the table** gets the examples instead of an answer.
+
+## Rules
+- **Recorded only for spending:**
+  - transactions dated after today are planned, not spending, and the answer says how many were left out;
+  - pending transactions count and are mentioned;
+  - transfers (card payments included) and adjustments never count;
+  - a split purchase counts in each of its categories;
+  - a refund counts against the payee of the purchase it refunds (the Phase 6D rule).
+- **Budget** answers follow the Budget screen's month exactly (every transaction dated in the month), but only on base-currency accounts.
+- **Currencies are never combined:**
+  - spending questions use one currency;
+  - with accounts in more than one currency, Ask asks which, unless an account, a written currency, or a payee/category used in only one currency settles it;
+  - balances list other-currency accounts in their own currency, outside totals.
+- **Historical balances:**
+  - before an account's opening date: "not known", never zero;
+  - when a transaction on or before that day is kept as history in a balance confirmed later, that account is "not shown", because the recorded figure for that day would be wrong.
+- **Estimates:** they are labelled Estimated (variable bills, card balances, estimated income), and Safe to Spend's exclusion of estimated income is stated.
+
+## Dates and periods (`parsePeriod`, independent of Capture's date reader)
+- **Supported phrases:**
+  - today, yesterday, tomorrow;
+  - this / last / next week (Monday–Sunday);
+  - this / last / next month; this / last year; named months, with or without a year;
+  - last / past / next N days or weeks; "last N months" (the N full months before this one);
+  - "from X to Y", "between X and Y", "since X", "until / through X", "before X" (stops the day before);
+  - single dates such as ISO dates, "Dec 3" and "3 December";
+  - numeric 3/4, flagged as ambiguous when both readings are valid;
+  - "the 20th", "next/last Friday", "in 2 weeks", "3 days ago".
+- **A date without a year:** this year. A question about the past moves a date still ahead to last year; a question about the future moves a date already gone to next year.
+- **Clarification instead:** vague words ("recently", "lately", "soon") and impossible dates (Feb 30) are reported as unresolved, and Ask asks.
+
+## Clarification
+Ask asks instead of guessing when:
+- more than one account, category, payee or scheduled item matches;
+- the same words are both a category and a payee;
+- a date can be read two ways;
+- a required account, amount or currency is missing;
+- a period is vague or missing;
+- a capitalised name after "at/from/to" matches nothing in the records;
+- a past date is given where only the future makes sense (or the reverse).
+
+Options are complete queries (re-resolved with the choice made).
+
+## Integrity (`validateResponse`)
+- **Amounts are Facts:**
+  - every amount shown is a Fact, and every Fact is shown;
+  - template text, caveats, questions and action labels contain no money;
+  - cents are integers, and the answer never mixes currencies.
+- **References resolve:** evidence ids exist (transactions, scheduled items, scheduled dates, accounts).
+- **Totals add up:** reconciled totals add up, and each component is re-derived from its record under its rule (a transfer can't count as spending; a euro purchase can't be in a dollar total). Derived differences and averages match.
+- **No completion claims:** nothing says it saved, recorded, paid or moved anything, except the fixed "Nothing was saved".
+
+## Read-only boundary
+`packages/ask/test/boundary.test.ts` checks the source:
+- **@clarity/data:** only `engineInput`, `simulate`, `backupDue`, `queryTransactions` and `recurringAmountView` (plus types) may be imported. The store, adapters and commands are excluded.
+- **@clarity/capture:** only `findAmounts` may be imported.
+- **Banned code:** there is no network, storage, logging, timer or UI code.
+
+Every question is also run on deeply frozen data.
+
+## Limitations (stated plainly)
+- **Language:** English only. It understands the listed phrasings and close variants, not open-ended language.
+  - It doesn't follow up on earlier questions ("and last month?").
+  - It doesn't correct misspellings beyond plural folding and word starts of five or more letters.
+- **Payee names:** payees are matched by the engine's `merchantKey`. A payee whose name is a common question word ("Rent", "Pay") is matched only after "at/to/from".
+- **What-ifs:** one change per question (skip, move or change one scheduled payment; one purchase or income). Transfers are not offered.
+- **Afford notes:** Can I afford this? notes that contain amounts are not repeated; the action opens the full screen.
+- **Not built yet:** no UI, no history, no language model.

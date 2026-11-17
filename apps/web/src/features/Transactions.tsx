@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ReceiptText, Search, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { deleteTransactions, transferSettlement, type Op } from '@clarity/data';
+import { deleteTransactions, queryTransactions, transferSettlement, type Op } from '@clarity/data';
 import { balanceAsOfDate, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
@@ -60,29 +60,11 @@ export function Transactions() {
   const accounts = useMemo(() => new Map(data.accounts.map((a) => [a.id, a])), [data.accounts]);
   const categories = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
 
-  const rows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const list = data.transactions.filter((t) => {
-      if (t.date < range[0] || t.date > range[1]) return false;
-      if (accountId && t.accountId !== accountId) return false;
-      if (categoryId === '__none' ? t.categoryId !== null || t.kind === 'transfer' || t.kind === 'adjustment' || (t.splits?.length ?? 0) > 0 : categoryId && t.categoryId !== categoryId && !t.splits?.some((s) => s.categoryId === categoryId)) return false;
-      if (type === 'expense' && t.kind !== 'expense' && t.kind !== 'refund') return false;
-      if (type === 'income' && t.kind !== 'income') return false;
-      if (type === 'transfer' && t.kind !== 'transfer') return false;
-      if (needle) {
-        const hay = `${t.merchant} ${t.notes} ${t.provenance.rawDescription ?? ''} ${categories.get(t.categoryId ?? '')?.name ?? ''}`.toLowerCase();
-        if (!hay.includes(needle)) return false;
-      }
-      return true;
-    });
-    const dir = sort.dir;
-    list.sort((a, b) => {
-      if (sort.key === 'amount') return (a.amountCents - b.amountCents) * dir;
-      if (sort.key === 'merchant') return a.merchant.localeCompare(b.merchant) * dir;
-      return (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt) * dir;
-    });
-    return list;
-  }, [data.transactions, range, accountId, categoryId, type, q, sort, categories]);
+  // Phase 7A: the shared search (packages/data `queryTransactions`); the web screen also searches the bank's raw description.
+  const rows = useMemo(
+    () => queryTransactions(data.transactions, categories, { from: range[0], to: range[1], accountId, categoryId, type, text: q, searchRawDescription: true, sort }),
+    [data.transactions, range, accountId, categoryId, type, q, sort, categories],
+  );
 
   // Totals cover recorded activity only (dated today or earlier), like Reports. Future-dated (planned)
   // rows are listed but summed separately, so the totals never include money that hasn't moved yet.

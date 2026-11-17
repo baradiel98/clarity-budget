@@ -73,6 +73,16 @@ On mobile, everyday unlock uses biometrics, so the KDF runs only:
 ### Insight state (Phase 6F)
 Dismissed and reviewed insights are rows of the logical table `insightStates`, encrypted like every other row. The row id is random (`ins_` + 16 base-36 characters); the finding's key (which can contain a payee name), its fingerprint and the transactions it rests on are only inside the ciphertext, never in the storage index or the backup file's plain JSON. Added without a schema version change: an older app skips the table and keeps its rows (verified by tests). The financial engine never reads it.
 
+### Ask Clarity (Phase 7A)
+`packages/ask` runs entirely on the device:
+- **No network, model or storage:** it makes no network request, loads no model, keeps no history and writes nothing. The questions are not logged (the package contains no logging, enforced by a test).
+- **Names stay local:** names, dates and amounts in a question are matched only against the user's records already in memory.
+- **Read-only:** it may not import the store, adapters or data-changing commands (enforced by `packages/ask/test/boundary.test.ts`).
+- **What-if:** What-if answers use the existing in-memory `simulate`.
+- **Actions:** suggested actions only open or pre-fill existing screens.
+
+The interpreter interface is shaped like Capture's (`runsOn`), with `parseQuery` validating its output as untrusted. Only the on-device interpreter exists. An external model would need an owner decision, consent, a server, a CSP change and new privacy wording.
+
 ## Remembered devices (web, "Remember this device")
 **What it does.** After a successful unlock with the passphrase or recovery key, the user can choose to remember this browser for 7 or 30 days. Until then, opening or refreshing Clarity in that browser does not ask for the passphrase.
 
