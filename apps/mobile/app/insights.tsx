@@ -9,6 +9,7 @@ import {
 } from '@clarity/insights';
 import { TERMS } from '@clarity/shared';
 import { useDismissals, useInsightsView } from '../src/state/insights';
+import { SpendingInsights } from '../src/features/SpendingInsights';
 import { setAddPrefill } from '../src/state/nav';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
@@ -49,7 +50,7 @@ export default function Insights() {
           <View testID="insights-all-dismissed" style={{ gap: 6 }}>
             <T variant="headline">{INSIGHTS_ALL_DISMISSED_TITLE}</T>
             <T color="textSecondary">{INSIGHTS_ALL_DISMISSED}</T>
-            <Button small kind="secondary" title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={dismissals.restoreAll} testID="insights-restore" style={{ alignSelf: 'flex-start', marginTop: 6 }} />
+            <Button small kind="secondary" title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={() => dismissals.restoreMatching('recurring:')} testID="insights-restore" style={{ alignSelf: 'flex-start', marginTop: 6 }} />
           </View>
         </Card>
       ) : (
@@ -65,10 +66,12 @@ export default function Insights() {
             ),
           )}
           <T variant="footnote" color="textTertiary" testID="insights-dismiss-note">{INSIGHTS_DISMISS_NOTE}</T>
-          {view.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={dismissals.restoreAll} testID="insights-restore" />}
+          {view.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={() => dismissals.restoreMatching('recurring:')} testID="insights-restore" />}
         </>
       )}
       {view && view.alreadyScheduledCount > 0 && <T variant="footnote" color="textTertiary" testID="insights-already-scheduled">{INSIGHTS_ALREADY_SCHEDULED(view.alreadyScheduledCount)}</T>}
+      {/* Phase 6D: changes in recorded spending */}
+      <SpendingInsights />
     </SubScreen>
   );
 }

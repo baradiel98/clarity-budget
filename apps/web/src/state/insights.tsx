@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { buildInsightsView, createSessionDismissals, detectRecurringPayments, type InsightsInput, type InsightsView, type RecurringDetection, type SessionDismissals } from '@clarity/insights';
+import { buildInsightsView, buildSpendingView, createSessionDismissals, detectRecurringPayments, type InsightsInput, type InsightsView, type RecurringDetection, type SessionDismissals, type SpendingView } from '@clarity/insights';
 import { useData, useSession } from './session';
 
 /**
@@ -48,4 +48,22 @@ export function useInsightCount(): number {
   const ids = useSyncExternalStore(dismissals.subscribe, dismissals.ids);
   const d = useMemo(() => detectRecurringPayments(input), [input]);
   return d.patterns.filter((p) => !ids.has(p.id)).length;
+}
+
+/**
+ * Phase 6D: changes in recorded spending (packages/insights `buildSpendingView`). Like the repeated payments, it runs
+ * just after the screen first paints (`null` until then) and again only when the records change.
+ */
+export function useSpendingView(): SpendingView | null {
+  const data = useData();
+  const { today } = useSession();
+  const dismissals = useDismissals();
+  const ids = useSyncExternalStore(dismissals.subscribe, dismissals.ids);
+  const input = useMemo(() => ({ transactions: data.transactions, accounts: data.accounts, categories: data.categories, today, baseCurrency: data.settings.baseCurrency }), [data.transactions, data.accounts, data.categories, today, data.settings.baseCurrency]);
+  const [ready, setReady] = useState<typeof input | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(input), 0);
+    return () => clearTimeout(t);
+  }, [input]);
+  return useMemo(() => (ready ? buildSpendingView(ready, ids) : null), [ready, ids]);
 }

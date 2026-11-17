@@ -1191,3 +1191,12 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .low-point-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md); align-items: baseline; padding: 6px 0; border-top: 1px solid var(--c-border); }
 .low-point-label { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
 .low-point-after { flex-basis: 100%; }
+
+/* Phase 6D: spending changes (Insights) */
+.spending { display: grid; gap: 10px; }
+.spending > p, .spending-empty p { margin: 0; }
+.spending-empty { display: grid; gap: 6px; }
+.spending-checked { margin: 4px 0 0; padding-left: 18px; }
+.spending-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.spending-history li { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 560px) { .spending-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -28,6 +28,7 @@ clarity-budget/
 | Plain-language entry | capture (interpreter, `parseDrafts`, `reviewDraft`, `toTxInput`) | `/capture` page | `capture` modal screen |
 | Insights (Phase 6B) | insights (`detectRecurringPayments`, `buildInsightsView`, `createSessionDismissals`) | `/insights` page (sidebar; More on narrow windows); one line on Home | `insights` screen (Settings tab list); one line on Home |
 | Low-point explanation (Phase 6C) | insights (`buildLowPointExplanation`, read from `buildDailyLedger`) | panel in Planning's forecast card, follows the ledger scope | panel in Planning's forecast card, follows the ledger scope |
+| Spending changes (Phase 6D) | insights (`buildSpendingView`, `SPENDING_RULES`; amounts from engine `periodTotals` / `spendingByCategory`) | section on the `/insights` page | section on the `insights` screen |
 | UI | design-system tokens, terms | React DOM components, sidebar layout | React Native components, tab layout |
 
 ## Data flow

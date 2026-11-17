@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Phase 6D: spending changes on the Insights screen, through the real UI in Chromium (production build). Sample data,
+ * Fri, Nov 13, 2026: October and Nov 1–13 are compared and nothing passes both thresholds (25% and $50). Importing one
+ * $300.00 purchase on Oct 10 from a payee never seen before creates a change (median $0 → $300.00).
+ * (Exact amounts, refunds, splits, transfers and currencies are covered by the shared and mobile tests.)
+ */
+const SHOTS = process.env.SHOTS_DIR;
+const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
+async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light') {
+  await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
+  await page.setViewportSize({ width, height: 1000 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
+}
+async function importPurchase(page: Page) {
+  await go(page, '/import');
+  await page.getByLabel('Import into account').selectOption({ label: 'Everyday Checking' });
+  await page.getByTestId('import-file').setInputFiles({ name: 'oct.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Amount,Balance\n2026-10-10,HARDWARE STORE,-300.00,\n') });
+  await page.getByTestId('to-review').click();
+  await page.getByTestId('commit-import').click();
+  await expect(page.getByTestId('import-result')).toHaveText('1 new transaction imported');
+}
+const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test('sample data: compared, no large change; what was compared is stated; repeated payments unchanged', async ({ page }) => {
+  await sample(page);
+  await go(page, '/insights');
+  const s = page.getByTestId('spending');
+  await expect(s.getByRole('heading', { name: 'Spending changes' })).toBeVisible();
+  await expect(s.getByTestId('spending-none')).toContainText('No large changes in recorded spending');
+  await expect(s.getByTestId('spending-none')).toContainText('Nothing changed by both 25% and $50.00 or more from its usual (median) level.');
+  await expect(s.getByTestId('spending-none')).toContainText('October 2026 compared with 4 complete months before it (Jun 2026 – Sep 2026).');
+  await expect(s.getByTestId('spending-none')).toContainText('Nov 1–13, 2026 compared with the same days of 5 complete months before it (Jun 2026 – Oct 2026).');
+  await expect(page.getByTestId('insights-none')).toContainText('No repeated payments found'); // Phase 6B section intact
+  await expect(s.getByTestId('spending-intro')).toContainText('transfers and card payments are never spending');
+});
+
+test('a change: period, recorded amount, median, change; the transactions behind it; Transactions filter; dismiss for the session', async ({ page }) => {
+  await sample(page);
+  await importPurchase(page);
+  const sts = await (async () => { await go(page, '/'); return page.getByTestId('safe-to-spend').innerText(); })();
+  await go(page, '/insights');
+  const cards = page.getByTestId('spending-insight');
+  await expect(cards.first()).toBeVisible();
+  const card = cards.filter({ has: page.getByTestId('spending-amount').filter({ hasText: '$300.00' }) }).first();
+  await expect(card.getByTestId('spending-period')).toHaveText('October 2026');
+  await expect(card.getByTestId('spending-median')).toHaveText('$0.00');
+  await expect(card.getByTestId('spending-change')).toHaveText('+$300.00');
+  await expect(card.getByTestId('spending-direction')).toHaveText('More than usual');
+  await expect(card.getByTestId('spending-sentence')).toContainText('in October 2026 was $300.00, $300.00 more than the median of 4 complete months, Jun 2026 – Sep 2026 ($0.00).');
+  await card.getByText('Months compared and transactions').click();
+  await expect(card.getByTestId('spending-history').locator('li')).toHaveCount(4);
+  await expect(card.getByTestId('spending-evidence')).toContainText(/hardware store/i);
+  await card.getByTestId('spending-evidence').getByRole('button').first().click();
+  await expect(page.getByRole('dialog').getByTestId('merchant')).toHaveValue(/hardware store/i);
+  await page.keyboard.press('Escape');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/6d-1440-light-spending.png`, fullPage: true });
+  // dismiss: hidden for the session, restorable, nothing else changes
+  const before = await cards.count();
+  await card.getByTestId('spending-dismiss').click();
+  await expect(page.getByText(/dismissed for this session\. Nothing was deleted or changed\./)).toBeVisible();
+  await expect(cards).toHaveCount(before - 1);
+  await page.getByTestId('spending-restore').click();
+  await expect(cards).toHaveCount(before);
+  await go(page, '/');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText(sts);
+  // View in Transactions: the existing filter for the compared month
+  await go(page, '/insights');
+  await cards.filter({ has: page.getByTestId('spending-amount').filter({ hasText: '$300.00' }) }).first().getByTestId('spending-transactions').click();
+  await expect(page).toHaveURL(/\/transactions\?from=2026-10-01&to=2026-10-31/);
+  await expect(page.locator('main')).toContainText(/hardware store/i);
+});
+
+for (const [w, scheme] of [[320, 'dark'], [390, 'light'], [834, 'dark'], [1440, 'dark']] as const) {
+  test(`${w}px ${scheme}: spending changes fit; figures stay in their cells`, async ({ page }) => {
+    await sample(page, w, scheme);
+    await importPurchase(page);
+    await go(page, '/insights');
+    const card = page.getByTestId('spending-insight').first();
+    await expect(card).toBeVisible();
+    await card.getByText('Months compared and transactions').click();
+    expect(await noSideScroll(page)).toBe(true);
+    const spills = await page.locator('[data-testid="spending"] .insight-facts dd').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    expect(spills).toEqual([]);
+    if (SHOTS) await page.getByTestId('spending').screenshot({ path: `${SHOTS}/6d-${w}-${scheme}-spending.png` });
+  });
+}

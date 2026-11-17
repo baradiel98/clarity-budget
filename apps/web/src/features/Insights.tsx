@@ -9,6 +9,7 @@ import { useRouter } from '../lib/router';
 import { useDismissals, useInsightsView } from '../state/insights';
 import { useUi } from '../state/ui';
 import { useToast } from '../ui/Toast';
+import { SpendingInsights } from './SpendingInsights';
 
 /**
  * Phase 6B: repeated payments found in the recorded transactions (packages/insights). Read-only: nothing here changes a
@@ -49,7 +50,7 @@ export function Insights() {
           <div className="ico"><Lightbulb size={24} /></div>
           <div className="t-headline">{INSIGHTS_ALL_DISMISSED_TITLE}</div>
           <div className="t-callout">{INSIGHTS_ALL_DISMISSED}</div>
-          <button className="btn btn-secondary btn-sm" style={{ marginTop: 10 }} onClick={dismissals.restoreAll} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>
+          <button className="btn btn-secondary btn-sm" style={{ marginTop: 10 }} onClick={() => dismissals.restoreMatching('recurring:')} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>
         </div>
       ) : (
         <div className="stack">
@@ -65,10 +66,12 @@ export function Insights() {
             ),
           )}
           <p className="hint" data-testid="insights-dismiss-note">{INSIGHTS_DISMISS_NOTE}</p>
-          {view.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={dismissals.restoreAll} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>}
+          {view.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => dismissals.restoreMatching('recurring:')} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>}
         </div>
       )}
       {view && view.alreadyScheduledCount > 0 && <p className="hint" style={{ marginTop: 12 }} data-testid="insights-already-scheduled">{INSIGHTS_ALREADY_SCHEDULED(view.alreadyScheduledCount)}</p>}
+      {/* Phase 6D: changes in recorded spending */}
+      <SpendingInsights />
     </div>
   );
 }

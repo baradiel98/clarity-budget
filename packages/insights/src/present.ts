@@ -10,7 +10,7 @@ import { detectRecurringPayments, LIKELY_OCCURRENCES, MIN_OCCURRENCES, type Cade
 
 export const INSIGHTS_TITLE = 'Insights';
 export const INSIGHT_KIND_LABEL = 'Repeated payment';
-export const INSIGHTS_INTRO = 'Payments that repeat in your recorded transactions. Clarity looks only at what you have recorded or imported, so a pattern may be incomplete, and a payment made elsewhere won’t appear.';
+export const INSIGHTS_INTRO = 'Patterns in your recorded transactions: payments that repeat, and changes in spending. Clarity looks only at what you have recorded or imported, so a pattern may be incomplete, and a payment made elsewhere won’t appear.';
 export const INSIGHTS_BOUNDARY = 'Insights never change your balances, Safe to Spend, Planning or What-if, and never add anything to your schedule.';
 export const INSIGHTS_LIKELY_TITLE = 'Likely';
 export const INSIGHTS_LIKELY_HINT = `${LIKELY_OCCURRENCES} or more payments in a row, at a steady rhythm.`;
@@ -168,6 +168,8 @@ export interface SessionDismissals {
   ids(): ReadonlySet<string>;
   dismiss(id: string): void;
   restoreAll(): void;
+  /** Restores only the ids starting with `prefix` (e.g. 'recurring:' or 'spending:'). */
+  restoreMatching(prefix: string): void;
   subscribe(fn: () => void): () => void;
 }
 
@@ -180,6 +182,7 @@ export function createSessionDismissals(): SessionDismissals {
     ids: () => set,
     dismiss: (id) => { if (!set.has(id)) { set = new Set([...set, id]); emit(); } },
     restoreAll: () => { if (set.size) { set = new Set(); emit(); } },
+    restoreMatching: (prefix) => { const next = new Set([...set].filter((id) => !id.startsWith(prefix))); if (next.size !== set.size) { set = next; emit(); } },
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
   };
 }
