@@ -1,0 +1,107 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Phase 6E: unusual activity on the Insights screen, through the real UI in Chromium (production build). Sample data,
+ * Fri, Nov 13, 2026: nothing unusual. Then an imported "WHOLE FOODS #123" purchase of $250.00 (the sample's Whole Foods
+ * purchases are $60–$75; the bank's store number doesn't make it a new payee) and the same $28.00 Cinema purchase
+ * entered twice by hand. (Exact thresholds, refunds, splits, transfers and currencies: shared and mobile tests.)
+ */
+const SHOTS = process.env.SHOTS_DIR;
+const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
+async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light') {
+  await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
+  await page.setViewportSize({ width, height: 1000 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
+}
+async function addCinema(page: Page, again = false) {
+  await page.getByRole('button', { name: 'Add Transaction' }).first().click();
+  const d = page.getByRole('dialog');
+  await d.getByTestId('amount').fill('28');
+  await d.getByTestId('merchant').fill('Cinema');
+  await d.getByTestId('save-tx').click();
+  // the existing duplicate warning asks first; the user chooses to add it anyway
+  if (again) {
+    await expect(d).toContainText('A $28.00 transaction at Cinema on this date already exists.');
+    for (let i = 0; i < 3 && (await page.getByRole('dialog').count()) > 0; i++) await d.getByTestId('save-tx').click(); // "Save anyway"
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+async function setUp(page: Page) {
+  await go(page, '/import');
+  await page.getByLabel('Import into account').selectOption({ label: 'Everyday Checking' });
+  await page.getByTestId('import-file').setInputFiles({ name: 'nov.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Amount,Balance\n2026-11-12,WHOLE FOODS #123,-250.00,\n') });
+  await page.getByTestId('to-review').click();
+  await page.getByTestId('commit-import').click();
+  await expect(page.getByTestId('import-result')).toHaveText('1 new transaction imported');
+  await go(page, '/');
+  await addCinema(page);
+  await addCinema(page, true);
+}
+const finding = (page: Page, kind: string) => page.getByTestId('unusual-insight').filter({ has: page.getByTestId('unusual-kind').filter({ hasText: kind }) });
+
+test('sample data: nothing unusual; the other Insights sections are unchanged', async ({ page }) => {
+  await sample(page);
+  await go(page, '/insights');
+  const u = page.getByTestId('unusual');
+  await expect(u.getByRole('heading', { name: 'Unusual activity' })).toBeVisible();
+  await expect(u.getByTestId('unusual-none')).toContainText('Nothing unusual in your recent records');
+  await expect(u.getByTestId('unusual-intro')).toContainText('This doesn’t mean anything is wrong');
+  await expect(page.getByTestId('insights-none')).toBeVisible(); // repeated payments (6B)
+  await expect(page.getByTestId('spending-none')).toBeVisible(); // spending changes (6D)
+});
+
+test('an unusually large purchase and a possible duplicate: reason, baseline, history, open, dismiss; figures unchanged', async ({ page }) => {
+  await sample(page);
+  await setUp(page);
+  const sts = await page.getByTestId('safe-to-spend').innerText();
+  await go(page, '/insights');
+  const dup = finding(page, 'Possible duplicate');
+  await expect(dup).toHaveCount(1);
+  await expect(dup.getByTestId('unusual-amount')).toHaveText('$28.00');
+  await expect(dup.getByTestId('unusual-reason')).toContainText('only you can tell');
+  const large = finding(page, 'Unusually large');
+  await expect(large).toHaveCount(1);
+  await expect(large.getByRole('heading')).toHaveText(/whole foods/i);
+  await expect(large.getByTestId('unusual-amount')).toHaveText('$250.00');
+  await expect(large.getByTestId('unusual-date')).toHaveText('Thu, Nov 12');
+  await expect(large.getByTestId('unusual-reason')).toContainText('Unusually large compared with your recorded history: $250.00 is');
+  await expect(page.locator('[data-testid="unusual"]')).not.toContainText(/fraud|unauthori|suspicious/i);
+  await expect(finding(page, 'Large first purchase')).toHaveCount(0); // a store number doesn't make a new payee
+  await large.getByText('What it was compared with').click();
+  await expect(large.getByTestId('unusual-baseline')).toContainText(/^Median of \d+ earlier purchases: \$/);
+  await expect(large.getByTestId('unusual-evidence').locator('li').first()).toContainText('This purchase');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/6e-1440-light-unusual.png`, fullPage: true });
+  await large.getByTestId('unusual-open').click();
+  await expect(page.getByRole('dialog').getByTestId('merchant')).toHaveValue(/whole foods/i);
+  await page.keyboard.press('Escape');
+  // dismiss for the session; restore; nothing else changes
+  await dup.getByTestId('unusual-dismiss').click();
+  await expect(page.getByText(/dismissed for this session\. Nothing was deleted or changed\./)).toBeVisible();
+  await expect(finding(page, 'Possible duplicate')).toHaveCount(0);
+  await page.getByTestId('unusual-restore').click();
+  await expect(finding(page, 'Possible duplicate')).toHaveCount(1);
+  await go(page, '/');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText(sts);
+});
+
+for (const [w, scheme] of [[320, 'light'], [390, 'dark'], [834, 'light'], [1440, 'dark']] as const) {
+  test(`${w}px ${scheme}: unusual activity fits; figures and actions stay in the card`, async ({ page }) => {
+    await sample(page, w, scheme);
+    await setUp(page);
+    await go(page, '/insights');
+    const card = finding(page, 'Unusually large');
+    await card.getByText('What it was compared with').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    for (const c of await page.getByTestId('unusual-insight').all()) {
+      const box = (await c.boundingBox())!;
+      for (const id of ['unusual-amount', 'unusual-dismiss']) {
+        const b = (await c.getByTestId(id).boundingBox())!;
+        expect(b.x >= box.x - 0.5 && b.x + b.width <= box.x + box.width + 0.5).toBe(true);
+      }
+    }
+    if (SHOTS) await page.getByTestId('unusual').screenshot({ path: `${SHOTS}/6e-${w}-${scheme}-unusual.png` });
+  });
+}

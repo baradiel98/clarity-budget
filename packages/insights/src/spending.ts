@@ -126,9 +126,9 @@ export interface SpendingInput {
   baseCurrency: CurrencyCode;
 }
 
-interface Period { month: string; from: ISODate; to: ISODate }
-interface AccountRecords { id: ID; name: string; first: ISODate; firstMonth: string; dates: readonly ISODate[] }
-interface Comparison {
+export interface Period { month: string; from: ISODate; to: ISODate }
+export interface AccountRecords { id: ID; name: string; first: ISODate; firstMonth: string; dates: readonly ISODate[] }
+export interface Comparison {
   kind: 'month' | 'month_to_date';
   target: Period & { label: string };
   /** Earlier months used, oldest first. */
@@ -141,13 +141,13 @@ interface Comparison {
 }
 
 /** Does the account count in this period: records in it, and not its first month of records? */
-const counts = (a: AccountRecords, p: Period) => p.month > a.firstMonth && a.dates.some((d) => d >= p.from && d <= p.to);
+export const counts = (a: AccountRecords, p: Period) => p.month > a.firstMonth && a.dates.some((d) => d >= p.from && d <= p.to);
 
 /**
  * One comparison's accounts and earlier months: accounts that count in the target period, added oldest first while at
  * least `minHistoryMonths` of the looked-at months remain in which every included account counts. `none` when none qualify.
  */
-function compare(kind: Comparison['kind'], target: Comparison['target'], lookAt: Period[], accounts: AccountRecords[], rules: SpendingRules): Comparison | { kind: Comparison['kind']; target: Comparison['target']; none: true } {
+export function compare(kind: Comparison['kind'], target: Comparison['target'], lookAt: Period[], accounts: AccountRecords[], rules: SpendingRules): Comparison | { kind: Comparison['kind']; target: Comparison['target']; none: true } {
   const candidates = accounts.filter((a) => counts(a, target)).sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : a.id < b.id ? -1 : 1));
   let chosen: AccountRecords[] = [];
   let months = lookAt;
@@ -159,6 +159,37 @@ function compare(kind: Comparison['kind'], target: Comparison['target'], lookAt:
   const ids = new Set(chosen.map((a) => a.id));
   return { kind, target, used: months, skipped: lookAt.filter((p) => !months.includes(p)), accounts: chosen, excluded: accounts.filter((a) => !ids.has(a.id)) };
 }
+
+/**
+ * Each account's own records (any kind) in one currency's transactions: the only evidence of which periods it was
+ * recorded in. Only accounts with spending (expenses or refunds) are returned: transfer-only accounts never limit a
+ * comparison. Shared with Phase 6E (unusual activity).
+ */
+export function spendingAccountRecords(txs: readonly Transaction[], accountName: (id: ID) => string): AccountRecords[] {
+  const records = new Map<ID, ISODate[]>();
+  for (const t of txs) records.set(t.accountId, [...(records.get(t.accountId) ?? []), t.date]);
+  const spenders = new Set(txs.filter((t) => t.kind === 'expense' || t.kind === 'refund').map((t) => t.accountId));
+  return [...records].filter(([id]) => spenders.has(id)).map(([id, dates]) => {
+    const first = dates.reduce((m, d) => (d < m ? d : m), dates[0]!);
+    return { id, name: accountName(id), first, firstMonth: monthOf(first), dates };
+  });
+}
+
+/** The `count` calendar months before `month`, oldest first, each from its 1st to `to(month)`. */
+export function monthsBefore(month: string, count: number, to: (m: string) => ISODate): Period[] {
+  const out: Period[] = [];
+  for (let x = prevMonth(month), i = 0; i < count; x = prevMonth(x), i++) out.unshift({ month: x, from: `${x}-01`, to: to(x) });
+  return out;
+}
+
+/** The last calendar month before `current` ('YYYY-MM') as a comparison target. */
+export function lastMonthTarget(current: string): Period & { label: string } {
+  const last = prevMonth(current);
+  return { month: last, from: `${last}-01`, to: dayOf(last, 31), label: monthLabel(last) };
+}
+
+export const monthShortLabel = (m: string) => monthShort(m);
+export const joinList = listOf;
 
 /** The changes in recorded spending, largest first; `dismissed` holds ids hidden for this session. */
 export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<string> = new Set(), rules: SpendingRules = SPENDING_RULES): SpendingView {
@@ -178,25 +209,13 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
     const txs = input.transactions.filter((t) => curOf.get(t.accountId) === cur && t.date <= input.today);
     if (txs.length === 0) continue;
     const curTag = cur === input.baseCurrency ? '' : ` (${cur})`;
-    // each account's own records (any kind): the only evidence of which periods it was recorded in
-    const records = new Map<ID, ISODate[]>();
-    for (const t of txs) records.set(t.accountId, [...(records.get(t.accountId) ?? []), t.date]);
-    const spenders = new Set(txs.filter((t) => t.kind === 'expense' || t.kind === 'refund').map((t) => t.accountId));
-    // only accounts with spending can change a spending figure; transfer-only accounts never limit a comparison
-    const accounts: AccountRecords[] = [...records].filter(([id]) => spenders.has(id)).map(([id, dates]) => {
-      const first = dates.reduce((m, d) => (d < m ? d : m), dates[0]!);
-      return { id, name: accountName(id), first, firstMonth: monthOf(first), dates };
-    });
+    const accounts = spendingAccountRecords(txs, accountName);
     for (const a of accounts) monthsWithRecords = Math.max(monthsWithRecords, new Set(a.dates.map(monthOf).filter((m) => m > a.firstMonth && m < current)).size);
     if (accounts.length === 0) continue;
-    const lookBack = (m: string, to: (x: string) => ISODate): Period[] => {
-      const out: Period[] = [];
-      for (let x = prevMonth(m), i = 0; i < rules.maxHistoryMonths; x = prevMonth(x), i++) out.unshift({ month: x, from: `${x}-01`, to: to(x) });
-      return out;
-    };
+    const lookBack = (m: string, to: (x: string) => ISODate) => monthsBefore(m, rules.maxHistoryMonths, to);
     const last = prevMonth(current);
     const results = [
-      compare('month', { month: last, from: `${last}-01`, to: dayOf(last, 31), label: monthLabel(last) }, lookBack(last, (x) => dayOf(x, 31)), accounts, rules),
+      compare('month', lastMonthTarget(current), lookBack(last, (x) => dayOf(x, 31)), accounts, rules),
       ...(elapsed >= rules.minElapsedDays && elapsed < lastDay(current)
         ? [compare('month_to_date', { month: current, from: `${current}-01`, to: input.today, label: `${monthNameShort(ym(current).m)} 1–${elapsed}, ${ym(current).y}` }, lookBack(current, (x) => dayOf(x, elapsed)), accounts, rules)]
         : []),

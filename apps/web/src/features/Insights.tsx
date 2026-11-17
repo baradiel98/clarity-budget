@@ -10,6 +10,7 @@ import { useDismissals, useInsightsView } from '../state/insights';
 import { useUi } from '../state/ui';
 import { useToast } from '../ui/Toast';
 import { SpendingInsights } from './SpendingInsights';
+import { UnusualInsights } from './UnusualInsights';
 
 /**
  * Phase 6B: repeated payments found in the recorded transactions (packages/insights). Read-only: nothing here changes a
@@ -72,6 +73,8 @@ export function Insights() {
       {view && view.alreadyScheduledCount > 0 && <p className="hint" style={{ marginTop: 12 }} data-testid="insights-already-scheduled">{INSIGHTS_ALREADY_SCHEDULED(view.alreadyScheduledCount)}</p>}
       {/* Phase 6D: changes in recorded spending */}
       <SpendingInsights />
+      {/* Phase 6E: unusual activity */}
+      <UnusualInsights />
     </div>
   );
 }

@@ -1,0 +1,280 @@
+import { findPossibleDuplicates, merchantKey } from '@clarity/engine';
+import { addDays, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction } from '@clarity/shared';
+import { detectRecurringPayments } from './recurring';
+import { compare, joinList, lastMonthTarget, medianCents, monthsBefore, monthShortLabel, spendingAccountRecords, SPENDING_RULES } from './spending';
+
+/**
+ * Phase 6E: recorded transactions that are unusual compared with the user's own recorded history. This is NOT fraud
+ * detection: nothing here says a transaction is wrong, unauthorized or suspicious, only that it stands out from what
+ * was recorded before. Deterministic and local; it never changes a record, and it can't know about spending that was
+ * never recorded.
+ *
+ * What counts: recorded purchases (kind 'expense', not part of a transfer). A purchase's amount is net of refunds that
+ * point to it (`refundOfId`), so a refunded purchase isn't "large". Transfers, card payments and adjustments are never
+ * purchases. Purchases linked to a scheduled item (`occurrenceRef`) are not flagged as large or new: they are planned.
+ * Payees are compared by the engine's `merchantKey` (so "WHOLE FOODS #123" and "Whole Foods" are the same payee).
+ * Every comparison is within one currency; amounts in different currencies are never compared or combined.
+ */
+export const UNUSUAL_RULES = {
+  /** Only transactions in the last `recentDays` days (up to today) are checked as large, new or duplicated. */
+  recentDays: 60,
+  large: {
+    /** Earlier recorded purchases from the same payee (same currency) needed before comparing. */
+    minHistory: 5,
+    /**
+     * Robust outlier test (Iglewicz & Hoaglin's modified z-score): 0.6745 × (amount − median) / MAD ≥ 3.5. The median
+     * and the median absolute deviation (MAD) aren't pulled by one odd purchase, unlike an average and a standard
+     * deviation. Integer form: (amount − median) × 6745 ≥ 35000 × scale.
+     */
+    zNumerator: 6745,
+    zDenominator: 35000,
+    /** The scale is never below 5% of the median or $1.00, so identical history (MAD $0) doesn't flag a few cents. */
+    minScalePctOfMedian: 5,
+    minScaleCents: 100,
+    /** …and the purchase must be at least this much above the median (inclusive): $50.00. */
+    minAboveMedianCents: 5000,
+  },
+  newPayee: {
+    /** Earlier recorded purchases in the currency needed to know what "large" means for this user… */
+    minHistory: 30,
+    /** …spread over at least this many different months. */
+    minHistoryMonths: 3,
+    /** The purchase must be at or above this percentile of those earlier purchases (nearest-rank)… */
+    percentile: 95,
+    /** …and at least this amount (inclusive): $100.00. */
+    minCents: 10000,
+  },
+  frequency: {
+    /** Months with recorded transactions needed, as in Phase 6D (same accounts, never an account's first month). */
+    minHistoryMonths: SPENDING_RULES.minHistoryMonths,
+    lookBackMonths: SPENDING_RULES.maxHistoryMonths,
+    /** The usual (median) monthly count must be at least 1 (a payee or category already part of the user's months)… */
+    minMedianCount: 1,
+    /** …and the last month's count at least `minExtra` more AND at least `minRatio` × the median. */
+    minExtra: 3,
+    minRatio: 2,
+  },
+  /** At most this many listed per currency; the rest are counted. */
+  maxShown: 8,
+} as const;
+
+export type UnusualKind = 'duplicate' | 'large' | 'new_payee' | 'frequency';
+export const UNUSUAL_TITLE = 'Unusual activity';
+export const UNUSUAL_INTRO = 'Recorded transactions that stand out from your own recorded history. This doesn’t mean anything is wrong: it can only compare with what you have recorded or imported, and spending that was never entered isn’t included.';
+export const UNUSUAL_KIND_LABEL: Record<UnusualKind, string> = {
+  duplicate: 'Possible duplicate',
+  large: 'Unusually large',
+  new_payee: 'Large first purchase',
+  frequency: 'More often than usual',
+};
+export const UNUSUAL_INSUFFICIENT_TITLE = 'Not enough recorded history yet';
+export const UNUSUAL_INSUFFICIENT = `Clarity needs more recorded history to tell what is unusual: ${UNUSUAL_RULES.large.minHistory} earlier purchases from a payee, ${UNUSUAL_RULES.newPayee.minHistory} purchases over ${UNUSUAL_RULES.newPayee.minHistoryMonths} months, or ${UNUSUAL_RULES.frequency.minHistoryMonths} earlier months with recorded transactions. Possible duplicates are still checked.`;
+export const UNUSUAL_NONE_TITLE = 'Nothing unusual in your recent records';
+export const UNUSUAL_NONE = `Nothing recorded in the last ${UNUSUAL_RULES.recentDays} days stands out from your recorded history, and no possible duplicates were found.`;
+
+export interface UnusualEvidence { transactionId: ID; date: ISODate; dateText: string; label: string; amountText: string; accountName: string; note?: string }
+
+export interface UnusualCard {
+  id: string;
+  kind: UnusualKind;
+  kindLabel: string;
+  currency: CurrencyCode;
+  currencyNote?: string;
+  title: string;
+  /** The transaction it is about (the newest, for a duplicate); absent for a frequency card. */
+  transactionId?: ID;
+  date: ISODate;
+  dateText: string;
+  amountText: string;
+  /** Why it is listed, in plain words. */
+  reason: string;
+  /** What it was compared with (the baseline). */
+  baseline: string;
+  /** The transactions behind it: the flagged one(s) first, then the history compared with (newest first). */
+  evidence: UnusualEvidence[];
+  /** Existing Transactions filter for the payee or category, when there is one. */
+  transactions?: { from: ISODate; to: ISODate; q?: string; category?: string };
+}
+
+export interface UnusualView {
+  state: 'insufficient_history' | 'none' | 'ready';
+  cards: UnusualCard[];
+  moreCount: number;
+  dismissedCount: number;
+}
+
+export interface UnusualInput {
+  transactions: readonly Transaction[];
+  accounts: readonly Pick<Account, 'id' | 'name' | 'currency'>[];
+  categories: readonly Pick<Category, 'id' | 'name'>[];
+  recurring: readonly RecurringItem[];
+  today: ISODate;
+  baseCurrency: CurrencyCode;
+}
+
+const byDateId = (a: Transaction, b: Transaction) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const isPurchase = (t: Transaction) => t.kind === 'expense' && !t.transferGroupId && t.amountCents < 0;
+
+/** Median absolute deviation (integer cents, same rounding as the median). */
+export function madCents(values: readonly Cents[], median: Cents): Cents {
+  return medianCents(values.map((v) => Math.abs(v - median)));
+}
+
+/** Is `amount` an unusually large outlier above `history` (both rules: modified z-score and the dollar floor)? */
+export function isLargeOutlier(amount: Cents, history: readonly Cents[], rules = UNUSUAL_RULES.large): { outlier: boolean; median: Cents; mad: Cents; scale: Cents } {
+  const median = medianCents(history);
+  const mad = madCents(history, median);
+  const scale = Math.max(mad, Math.ceil((median * rules.minScalePctOfMedian) / 100), rules.minScaleCents);
+  const above = amount - median;
+  const outlier = history.length >= rules.minHistory && above >= rules.minAboveMedianCents && above * rules.zNumerator >= rules.zDenominator * scale;
+  return { outlier, median, mad, scale };
+}
+
+/** Nearest-rank percentile of integer cents. */
+export function percentileCents(values: readonly Cents[], p: number): Cents {
+  const s = [...values].sort((a, b) => a - b);
+  return s[Math.max(0, Math.ceil((p / 100) * s.length) - 1)]!;
+}
+
+export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<string> = new Set()): UnusualView {
+  const curOf = new Map(input.accounts.map((a) => [a.id, a.currency] as const));
+  const accountName = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Account';
+  const catName = new Map(input.categories.map((c) => [c.id, c.name] as const));
+  const all = input.transactions.filter((t) => t.date <= input.today).slice().sort(byDateId); // order-independent
+  const since = addDays(input.today, -(UNUSUAL_RULES.recentDays - 1));
+  const currencies = [...new Set(input.accounts.map((a) => a.currency))].sort((a, b) => (a === input.baseCurrency ? -1 : b === input.baseCurrency ? 1 : a < b ? -1 : 1));
+  // payees already in the schedule (Phase 6A: linked or named like a scheduled item) never count as "more often"
+  const scheduled = new Set(detectRecurringPayments({ transactions: input.transactions, accounts: input.accounts, recurring: input.recurring, today: input.today }).suppressed.map((s) => `${s.currency}\u0000${s.merchantKey}`));
+  const found: UnusualCard[] = [];
+  let enoughHistory = false;
+
+  for (const cur of currencies) {
+    const txs = all.filter((t) => curOf.get(t.accountId) === cur);
+    if (txs.length === 0) continue;
+    const money = (c: Cents) => formatCents(c, cur);
+    const curNote = cur !== input.baseCurrency ? { currencyNote: `Amounts in ${cur}` } : {};
+    // net amount of each purchase: refunds that point to it are taken off (engine semantics: refunds reduce spending)
+    const refunded = new Map<ID, Cents>();
+    for (const t of txs) if (t.kind === 'refund' && t.refundOfId) refunded.set(t.refundOfId, (refunded.get(t.refundOfId) ?? 0) + t.amountCents);
+    const purchases = txs.filter(isPurchase).map((t) => ({ t, cents: Math.max(0, -t.amountCents - (refunded.get(t.id) ?? 0)), key: merchantKey(t.merchant) }));
+    const ev = (t: Transaction, cents: Cents, note?: string): UnusualEvidence => ({ transactionId: t.id, date: t.date, dateText: formatShortDate(t.date), label: t.merchant || 'Purchase', amountText: money(cents), accountName: accountName(t.accountId), ...(note ? { note } : {}) });
+    const recent = purchases.filter((p) => p.t.date >= since && p.key);
+
+    // 1. Possible duplicates: the existing manual-entry rule (same account, date, amount and payee), unchanged
+    const seen = new Set<string>();
+    for (const p of recent) {
+      const others = findPossibleDuplicates(p.t, txs, p.t.id).filter((o) => isPurchase(o)
+        // the user or the bank already said they are different
+        && !(p.t.provenance.separateFrom ?? []).includes(o.id) && !(o.provenance.separateFrom ?? []).includes(p.t.id)
+        && !(p.t.provenance.externalId && o.provenance.externalId && p.t.provenance.externalId !== o.provenance.externalId));
+      if (others.length === 0) continue;
+      const group = [p.t, ...others].sort(byDateId);
+      const id = `unusual:${cur}:duplicate:${group.map((t) => t.id).join('+')}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      found.push({
+        id, kind: 'duplicate', kindLabel: UNUSUAL_KIND_LABEL.duplicate, currency: cur, ...curNote,
+        title: p.t.merchant || 'Purchase', transactionId: group.at(-1)!.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(-p.t.amountCents),
+        reason: `${group.length} recorded transactions have the same account, date, amount and payee. They may be one purchase recorded twice, or separate purchases; only you can tell.`,
+        baseline: `Matched on: ${accountName(p.t.accountId)}, ${formatWeekdayDate(p.t.date)}, ${money(-p.t.amountCents)}, ${p.t.merchant || 'no payee'}.`,
+        evidence: group.map((t) => ev(t, -t.amountCents, t.provenance.source === 'import' ? 'Imported' : 'Entered by hand')),
+      });
+    }
+
+    // 2. Unusually large for this payee (5+ earlier purchases from it, same currency)
+    for (const p of recent) {
+      if (p.t.occurrenceRef || p.cents === 0) continue;
+      // earlier means an earlier day: a purchase from the same day isn't history for this one
+      const history = purchases.filter((h) => h.key === p.key && h.t.date < p.t.date);
+      if (history.length >= UNUSUAL_RULES.large.minHistory) enoughHistory = true;
+      const r = isLargeOutlier(p.cents, history.map((h) => h.cents));
+      if (!r.outlier) continue;
+      found.push({
+        id: `unusual:${cur}:large:${p.t.id}`, kind: 'large', kindLabel: UNUSUAL_KIND_LABEL.large, currency: cur, ...curNote,
+        title: p.t.merchant, transactionId: p.t.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(p.cents),
+        reason: `Unusually large compared with your recorded history: ${money(p.cents)} is ${money(p.cents - r.median)} more than the usual (median) amount of your ${history.length} earlier recorded purchases from this payee.`,
+        baseline: `Median of ${history.length} earlier purchases: ${money(r.median)}; their usual variation (median absolute deviation): ${money(r.mad)}.`,
+        evidence: [ev(p.t, p.cents, 'This purchase'), ...history.slice().reverse().slice(0, 12).map((h) => ev(h.t, h.cents))],
+        transactions: { q: p.t.merchant, from: history[0]!.t.date, to: p.t.date },
+      });
+    }
+
+    // 3. A large first purchase from a payee never recorded before (in this currency)
+    for (const p of recent) {
+      if (p.t.occurrenceRef || p.cents === 0) continue;
+      const earlier = purchases.filter((h) => byDateId(h.t, p.t) < 0);
+      if (earlier.some((h) => h.key === p.key)) continue; // not new
+      const months = new Set(earlier.map((h) => h.t.date.slice(0, 7)));
+      if (earlier.length < UNUSUAL_RULES.newPayee.minHistory || months.size < UNUSUAL_RULES.newPayee.minHistoryMonths) continue;
+      enoughHistory = true;
+      const p95 = percentileCents(earlier.map((h) => h.cents), UNUSUAL_RULES.newPayee.percentile);
+      if (p.cents < p95 || p.cents < UNUSUAL_RULES.newPayee.minCents) continue;
+      const largest = earlier.slice().sort((a, b) => b.cents - a.cents || byDateId(b.t, a.t)).slice(0, 5);
+      found.push({
+        id: `unusual:${cur}:new_payee:${p.t.id}`, kind: 'new_payee', kindLabel: UNUSUAL_KIND_LABEL.new_payee, currency: cur, ...curNote,
+        title: p.t.merchant, transactionId: p.t.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(p.cents),
+        reason: `Your first recorded purchase from this payee, and larger than ${UNUSUAL_RULES.newPayee.percentile}% of your ${earlier.length} earlier recorded purchases in ${cur}.`,
+        baseline: `${UNUSUAL_RULES.newPayee.percentile}th percentile of ${earlier.length} earlier purchases over ${months.size} months: ${money(p95)}. Your largest earlier purchases are listed.`,
+        evidence: [ev(p.t, p.cents, 'This purchase'), ...largest.map((h) => ev(h.t, h.cents))],
+      });
+    }
+
+    // 4. More purchases than usual from a payee or in a category last month (Phase 6D months and accounts)
+    const accounts = spendingAccountRecords(txs, accountName);
+    const current = input.today.slice(0, 7);
+    const target = lastMonthTarget(current);
+    const cmp = compare('month', target, monthsBefore(target.month, UNUSUAL_RULES.frequency.lookBackMonths, (m) => endOfMonth(`${m}-01`)), accounts, { ...SPENDING_RULES, minHistoryMonths: UNUSUAL_RULES.frequency.minHistoryMonths });
+    if (!('none' in cmp)) {
+      enoughHistory = true;
+      const ids = new Set(cmp.accounts.map((a) => a.id));
+      const mine = purchases.filter((p) => ids.has(p.t.accountId));
+      const inPeriod = (p: (typeof mine)[number], from: ISODate, to: ISODate) => p.t.date >= from && p.t.date <= to;
+      type G = { kind: 'payee' | 'category'; key: string; title: string; members: typeof mine; link: { q?: string; category?: string } };
+      const groups: G[] = [];
+      const payees = new Map<string, typeof mine>();
+      for (const p of mine) if (p.key) payees.set(p.key, [...(payees.get(p.key) ?? []), p]);
+      for (const [k, ms] of payees) if (!scheduled.has(`${cur}\u0000${k}`) && !ms.some((m) => m.t.occurrenceRef)) groups.push({ kind: 'payee', key: k, title: ms.at(-1)!.t.merchant, members: ms, link: { q: ms.at(-1)!.t.merchant } });
+      const cats = new Map<string, typeof mine>();
+      for (const p of mine) {
+        if (p.t.occurrenceRef) continue; // scheduled payments repeat by design
+        const ids2 = p.t.splits?.length ? [...new Set(p.t.splits.map((s) => s.categoryId))] : [p.t.categoryId];
+        for (const c of ids2) cats.set(c ?? 'none', [...(cats.get(c ?? 'none') ?? []), p]); // a split purchase counts once per category it touches
+      }
+      // a category whose purchases are all from one payee would only repeat that payee's card
+      for (const [k, ms] of cats) if (new Set(ms.map((m) => m.key)).size > 1) groups.push({ kind: 'category', key: k, title: k === 'none' ? 'Uncategorized' : catName.get(k) ?? 'Unknown category', members: ms, link: { category: k === 'none' ? '__none' : k } });
+      const used = cmp.used.map((p) => monthShortLabel(p.month));
+      for (const g of groups) {
+        const n = g.members.filter((m) => inPeriod(m, target.from, target.to)).length;
+        const past = cmp.used.map((u) => g.members.filter((m) => inPeriod(m, u.from, u.to)).length);
+        const med = medianCents(past);
+        const f = UNUSUAL_RULES.frequency;
+        if (med < f.minMedianCount || n - med < f.minExtra || n < f.minRatio * med) continue;
+        const these = g.members.filter((m) => inPeriod(m, target.from, target.to)).slice().reverse();
+        found.push({
+          id: `unusual:${cur}:frequency:${g.kind}:${g.key}`, kind: 'frequency', kindLabel: UNUSUAL_KIND_LABEL.frequency, currency: cur, ...curNote,
+          title: g.title, date: target.to, dateText: target.label, amountText: `${n} purchases`,
+          reason: `${n} recorded purchases ${g.kind === 'payee' ? 'from' : 'in'} ${g.title} in ${target.label}, compared with a usual (median) ${med} a month.`,
+          baseline: `Median of ${cmp.used.length} earlier months with recorded transactions (${joinList(used)}): ${past.join(', ')} a month. Accounts compared: ${joinList(cmp.accounts.map((a) => a.name))}.`,
+          evidence: these.slice(0, 15).map((m) => ev(m.t, m.cents)),
+          transactions: { from: target.from, to: target.to, ...g.link },
+        });
+      }
+    }
+  }
+
+  // Duplicates first, then large, new payee, frequency; newest first within each; per currency (base first).
+  const order: Record<UnusualKind, number> = { duplicate: 0, large: 1, new_payee: 2, frequency: 3 };
+  let moreCount = 0;
+  const cards: UnusualCard[] = [];
+  for (const cur of currencies) {
+    const mine = found.filter((c) => c.currency === cur && !dismissed.has(c.id)).sort((a, b) => order[a.kind] - order[b.kind] || (a.date > b.date ? -1 : a.date < b.date ? 1 : a.id < b.id ? -1 : 1));
+    cards.push(...mine.slice(0, UNUSUAL_RULES.maxShown));
+    moreCount += Math.max(0, mine.length - UNUSUAL_RULES.maxShown);
+  }
+  return {
+    state: found.length > 0 ? 'ready' : enoughHistory ? 'none' : 'insufficient_history',
+    cards,
+    moreCount,
+    dismissedCount: found.filter((c) => dismissed.has(c.id)).length,
+  };
+}

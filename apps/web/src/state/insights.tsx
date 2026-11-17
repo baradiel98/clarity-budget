@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { buildInsightsView, buildSpendingView, createSessionDismissals, detectRecurringPayments, type InsightsInput, type InsightsView, type RecurringDetection, type SessionDismissals, type SpendingView } from '@clarity/insights';
+import { buildInsightsView, buildSpendingView, buildUnusualView, createSessionDismissals, detectRecurringPayments, type InsightsInput, type InsightsView, type RecurringDetection, type SessionDismissals, type SpendingView, type UnusualView } from '@clarity/insights';
 import { useData, useSession } from './session';
 
 /**
@@ -66,4 +66,19 @@ export function useSpendingView(): SpendingView | null {
     return () => clearTimeout(t);
   }, [input]);
   return useMemo(() => (ready ? buildSpendingView(ready, ids) : null), [ready, ids]);
+}
+
+/** Phase 6E: unusual activity (packages/insights `buildUnusualView`); same loading and dismissal pattern as above. */
+export function useUnusualView(): UnusualView | null {
+  const data = useData();
+  const { today } = useSession();
+  const dismissals = useDismissals();
+  const ids = useSyncExternalStore(dismissals.subscribe, dismissals.ids);
+  const input = useMemo(() => ({ transactions: data.transactions, accounts: data.accounts, categories: data.categories, recurring: data.recurring, today, baseCurrency: data.settings.baseCurrency }), [data.transactions, data.accounts, data.categories, data.recurring, today, data.settings.baseCurrency]);
+  const [ready, setReady] = useState<typeof input | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(input), 0);
+    return () => clearTimeout(t);
+  }, [input]);
+  return useMemo(() => (ready ? buildUnusualView(ready, ids) : null), [ready, ids]);
 }

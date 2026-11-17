@@ -10,6 +10,7 @@ import {
 import { TERMS } from '@clarity/shared';
 import { useDismissals, useInsightsView } from '../src/state/insights';
 import { SpendingInsights } from '../src/features/SpendingInsights';
+import { UnusualInsights } from '../src/features/UnusualInsights';
 import { setAddPrefill } from '../src/state/nav';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
@@ -72,6 +73,8 @@ export default function Insights() {
       {view && view.alreadyScheduledCount > 0 && <T variant="footnote" color="textTertiary" testID="insights-already-scheduled">{INSIGHTS_ALREADY_SCHEDULED(view.alreadyScheduledCount)}</T>}
       {/* Phase 6D: changes in recorded spending */}
       <SpendingInsights />
+      {/* Phase 6E: unusual activity */}
+      <UnusualInsights />
     </SubScreen>
   );
 }
