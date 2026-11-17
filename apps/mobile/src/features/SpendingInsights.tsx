@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import {
   SPENDING_INSUFFICIENT, SPENDING_INSUFFICIENT_TITLE, SPENDING_INTRO, SPENDING_MORE, SPENDING_NONE, SPENDING_NONE_TITLE, SPENDING_TITLE,
-  INSIGHTS_DISMISS_NOTE, INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, type SpendingCard,
+  INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, type SpendingCard,
 } from '@clarity/insights';
-import { useDismissals, useSpendingView } from '../state/insights';
+import { useInsightStates, useSpendingView } from '../state/insights';
 import { setAddPrefill } from '../state/nav';
 import { Button, LinkButton } from '../ui/Button';
 import { Badge, Card } from '../ui/Card';
 import { IconBubble } from '../ui/ListRow';
 import { T } from '../ui/Text';
 import { useTheme } from '../ui/theme';
-import { useToast } from '../ui/Toast';
+import { ChangedNote, DismissNote, ReviewedBadge, StateActions } from './InsightControls';
 
 /**
  * Phase 6D: changes in recorded spending, on the Insights screen (packages/insights `buildSpendingView`). Read-only:
@@ -21,7 +21,7 @@ import { useToast } from '../ui/Toast';
  */
 export function SpendingInsights() {
   const v = useSpendingView();
-  const dismissals = useDismissals();
+  const states = useInsightStates();
   return (
     <Card title={`${SPENDING_TITLE}${v && v.cards.length > 0 ? ` · ${v.cards.length}` : ''}`}>
       <View testID="spending" style={{ gap: 6 }}>
@@ -45,8 +45,8 @@ export function SpendingInsights() {
             {v.cards.map((c, i) => <Change key={c.id} c={c} first={i === 0} />)}
             {v.moreCount > 0 && <T variant="footnote" color="textTertiary" testID="spending-more">{SPENDING_MORE(v.moreCount)}</T>}
             <T variant="footnote" color="textTertiary" testID="spending-checked">Compared: {v.checked.join(' ')}</T>
-            <T variant="footnote" color="textTertiary">{INSIGHTS_DISMISS_NOTE}</T>
-            {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => dismissals.restoreMatching('spending:')} testID="spending-restore" />}
+            <DismissNote />
+            {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => void states.restore(v.dismissedKeys)} testID="spending-restore" />}
           </>
         )}
       </View>
@@ -64,8 +64,6 @@ function Fact({ k, v, testID }: { k: string; v: string; testID?: string }) {
 }
 
 function Change({ c, first }: { c: SpendingCard; first: boolean }) {
-  const dismissals = useDismissals();
-  const toast = useToast();
   const { c: col } = useTheme();
   const [open, setOpen] = useState(false);
   const Icon = c.direction === 'up' ? TrendingUp : TrendingDown;
@@ -79,9 +77,11 @@ function Change({ c, first }: { c: SpendingCard; first: boolean }) {
             <Badge label={c.groupLabel} />
             <View testID="spending-direction"><Badge label={c.direction === 'up' ? 'More than usual' : 'Less than usual'} tone={c.direction === 'up' ? 'warn' : 'accent'} /></View>
             {c.currencyNote && <View testID="spending-currency"><Badge label={c.currencyNote} /></View>}
+            <ReviewedBadge c={c} />
           </View>
         </View>
       </View>
+      <ChangedNote c={c} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 12 }}>
         <Fact k="Period" v={c.periodText} testID="spending-period" />
         <Fact k="Recorded" v={c.amountText} testID="spending-amount" />
@@ -102,9 +102,8 @@ function Change({ c, first }: { c: SpendingCard; first: boolean }) {
           ))}
         </View>
       )}
-      <View style={{ flexDirection: 'row' }}>
-        <Button small kind="secondary" title="Dismiss" accessibilityLabel={`Dismiss spending change: ${c.title}, ${c.periodText}`} testID="spending-dismiss"
-          onPress={() => { dismissals.dismiss(c.id); toast({ message: `${c.title} (${c.periodText}) dismissed for this session. Nothing was deleted or changed.` }); }} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <StateActions c={c} title={`${c.title} (${c.periodText})`} label={`${c.title}, ${c.periodText}`} prefix="spending" dismissKind={'secondary'} />
       </View>
     </View>
   );

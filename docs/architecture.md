@@ -9,7 +9,7 @@ clarity-budget/
     security/       crypto provider interface, key slots, record encryption, backup format, vectors; providers: webcrypto (web), noble (mobile)
     data/           workspace store (encrypt → atomic write → memory), commands, undo, migrations, CSV export, demo data
     capture/        Clarity Capture: on-device, rule-based reading of plain-language text → draft transactions, validation, review rules (no AI model, no network)
-    insights/       Insights: repeated-payment detection (`detectRecurringPayments`) and the Insights screen's view (`buildInsightsView`), session-only dismissals; read-only, no storage, no network
+    insights/       Insights: detection and the Insights screen's views (repeated payments, spending changes, unusual activity), keys and fingerprints for saved dismissals/acknowledgements (Phase 6F, table `insightStates` in data); read-only on financial data, no network
     design-system/  tokens (colors, type, spacing, radii, motion, glass) → CSS variables for web, objects for mobile
   apps/
     web/            React + Vite desktop app (Dexie storage adapter, WebCrypto provider)

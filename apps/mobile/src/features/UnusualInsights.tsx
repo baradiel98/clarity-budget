@@ -3,17 +3,17 @@ import { Copy, Repeat2, Store, TrendingUp } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  INSIGHTS_DISMISS_NOTE, INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
+  INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
   UNUSUAL_NONE, UNUSUAL_NONE_TITLE, UNUSUAL_TITLE, type UnusualCard,
 } from '@clarity/insights';
-import { useDismissals, useUnusualView } from '../state/insights';
+import { useInsightStates, useUnusualView } from '../state/insights';
 import { setAddPrefill } from '../state/nav';
 import { Button, LinkButton } from '../ui/Button';
 import { Badge, Card } from '../ui/Card';
 import { IconBubble } from '../ui/ListRow';
 import { T } from '../ui/Text';
 import { useTheme } from '../ui/theme';
-import { useToast } from '../ui/Toast';
+import { ChangedNote, DismissNote, ReviewedBadge, StateActions } from './InsightControls';
 
 const ICON = { duplicate: Copy, large: TrendingUp, new_payee: Store, frequency: Repeat2 } as const;
 const open = (id: string) => { setAddPrefill({ editId: id }); router.push('/add'); };
@@ -24,7 +24,7 @@ const open = (id: string) => { setAddPrefill({ editId: id }); router.push('/add'
  */
 export function UnusualInsights() {
   const v = useUnusualView();
-  const dismissals = useDismissals();
+  const states = useInsightStates();
   return (
     <Card title={`${UNUSUAL_TITLE}${v && v.cards.length > 0 ? ` · ${v.cards.length}` : ''}`}>
       <View testID="unusual" style={{ gap: 6 }}>
@@ -46,8 +46,8 @@ export function UnusualInsights() {
             {v.cards.length === 0 && <T color="textSecondary" testID="unusual-all-dismissed">All unusual-activity findings are dismissed for now.</T>}
             {v.cards.map((c, i) => <Finding key={c.id} c={c} first={i === 0} />)}
             {v.moreCount > 0 && <T variant="footnote" color="textTertiary" testID="unusual-more">{v.moreCount} more not listed.</T>}
-            <T variant="footnote" color="textTertiary">{INSIGHTS_DISMISS_NOTE}</T>
-            {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => dismissals.restoreMatching('unusual:')} testID="unusual-restore" />}
+            <DismissNote />
+            {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => void states.restore(v.dismissedKeys)} testID="unusual-restore" />}
           </>
         )}
       </View>
@@ -56,8 +56,6 @@ export function UnusualInsights() {
 }
 
 function Finding({ c, first }: { c: UnusualCard; first: boolean }) {
-  const dismissals = useDismissals();
-  const toast = useToast();
   const { c: col } = useTheme();
   const [openWhy, setOpenWhy] = useState(false);
   const Icon = ICON[c.kind];
@@ -70,9 +68,11 @@ function Finding({ c, first }: { c: UnusualCard; first: boolean }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <View testID="unusual-kind"><Badge label={c.kindLabel} tone="warn" /></View>
             {c.currencyNote && <View testID="unusual-currency"><Badge label={c.currencyNote} /></View>}
+            <ReviewedBadge c={c} />
           </View>
         </View>
       </View>
+      <ChangedNote c={c} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 }}>
         <View style={{ gap: 1 }}><T variant="caption" color="textTertiary">{c.kind === 'frequency' ? 'Month' : 'Date'}</T><T style={{ fontFamily: 'Inter_600SemiBold' }} testID="unusual-date">{c.dateText}</T></View>
         <View style={{ gap: 1 }}><T variant="caption" color="textTertiary">{c.kind === 'frequency' ? 'Purchases' : 'Amount'}</T><T style={{ fontFamily: 'Inter_600SemiBold' }} testID="unusual-amount">{c.amountText}</T></View>
@@ -89,8 +89,7 @@ function Finding({ c, first }: { c: UnusualCard; first: boolean }) {
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {c.transactionId && <Button small kind="secondary" title="Open transaction" onPress={() => open(c.transactionId!)} testID="unusual-open" />}
-        <Button small kind="ghost" title="Dismiss" accessibilityLabel={`Dismiss: ${c.kindLabel}, ${c.title}, ${c.dateText}`} testID="unusual-dismiss"
-          onPress={() => { dismissals.dismiss(c.id); toast({ message: `${c.title} (${c.kindLabel.toLowerCase()}) dismissed for this session. Nothing was deleted or changed.` }); }} />
+        <StateActions c={c} title={`${c.title} (${c.kindLabel.toLowerCase()})`} label={`${c.kindLabel}, ${c.title}, ${c.dateText}`} prefix="unusual" dismissKind={'ghost'} />
       </View>
     </View>
   );

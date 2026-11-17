@@ -1,14 +1,14 @@
 import { Lightbulb, Repeat } from 'lucide-react';
 import {
-  INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_DISMISS_NOTE, INSIGHTS_INSUFFICIENT,
+  INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_INSUFFICIENT,
   INSIGHTS_INSUFFICIENT_TITLE, INSIGHTS_INTRO, INSIGHTS_LIKELY_HINT, INSIGHTS_LIKELY_TITLE, INSIGHTS_LOADING, INSIGHTS_NONE, INSIGHTS_NONE_TITLE,
   INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, INSIGHTS_VIEW_TRANSACTIONS, type InsightCard,
 } from '@clarity/insights';
 import { TERMS } from '@clarity/shared';
 import { useRouter } from '../lib/router';
-import { useDismissals, useInsightsView } from '../state/insights';
+import { useInsightStates, useInsightsView } from '../state/insights';
+import { ChangedNote, DismissNote, ReviewedBadge, StateActions } from './InsightControls';
 import { useUi } from '../state/ui';
-import { useToast } from '../ui/Toast';
 import { SpendingInsights } from './SpendingInsights';
 import { UnusualInsights } from './UnusualInsights';
 
@@ -18,7 +18,7 @@ import { UnusualInsights } from './UnusualInsights';
  */
 export function Insights() {
   const view = useInsightsView();
-  const dismissals = useDismissals();
+  const states = useInsightStates();
   const { navigate } = useRouter();
   const ui = useUi();
 
@@ -51,7 +51,7 @@ export function Insights() {
           <div className="ico"><Lightbulb size={24} /></div>
           <div className="t-headline">{INSIGHTS_ALL_DISMISSED_TITLE}</div>
           <div className="t-callout">{INSIGHTS_ALL_DISMISSED}</div>
-          <button className="btn btn-secondary btn-sm" style={{ marginTop: 10 }} onClick={() => dismissals.restoreMatching('recurring:')} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>
+          <button className="btn btn-secondary btn-sm" style={{ marginTop: 10 }} onClick={() => void states.restore(view.dismissedKeys)} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>
         </div>
       ) : (
         <div className="stack">
@@ -66,8 +66,8 @@ export function Insights() {
               </section>
             ),
           )}
-          <p className="hint" data-testid="insights-dismiss-note">{INSIGHTS_DISMISS_NOTE}</p>
-          {view.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => dismissals.restoreMatching('recurring:')} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>}
+          <DismissNote testId="insights-dismiss-note" />
+          {view.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => void states.restore(view.dismissedKeys)} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>}
         </div>
       )}
       {view && view.alreadyScheduledCount > 0 && <p className="hint" style={{ marginTop: 12 }} data-testid="insights-already-scheduled">{INSIGHTS_ALREADY_SCHEDULED(view.alreadyScheduledCount)}</p>}
@@ -80,15 +80,9 @@ export function Insights() {
 }
 
 function Insight({ c }: { c: InsightCard }) {
-  const dismissals = useDismissals();
   const { navigate } = useRouter();
   const ui = useUi();
-  const toast = useToast();
   const hid = `ins-${c.id.replace(/[^a-z0-9]/gi, '-')}`;
-  const dismiss = () => {
-    dismissals.dismiss(c.id);
-    toast({ message: `${c.payee} dismissed for this session. Nothing was deleted or changed.` });
-  };
   return (
     <article className={`insight ${c.confidence}`} aria-labelledby={hid} data-testid="insight">
       <div className="insight-head">
@@ -99,9 +93,11 @@ function Insight({ c }: { c: InsightCard }) {
             <span className="badge">{c.kindLabel}</span>
             <span className={`badge ${c.confidence === 'likely' ? 'accent' : 'est'}`} data-testid="insight-confidence">{c.confidenceLabel}</span>
             {c.currencyNote && <span className="badge" data-testid="insight-currency">{c.currencyNote}</span>}
+            <ReviewedBadge c={c} />
           </div>
         </div>
       </div>
+      <ChangedNote c={c} />
       <dl className="insight-facts">
         <div className="amt"><dt>Amount</dt><dd className="num" data-testid="insight-amount">{c.amountText}</dd></div>
         <div><dt>How often</dt><dd data-testid="insight-frequency">{c.frequency}</dd></div>
@@ -127,7 +123,7 @@ function Insight({ c }: { c: InsightCard }) {
       <div className="insight-actions">
         <button className="btn btn-secondary btn-sm" data-testid="insight-transactions"
           onClick={() => navigate(`/transactions?${new URLSearchParams({ q: c.transactions.q, from: c.transactions.from, to: c.transactions.to }).toString()}`)}>{INSIGHTS_VIEW_TRANSACTIONS}</button>
-        <button className="btn btn-ghost btn-sm" onClick={dismiss} aria-label={`Dismiss insight: ${c.payee}`} data-testid="insight-dismiss">Dismiss</button>
+        <StateActions c={c} title={c.payee} label={c.payee} prefix="insight" />
       </div>
     </article>
   );

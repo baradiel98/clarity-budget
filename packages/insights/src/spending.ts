@@ -1,4 +1,5 @@
 import { merchantKey, periodTotals, spendingByCategory } from '@clarity/engine';
+import { insightResolver, markOf, mtdBand, type InsightMark, type InsightStates } from './state';
 import { daysInMonth, formatCents, formatShortDate, monthNameLong, monthNameShort, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type Transaction } from '@clarity/shared';
 
 /**
@@ -76,7 +77,7 @@ export function isMeaningfulChange(current: Cents, median: Cents, rules: Spendin
 export type SpendingGroupKind = 'total' | 'category' | 'merchant';
 export interface SpendingEvidence { transactionId: ID; date: ISODate; dateText: string; label: string; amountText: string; accountName: string }
 
-export interface SpendingCard {
+export interface SpendingCard extends InsightMark {
   id: string;
   currency: CurrencyCode;
   currencyNote?: string;
@@ -112,6 +113,8 @@ export interface SpendingView {
   /** Changes beyond `maxShown` (per currency), counted not listed. */
   moreCount: number;
   dismissedCount: number;
+  /** Keys of the changes hidden now (for "Show dismissed"). */
+  dismissedKeys: string[];
   /** What was compared (or why something wasn't), in words. */
   checked: string[];
   /** Earlier months with recorded transactions (excluding its first month) of the account with the most, before this month. */
@@ -191,8 +194,14 @@ export function lastMonthTarget(current: string): Period & { label: string } {
 export const monthShortLabel = (m: string) => monthShort(m);
 export const joinList = listOf;
 
-/** The changes in recorded spending, largest first; `dismissed` holds ids hidden for this session. */
-export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<string> = new Set(), rules: SpendingRules = SPENDING_RULES): SpendingView {
+/**
+ * The changes in recorded spending, largest first. `states`: session-dismissed keys or saved dismissals and
+ * acknowledgements (Phase 6F). Keys carry the calendar month and whether it is the whole month or the month so far:
+ * `spending:<currency>:month|mtd:<YYYY-MM>:<group>:<key>`. Fingerprint: the direction, and for the month so far its
+ * 25-percentage-point band (`mtdBand`), so a change within the same band doesn't bring a dismissed finding back.
+ */
+export function buildSpendingView(input: SpendingInput, states: InsightStates = new Set(), rules: SpendingRules = SPENDING_RULES): SpendingView {
+  const resolve = insightResolver(states);
   const curOf = new Map(input.accounts.map((a) => [a.id, a.currency] as const));
   const accountName = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Account';
   const catName = new Map(input.categories.map((c) => [c.id, c.name] as const));
@@ -291,8 +300,12 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
         const dir = change > 0 ? 'up' : 'down';
         const what = g.kind === 'total' ? 'All recorded spending' : g.kind === 'merchant' ? `Recorded spending with ${g.title}` : g.key === 'none' ? 'Uncategorized recorded spending' : `Recorded spending in ${g.title}`;
         const changeText = `${formatCents(change, cur, { sign: 'always' })}${pct === null ? '' : ` (${dir === 'up' ? '+' : '−'}${pct}%)`}`;
+        const key = `spending:${cur}:${w.kind === 'month' ? 'month' : 'mtd'}:${w.target.month}:${g.kind}:${g.key}`;
+        const evidence = g.evidence(w.target.from, w.target.to);
+        const { hidden: _h, ...mark } = markOf(resolve, key, w.kind === 'month' ? dir : `${dir}|${mtdBand(change, median)}`, evidence.map((e) => e.transactionId), w.target.month);
         found.push({
-          id: `spending:${cur}:${w.kind}:${g.kind}:${g.key}`,
+          ...mark,
+          id: key,
           currency: cur,
           ...(cur !== input.baseCurrency ? { currencyNote: `Amounts in ${cur}` } : {}),
           comparison: w.kind, group: g.kind, groupLabel: g.label, title: g.title, direction: dir,
@@ -303,7 +316,7 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
           historyText,
           accountsText,
           ...(skippedText ? { skippedText } : {}),
-          evidence: g.evidence(w.target.from, w.target.to),
+          evidence,
           transactions: { from: w.target.from, to: w.target.to, ...g.link },
           changeCents: change,
         });
@@ -321,7 +334,7 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
   let moreCount = 0;
   const cards: SpendingCard[] = [];
   for (const cur of currencies) {
-    const mine = kept.filter((c) => c.currency === cur && !dismissed.has(c.id))
+    const mine = kept.filter((c) => c.currency === cur && !resolve(c.id, c.fingerprint).hidden)
       .sort((a, b) => Math.abs(b.changeCents) - Math.abs(a.changeCents) || order[a.group] - order[b.group] || (a.id < b.id ? -1 : 1));
     cards.push(...mine.slice(0, rules.maxShown));
     moreCount += Math.max(0, mine.length - rules.maxShown);
@@ -330,7 +343,8 @@ export function buildSpendingView(input: SpendingInput, dismissed: ReadonlySet<s
     state: !anyComparison ? 'insufficient_history' : kept.length === 0 ? 'none' : 'ready',
     cards,
     moreCount,
-    dismissedCount: kept.filter((c) => dismissed.has(c.id)).length,
+    dismissedCount: kept.filter((c) => resolve(c.id, c.fingerprint).hidden).length,
+    dismissedKeys: kept.filter((c) => resolve(c.id, c.fingerprint).hidden).map((c) => c.id),
     checked,
     monthsWithRecords,
   };

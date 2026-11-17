@@ -1,6 +1,7 @@
 import { findPossibleDuplicates, merchantKey } from '@clarity/engine';
 import { addDays, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction } from '@clarity/shared';
 import { detectRecurringPayments } from './recurring';
+import { insightResolver, markOf, type InsightMark, type InsightStates } from './state';
 import { compare, joinList, lastMonthTarget, medianCents, monthsBefore, monthShortLabel, spendingAccountRecords, SPENDING_RULES } from './spending';
 
 /**
@@ -74,7 +75,7 @@ export const UNUSUAL_NONE = `Nothing recorded in the last ${UNUSUAL_RULES.recent
 
 export interface UnusualEvidence { transactionId: ID; date: ISODate; dateText: string; label: string; amountText: string; accountName: string; note?: string }
 
-export interface UnusualCard {
+export interface UnusualCard extends InsightMark {
   id: string;
   kind: UnusualKind;
   kindLabel: string;
@@ -101,6 +102,8 @@ export interface UnusualView {
   cards: UnusualCard[];
   moreCount: number;
   dismissedCount: number;
+  /** Keys of the findings hidden now (for "Show dismissed"). */
+  dismissedKeys: string[];
 }
 
 export interface UnusualInput {
@@ -136,7 +139,14 @@ export function percentileCents(values: readonly Cents[], p: number): Cents {
   return s[Math.max(0, Math.ceil((p / 100) * s.length) - 1)]!;
 }
 
-export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<string> = new Set()): UnusualView {
+/**
+ * `states`: session-dismissed keys or saved dismissals and acknowledgements (Phase 6F). Fingerprints: a large or first
+ * purchase's amount after linked refunds; a duplicate's records (also in its key); a frequency finding's count for its
+ * month (the month is in its key).
+ */
+export function buildUnusualView(input: UnusualInput, states: InsightStates = new Set()): UnusualView {
+  const resolve = insightResolver(states);
+  const mk = (key: string, fingerprint: string, txIds: readonly ID[], period?: string) => { const { hidden: _h, ...m } = markOf(resolve, key, fingerprint, txIds, period); return m; };
   const curOf = new Map(input.accounts.map((a) => [a.id, a.currency] as const));
   const accountName = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Account';
   const catName = new Map(input.categories.map((c) => [c.id, c.name] as const));
@@ -173,6 +183,7 @@ export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<str
       if (seen.has(id)) continue;
       seen.add(id);
       found.push({
+        ...mk(id, group.map((t) => t.id).join('+'), group.map((t) => t.id)),
         id, kind: 'duplicate', kindLabel: UNUSUAL_KIND_LABEL.duplicate, currency: cur, ...curNote,
         title: p.t.merchant || 'Purchase', transactionId: group.at(-1)!.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(-p.t.amountCents),
         reason: `${group.length} recorded transactions have the same account, date, amount and payee. They may be one purchase recorded twice, or separate purchases; only you can tell.`,
@@ -190,6 +201,7 @@ export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<str
       const r = isLargeOutlier(p.cents, history.map((h) => h.cents));
       if (!r.outlier) continue;
       found.push({
+        ...mk(`unusual:${cur}:large:${p.t.id}`, String(p.cents), [p.t.id]),
         id: `unusual:${cur}:large:${p.t.id}`, kind: 'large', kindLabel: UNUSUAL_KIND_LABEL.large, currency: cur, ...curNote,
         title: p.t.merchant, transactionId: p.t.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(p.cents),
         reason: `Unusually large compared with your recorded history: ${money(p.cents)} is ${money(p.cents - r.median)} more than the usual (median) amount of your ${history.length} earlier recorded purchases from this payee.`,
@@ -211,6 +223,7 @@ export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<str
       if (p.cents < p95 || p.cents < UNUSUAL_RULES.newPayee.minCents) continue;
       const largest = earlier.slice().sort((a, b) => b.cents - a.cents || byDateId(b.t, a.t)).slice(0, 5);
       found.push({
+        ...mk(`unusual:${cur}:new_payee:${p.t.id}`, String(p.cents), [p.t.id]),
         id: `unusual:${cur}:new_payee:${p.t.id}`, kind: 'new_payee', kindLabel: UNUSUAL_KIND_LABEL.new_payee, currency: cur, ...curNote,
         title: p.t.merchant, transactionId: p.t.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(p.cents),
         reason: `Your first recorded purchase from this payee, and larger than ${UNUSUAL_RULES.newPayee.percentile}% of your ${earlier.length} earlier recorded purchases in ${cur}.`,
@@ -250,8 +263,10 @@ export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<str
         const f = UNUSUAL_RULES.frequency;
         if (med < f.minMedianCount || n - med < f.minExtra || n < f.minRatio * med) continue;
         const these = g.members.filter((m) => inPeriod(m, target.from, target.to)).slice().reverse();
+        const fkey = `unusual:${cur}:frequency:${target.month}:${g.kind}:${g.key}`;
         found.push({
-          id: `unusual:${cur}:frequency:${g.kind}:${g.key}`, kind: 'frequency', kindLabel: UNUSUAL_KIND_LABEL.frequency, currency: cur, ...curNote,
+          ...mk(fkey, String(n), these.map((m) => m.t.id), target.month),
+          id: fkey, kind: 'frequency', kindLabel: UNUSUAL_KIND_LABEL.frequency, currency: cur, ...curNote,
           title: g.title, date: target.to, dateText: target.label, amountText: `${n} purchases`,
           reason: `${n} recorded purchases ${g.kind === 'payee' ? 'from' : 'in'} ${g.title} in ${target.label}, compared with a usual (median) ${med} a month.`,
           baseline: `Median of ${cmp.used.length} earlier months with recorded transactions (${joinList(used)}): ${past.join(', ')} a month. Accounts compared: ${joinList(cmp.accounts.map((a) => a.name))}.`,
@@ -267,7 +282,7 @@ export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<str
   let moreCount = 0;
   const cards: UnusualCard[] = [];
   for (const cur of currencies) {
-    const mine = found.filter((c) => c.currency === cur && !dismissed.has(c.id)).sort((a, b) => order[a.kind] - order[b.kind] || (a.date > b.date ? -1 : a.date < b.date ? 1 : a.id < b.id ? -1 : 1));
+    const mine = found.filter((c) => c.currency === cur && !resolve(c.id, c.fingerprint).hidden).sort((a, b) => order[a.kind] - order[b.kind] || (a.date > b.date ? -1 : a.date < b.date ? 1 : a.id < b.id ? -1 : 1));
     cards.push(...mine.slice(0, UNUSUAL_RULES.maxShown));
     moreCount += Math.max(0, mine.length - UNUSUAL_RULES.maxShown);
   }
@@ -275,6 +290,7 @@ export function buildUnusualView(input: UnusualInput, dismissed: ReadonlySet<str
     state: found.length > 0 ? 'ready' : enoughHistory ? 'none' : 'insufficient_history',
     cards,
     moreCount,
-    dismissedCount: found.filter((c) => dismissed.has(c.id)).length,
+    dismissedCount: found.filter((c) => resolve(c.id, c.fingerprint).hidden).length,
+    dismissedKeys: found.filter((c) => resolve(c.id, c.fingerprint).hidden).map((c) => c.id),
   };
 }

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { addTransaction, onboard, StaleDataError, WorkspaceStore } from '@clarity/data';
+import { addTransaction, onboard, setInsightState, StaleDataError, WorkspaceStore } from '@clarity/data';
 import { buildDashboard } from '@clarity/engine';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import { engineInput, MemoryAdapter } from '@clarity/data';
@@ -127,5 +127,19 @@ describe('SQLiteAdapter + mobile crypto provider', () => {
     const back = await phone.exportBackup('ios', NOW);
     const web2 = await WorkspaceStore.restoreBackup(new MemoryAdapter('web2'), web, back, { passphrase: 'web passphrase here' });
     expect(web2.data.recurring.map((r) => r.name)).toEqual(['Rent']);
+  });
+
+  it('Phase 6F: saved insight state goes web → phone (SQLite) → web in backups; its key is only in the ciphertext', async () => {
+    const web = createWebCryptoProvider(globalThis.crypto);
+    const { store: webStore, recoveryKey } = await WorkspaceStore.create(new MemoryAdapter('web'), web, 'web passphrase here', { withRecoveryKey: true, now: NOW });
+    await webStore.apply(setInsightState(webStore.ctx(NOW, TODAY), { insightKey: 'recurring:USD:corner bakery:monthly', fingerprint: 'likely|new|fixed|monthly', evidenceTxIds: ['tx_a'] }, 'dismissed'));
+    const file = await webStore.exportBackup('web', NOW);
+    expect(file).not.toContain('corner bakery');
+    const phone = await WorkspaceStore.restoreBackup(new SQLiteAdapter('t5.db'), provider, file, { recoveryKey: recoveryKey! });
+    expect(phone.data.insightStates).toEqual(webStore.data.insightStates);
+    const raw = JSON.stringify([...dbs.get('t5.db')!.rows.values()]);
+    expect(raw).not.toContain('corner bakery');
+    const web2 = await WorkspaceStore.restoreBackup(new MemoryAdapter('web2'), web, await phone.exportBackup('ios', NOW), { passphrase: 'web passphrase here' });
+    expect(web2.data.insightStates).toEqual(webStore.data.insightStates);
   });
 });

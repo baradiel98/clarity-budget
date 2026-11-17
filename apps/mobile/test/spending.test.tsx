@@ -14,7 +14,7 @@ jest.mock('../src/state/session', () => ({
   useData: () => mockData,
   useSession: () => ({ today: '2026-11-13', pendingRecoveryKey: null }),
   useRun: () => jest.fn(),
-  useStore: () => ({ store: { undo: jest.fn() } }),
+  useStore: () => ({ store: { undo: jest.fn() }, demo: true }), // demo mode: session-only insight state (Phase 6F keeps it)
 }));
 
 import { router } from 'expo-router';

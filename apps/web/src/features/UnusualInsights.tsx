@@ -1,12 +1,12 @@
 import { Copy, Repeat2, Store, TrendingUp } from 'lucide-react';
 import {
-  INSIGHTS_DISMISS_NOTE, INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, INSIGHTS_VIEW_TRANSACTIONS, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
+  INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, INSIGHTS_VIEW_TRANSACTIONS, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
   UNUSUAL_NONE, UNUSUAL_NONE_TITLE, UNUSUAL_TITLE, type UnusualCard,
 } from '@clarity/insights';
 import { useRouter } from '../lib/router';
-import { useDismissals, useUnusualView } from '../state/insights';
+import { useInsightStates, useUnusualView } from '../state/insights';
 import { useUi } from '../state/ui';
-import { useToast } from '../ui/Toast';
+import { ChangedNote, DismissNote, ReviewedBadge, StateActions } from './InsightControls';
 
 const ICON = { duplicate: Copy, large: TrendingUp, new_payee: Store, frequency: Repeat2 } as const;
 
@@ -17,7 +17,7 @@ const ICON = { duplicate: Copy, large: TrendingUp, new_payee: Store, frequency: 
  */
 export function UnusualInsights() {
   const v = useUnusualView();
-  const dismissals = useDismissals();
+  const states = useInsightStates();
   return (
     <section className="card spending" aria-labelledby="un-h" data-testid="unusual" style={{ marginTop: 16 }}>
       <div className="card-head"><h2 className="card-title" id="un-h">{UNUSUAL_TITLE}{v && v.cards.length > 0 ? <span className="muted"> · {v.cards.length}</span> : null}</h2></div>
@@ -39,8 +39,8 @@ export function UnusualInsights() {
           {v.cards.length === 0 && <p className="t-callout muted" data-testid="unusual-all-dismissed">All unusual-activity findings are dismissed for now.</p>}
           <div className="insight-list">{v.cards.map((c) => <Finding key={c.id} c={c} />)}</div>
           {v.moreCount > 0 && <p className="hint" data-testid="unusual-more">{v.moreCount} more not listed.</p>}
-          <p className="hint">{INSIGHTS_DISMISS_NOTE}</p>
-          {v.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => dismissals.restoreMatching('unusual:')} data-testid="unusual-restore">{INSIGHTS_SHOW_DISMISSED(v.dismissedCount)}</button>}
+          <DismissNote />
+          {v.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => void states.restore(v.dismissedKeys)} data-testid="unusual-restore">{INSIGHTS_SHOW_DISMISSED(v.dismissedCount)}</button>}
         </>
       )}
     </section>
@@ -48,10 +48,8 @@ export function UnusualInsights() {
 }
 
 function Finding({ c }: { c: UnusualCard }) {
-  const dismissals = useDismissals();
   const { navigate } = useRouter();
   const ui = useUi();
-  const toast = useToast();
   const Icon = ICON[c.kind];
   const hid = `un-${c.id.replace(/[^a-z0-9]/gi, '-')}`;
   const link = c.transactions ? new URLSearchParams({ from: c.transactions.from, to: c.transactions.to, ...(c.transactions.category ? { category: c.transactions.category } : {}), ...(c.transactions.q ? { q: c.transactions.q } : {}) }) : null;
@@ -64,9 +62,11 @@ function Finding({ c }: { c: UnusualCard }) {
           <div className="insight-badges">
             <span className="badge warn" data-testid="unusual-kind">{c.kindLabel}</span>
             {c.currencyNote && <span className="badge" data-testid="unusual-currency">{c.currencyNote}</span>}
+            <ReviewedBadge c={c} />
           </div>
         </div>
       </div>
+      <ChangedNote c={c} />
       <dl className="insight-facts spending-facts">
         <div><dt>{c.kind === 'frequency' ? 'Month' : 'Date'}</dt><dd data-testid="unusual-date">{c.dateText}</dd></div>
         <div><dt>{c.kind === 'frequency' ? 'Purchases' : 'Amount'}</dt><dd className="num" data-testid="unusual-amount">{c.amountText}</dd></div>
@@ -88,8 +88,7 @@ function Finding({ c }: { c: UnusualCard }) {
       <div className="insight-actions">
         {c.transactionId && <button className="btn btn-secondary btn-sm" data-testid="unusual-open" onClick={() => ui.openAdd({ editId: c.transactionId! })}>Open transaction</button>}
         {link && <button className="btn btn-ghost btn-sm" data-testid="unusual-transactions" onClick={() => navigate(`/transactions?${link.toString()}`)}>{INSIGHTS_VIEW_TRANSACTIONS}</button>}
-        <button className="btn btn-ghost btn-sm" aria-label={`Dismiss: ${c.kindLabel}, ${c.title}, ${c.dateText}`} data-testid="unusual-dismiss"
-          onClick={() => { dismissals.dismiss(c.id); toast({ message: `${c.title} (${c.kindLabel.toLowerCase()}) dismissed for this session. Nothing was deleted or changed.` }); }}>Dismiss</button>
+        <StateActions c={c} title={`${c.title} (${c.kindLabel.toLowerCase()})`} label={`${c.kindLabel}, ${c.title}, ${c.dateText}`} prefix="unusual" />
       </div>
     </article>
   );

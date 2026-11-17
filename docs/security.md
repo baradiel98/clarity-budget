@@ -70,6 +70,9 @@ On mobile, everyday unlock uses biometrics, so the KDF runs only:
 | Auto-lock | after inactivity (default 15 min) and when the tab is hidden for that long | when the app goes to the background (configurable grace period); content hidden in the app switcher |
 | Persistence | `navigator.storage.persist()` requested; result shown in the Privacy Center | app sandbox |
 
+### Insight state (Phase 6F)
+Dismissed and reviewed insights are rows of the logical table `insightStates`, encrypted like every other row. The row id is random (`ins_` + 16 base-36 characters); the finding's key (which can contain a payee name), its fingerprint and the transactions it rests on are only inside the ciphertext, never in the storage index or the backup file's plain JSON. Added without a schema version change: an older app skips the table and keeps its rows (verified by tests). The financial engine never reads it.
+
 ## Remembered devices (web, "Remember this device")
 **What it does.** After a successful unlock with the passphrase or recovery key, the user can choose to remember this browser for 7 or 30 days. Until then, opening or refreshing Clarity in that browser does not ask for the passphrase.
 

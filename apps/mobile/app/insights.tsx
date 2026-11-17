@@ -3,12 +3,12 @@ import { Repeat } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_DISMISS_NOTE, INSIGHTS_INSUFFICIENT,
+  INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_INSUFFICIENT,
   INSIGHTS_INSUFFICIENT_TITLE, INSIGHTS_INTRO, INSIGHTS_LIKELY_HINT, INSIGHTS_LIKELY_TITLE, INSIGHTS_LOADING, INSIGHTS_NONE, INSIGHTS_NONE_TITLE,
   INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, type InsightCard,
 } from '@clarity/insights';
 import { TERMS } from '@clarity/shared';
-import { useDismissals, useInsightsView } from '../src/state/insights';
+import { useInsightStates, useInsightsView } from '../src/state/insights';
 import { SpendingInsights } from '../src/features/SpendingInsights';
 import { UnusualInsights } from '../src/features/UnusualInsights';
 import { setAddPrefill } from '../src/state/nav';
@@ -18,7 +18,7 @@ import { IconBubble } from '../src/ui/ListRow';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
-import { useToast } from '../src/ui/Toast';
+import { ChangedNote, DismissNote, ReviewedBadge, StateActions } from '../src/features/InsightControls';
 
 /**
  * Phase 6B: repeated payments found in the recorded transactions (packages/insights). Read-only: nothing here changes a
@@ -26,7 +26,7 @@ import { useToast } from '../src/ui/Toast';
  */
 export default function Insights() {
   const view = useInsightsView();
-  const dismissals = useDismissals();
+  const states = useInsightStates();
   return (
     <SubScreen title={INSIGHTS_TITLE}>
       <T color="textSecondary" testID="insights-intro">{INSIGHTS_INTRO}</T>
@@ -51,7 +51,7 @@ export default function Insights() {
           <View testID="insights-all-dismissed" style={{ gap: 6 }}>
             <T variant="headline">{INSIGHTS_ALL_DISMISSED_TITLE}</T>
             <T color="textSecondary">{INSIGHTS_ALL_DISMISSED}</T>
-            <Button small kind="secondary" title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={() => dismissals.restoreMatching('recurring:')} testID="insights-restore" style={{ alignSelf: 'flex-start', marginTop: 6 }} />
+            <Button small kind="secondary" title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={() => void states.restore(view.dismissedKeys)} testID="insights-restore" style={{ alignSelf: 'flex-start', marginTop: 6 }} />
           </View>
         </Card>
       ) : (
@@ -66,8 +66,8 @@ export default function Insights() {
               </Card>
             ),
           )}
-          <T variant="footnote" color="textTertiary" testID="insights-dismiss-note">{INSIGHTS_DISMISS_NOTE}</T>
-          {view.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={() => dismissals.restoreMatching('recurring:')} testID="insights-restore" />}
+          <DismissNote testID="insights-dismiss-note" />
+          {view.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={() => void states.restore(view.dismissedKeys)} testID="insights-restore" />}
         </>
       )}
       {view && view.alreadyScheduledCount > 0 && <T variant="footnote" color="textTertiary" testID="insights-already-scheduled">{INSIGHTS_ALREADY_SCHEDULED(view.alreadyScheduledCount)}</T>}
@@ -89,14 +89,8 @@ function Fact({ k, v, testID }: { k: string; v: string | number; testID?: string
 }
 
 function Insight({ c, first }: { c: InsightCard; first: boolean }) {
-  const dismissals = useDismissals();
-  const toast = useToast();
   const { c: col } = useTheme();
   const [open, setOpen] = useState(false);
-  const dismiss = () => {
-    dismissals.dismiss(c.id);
-    toast({ message: `${c.payee} dismissed for this session. Nothing was deleted or changed.` });
-  };
   return (
     <View testID="insight" style={{ gap: 10, paddingTop: 12, marginTop: first ? 4 : 8, borderTopWidth: first ? 0 : 1, borderTopColor: col.border }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -107,9 +101,11 @@ function Insight({ c, first }: { c: InsightCard; first: boolean }) {
             <Badge label={c.kindLabel} />
             <View testID="insight-confidence"><Badge label={c.confidenceLabel} tone={c.confidence === 'likely' ? 'accent' : 'warn'} /></View>
             {c.currencyNote && <View testID="insight-currency"><Badge label={c.currencyNote} /></View>}
+            <ReviewedBadge c={c} />
           </View>
         </View>
       </View>
+      <ChangedNote c={c} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 12 }}>
         <Fact k="Amount" v={c.amountText} testID="insight-amount" />
         <Fact k="How often" v={c.frequency} testID="insight-frequency" />
@@ -130,7 +126,7 @@ function Insight({ c, first }: { c: InsightCard; first: boolean }) {
         </View>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Button small kind="secondary" title="Dismiss" accessibilityLabel={`Dismiss insight: ${c.payee}`} onPress={dismiss} testID="insight-dismiss" />
+        <StateActions c={c} title={c.payee} label={c.payee} prefix="insight" dismissKind={'secondary'} />
       </View>
     </View>
   );

@@ -1,10 +1,17 @@
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { buildInsightsView, buildSpendingView, buildUnusualView, createSessionDismissals, detectRecurringPayments, type InsightsInput, type InsightsView, type RecurringDetection, type SessionDismissals, type SpendingView, type UnusualView } from '@clarity/insights';
-import { useData, useSession } from './session';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { clearInsightStates, setInsightState } from '@clarity/data';
+import {
+  buildInsightsView, buildSpendingView, buildUnusualView, createSessionDismissals, detectRecurringPayments, insightResolver, recurringFingerprint,
+  type InsightMark, type InsightsInput, type InsightStateLike, type InsightsView, type RecurringDetection, type SessionDismissals, type SpendingView, type UnusualView,
+} from '@clarity/insights';
+import { useData, useRun, useSession, useStore } from './session';
 
 /**
- * Phase 6B: Insights dismissed in this session. Held in memory by the unlocked app shell only: it is gone when Clarity
- * locks, reloads or is closed. Never stored, backed up or sent anywhere.
+ * Insight dismissals and acknowledgements.
+ *  - Phase 6F (a saved workspace): stored in the encrypted workspace (`insightStates`) through the normal store
+ *    operations, with undo, so they survive reload, lock and backup/restore. Stale records are pruned in the same
+ *    write as the next dismiss or acknowledge; opening Insights never writes anything.
+ *  - Demo mode (nothing is saved): kept in memory for the session only, as in Phase 6B; gone when the demo ends.
  */
 const Ctx = createContext<SessionDismissals | null>(null);
 
@@ -13,10 +20,56 @@ export function InsightsProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={d}>{children}</Ctx.Provider>;
 }
 
-export function useDismissals(): SessionDismissals {
+function useSessionStates(): SessionDismissals {
   const d = useContext(Ctx);
   if (!d) throw new Error('InsightsProvider missing');
   return d;
+}
+
+export interface InsightStateApi {
+  /** Saved (or, in demo mode, session) records the views apply. */
+  records: readonly InsightStateLike[];
+  /** True when the state is saved in the workspace (false in demo mode). */
+  saved: boolean;
+  dismiss(c: InsightMark): Promise<{ ok: boolean; undo: () => void }>;
+  acknowledge(c: InsightMark): Promise<{ ok: boolean; undo: () => void }>;
+  /** Removes the state of these findings ("Show dismissed"). */
+  restore(keys: readonly string[]): Promise<void>;
+}
+
+export function useInsightStates(): InsightStateApi {
+  const session = useSessionStates();
+  const sessionRecords = useSyncExternalStore(session.subscribe, session.records);
+  const { store, demo } = useStore();
+  const data = useData();
+  const run = useRun();
+  const saved = !demo;
+  const records = saved ? data.insightStates : sessionRecords;
+  const act = useCallback(async (c: InsightMark, status: 'dismissed' | 'acknowledged') => {
+    const input = { insightKey: c.key, fingerprint: c.fingerprint, evidenceTxIds: c.evidenceTxIds, ...(c.period ? { period: c.period } : {}) };
+    if (!saved) {
+      const before = session.records().find((r) => r.insightKey === c.key);
+      if (status === 'dismissed') session.dismiss(c.key, c.fingerprint);
+      else session.acknowledge(c.key, c.fingerprint);
+      return {
+        ok: true,
+        undo: () => {
+          session.clear([c.key]);
+          if (before?.status === 'dismissed') session.dismiss(before.insightKey, before.fingerprint);
+          else if (before) session.acknowledge(before.insightKey, before.fingerprint);
+        },
+      };
+    }
+    const r = await run((ctx) => setInsightState(ctx, input, status), { undoLabel: status === 'dismissed' ? 'Dismiss insight' : 'Mark insight as reviewed' });
+    return { ok: r.ok, undo: () => void store.undo() };
+  }, [saved, session, run, store]);
+  const dismiss = useCallback((c: InsightMark) => act(c, 'dismissed'), [act]);
+  const acknowledge = useCallback((c: InsightMark) => act(c, 'acknowledged'), [act]);
+  const restore = useCallback(async (keys: readonly string[]) => {
+    if (!saved) { session.clear(keys); return; }
+    await run((ctx) => clearInsightStates(ctx, keys), { undoLabel: 'Show dismissed insights' });
+  }, [saved, session, run]);
+  return useMemo(() => ({ records, saved, dismiss, acknowledge, restore }), [records, saved, dismiss, acknowledge, restore]);
 }
 
 function useInput(): InsightsInput {
@@ -27,27 +80,28 @@ function useInput(): InsightsInput {
 
 /**
  * The Insights screen's content. Detection runs just after the screen first paints (`null` until then: the loading
- * state), and again only when the records change; dismissing filters the same result.
+ * state), and again only when the records change; dismissing or acknowledging applies to the same result.
  */
 export function useInsightsView(): InsightsView | null {
   const input = useInput();
-  const dismissals = useDismissals();
-  const ids = useSyncExternalStore(dismissals.subscribe, dismissals.ids);
+  const { records } = useInsightStates();
   const [detection, setDetection] = useState<{ input: InsightsInput; d: RecurringDetection } | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setDetection({ input, d: detectRecurringPayments(input) }), 0);
     return () => clearTimeout(t);
   }, [input]);
-  return useMemo(() => (detection ? buildInsightsView(detection.input, ids, detection.d) : null), [detection, ids]);
+  return useMemo(() => (detection ? buildInsightsView(detection.input, records, detection.d) : null), [detection, records]);
 }
 
-/** Home's one quiet line: how many insights are listed (not dismissed) right now. */
+/** Home's one quiet line: repeated payments listed now that aren't marked Reviewed (dismissed and reviewed don't count). */
 export function useInsightCount(): number {
   const input = useInput();
-  const dismissals = useDismissals();
-  const ids = useSyncExternalStore(dismissals.subscribe, dismissals.ids);
+  const { records } = useInsightStates();
   const d = useMemo(() => detectRecurringPayments(input), [input]);
-  return d.patterns.filter((p) => !ids.has(p.id)).length;
+  return useMemo(() => {
+    const resolve = insightResolver(records);
+    return d.patterns.filter((p) => { const r = resolve(p.id, recurringFingerprint(p)); return !r.hidden && !r.reviewed; }).length;
+  }, [d, records]);
 }
 
 /**
@@ -57,28 +111,26 @@ export function useInsightCount(): number {
 export function useSpendingView(): SpendingView | null {
   const data = useData();
   const { today } = useSession();
-  const dismissals = useDismissals();
-  const ids = useSyncExternalStore(dismissals.subscribe, dismissals.ids);
+  const { records } = useInsightStates();
   const input = useMemo(() => ({ transactions: data.transactions, accounts: data.accounts, categories: data.categories, today, baseCurrency: data.settings.baseCurrency }), [data.transactions, data.accounts, data.categories, today, data.settings.baseCurrency]);
   const [ready, setReady] = useState<typeof input | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setReady(input), 0);
     return () => clearTimeout(t);
   }, [input]);
-  return useMemo(() => (ready ? buildSpendingView(ready, ids) : null), [ready, ids]);
+  return useMemo(() => (ready ? buildSpendingView(ready, records) : null), [ready, records]);
 }
 
-/** Phase 6E: unusual activity (packages/insights `buildUnusualView`); same loading and dismissal pattern as above. */
+/** Phase 6E: unusual activity (packages/insights `buildUnusualView`); same loading and state pattern as above. */
 export function useUnusualView(): UnusualView | null {
   const data = useData();
   const { today } = useSession();
-  const dismissals = useDismissals();
-  const ids = useSyncExternalStore(dismissals.subscribe, dismissals.ids);
+  const { records } = useInsightStates();
   const input = useMemo(() => ({ transactions: data.transactions, accounts: data.accounts, categories: data.categories, recurring: data.recurring, today, baseCurrency: data.settings.baseCurrency }), [data.transactions, data.accounts, data.categories, data.recurring, today, data.settings.baseCurrency]);
   const [ready, setReady] = useState<typeof input | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setReady(input), 0);
     return () => clearTimeout(t);
   }, [input]);
-  return useMemo(() => (ready ? buildUnusualView(ready, ids) : null), [ready, ids]);
+  return useMemo(() => (ready ? buildUnusualView(ready, records) : null), [ready, records]);
 }

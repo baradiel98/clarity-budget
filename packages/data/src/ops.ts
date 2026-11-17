@@ -50,5 +50,5 @@ export function inverseOps(before: WorkspaceData, ops: readonly Op[]): Op[] {
 }
 
 export function emptyWorkspace(settings: WorkspaceData['settings']): WorkspaceData {
-  return { accounts: [], transactions: [], recurring: [], exceptions: [], categories: [], settings, importBatches: [], mappingProfiles: [] };
+  return { accounts: [], transactions: [], recurring: [], exceptions: [], categories: [], settings, importBatches: [], mappingProfiles: [], insightStates: [] };
 }

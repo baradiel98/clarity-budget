@@ -1,12 +1,12 @@
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import {
   SPENDING_INSUFFICIENT, SPENDING_INSUFFICIENT_TITLE, SPENDING_INTRO, SPENDING_MORE, SPENDING_NONE, SPENDING_NONE_TITLE, SPENDING_TITLE,
-  INSIGHTS_DISMISS_NOTE, INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, INSIGHTS_VIEW_TRANSACTIONS, type SpendingCard,
+  INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, INSIGHTS_VIEW_TRANSACTIONS, type SpendingCard,
 } from '@clarity/insights';
 import { useRouter } from '../lib/router';
-import { useDismissals, useSpendingView } from '../state/insights';
+import { useInsightStates, useSpendingView } from '../state/insights';
 import { useUi } from '../state/ui';
-import { useToast } from '../ui/Toast';
+import { ChangedNote, DismissNote, ReviewedBadge, StateActions } from './InsightControls';
 
 /**
  * Phase 6D: changes in recorded spending, on the Insights screen (packages/insights `buildSpendingView`). Read-only:
@@ -14,7 +14,7 @@ import { useToast } from '../ui/Toast';
  */
 export function SpendingInsights() {
   const v = useSpendingView();
-  const dismissals = useDismissals();
+  const states = useInsightStates();
   return (
     <section className="card spending" aria-labelledby="sp-h" data-testid="spending" style={{ marginTop: 16 }}>
       <div className="card-head"><h2 className="card-title" id="sp-h">{SPENDING_TITLE}{v && v.cards.length > 0 ? <span className="muted"> · {v.cards.length}</span> : null}</h2></div>
@@ -41,8 +41,8 @@ export function SpendingInsights() {
             <summary>What was compared</summary>
             <ul className="hint spending-checked" data-testid="spending-checked">{v.checked.map((c) => <li key={c}>{c}</li>)}</ul>
           </details>
-          <p className="hint">{INSIGHTS_DISMISS_NOTE}</p>
-          {v.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => dismissals.restoreMatching('spending:')} data-testid="spending-restore">{INSIGHTS_SHOW_DISMISSED(v.dismissedCount)}</button>}
+          <DismissNote />
+          {v.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => void states.restore(v.dismissedKeys)} data-testid="spending-restore">{INSIGHTS_SHOW_DISMISSED(v.dismissedCount)}</button>}
         </>
       )}
     </section>
@@ -50,10 +50,8 @@ export function SpendingInsights() {
 }
 
 function Change({ c }: { c: SpendingCard }) {
-  const dismissals = useDismissals();
   const { navigate } = useRouter();
   const ui = useUi();
-  const toast = useToast();
   const hid = `sp-${c.id.replace(/[^a-z0-9]/gi, '-')}`;
   const link = new URLSearchParams({ from: c.transactions.from, to: c.transactions.to, ...(c.transactions.category ? { category: c.transactions.category } : {}), ...(c.transactions.q ? { q: c.transactions.q } : {}) });
   return (
@@ -66,9 +64,11 @@ function Change({ c }: { c: SpendingCard }) {
             <span className="badge">{c.groupLabel}</span>
             <span className={`badge ${c.direction === 'up' ? 'warn' : 'accent'}`} data-testid="spending-direction">{c.direction === 'up' ? 'More than usual' : 'Less than usual'}</span>
             {c.currencyNote && <span className="badge" data-testid="spending-currency">{c.currencyNote}</span>}
+            <ReviewedBadge c={c} />
           </div>
         </div>
       </div>
+      <ChangedNote c={c} />
       <dl className="insight-facts spending-facts">
         <div><dt>Period</dt><dd data-testid="spending-period">{c.periodText}</dd></div>
         <div><dt>Recorded</dt><dd className="num" data-testid="spending-amount">{c.amountText}</dd></div>
@@ -96,8 +96,7 @@ function Change({ c }: { c: SpendingCard }) {
       </details>
       <div className="insight-actions">
         <button className="btn btn-secondary btn-sm" data-testid="spending-transactions" onClick={() => navigate(`/transactions?${link.toString()}`)}>{INSIGHTS_VIEW_TRANSACTIONS}</button>
-        <button className="btn btn-ghost btn-sm" aria-label={`Dismiss spending change: ${c.title}, ${c.periodText}`} data-testid="spending-dismiss"
-          onClick={() => { dismissals.dismiss(c.id); toast({ message: `${c.title} (${c.periodText}) dismissed for this session. Nothing was deleted or changed.` }); }}>Dismiss</button>
+        <StateActions c={c} title={`${c.title} (${c.periodText})`} label={`${c.title}, ${c.periodText}`} prefix="spending" />
       </div>
     </article>
   );

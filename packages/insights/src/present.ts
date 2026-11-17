@@ -1,5 +1,6 @@
 import { formatCents, formatShortDate, formatWeekdayDate, type Account, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction } from '@clarity/shared';
 import { merchantKey } from '@clarity/engine';
+import { insightResolver, markOf, type InsightMark, type InsightStateLike, type InsightStates } from './state';
 import { detectRecurringPayments, LIKELY_OCCURRENCES, MIN_OCCURRENCES, type Cadence, type RecurringDetection, type RecurringPattern } from './recurring';
 
 /**
@@ -40,7 +41,7 @@ export interface InsightEvidence {
   accountName: string;
 }
 
-export interface InsightCard {
+export interface InsightCard extends InsightMark {
   id: string;
   confidence: 'likely' | 'possible';
   confidenceLabel: string;
@@ -73,6 +74,8 @@ export interface InsightsView {
   likely: InsightCard[];
   possible: InsightCard[];
   dismissedCount: number;
+  /** Keys of the findings hidden now (for "Show dismissed"). */
+  dismissedKeys: string[];
   /** Repeated payees not listed because they are already in the schedule (never shown as insights). */
   alreadyScheduledCount: number;
 }
@@ -85,7 +88,10 @@ export interface InsightsInput {
   baseCurrency: CurrencyCode;
 }
 
-function card(p: RecurringPattern, input: InsightsInput): InsightCard {
+/** Phase 6F fingerprint: confidence, scheduled-match status, fixed/variable, cadence (new payments alone don't change it). */
+export const recurringFingerprint = (p: RecurringPattern) => `${p.confidence}|${p.qualification}|${p.amount.kind}|${p.cadence}`;
+
+function card(p: RecurringPattern, input: InsightsInput, mark: InsightMark): InsightCard {
   const cur = p.currency;
   const money = (c: number) => formatCents(c, cur);
   const a = p.amount;
@@ -102,6 +108,7 @@ function card(p: RecurringPattern, input: InsightsInput): InsightCard {
   const why = `${n} recorded payments to ${p.merchant}, ${APART[p.cadence]} (${gaps} days between them), ${a.kind === 'fixed' ? 'for about the same amount each time' : 'for amounts that vary'}. ${reason}`;
   const names = p.possiblyScheduledAs.map((m) => `“${m.name}”`).join(', ');
   return {
+    ...mark,
     id: p.id,
     confidence: p.confidence,
     confidenceLabel: p.confidence === 'likely' ? INSIGHTS_LIKELY_TITLE : INSIGHTS_POSSIBLE_TITLE,
@@ -143,30 +150,43 @@ function insufficientHistory(input: InsightsInput): boolean {
   return true;
 }
 
-/** The Insights screen's content. `dismissed` holds ids dismissed in this session (never stored). */
-export function buildInsightsView(input: InsightsInput, dismissed: ReadonlySet<string> = new Set(), detection?: RecurringDetection): InsightsView {
+/**
+ * The Insights screen's content. `states`: a session set of dismissed keys (demo mode), or the saved dismissals and
+ * acknowledgements (Phase 6F), which apply only while a finding's fingerprint is unchanged.
+ */
+export function buildInsightsView(input: InsightsInput, states: InsightStates = new Set(), detection?: RecurringDetection): InsightsView {
   const d = detection ?? detectRecurringPayments(input);
-  const shown = d.patterns.filter((p) => !dismissed.has(p.id));
+  const resolve = insightResolver(states);
+  const marked = d.patterns.map((p) => ({ p, m: markOf(resolve, p.id, recurringFingerprint(p), p.occurrences.map((o) => o.transactionId)) }));
+  const shown = marked.filter((x) => !x.m.hidden);
   const dismissedCount = d.patterns.length - shown.length;
-  const cards = shown.map((p) => card(p, input));
+  const cards = shown.map(({ p, m: { hidden: _h, ...mark } }) => card(p, input, mark));
   const state: InsightsState = d.patterns.length === 0 ? (insufficientHistory(input) ? 'insufficient_history' : 'none') : shown.length === 0 ? 'all_dismissed' : 'ready';
   return {
     state,
     likely: cards.filter((c) => c.confidence === 'likely'),
     possible: cards.filter((c) => c.confidence === 'possible'),
     dismissedCount,
+    dismissedKeys: marked.filter((x) => x.m.hidden).map((x) => x.p.id),
     alreadyScheduledCount: d.suppressed.length,
   };
 }
 
 /**
- * Session-only dismissals: an in-memory set, never written to storage, a backup or anywhere else. Each app keeps one
- * for as long as it runs and clears it when it locks (Phase 6F decides persistent acknowledgement).
+ * Session-only insight state (demo mode, and the Phase 6B behaviour): in memory only, never written to storage, a
+ * backup or anywhere else; gone when Clarity locks or closes. Same rules as saved state: a dismissal or acknowledgement
+ * applies while the fingerprint is unchanged ('*' when dismissed without one).
  */
 export interface SessionDismissals {
   has(id: string): boolean;
+  /** Keys dismissed (session set, as in Phase 6B). */
   ids(): ReadonlySet<string>;
-  dismiss(id: string): void;
+  /** Every record, with fingerprints (dismissed and acknowledged). */
+  records(): readonly InsightStateLike[];
+  dismiss(id: string, fingerprint?: string): void;
+  acknowledge(id: string, fingerprint: string): void;
+  /** Removes the state of these keys. */
+  clear(keys: readonly string[]): void;
   restoreAll(): void;
   /** Restores only the ids starting with `prefix` (e.g. 'recurring:' or 'spending:'). */
   restoreMatching(prefix: string): void;
@@ -174,15 +194,28 @@ export interface SessionDismissals {
 }
 
 export function createSessionDismissals(): SessionDismissals {
+  let recs: readonly InsightStateLike[] = [];
   let set: ReadonlySet<string> = new Set();
   const subs = new Set<() => void>();
-  const emit = () => subs.forEach((f) => f());
+  const update = (next: readonly InsightStateLike[]) => {
+    recs = next;
+    set = new Set(next.filter((r) => r.status === 'dismissed').map((r) => r.insightKey));
+    subs.forEach((f) => f());
+  };
+  const put = (r: InsightStateLike) => {
+    const cur = recs.find((x) => x.insightKey === r.insightKey);
+    if (cur && cur.status === r.status && cur.fingerprint === r.fingerprint) return;
+    update([...recs.filter((x) => x.insightKey !== r.insightKey), r]);
+  };
   return {
     has: (id) => set.has(id),
     ids: () => set,
-    dismiss: (id) => { if (!set.has(id)) { set = new Set([...set, id]); emit(); } },
-    restoreAll: () => { if (set.size) { set = new Set(); emit(); } },
-    restoreMatching: (prefix) => { const next = new Set([...set].filter((id) => !id.startsWith(prefix))); if (next.size !== set.size) { set = next; emit(); } },
+    records: () => recs,
+    dismiss: (id, fingerprint = '*') => put({ insightKey: id, status: 'dismissed', fingerprint }),
+    acknowledge: (id, fingerprint) => put({ insightKey: id, status: 'acknowledged', fingerprint }),
+    clear: (keys) => { const k = new Set(keys); if (recs.some((r) => k.has(r.insightKey))) update(recs.filter((r) => !k.has(r.insightKey))); },
+    restoreAll: () => { if (recs.length) update([]); },
+    restoreMatching: (prefix) => { if (recs.some((r) => r.insightKey.startsWith(prefix))) update(recs.filter((r) => !r.insightKey.startsWith(prefix))); },
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
   };
 }

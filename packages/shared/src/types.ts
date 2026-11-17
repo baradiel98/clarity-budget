@@ -313,6 +313,27 @@ export interface ImportBatch {
   updatedAt: number;
 }
 
+/**
+ * Phase 6F: what the user did with one insight (a finding on the Insights screen). Stored encrypted like every other
+ * row; the row `id` is random (it is stored in plain text by the storage index and in backups), and the insight's key,
+ * which can contain a payee name, is only inside the encrypted value. Never read by the financial engine.
+ */
+export interface InsightState {
+  id: ID;
+  /** The finding's stable key (e.g. `spending:USD:month:2026-10:category:cat_dining`). */
+  insightKey: string;
+  /** Dismissed: hidden. Acknowledged: shown as Reviewed. Both only while `fingerprint` still matches the finding. */
+  status: 'dismissed' | 'acknowledged';
+  /** The finding's evidence summary when the user acted; a different one means its evidence changed. */
+  fingerprint: string;
+  /** Transactions the finding rested on (for pruning when all of them are gone). May be empty. */
+  evidenceTxIds: ID[];
+  /** 'YYYY-MM' for findings about one calendar month (kept for 13 calendar months). */
+  period?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** Everything that belongs to one workspace, decrypted, in memory. */
 export interface WorkspaceData {
   accounts: Account[];
@@ -323,6 +344,8 @@ export interface WorkspaceData {
   settings: Settings;
   importBatches: ImportBatch[];
   mappingProfiles: MappingProfile[];
+  /** Phase 6F. Added without a schema version change: older apps skip this table and keep its rows. */
+  insightStates: InsightState[];
 }
 
 export type TableName =
@@ -333,7 +356,8 @@ export type TableName =
   | 'categories'
   | 'settings'
   | 'importBatches'
-  | 'mappingProfiles';
+  | 'mappingProfiles'
+  | 'insightStates';
 
 export const TABLES: readonly TableName[] = [
   'accounts',
@@ -344,4 +368,5 @@ export const TABLES: readonly TableName[] = [
   'settings',
   'importBatches',
   'mappingProfiles',
+  'insightStates',
 ] as const;
