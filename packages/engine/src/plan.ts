@@ -4,6 +4,7 @@ import {
   endOfMonth,
   formatShortDate,
   formatCents,
+  FULL_BALANCE_COVERED,
   TERMS,
   type Account,
   type Cents,
@@ -186,7 +187,8 @@ export function eventDetailNotes(e: ForecastEvent, cur: CurrencyCode): string[] 
   const short = e.unfundedCents ? `only ${formatCents(e.cashDeltaCents, cur)} is available to move; ${formatCents(e.unfundedCents, cur)} not counted` : undefined;
   const cover = e.source === 'archived_balance' ? (e.label.includes('(archived)') ? 'an archived account\'s negative balance; still owed' : 'a negative balance on an account not counted as spendable; still owed') : e.coverCents ? `the account it's paid from is short; ${formatCents(e.coverCents, cur)} has to come from your spendable accounts` : undefined;
   const repaid = e.repaidCents ? `${formatCents(e.repaidCents, cur)} of it repays an overdrawn balance already counted, so it isn't counted again` : undefined;
-  return [short, cover, repaid].filter((x): x is string => !!x);
+  const earlier = e.coveredByEarlierPayment ? FULL_BALANCE_COVERED.toLowerCase() : undefined;
+  return [short, cover, repaid, earlier].filter((x): x is string => !!x);
 }
 
 function eventLine(e: ForecastEvent, cur: CurrencyCode): ExplainLine {
@@ -647,6 +649,8 @@ export interface UpcomingItem {
   occurrence?: Occurrence;
   txId?: ID;
   isIncome: boolean;
+  /** A full-balance card payment sized to $0: an earlier full-balance payment to the same card already pays what it owes. */
+  coveredByEarlierPayment?: true;
 }
 
 function projectionExplanation(f: Forecast, upTo: ISODate, title: string, cur: CurrencyCode, accounts: readonly Account[]): Explanation {
@@ -725,8 +729,10 @@ export function buildDashboard(input: EngineInput): Dashboard {
         id: `occ:${o.key}`,
         date: o.date,
         label: o.name,
-        cents: ev ? ev.cashDeltaCents || (ev.legs.find((l) => l.accountId === o.accountId)?.deltaCents ?? 0) : sign * o.amountCents,
-        affectsCash: !ev || ev.cashDeltaCents !== 0 || ev.legs.length === 0,
+        cents: ev?.coveredByEarlierPayment ? 0 : ev ? ev.cashDeltaCents || (ev.legs.find((l) => l.accountId === o.accountId)?.deltaCents ?? 0) : sign * o.amountCents,
+        // a full-balance payment an earlier one covers is still a payment from cash (of $0), not a card charge
+        affectsCash: !ev || ev.cashDeltaCents !== 0 || ev.legs.length === 0 || !!ev.coveredByEarlierPayment,
+        ...(ev?.coveredByEarlierPayment ? { coveredByEarlierPayment: true as const } : {}),
         status: o.status,
         occurrence: ev?.occurrence ?? o,
         isIncome: o.kind === 'income',

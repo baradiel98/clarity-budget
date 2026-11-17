@@ -80,6 +80,12 @@ export interface ForecastEvent {
   coverAccountId?: ID;
   /** Phase 5A.1: the account whose counted overdrawn balance `repaidCents` repays (read-only, for the ledger). */
   repaidAccountId?: ID;
+  /**
+   * A full-balance card payment sized to $0 because an earlier full-balance payment to the same card on the same day
+   * already pays everything the card owes at the start of the day (e.g. last month's unrecorded payment, counted
+   * today). Kept in the forecast so it can be traced; read-only, for presentation.
+   */
+  coveredByEarlierPayment?: true;
 }
 
 /** A transfer out of a non-spendable asset account (e.g. savings) that asks for more than the account holds. */
@@ -401,7 +407,12 @@ export function buildForecast(input: ForecastInput): Forecast {
     const accountStart = Object.fromEntries(balances);
     let seq = 0;
 
-    // Resolve legs. Card full-balance payments use the card balance at the start of the day.
+    // Resolve legs. Card full-balance payments use the card balance at the start of the day. Several full-balance
+    // payments to the same card on the same day (an overdue one counted today, plus another overdue one or one due
+    // today) pay the same debt: together they pay what the card owes at the start of the day, never more. The first
+    // one listed (the oldest: occurrences are in date order) pays it; the later ones pay what is left, normally $0.
+    // A payment from an account in another currency isn't counted (step 0 below), so it takes none of it.
+    const fullBalancePaid = new Map<ID, Cents>();
     for (const e of events) {
       if (e.legs.length > 0 || !e.occurrence) continue;
       const o = e.occurrence;
@@ -410,6 +421,14 @@ export function buildForecast(input: ForecastInput): Forecast {
         const cardId = o.toAccountId;
         const owed = cardId ? -(balances.get(cardId) ?? 0) : 0;
         amount = owed > 0 ? owed : 0;
+        if (cardId && accountById.get(o.accountId)?.currency === accountById.get(cardId)?.currency) {
+          const paid = fullBalancePaid.get(cardId) ?? 0;
+          if (paid > 0) {
+            amount = Math.max(0, amount - paid);
+            if (amount === 0) e.coveredByEarlierPayment = true;
+          }
+          fullBalancePaid.set(cardId, paid + amount);
+        }
         e.occurrence = { ...o, amountCents: amount };
       }
       e.legs = legsForOccurrence(o, amount);

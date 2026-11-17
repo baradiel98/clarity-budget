@@ -59,8 +59,10 @@ describe('Home figures shown (Phase 4B.2)', () => {
 
   it('overdue bills (Jan 10, 2027): Safe to Spend\'s low is today and is shown once (on its card)', () => {
     const v = buildHomeView(buildDemoWorkspace('2026-11-13', Date.UTC(2026, 10, 13)), '2027-01-10'); const d = v.dashboard;
-    expect([d.safeToSpend.lowPoint.date, d.safeToSpend.lowPoint.cents, d.safeToSpend.shortfallCents]).toEqual(['2027-01-10', -134839, 154839]);
-    expect([d.lowestThroughMonthEnd.cents, d.lowestBeforeNextIncome!.cents, d.endOfDay.cents]).toEqual([-134839, -134839, -134839]); // 2,871.23 − 2×(1,450.00 + 253.41 + 250.00 + 91.40 + 65.00): two overdue card payments, each $5.75 more since the sample-data id fix
+    expect([d.safeToSpend.lowPoint.date, d.safeToSpend.lowPoint.cents, d.safeToSpend.shortfallCents]).toEqual(['2027-01-10', -109498, 129498]);
+    // 2,871.23 − 2×(1,450.00 + 250.00 + 91.40 + 65.00) − 253.41: the two overdue full-balance card payments (Nov 25, Dec 25)
+    // pay the Visa's $253.41 once, not twice (fixed 2026-11-16; was −1,348.39 / 1,548.39)
+    expect([d.lowestThroughMonthEnd.cents, d.lowestBeforeNextIncome!.cents, d.endOfDay.cents]).toEqual([-109498, -109498, -109498]);
     expect(v.show).toEqual({ stsLow: true, monthLow: false, lowBeforeIncome: false, endOfDay: false });
   });
 });

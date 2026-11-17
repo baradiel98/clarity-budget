@@ -263,6 +263,8 @@ export const LEDGER_COVER_PAYMENT = (account: string, canCover: string, total: s
   own
     ? `${account} can cover ${canCover} of this ${total} payment. The other ${rest} is a shortfall: Safe to Spend counts it against your spendable accounts, and Clarity hasn't chosen which one covers it. The balance shown here assumes the whole ${total} is taken from ${account} with nothing moved in first. What your bank would actually do (pay it and overdraw the account, decline it, or charge a fee) depends on your bank; Clarity can't know.`
     : `${account} can cover ${canCover} of this ${total} payment. The other ${rest} is a shortfall counted here against your spendable accounts; Clarity hasn't chosen which one covers it.`;
+/** A full-balance card payment sized to $0: an earlier full-balance payment to the same card that day already pays everything owed. */
+export const FULL_BALANCE_COVERED = 'Covered by an earlier full-balance payment';
 export const LEDGER_COVER_OVERDRAWN = (account: string, amount: string, own: boolean) =>
   `${account} is overdrawn by ${amount}. Safe to Spend counts it against your spendable accounts (Clarity hasn't chosen which).${own ? ' It stays in this account\'s balance until money is moved in.' : ''}`;
 export const LEDGER_COVER_BADGE = (amount: string, overdrawn = false) => `${amount} ${overdrawn ? 'overdrawn' : 'shortfall'} · counted against spendable accounts`;

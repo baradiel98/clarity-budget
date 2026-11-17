@@ -12,6 +12,7 @@ import {
   addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
   type RecurringItem, type RecurringKind, type Schedule, type WeekendRule,
   WHATIF_ENTRY_HINT, WHATIF_TITLE,
+  FULL_BALANCE_COVERED,
 } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { useData, useRun, useSession, useStore } from '../state/session';
@@ -120,9 +121,11 @@ export function Planning() {
       // one account: the ledger's own entries (the effect on this account), plus what isn't counted and skipped items
       const skippedHere = forecast.occurrences.filter((o) => o.status === 'skipped' && (o.accountId === scopeId || o.toAccountId === scopeId));
       return ledger.days.map((d) => {
-        const items: { key: string; label: string; cents: number; currency?: string; occ?: Occurrence; status: Occurrence['status'] | 'scheduled_tx' | 'excluded'; isIncome: boolean; covered?: number; overdrawn?: boolean; infoOnly?: boolean }[] = d.entries.map((e) => ({
+        const items: { key: string; label: string; cents: number; currency?: string; occ?: Occurrence; status: Occurrence['status'] | 'scheduled_tx' | 'excluded'; isIncome: boolean; covered?: number; overdrawn?: boolean; infoOnly?: boolean; earlier?: boolean }[] = d.entries.map((e) => ({
           key: e.eventId, label: e.label, cents: e.deltaCents, currency: scopeCur, ...(e.occurrence ? { occ: e.occurrence } : {}),
-          ...(e.coveredCents ? { covered: e.coveredCents, overdrawn: e.basis === 'overdrawn' } : {}), ...(e.deltaCents === 0 ? { infoOnly: true } : {}),
+          ...(e.coveredCents ? { covered: e.coveredCents, overdrawn: e.basis === 'overdrawn' } : {}),
+          // a full-balance payment an earlier one covers is counted, at $0 (with its note); other $0 entries are information only
+          ...(e.coveredByEarlierPayment ? { earlier: true } : e.deltaCents === 0 ? { infoOnly: true } : {}),
           status: (e.basis === 'planned' ? 'scheduled_tx' : e.occurrence?.status ?? 'expected') as Occurrence['status'] | 'scheduled_tx',
           isIncome: e.deltaCents > 0,
         }));
@@ -133,15 +136,16 @@ export function Planning() {
     }
     // An amount that isn't a cash effect is in the currency of the account it belongs to (Phase 4A.4.4).
     const ccy = (id?: string) => data.accounts.find((a) => a.id === id)?.currency ?? cur;
-    const days: { date: string; end: number; items: { key: string; label: string; cents: number; currency?: string; occ?: Occurrence; status: Occurrence['status'] | 'scheduled_tx' | 'excluded'; isIncome: boolean; covered?: number; overdrawn?: boolean; infoOnly?: boolean }[] }[] = [];
+    const days: { date: string; end: number; items: { key: string; label: string; cents: number; currency?: string; occ?: Occurrence; status: Occurrence['status'] | 'scheduled_tx' | 'excluded'; isIncome: boolean; covered?: number; overdrawn?: boolean; infoOnly?: boolean; earlier?: boolean }[] }[] = [];
     const occByDate = new Map<string, Occurrence[]>();
     for (const o of forecast.occurrences) if (o.status === 'skipped' || o.status === 'overdue') occByDate.set(o.status === 'overdue' ? today : o.date, [...(occByDate.get(o.status === 'overdue' ? today : o.date) ?? []), o]);
     for (const d of forecast.days) {
       const items: (typeof days)[number]['items'] = d.events.map((e) => ({
         key: e.id,
         label: e.label,
-        cents: e.cashDeltaCents || (e.legs.find((l) => l.accountId === e.occurrence?.accountId)?.deltaCents ?? 0),
-        currency: e.cashDeltaCents ? cur : ccy(e.occurrence?.accountId ?? e.legs[0]?.accountId),
+        cents: e.coveredByEarlierPayment ? 0 : e.cashDeltaCents || (e.legs.find((l) => l.accountId === e.occurrence?.accountId)?.deltaCents ?? 0),
+        currency: e.cashDeltaCents || e.coveredByEarlierPayment ? cur : ccy(e.occurrence?.accountId ?? e.legs[0]?.accountId),
+        ...(e.coveredByEarlierPayment ? { earlier: true } : {}),
         ...(e.occurrence ? { occ: e.occurrence } : {}),
         status: (e.source === 'scheduled_tx' ? 'scheduled_tx' : e.source === 'hypothetical' ? 'expected' : e.occurrence?.status ?? 'expected') as Occurrence['status'] | 'scheduled_tx' | 'excluded',
         isIncome: e.occurrence?.kind === 'income' || (e.source === 'scheduled_tx' && e.legs[0]!.deltaCents > 0),
@@ -206,8 +210,8 @@ export function Planning() {
                         return (
                           <li key={u.id} className="catchup-row" data-testid="catch-up-row">
                             <span className="catchup-date">{formatWeekdayDate(u.date)}</span>
-                            <span className="catchup-status"><span className="badge" title={STATUS_HELP.overdue(u.isIncome)}>{(u.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL).overdue}<span className="sr-only">: {STATUS_HELP.overdue(u.isIncome)}</span></span>{!u.affectsCash && <span className="faint t-footnote"> Charged to a card</span>}</span>
-                            <span className={`catchup-amt num ${u.cents > 0 ? 'pos' : ''}`}>{o.amountBasis === 'unknown' ? <span className="faint">Not set</span> : <>{o.amountBasis !== 'fixed' && o.amountBasis !== 'override' && o.amountBasis !== 'actual' && <span className="approx" aria-label="about">≈</span>}<Money cents={u.cents} currency={u.currency ?? cur} sign="always" /></>}</span>
+                            <span className="catchup-status"><span className="badge" title={STATUS_HELP.overdue(u.isIncome)}>{(u.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL).overdue}<span className="sr-only">: {STATUS_HELP.overdue(u.isIncome)}</span></span>{!u.affectsCash && <span className="faint t-footnote"> Charged to a card</span>}{u.coveredByEarlierPayment && <span className="faint t-footnote" data-testid="covered-earlier"> {FULL_BALANCE_COVERED}</span>}</span>
+                            <span className={`catchup-amt num ${u.cents > 0 ? 'pos' : ''}`}>{o.amountBasis === 'unknown' ? <span className="faint">Not set</span> : <>{!u.coveredByEarlierPayment && o.amountBasis !== 'fixed' && o.amountBasis !== 'override' && o.amountBasis !== 'actual' && <span className="approx" aria-label="about">≈</span>}<Money cents={u.cents} currency={u.currency ?? cur} sign="always" /></>}</span>
                             <span className="catchup-acts">
                               <button className="btn btn-secondary btn-sm" aria-label={CATCHUP_ACTION_LABEL(verb, g.name, due)}
                                 onClick={() => ui.openAdd({ occurrenceRef: { recurringId: o.recurringId, originalDate: o.originalDate }, occurrenceName: u.label, amountCents: o.amountCents || undefined })}>{verb}</button>
@@ -290,6 +294,7 @@ export function Planning() {
                         <span style={{ textDecoration: it.status === 'skipped' ? 'line-through' : undefined }} className={`tl-name ${it.status === 'skipped' ? 'faint' : ''}`}>{it.label}</span>
                         <span className="tl-meta">
                           {it.status === 'excluded' ? <span className="tl-status warn">Estimated, not in Safe to Spend</span> : it.occ || it.status !== 'expected' ? statusText({ status: it.status as Occurrence['status'], isIncome: it.isIncome }) : null /* no schedule behind it (e.g. an overdrawn balance): no status, as before */}
+                          {it.earlier ? <span className="faint t-footnote" data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span> : null}
                           {it.covered ? <span className="badge warn wrap" data-testid="covered-badge">{LEDGER_COVER_BADGE(formatCents(it.covered, it.currency ?? cur), it.overdrawn)}</span> : null}
                         </span>
                       </span>

@@ -154,7 +154,7 @@ A card owing $500 has balance **−$500**, displayed as "Owed $500".
 - **Weekend rule** (`none` | `before` | `after`) moves a Saturday/Sunday date to Friday or Monday, only when configured.
 - **Exceptions** per occurrence: skip, move (new date), override (new amount).
 - **Pause:** no occurrences from the pause date. When resumed, the paused period is never reported as overdue.
-- **Amounts:** `fixed`; `variable` (estimated as the average of the last 3 recorded payments, or else the user's estimate); `unknown` (income "It varies", counts as $0); `card_full_balance` (the card's projected owed balance on that day).
+- **Amounts:** `fixed`; `variable` (estimated as the average of the last 3 recorded payments, or else the user's estimate); `unknown` (income "It varies", counts as $0); `card_full_balance` (the card's projected owed balance at the start of that day). Several full-balance payments to the same card on the same day (an overdue one counted today plus another overdue one, or one due today) pay the same debt: together they pay what the card owes at the start of the day, never more. The oldest pays it; the later ones pay what is left (normally $0) and stay listed with "Covered by an earlier full-balance payment". Fixed-amount payments are unaffected (each is its own scheduled amount); a full-balance payment on a later day is sized from that day's balance.
 
 ### Occurrence status
 | Status | Meaning | In forecast? |

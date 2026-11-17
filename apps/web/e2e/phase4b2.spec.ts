@@ -67,13 +67,13 @@ test('Safe to Spend\'s "Why this number?" holds the full calculation, every item
 
 test('a shortfall (overdue bills, Jan 10, 2027): Short by, its status, its low and the not-counted income stay visible', async ({ page }) => {
   await sample(page, 1440, '2027-01-10T10:00:00');
-  await expect(page.getByTestId('safe-to-spend')).toHaveText('Short by $1,548.39');
+  await expect(page.getByTestId('safe-to-spend')).toHaveText('Short by $1,294.98');
   await expect(page.locator('.card.sts')).toContainText('What is scheduled is more than your cash and reserve cover through Feb 28.');
   await expect(page.locator('.card.sts')).not.toContainText('Your balance is lowest on'); // V2: the date is on the low row only
-  await expect(page.getByTestId('sts-low')).toHaveText('Lowest through Feb 28 · Jan 10−$1,348.39');
+  await expect(page.getByTestId('sts-low')).toHaveText('Lowest through Feb 28 · Jan 10−$1,094.98');
   await expect(page.getByTestId('sts-excluded')).toHaveText('4 income items are not counted because the amount is estimated, unknown or not yet recorded.');
   await expect(page.getByTestId('sts-next')).toBeVisible();
-  // this month's low, the low before income and end of today are all that same −$1,348.39 today: shown once
+  // this month's low, the low before income and end of today are all that same −$1,094.98 today: shown once
   for (const id of ['lowest-month', 'lowest-before-income', 'end-of-day']) await expect(page.getByTestId(id)).toHaveCount(0);
   await expect(page.getByTestId('available-cash')).toHaveText('$2,871.23');
   await expect(page.getByRole('heading', { name: 'Needs attention' })).toBeVisible();

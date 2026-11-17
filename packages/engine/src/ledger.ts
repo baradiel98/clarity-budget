@@ -1,5 +1,6 @@
 import {
   formatCents,
+  FULL_BALANCE_COVERED,
   formatShortDate,
   formatWeekdayDate,
   LEDGER_ALL_CASH,
@@ -80,6 +81,8 @@ export interface LedgerEntry {
   coveredCents?: Cents;
   occurrence?: Occurrence;
   txId?: ID;
+  /** A full-balance card payment sized to $0 because an earlier one that day already pays what the card owes (see ForecastEvent). */
+  coveredByEarlierPayment?: true;
 }
 
 export interface LedgerDay {
@@ -117,6 +120,18 @@ function accountOfExcluded(e: ForecastEvent, transactions: readonly Transaction[
   return e.occurrence?.accountId ?? (e.txId ? transactions.find((t) => t.id === e.txId)?.accountId : undefined);
 }
 
+/**
+ * A full-balance card payment an earlier one that day already covers moves nothing, so the forecast applies no change to
+ * either account. The account views still list it ($0, with its note), straight after the payment that covered it.
+ */
+function coveredLeg(e: ForecastEvent, dayEvents: readonly ForecastEvent[], id: ID): { accountId: ID; deltaCents: Cents; seq: number } | undefined {
+  const o = e.occurrence;
+  if (!e.coveredByEarlierPayment || !o || (o.accountId !== id && o.toAccountId !== id)) return undefined;
+  const payer = dayEvents.find((x) => !x.coveredByEarlierPayment && x.occurrence?.amountBasis === 'card_balance' && x.occurrence.toAccountId === o.toAccountId);
+  const seq = payer?.applied?.find((l) => l.accountId === id)?.seq;
+  return { accountId: id, deltaCents: 0, seq: seq === undefined ? Number.MAX_SAFE_INTEGER : seq + 0.5 };
+}
+
 function notesFor(e: ForecastEvent, scope: LedgerScope, cur: CurrencyCode, name: (id: ID) => string): string[] {
   const out: string[] = [];
   if (e.unfundedCents) out.push(`${formatCents(e.unfundedCents, cur)} of it can't be moved: the account it comes from doesn't hold enough, so that part isn't counted`);
@@ -132,6 +147,7 @@ function notesFor(e: ForecastEvent, scope: LedgerScope, cur: CurrencyCode, name:
     }
   } else if (e.source === 'archived_balance') out.push(LEDGER_COVERED);
   if (e.repaidCents) out.push(`${formatCents(e.repaidCents, cur)} of it repays an overdrawn balance already counted against your spendable accounts, so it isn't counted again there`);
+  if (e.coveredByEarlierPayment) out.push(FULL_BALANCE_COVERED);
   return out;
 }
 
@@ -160,7 +176,9 @@ export function buildDailyLedger(input: EngineInput, scope: LedgerScope, opts: {
       start = d.startCashCents;
       let run = start;
       for (const e of d.events) {
-        if (e.cashDeltaCents === 0) continue; // e.g. a move between two spendable accounts: no effect on the total
+        // e.g. a move between two spendable accounts: no effect on the total. A full-balance payment an earlier one
+        // already covers is kept (with its note) so it can be traced.
+        if (e.cashDeltaCents === 0 && !e.coveredByEarlierPayment) continue;
         run += e.cashDeltaCents;
         entries.push(entryOf(e, e.cashDeltaCents, run));
       }
@@ -169,7 +187,7 @@ export function buildDailyLedger(input: EngineInput, scope: LedgerScope, opts: {
       const id = scope.accountId;
       start = (d.accountStartCents[id] ?? 0) - offset;
       const mine = d.events
-        .map((e) => ({ e, leg: e.applied?.find((l) => l.accountId === id) }))
+        .map((e) => ({ e, leg: e.applied?.find((l) => l.accountId === id) ?? coveredLeg(e, d.events, id) }))
         .filter((x): x is { e: ForecastEvent; leg: NonNullable<typeof x.leg> } => !!x.leg)
         .sort((a, b) => a.leg.seq - b.leg.seq);
       let run = start;
@@ -180,7 +198,8 @@ export function buildDailyLedger(input: EngineInput, scope: LedgerScope, opts: {
         const own = covered - repaid;
         const delta = leg.deltaCents - own;
         offset += own;
-        if (delta === 0 && own === 0) continue; // nothing happened to this account (e.g. a full-balance payment of $0)
+        // nothing happened to this account (e.g. a full-balance payment of $0), unless an earlier full-balance payment covered it
+        if (delta === 0 && own === 0 && !e.coveredByEarlierPayment) continue;
         run += delta;
         if (run < low) low = run;
         entries.push({ ...entryOf(e, delta, run), ...(covered ? { coveredCents: covered } : {}) });
@@ -202,6 +221,7 @@ export function buildDailyLedger(input: EngineInput, scope: LedgerScope, opts: {
       eventId: e.id, date: e.date, label: e.label, basis: basisOf(e), deltaCents: delta, balanceAfterCents: after,
       accountIds: [...(e.applied ?? [])].sort((a, b) => a.seq - b.seq).map((l) => l.accountId), notes: notesFor(e, scope, cur, name),
       ...(e.occurrence ? { occurrence: e.occurrence } : {}), ...(e.txId ? { txId: e.txId } : {}),
+      ...(e.coveredByEarlierPayment ? { coveredByEarlierPayment: true as const } : {}),
     };
   }
 }

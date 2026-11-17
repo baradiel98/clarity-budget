@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert,
 import { useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, buildHomeView, recentRow, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
-import { addDays, formatCents, formatMonthYear, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
+import { addDays, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
 import { CaptureLauncher } from './Capture';
 import { useRouter } from '../lib/router';
@@ -207,7 +207,7 @@ export function Home() {
                     <div className={`cat-icon up-icon ${u.isIncome ? 'inflow' : ''}`}>{u.isIncome ? <ArrowDownLeft size={17} /> : <ArrowUpRight size={17} />}</div>
                     <div className="up-main">
                       <div className="title">{u.label}</div>
-                      <div className="meta">{formatWeekdayDate(u.date)} {statusBadge(u)}{!u.affectsCash && <span>Charged to a card, not from cash</span>}</div>
+                      <div className="meta">{formatWeekdayDate(u.date)} {statusBadge(u)}{!u.affectsCash && <span>Charged to a card, not from cash</span>}{u.coveredByEarlierPayment && <span data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span>}</div>
                     </div>
                     <span className={`up-amount num ${u.cents > 0 ? 'pos' : ''}`}>
                       {u.status === 'unknown' ? <span className="faint">Not set</span> : <>{u.status === 'estimated' && <span className="approx" aria-label="about">≈</span>}<Money cents={u.cents} currency={u.currency ?? cur} sign="always" /></>}
