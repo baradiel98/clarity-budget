@@ -14,6 +14,7 @@ import {
   WHATIF_ENTRY_HINT, WHATIF_TITLE,
   FULL_BALANCE_COVERED,
 } from '@clarity/shared';
+import { LowPointPanel } from './LowPoint';
 import { Link } from '../lib/router';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
@@ -259,6 +260,8 @@ export function Planning() {
                 : `Safe to Spend counts items through ${formatShortDate(stsScope.horizonEnd)}; items after that are shown here but not counted.`}
               {stsScope.nextAfterNote && horizon === stsScope.horizonEnd ? ` ${stsScope.nextAfterNote}` : ''}
             </p>
+          {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
+          <LowPointPanel ledger={ledger} scopeName={scopeName} onDayDetails={dayDetails} />
           {!timeline.some((d) => d.items.length) && <div className="empty"><div>Nothing scheduled yet.</div></div>}
           {timeline.length > 0 && (
             <div className="list" data-testid="timeline">
