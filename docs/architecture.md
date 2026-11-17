@@ -9,6 +9,7 @@ clarity-budget/
     security/       crypto provider interface, key slots, record encryption, backup format, vectors; providers: webcrypto (web), noble (mobile)
     data/           workspace store (encrypt → atomic write → memory), commands, undo, migrations, CSV export, demo data
     capture/        Clarity Capture: on-device, rule-based reading of plain-language text → draft transactions, validation, review rules (no AI model, no network)
+    insights/       Insights: repeated-payment detection (`detectRecurringPayments`) and the Insights screen's view (`buildInsightsView`), session-only dismissals; read-only, no storage, no network
     design-system/  tokens (colors, type, spacing, radii, motion, glass) → CSS variables for web, objects for mobile
   apps/
     web/            React + Vite desktop app (Dexie storage adapter, WebCrypto provider)
@@ -25,6 +26,7 @@ clarity-budget/
 | Storage | data (`StorageAdapter`) | `DexieAdapter` | `SQLiteAdapter` |
 | Unlock | data (`WorkspaceStore`) | passphrase or recovery key; optional "remember this device" (non-extractable WebCrypto key wrapping the master key, 7/30 days) | biometrics (SecureStore) + passphrase |
 | Plain-language entry | capture (interpreter, `parseDrafts`, `reviewDraft`, `toTxInput`) | `/capture` page | `capture` modal screen |
+| Insights (Phase 6B) | insights (`detectRecurringPayments`, `buildInsightsView`, `createSessionDismissals`) | `/insights` page (sidebar; More on narrow windows); one line on Home | `insights` screen (Settings tab list); one line on Home |
 | UI | design-system tokens, terms | React DOM components, sidebar layout | React Native components, tab layout |
 
 ## Data flow

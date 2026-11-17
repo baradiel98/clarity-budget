@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LockScreen } from '../src/features/Lock';
 import { Onboarding } from '../src/features/Onboarding';
 import { Welcome } from '../src/features/Welcome';
+import { InsightsProvider } from '../src/state/insights';
 import { SessionProvider, useData, useSession } from '../src/state/session';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
 import { ToastProvider } from '../src/ui/Toast';
@@ -57,6 +58,8 @@ function Unlocked() {
         {!data.settings.onboardingComplete || s.introActive || s.pendingRecoveryKey ? (
           <Onboarding />
         ) : (
+          // Phase 6B: session-only insight dismissals live here, so they are gone when Clarity locks
+          <InsightsProvider>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="add" options={{ presentation: 'modal' }} />
@@ -66,6 +69,7 @@ function Unlocked() {
             <Stack.Screen name="explain" options={{ presentation: 'modal' }} />
             <Stack.Screen name="recurring" options={{ presentation: 'modal' }} />
           </Stack>
+          </InsightsProvider>
         )}
       </Chrome>
     </ThemeProvider>

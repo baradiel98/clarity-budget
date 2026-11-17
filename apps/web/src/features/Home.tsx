@@ -3,7 +3,9 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, buildHomeView, recentRow, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
 import { addDays, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
+import { INSIGHTS_HOME_LINE } from '@clarity/insights';
 import { isFresh } from '../state/fresh';
+import { useInsightCount } from '../state/insights';
 import { CaptureLauncher } from './Capture';
 import { useRouter } from '../lib/router';
 import { useData, useSession, useStore } from '../state/session';
@@ -30,6 +32,7 @@ export function Home() {
   const { today } = useSession();
   const { demo } = useStore();
   const ui = useUi();
+  const insightCount = useInsightCount();
   const { navigate } = useRouter();
   const cur = data.settings.baseCurrency;
   const view = useMemo(() => buildHomeView(data, today), [data, today]);
@@ -296,6 +299,13 @@ export function Home() {
                   );
                 })}
               </div>
+            )}
+            {/* Phase 6B: one quiet line, only when Insights lists something; the details stay on the Insights screen */}
+            {insightCount > 0 && (
+              <p className="hint home-insights" data-testid="home-insights">
+                <span>{INSIGHTS_HOME_LINE(insightCount)}.</span>
+                <button className="btn-link" onClick={() => navigate('/insights')}>View Insights</button>
+              </p>
             )}
           </section>
         </div>

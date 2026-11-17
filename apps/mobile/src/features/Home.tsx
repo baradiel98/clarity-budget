@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CircleAlert, CircleHelp, Info, Sparkles } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { INSIGHTS_HOME_LINE } from '@clarity/insights';
 import { buildHomeView, catchUp, currentUpcoming, recentRow, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { formatCents, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
@@ -17,7 +18,7 @@ import { useTheme } from '../ui/theme';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
-  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning') => void;
+  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning' | '/insights') => void;
   /** Open Add: record an upcoming occurrence, or edit a recorded transaction. */
   add: (prefill: AddPrefill) => void;
 }
@@ -26,7 +27,7 @@ export interface HomeActions {
  * Mobile Home. Same information as the web dashboard, from the same shared view model (`buildHomeView`):
  * every amount is the engine's. Details sit behind "Why this number?" and the status help toggle.
  */
-export function HomeView({ data, today, backup, actions }: { data: WorkspaceData; today: ISODate; backup: { due: boolean; reason: string | null }; actions: HomeActions }) {
+export function HomeView({ data, today, backup, actions, insightCount = 0 }: { data: WorkspaceData; today: ISODate; backup: { due: boolean; reason: string | null }; actions: HomeActions; /** Phase 6B: insights listed now (one quiet line when > 0). */ insightCount?: number }) {
   const { c } = useTheme();
   const cur = data.settings.baseCurrency;
   const view = useMemo(() => buildHomeView(data, today), [data, today]);
@@ -244,6 +245,13 @@ export function HomeView({ data, today, backup, actions }: { data: WorkspaceData
                 />
               );
             })}
+          </View>
+        )}
+        {/* Phase 6B: one quiet line, only when Insights lists something; the details stay on the Insights screen */}
+        {insightCount > 0 && (
+          <View testID="home-insights" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
+            <T variant="footnote" color="textTertiary">{INSIGHTS_HOME_LINE(insightCount)}.</T>
+            <LinkButton title="View Insights" onPress={() => actions.open('/insights')} />
           </View>
         )}
       </Card>

@@ -27,12 +27,12 @@ export function Transactions() {
   const toast = useToast();
   const { navigate, search } = useRouter();
   const cur = data.settings.baseCurrency;
-  // Links from Budget and Reports arrive as /transactions?category=…&from=…&to=…
+  // Links from Budget and Reports arrive as /transactions?category=…&from=…&to=…; from Insights (Phase 6B) with q=<payee>
   const params = useMemo(() => new URLSearchParams(search), [search]);
-  const linked = params.has('from') || params.has('category');
+  const linked = params.has('from') || params.has('category') || params.has('q');
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
 
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [period, setPeriod] = useState<Period>(params.has('from') ? 'custom' : 'this');
   const [from, setFrom] = useState(params.get('from') ?? startOfMonth(today));
   const [to, setTo] = useState(params.get('to') ?? endOfMonth(today));

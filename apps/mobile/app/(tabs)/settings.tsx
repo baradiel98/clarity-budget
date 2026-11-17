@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Activity, Database, FileUp, KeyRound, Layers, Lock, ShieldCheck, SlidersHorizontal, Tags, Trash2, Wallet } from 'lucide-react-native';
+import { Activity, Database, FileUp, KeyRound, Layers, Lightbulb, Lock, ShieldCheck, SlidersHorizontal, Tags, Trash2, Wallet } from 'lucide-react-native';
 import { NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
 import { confirmWipe } from '../../src/features/Lock';
 import { useSession, useStore } from '../../src/state/session';
@@ -18,6 +18,9 @@ export default function SettingsTab() {
   return (
     <Screen title={TERMS.tabs.settings}>
       <T variant="footnote" color="textSecondary">{NO_SYNC_NOTICE}</T>
+      <Card>
+        <ListRow icon={ic(Lightbulb)} title="Insights" subtitle="Repeated payments in your records" onPress={go('/insights')} chevron last testID="settings-insights" />
+      </Card>
       <Card>
         <ListRow icon={ic(Wallet)} title="Accounts" onPress={go('/manage/accounts')} chevron />
         <ListRow icon={ic(Tags)} title="Categories" onPress={go('/manage/categories')} chevron />

@@ -1,9 +1,10 @@
-import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Lock, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Lightbulb, Lock, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { TERMS } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession } from './state/session';
+import { InsightsProvider } from './state/insights';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
 import { ExplainDialog } from './ui/Explain';
 import { Dialog } from './ui/Dialog';
@@ -14,6 +15,7 @@ import { Budget } from './features/Budget';
 import { CapturePage } from './features/Capture';
 import { Home } from './features/Home';
 import { ImportPage } from './features/Import';
+import { Insights } from './features/Insights';
 import { LockScreen } from './features/Lock';
 import { Onboarding } from './features/Onboarding';
 import { Planning } from './features/Planning';
@@ -75,7 +77,7 @@ function Unlocked() {
     else root.dataset.theme = theme;
   }, [theme]);
   if (!data.settings.onboardingComplete || session.introActive || session.pendingRecoveryKey) return <Onboarding />;
-  return <Shell />;
+  return <InsightsProvider><Shell /></InsightsProvider>;
 }
 
 const NAV = [
@@ -129,6 +131,7 @@ function Shell() {
   else if (path === '/planning') page = <Planning />;
   else if (path === '/what-if') page = <WhatIf />;
   else if (path === '/reports') page = <Reports />;
+  else if (path === '/insights') page = <Insights />;
   else if (path === '/settings') page = <Settings />;
   else if (path === '/import') page = <ImportPage />;
   else if (path === '/privacy') page = <PrivacyCenter />;
@@ -146,7 +149,7 @@ function Shell() {
       {n.label}
     </Link>
   );
-  const inMore = ['/capture', '/budget', '/reports', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
+  const inMore = ['/capture', '/budget', '/reports', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
     <UiCtx.Provider value={ui}>
@@ -165,7 +168,10 @@ function Shell() {
       <div className={`shell ${demo || TEST_MODE ? 'with-banner' : ''}`}>
         <nav className="sidebar" aria-label="Main">
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
-          <div className="nav-group">{NAV.slice(0, 5).map(item)}</div>
+          <div className="nav-group">
+            {NAV.slice(0, 5).map(item)}
+            <Link to="/insights" className="nav-item"><Lightbulb size={17} strokeWidth={1.9} /> Insights</Link>
+          </div>
           <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction}</button>
           <div className="nav-group">
             <Link to="/capture" className="nav-item"><Sparkles size={17} strokeWidth={1.9} /> Clarity Capture <kbd aria-hidden="true">C</kbd></Link>
@@ -202,6 +208,7 @@ function Shell() {
             <Link to="/capture" className="nav-item"><Sparkles size={19} /> Clarity Capture</Link>
             <Link to="/budget" className="nav-item"><PieChart size={19} /> Budget</Link>
             <Link to="/reports" className="nav-item"><BarChart3 size={19} /> Reports</Link>
+            <Link to="/insights" className="nav-item"><Lightbulb size={19} /> Insights</Link>
             <Link to="/import" className="nav-item"><Upload size={19} /> {TERMS.importStatement}</Link>
             <Link to="/settings" className="nav-item"><SettingsIcon size={19} /> {TERMS.tabs.settings}</Link>
             <Link to="/privacy" className="nav-item"><ShieldCheck size={19} /> {TERMS.privacyCenter}</Link>
