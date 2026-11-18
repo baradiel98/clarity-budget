@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CircleAlert, CircleHelp, Info, Sparkles } from 'lucide-react-native';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CircleAlert, CircleHelp, Info, MessageSquareText, Sparkles } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -18,7 +18,7 @@ import { useTheme } from '../ui/theme';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
-  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning' | '/insights') => void;
+  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning' | '/insights' | '/ask') => void;
   /** Open Add: record an upcoming occurrence, or edit a recorded transaction. */
   add: (prefill: AddPrefill) => void;
 }
@@ -56,6 +56,14 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           <T variant="footnote" color="textSecondary">Tell Clarity what you spent. We’ll organize it for you.</T>
         </View>
       </Pressable>
+      {/* Phase 7C: Ask Clarity's entry point, one quiet line (no tab of its own) */}
+      <View testID="home-ask-line" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: -4, paddingHorizontal: 2 }}>
+        <View style={{ marginTop: 3 }}><MessageSquareText size={14} color={c.textTertiary} /></View>
+        <View style={{ flex: 1, alignItems: 'flex-start' }}>
+          <T variant="footnote" color="textTertiary">Have a question about your records, schedule or forecast?</T>
+          <LinkButton title="Ask Clarity" testID="home-ask" onPress={() => actions.open('/ask')} />
+        </View>
+      </View>
       {backup.due && (
         <Pressable onPress={() => actions.open('/manage/backup')} accessibilityRole="button" style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.surface, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: c.border }}>
           <Info size={18} color={c.textTertiary} />

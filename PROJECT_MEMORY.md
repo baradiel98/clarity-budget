@@ -994,3 +994,23 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   - **Fix from QA:** at phone width the figures table's date sat alone on a third row; amount, basis and date now share one row.
   - **Not verified:** Safari, real devices and screen readers.
 - **[Open]** Mobile Ask (7C) and handoffs (7D). Each question stands alone, so follow-up references ("and the month before?") are not answered.
+
+## Phase 7C (2026-11-18): Ask Clarity mobile interface
+- **[Verified implementation]** The `ask` stack screen (`apps/mobile/app/ask.tsx`) is pushed from a quiet "Ask Clarity" line on mobile Home, under Clarity Capture. There is no new tab. Design and behaviour: docs/ask.md.
+  - `SubScreen` gained `backLabel` (default 'Settings'); Ask uses 'Home'.
+- **[Decision]** Shared presentation helpers (`packages/ask/src/present.ts`, additions only; 7A logic unchanged): `ASK_UI` wording, `lineText`, `askAnnouncement`, `evidenceRecords`, `explanationFor`, `workingActions`.
+  - The web `Ask.tsx` now uses them, with the same strings and behaviour; the web Ask specs still pass.
+  - Mobile shows no Transactions action, because the mobile Transactions tab has no filter link.
+- **[Decision]** Revision on mobile: the same read-only `currentRevision` getter, exposed only as a string by the mobile `useWorkspaceRevision()`.
+- **[Verified]** Session-only history: `AskSession` (React state) sits inside `Unlocked` around the Stack and is keyed per store (`workspaceKey`). Lock, demo exit, restore, demo start and app restart all start empty. Component tests cover:
+  - lock, simulated as the Gate swapping the tree;
+  - a replaced store;
+  - the layout placement (source check);
+  - no SecureStore or `fetch` calls;
+  - no storage, network or logging APIs in the screen's code.
+- **[Verified]** Cross-platform equivalence: mobile renders exactly the facts `ask()` returns (21 question types). On the shared Nov 13 sample fixture, the Safe to Spend headline equals Home's and the web e2e figure ($2,421.42).
+- **[Verified]** Mobile web preview QA (`expo export -p web`, Chromium):
+  - 320, 390, 430 and 834 px in light and dark, with no sideways overflow and no request outside the local preview while asking.
+  - **Fix from QA:** the Home line wrapped badly (icon alone on one row); it is now an icon beside a text-and-link column.
+  - **Not verified:** devices, simulators, the native keyboard, VoiceOver and TalkBack.
+- **[Open]** Phase 7D handoffs. Follow-up questions stay unsupported.

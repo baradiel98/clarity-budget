@@ -13,6 +13,7 @@
     "doctor": "expo-doctor"
   },
   "dependencies": {
+    "@clarity/ask": "*",
     "@clarity/data": "*",
     "@clarity/design-system": "*",
     "@clarity/engine": "*",

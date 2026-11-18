@@ -83,6 +83,8 @@ Dismissed and reviewed insights are rows of the logical table `insightStates`, e
 
 Web screen (Phase 7B): the question history is React state only, cleared by lock, demo exit, restore and reload; it never reaches browser storage, the URL or a log. The UI reads the workspace revision through a read-only getter (`currentRevision`) exposed as a string, never the store. Browser tests check that asking makes no network request and leaves local/session storage and the IndexedDB database list unchanged.
 
+Mobile screen (Phase 7C): the same rules. History is React state in `AskSession`, inside the unlocked app and keyed to the open store. It is cleared by lock, demo exit, restore and app restart, and never written to AsyncStorage, SecureStore, SQLite, files, backups or logs. Component tests check that neither SecureStore nor `fetch` is called and scan the screen's code for storage, network and logging APIs.
+
 The interpreter interface is shaped like Capture's (`runsOn`), with `parseQuery` validating its output as untrusted. Only the on-device interpreter exists. An external model would need an owner decision, consent, a server, a CSP change and new privacy wording.
 
 ## Remembered devices (web, "Remember this device")

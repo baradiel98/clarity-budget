@@ -1,11 +1,11 @@
-# Ask Clarity (Phase 7A: deterministic core; Phase 7B: web interface)
+# Ask Clarity (Phase 7A: deterministic core; 7B: web; 7C: mobile)
 
 Ask Clarity answers a **fixed set of questions** about the user's own records, schedule and forecast, using the same
 calculations as the rest of the app. It is a rule-based assistant, not a language model. It understands the phrasings
 listed below and close variations of them. Anything else gets an honest "can't answer that yet" with examples, or a
 clarifying question. It never guesses.
 
-`packages/ask` is pure TypeScript (no React, DOM or React Native). The web screen is `/ask` (Phase 7B, below); mobile is a later phase.
+`packages/ask` is pure TypeScript (no React, DOM or React Native). The web screen is `/ask` (Phase 7B) and the mobile screen is `/ask` (Phase 7C), both described below.
 
 ## Pipeline
 ```
@@ -132,7 +132,7 @@ Every question is also run on deeply frozen data.
 - **Payee names:** payees are matched by the engine's `merchantKey`. A payee whose name is a common question word ("Rent", "Pay") is matched only after "at/to/from".
 - **What-ifs:** one change per question (skip, move or change one scheduled payment; one purchase or income). Transfers are not offered.
 - **Afford notes:** Can I afford this? notes that contain amounts are not repeated; the action opens the full screen.
-- **Not built yet:** no mobile screen, no saved history, no language model, and no What-if / Can I afford this? / Capture pre-filling (Phase 7D).
+- **Not built yet:** no saved history, no language model, and no What-if / Can I afford this? / Capture pre-filling (Phase 7D).
 
 ## Web interface (Phase 7B, `apps/web/src/features/Ask.tsx`, `apps/web/src/state/ask.tsx`)
 - **Where:** `/ask`, opened from a quiet "Ask Clarity" line on Home, under Clarity Capture (no sidebar item; the Home page header stays without buttons, as Phase 4B.1 requires).
@@ -158,3 +158,50 @@ Every question is also run on deeply frozen data.
   - a polite live region announces each new answer, clarification or refusal;
   - native `<details>` controls are used for figures and records;
   - existing focus rings apply.
+
+## Shared presentation (Phase 7C, `packages/ask/src/present.ts`)
+Both screens use the same helpers, so the same answer reads the same way on web and mobile:
+- `ASK_UI`: the screen wording;
+- `lineText` and `askAnnouncement`: text and screen-reader announcements, with amounts taken from the Facts;
+- `evidenceRecords`: the records behind an answer, as they are now (a deleted one is said to be gone);
+- `explanationFor`: the engine's existing explanation for a target;
+- `workingActions`: only the actions that work on that platform; never the 7D handoffs.
+
+None of them calculates a figure.
+
+## Mobile interface (Phase 7C, `apps/mobile/app/ask.tsx`, `apps/mobile/src/state/ask.tsx`)
+- **Where:** the `ask` stack screen (pushed, not a tab), opened from a quiet "Ask Clarity" line on Home under Clarity Capture. Back returns to Home.
+- **Form:**
+  - a labelled question field (keyboard Send submits, and the field clears after asking);
+  - an Ask button, disabled while the field is empty;
+  - six suggested questions as buttons. A suggestion asks on its own and leaves a half-typed question in the field.
+- **Keyboard:** the field is at the top of the existing `Screen` (KeyboardAvoidingView + ScrollView, `keyboardShouldPersistTaps="handled"`), so the keyboard doesn't cover it or the Ask button.
+- **Answers:** each is a card headed by its question (accessibility header). It shows:
+  - the kinds of figures it contains;
+  - the headline and bullet lines, with amounts from Facts (estimated and What-if amounts dotted-underlined);
+  - "Figures in this answer": each figure's amount, currency code, basis label and date; open by default up to 8 figures;
+  - caveats;
+  - "Show records" (collapsed; up to 100 rows, then a count);
+  - working actions: "Why this number?" (opens the existing explanation screen), Planning, Insights and Backup.
+
+  Mobile Transactions has no filter link, so it isn't offered.
+- **Disclosures:** buttons with `accessibilityState.expanded`.
+- **Other response types:**
+  - **What-if:** "What-if · Hypothetical. Nothing was saved."
+  - **Clarification:** full-width option buttons.
+  - **Unsupported:** example questions as links.
+  - **Capture:** "Not a question", "Nothing was recorded…" and "Go to Clarity Capture" (opens Capture empty; the sentence isn't carried over).
+- **Announcements:** each new answer, and clearing the answers, is announced with `AccessibilityInfo.announceForAccessibility`.
+- **Out of date:** `isStale` with the revision (`useWorkspaceRevision`) and today.
+  - The answer is marked with an alert-role note, dimmed and struck through, and never recalculated.
+  - "Ask again" adds a new entry.
+  - Mobile has one copy of the data, so there is no cross-tab case. Changes on another device arrive only through a restore, which starts a new history.
+- **Session-only history:** `AskSession` is mounted inside the unlocked app around the screens and keyed to the open store.
+  - Lock (manual or after the app was in the background) and demo exit unmount it.
+  - A restore or demo start creates a new store, which starts an empty history.
+  - Restarting the app starts empty: nothing is written to AsyncStorage, SecureStore, SQLite, files, backups or logs.
+- **Workspace revision:** `WorkspaceStore.currentRevision`, read only through the mobile hook `useWorkspaceRevision()`, which returns the string. The screen never receives the store.
+- **Verified:**
+  - jest component tests (`apps/mobile/test/ask.test.tsx`) with a real encrypted in-memory store;
+  - the real app exported with `expo export -p web` and driven in Chromium at 320, 390, 430 and 834 px in light and dark: no sideways overflow, and no request outside the local preview while asking. This is a layout approximation, not a device.
+- **Not verified:** iOS/Android devices or simulators, native keyboard behaviour, VoiceOver and TalkBack.

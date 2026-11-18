@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LockScreen } from '../src/features/Lock';
 import { Onboarding } from '../src/features/Onboarding';
 import { Welcome } from '../src/features/Welcome';
+import { AskSession } from '../src/state/ask';
 import { InsightsProvider } from '../src/state/insights';
 import { SessionProvider, useData, useSession } from '../src/state/session';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
@@ -60,6 +61,8 @@ function Unlocked() {
         ) : (
           // Phase 6B: session-only insight dismissals live here, so they are gone when Clarity locks
           <InsightsProvider>
+          {/* Phase 7C: Ask Clarity's session-only history, keyed to the open workspace (cleared by lock, demo exit, restore) */}
+          <AskSession>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="add" options={{ presentation: 'modal' }} />
@@ -68,7 +71,9 @@ function Unlocked() {
             <Stack.Screen name="what-if" options={{ presentation: 'modal' }} />
             <Stack.Screen name="explain" options={{ presentation: 'modal' }} />
             <Stack.Screen name="recurring" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="ask" />
           </Stack>
+          </AskSession>
           </InsightsProvider>
         )}
       </Chrome>
