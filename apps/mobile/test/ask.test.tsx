@@ -136,7 +136,7 @@ describe('response types', () => {
     expect(within(chosen).getByTestId('ask-headline')).toHaveTextContent('Spending in October 2026', { exact: false });
   });
 
-  it('unsupported, advice and Capture handoff: shown as such; nothing is recorded; Capture opens without the sentence', async () => {
+  it('unsupported, advice and Capture handoff: shown as such; nothing is recorded; Open Capture opens Capture', async () => {
     const ui = await show();
     const before = mockStore.data.transactions.length;
     const u = await askQ(ui, 'tell me a joke');
@@ -146,7 +146,8 @@ describe('response types', () => {
     expect(within(cap).getByTestId('ask-capture')).toBeTruthy();
     expect(cap).toHaveTextContent('Nothing was recorded. Ask Clarity never adds or changes transactions.', { exact: false });
     expect(within(cap).queryAllByTestId('ask-fact')).toHaveLength(0);
-    fireEvent.press(within(cap).getByTestId('ask-go-capture'));
+    // Phase 7D: the plain link became "Open Capture", which carries the sentence (tested in ask-handoff.test.tsx)
+    fireEvent.press(within(cap).getByTestId('ask-handoff-capture'));
     expect(router.push).toHaveBeenCalledWith('/capture');
     expect(mockStore.data.transactions.length).toBe(before);
   });

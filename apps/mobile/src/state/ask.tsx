@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { answer, ask, NOT_VERIFIED, SUPPORTED_EXAMPLES, type AskContext, type Query, type Response } from '@clarity/ask';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { answer, ask, checkHandoff, NOT_VERIFIED, SUPPORTED_EXAMPLES, type AskContext, type Handoff, type HandoffCheck, type PendingHandoff, type Query, type Response } from '@clarity/ask';
 import { useInsightStates } from './insights';
 import { useData, useSession, useStore, useWorkspaceRevision } from './session';
 
@@ -52,7 +52,55 @@ function AskProvider({ children }: { children: ReactNode }) {
   }, [data, today, revision, demo, records]);
   const clear = useCallback(() => setEntries([]), []);
   const value = useMemo(() => ({ entries, submit, clear }), [entries, submit, clear]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+
+  // Phase 7D: at most one pending handoff, for one navigation, inside this workspace's AskSession (so a lock, demo exit,
+  // restore or app restart drops it with the provider). Never in AsyncStorage, SecureStore, SQLite, a route param or a log.
+  const pending = useRef<PendingHandoff | null>(null);
+  const live = useRef({ data, today, revision });
+  live.current = { data, today, revision };
+  useEffect(() => { pending.current = null; }, [revision, today]); // a changed workspace or date invalidates it
+  const handoffs = useMemo<HandoffApi>(() => ({
+    start(p) {
+      const check = checkHandoff(p, live.current);
+      pending.current = check.ok ? p : null;
+      return check;
+    },
+    peek(kind) {
+      const p = pending.current;
+      if (!p || p.handoff.kind !== kind) return null;
+      const check = checkHandoff(p, live.current); // checked again when the destination opens
+      if (!check.ok) { pending.current = null; return null; }
+      return check.handoff;
+    },
+    consume() { pending.current = null; },
+  }), []);
+  return <HandoffCtx.Provider value={handoffs}><Ctx.Provider value={value}>{children}</Ctx.Provider></HandoffCtx.Provider>;
+}
+
+interface HandoffApi {
+  /** Checks the handoff against the current workspace and date and, if valid, keeps it for the next screen to open. */
+  start(p: PendingHandoff): HandoffCheck;
+  /** The pending handoff of this kind, checked again now; null if there is none or it is no longer valid. */
+  peek(kind: Handoff['kind']): Handoff | null;
+  /** Drops the pending handoff (used once, cancelled, or navigation failed). */
+  consume(): void;
+}
+const HandoffCtx = createContext<HandoffApi | null>(null);
+
+/** For Ask: start a handoff and clear one left over (e.g. after a cancelled navigation). */
+export function useHandoffs(): HandoffApi | null {
+  return useContext(HandoffCtx);
+}
+
+/**
+ * For a destination screen: the pending handoff of this kind, taken once when the screen opens (read during the first
+ * render so the form starts with it, then dropped). Screens opened any other way get null and behave as before.
+ */
+export function useHandoffOnce<K extends Handoff['kind']>(kind: K): Extract<Handoff, { kind: K }> | null {
+  const api = useContext(HandoffCtx);
+  const [h] = useState(() => (api?.peek(kind) ?? null) as Extract<Handoff, { kind: K }> | null);
+  useEffect(() => { if (h) api?.consume(); }, []); // once, when the screen opens
+  return h;
 }
 
 /** A stable key per open workspace (a different store — restore, demo — never inherits the previous one's history). */

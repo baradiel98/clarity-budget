@@ -1,10 +1,12 @@
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, Plus, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
-import { useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, captureTotals, chosenReturnOf, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, saveCaptured } from '@clarity/data';
 import { centsToDecimalString, formatCents, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { captureStore } from '../state/capture';
+import { useHandoffOnce } from '../state/ask';
+import { captureTextWith } from '@clarity/ask';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -39,6 +41,16 @@ export function CapturePage() {
   const [saving, setSaving] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const ctx = useMemo(() => captureContext(data, today), [data, today]);
+  // Phase 7D: a sentence handed over from Ask goes into the text box as it was written; nothing is read or saved until
+  // the user presses Read and approves the drafts.
+  const handoff = useHandoffOnce('capture');
+  const handedOver = useRef(false);
+  useEffect(() => {
+    if (!handoff || handedOver.current) return;
+    handedOver.current = true;
+    captureStore.set((s) => ({ text: captureTextWith(s.text, handoff.text), error: null }));
+    area.current?.focus();
+  }, [handoff]);
   const cur = data.settings.baseCurrency;
 
   const reviews = useMemo(() => new Map(st.drafts.map((d) => [d.id, reviewDraft(d, ctx)])), [st.drafts, ctx]);

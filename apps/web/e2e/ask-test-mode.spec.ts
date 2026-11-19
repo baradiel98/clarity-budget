@@ -44,3 +44,22 @@ test('history is cleared by a reload and by lock → unlock; questions are never
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
   expect(stored).not.toMatch(/Whole Foods|Safe to Spend|bills are due/);
 });
+
+test('Phase 7D: lock → unlock leaves no handoff behind (Capture text and Can I afford? start empty)', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('home-ask').click();
+  await askQ(page, 'I spent $45 at Walmart yesterday');
+  await page.getByTestId('ask-handoff-capture').click();
+  await expect(page.getByTestId('capture-text')).toHaveValue('I spent $45 at Walmart yesterday');
+  await page.getByRole('button', { name: 'Lock' }).click();
+  await page.getByLabel('Passphrase', { exact: true }).fill(PASSPHRASE);
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await go(page, '/capture');
+  await expect(page.getByTestId('capture-text')).toHaveValue('');
+  await go(page, '/');
+  await page.getByRole('button', { name: 'Can I afford this?' }).click();
+  await expect(page.getByTestId('afford-amount')).toHaveValue('');
+  await expect(page.getByTestId('afford-handoff-note')).toHaveCount(0);
+  expect(page.url()).not.toMatch(/Walmart|45/);
+});

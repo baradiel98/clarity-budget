@@ -1,9 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { captureTextWith } from '@clarity/ask';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { saveCaptured } from '@clarity/data';
 import { CaptureView } from '../src/features/Capture';
+import { useHandoffOnce } from '../src/state/ask';
+import { captureStore } from '../src/state/capture';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { LinkButton } from '../src/ui/Button';
 import { T } from '../src/ui/Text';
@@ -12,6 +16,15 @@ import { useToast } from '../src/ui/Toast';
 
 /** Clarity Capture: describe what you spent; review; approve. */
 export default function CaptureScreen() {
+  // Phase 7D: a sentence handed over from Ask goes into the text box as it was written; nothing is read or saved until
+  // the user taps Read and approves the drafts.
+  const handoff = useHandoffOnce('capture');
+  const handedOver = useRef(false);
+  useEffect(() => {
+    if (!handoff || handedOver.current) return;
+    handedOver.current = true;
+    captureStore.set((s) => ({ text: captureTextWith(s.text, handoff.text), error: null }));
+  }, [handoff]);
   const data = useData();
   const { today } = useSession();
   const { store, demo } = useStore();

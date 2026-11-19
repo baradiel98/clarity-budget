@@ -17,6 +17,8 @@ import { useRouter } from '../lib/router';
 import { useData, useSession } from '../state/session';
 import { useUi } from '../state/ui';
 import { takeWhatIfSeed } from '../state/whatif';
+import { useHandoffOnce } from '../state/ask';
+import { HANDOFF_FILLED } from '@clarity/ask';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
@@ -48,7 +50,7 @@ export function WhatIf() {
   const [calc, setCalc] = useState<Calc | null>(null);
   const [busy, setBusy] = useState(false);
   const [chooser, setChooser] = useState(false);
-  const [form, setForm] = useState<{ kind: WhatIfKind; edit?: ScenarioEdit; issues?: ScenarioIssue[] } | null>(null);
+  const [form, setForm] = useState<{ kind: WhatIfKind; edit?: ScenarioEdit; issues?: ScenarioIssue[]; /** Phase 7D: filled in from Ask, not yet added */ isNew?: boolean } | null>(null);
   const [scope, setScope] = useState<string>('cash');
   const [announce, setAnnounce] = useState('');
   const seq = useRef(0);
@@ -97,11 +99,18 @@ export function WhatIf() {
     });
   }, []);
 
+  // Phase 7D: a change handed over from Ask opens the change form filled in; nothing is added or calculated until the
+  // user presses the form's own Add change.
+  const askHandoff = useHandoffOnce('what_if');
+
   // First open: the hand-off from "Can I afford this?" (D1), else just the baseline.
   useEffect(() => {
     const seed = takeWhatIfSeed();
     if (seed) calculate([seed], { kind: 'purchase', edit: seed });
-    else calculate([]);
+    else {
+      calculate([]);
+      if (askHandoff) setForm((f) => f ?? { kind: askHandoff.edit.kind, edit: { ...askHandoff.edit, id: `w${++nextId.current}` }, isNew: true });
+    }
   }, [calculate]);
 
   // Real data or the date changed (another tab, an import, midnight): recalculate everything from the real data.
@@ -205,7 +214,7 @@ export function WhatIf() {
           </div>
         </Dialog>
       )}
-      {form && <EditForm key={`${form.kind}-${form.edit?.id ?? 'new'}`} kind={form.kind} edit={form.edit} issues={form.issues} edits={edits} busy={busy} newId={newId} onCancel={() => setForm(null)} onSubmit={submit} />}
+      {form && <EditForm key={`${form.kind}-${form.edit?.id ?? 'new'}`} kind={form.kind} edit={form.edit} isNew={form.isNew} issues={form.issues} edits={edits} busy={busy} newId={newId} onCancel={() => setForm(null)} onSubmit={submit} />}
     </div>
   );
 }
@@ -337,8 +346,9 @@ function Results({ r, edits, today, currency, scope, setScope, onExplain }: { r:
 }
 
 /** Add or edit one change. Its amount and dates are the user's inputs; checking happens against the whole scenario. */
-function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }: {
-  kind: WhatIfKind; edit?: ScenarioEdit; issues?: ScenarioIssue[]; edits: readonly ScenarioEdit[]; busy: boolean; newId: () => string;
+function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onSubmit }: {
+  kind: WhatIfKind; edit?: ScenarioEdit; /** Phase 7D: `edit` holds starting values for a new change (Ask), not an existing one */ isNew?: boolean;
+  issues?: ScenarioIssue[]; edits: readonly ScenarioEdit[]; busy: boolean; newId: () => string;
   onCancel: () => void; onSubmit: (kind: WhatIfKind, e: ScenarioEdit) => void;
 }) {
   const data = useData();
@@ -375,7 +385,8 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
       case 'setAmount': return { id, kind, recurringId, originalDate, amountCents: cents };
     }
   };
-  const title = `${edit ? 'Edit' : 'Add'}: ${whatIfKindLabel(kind)}`;
+  const editing = !!edit && !isNew;
+  const title = `${editing ? 'Edit' : 'Add'}: ${whatIfKindLabel(kind)}`;
   const toCard = data.accounts.find((a) => a.id === toAccountId)?.type === 'credit_card';
   const isOcc = kind === 'skip' || kind === 'move' || kind === 'setAmount';
   /** Review F5: the To list never offers the From account, so a clash moves To to another account (what is shown is what is sent). */
@@ -386,10 +397,11 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
   return (
     <Dialog title={title} onClose={onCancel} footer={<>
       <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
-      <button className="btn btn-primary" disabled={busy || (isOcc && !occ)} onClick={() => onSubmit(kind, build())} data-testid="whatif-save">{busy ? WHATIF_CALCULATING : edit ? 'Save change' : 'Add change'}</button>
+      <button className="btn btn-primary" disabled={busy || (isOcc && !occ)} onClick={() => onSubmit(kind, build())} data-testid="whatif-save">{busy ? WHATIF_CALCULATING : editing ? 'Save change' : 'Add change'}</button>
     </>}>
       <div className="stack" data-testid="whatif-form">
         <p className="t-footnote muted" style={{ margin: 0 }}><span className="badge whatif">{WHATIF_BADGE}</span> Nothing is saved: this change exists only on this screen.</p>
+        {isNew && <p className="hint" style={{ margin: 0 }} data-testid="whatif-handoff-note">{HANDOFF_FILLED} Press Add change to try it.</p>}
         {others.length > 0 && <div className="t-footnote neg" role="alert" data-testid="whatif-form-others">{others.map((i) => <div key={i.editId + i.field}>{i.message}</div>)}</div>}
         {errs.internal && <div className="t-footnote neg" role="alert">{errs.internal}</div>}
         {!isOcc && <>

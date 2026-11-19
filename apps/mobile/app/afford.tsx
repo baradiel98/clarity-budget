@@ -4,7 +4,9 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engineInput, whatIfRecordLabel } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
-import { formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD } from '@clarity/shared';
+import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD } from '@clarity/shared';
+import { HANDOFF_FILLED } from '@clarity/ask';
+import { useHandoffOnce } from '../src/state/ask';
 import { setAddPrefill, setWhatIfSeed } from '../src/state/nav';
 import { useData, useSession } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
@@ -23,9 +25,11 @@ export default function Afford() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const cur = data.settings.baseCurrency;
-  const [amount, setAmount] = useState('');
-  const [accountId, setAccountId] = useState(data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? '');
-  const [date, setDate] = useState(today);
+  // Phase 7D: optional starting values handed over from Ask (only what Ask resolved); validation and calculation unchanged
+  const handoff = useHandoffOnce('afford');
+  const [amount, setAmount] = useState(handoff?.amountCents !== undefined ? centsToDecimalString(handoff.amountCents, cur) : '');
+  const [accountId, setAccountId] = useState(handoff?.accountId ?? data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? '');
+  const [date, setDate] = useState(handoff?.date ?? today);
   const cents = parseAmountInput(amount || '0', cur) ?? 0;
   const r = useMemo(() => (cents > 0 && accountId ? canIAfford(engineInput(data, today), { amountCents: cents, accountId, date }) : null), [cents, accountId, date, data, today]);
   // move_first and unverified are never a plain yes (Phase 4A.4).
@@ -38,11 +42,12 @@ export default function Afford() {
         <View style={{ width: 44 }} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 16 }}>
-        <Money cents={cents} currency={cur} variant="hero" style={{ textAlign: 'center' }} />
+        {handoff && <T variant="footnote" color="textTertiary" style={{ textAlign: 'center' }} testID="afford-handoff-note">{HANDOFF_FILLED}</T>}
+        <Money cents={cents} currency={cur} variant="hero" style={{ textAlign: 'center' }} testID="afford-amount" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {data.accounts.filter((a) => !a.archived).map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}
         </ScrollView>
-        <DateField label="When" value={date} minimum={today} onChange={setDate} />
+        <DateField label="When" value={date} minimum={today} onChange={setDate} testID="afford-date" />
         {r && (
           <Card>
             <T variant="title2" color={tone} testID="afford-headline">{r.headline}</T>

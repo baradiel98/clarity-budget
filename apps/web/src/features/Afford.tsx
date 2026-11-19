@@ -3,9 +3,11 @@ import { useMemo, useState } from 'react';
 import { engineInput } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
 import { whatIfRecordLabel } from '@clarity/data';
-import { formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD } from '@clarity/shared';
+import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD } from '@clarity/shared';
+import { HANDOFF_FILLED } from '@clarity/ask';
 import { useRouter } from '../lib/router';
 import { setWhatIfSeed } from '../state/whatif';
+import { useHandoffOnce } from '../state/ask';
 import { useData, useSession } from '../state/session';
 import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -21,10 +23,12 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
   const ui = useUi();
   const { navigate } = useRouter();
   const cur = data.settings.baseCurrency;
-  const [amount, setAmount] = useState('');
+  // Phase 7D: optional starting values handed over from Ask (only what Ask resolved); validation and calculation unchanged
+  const handoff = useHandoffOnce('afford');
+  const [amount, setAmount] = useState(handoff?.amountCents !== undefined ? centsToDecimalString(handoff.amountCents, cur) : '');
   const [label, setLabel] = useState('');
-  const [accountId, setAccountId] = useState(data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? data.accounts[0]?.id ?? '');
-  const [date, setDate] = useState(today);
+  const [accountId, setAccountId] = useState(handoff?.accountId ?? data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? data.accounts[0]?.id ?? '');
+  const [date, setDate] = useState(handoff?.date ?? today);
   const cents = parseAmountInput(amount, cur);
   const result = useMemo(() => (cents && cents > 0 && accountId ? canIAfford(engineInput(data, today), { amountCents: cents, accountId, date, label }) : null), [cents, accountId, date, label, data, today]);
 
@@ -50,6 +54,7 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="stack">
+        {handoff && <p className="hint" style={{ margin: 0 }} data-testid="afford-handoff-note">{HANDOFF_FILLED}</p>}
         <Field label="How much?">{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus data-testid="afford-amount" />}</Field>
         <div className="form-grid">
           <Field label="What is it? (optional)" className="full">{(id) => <input id={id} className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. New headphones" />}</Field>

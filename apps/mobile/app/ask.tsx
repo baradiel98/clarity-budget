@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { ChevronDown, ChevronRight, Info, RotateCcw } from 'lucide-react-native';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Pressable, Text, TextInput, View } from 'react-native';
 import {
-  ASK_UI, askAnnouncement, BASIS_LABEL, evidenceRecords, explanationFor, isStale, MAX_QUESTION_LENGTH, workingActions,
-  type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type WorkingAction,
+  ASK_UI, askAnnouncement, BASIS_LABEL, evidenceRecords, explanationFor, handoffOf, HANDOFF_UI, isStale, MAX_QUESTION_LENGTH, workingActions,
+  type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction,
 } from '@clarity/ask';
 import { formatCents, formatShortDate } from '@clarity/shared';
-import { useAskHistory, type AskEntry, type AskSource } from '../src/state/ask';
+import { useAskHistory, useHandoffs, type AskEntry, type AskSource } from '../src/state/ask';
 import { setExplain } from '../src/state/nav';
 import { useData, useSession, useWorkspaceRevision } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
@@ -26,6 +26,8 @@ export const ASK_PRIVACY_MOBILE = 'Questions and answers stay on this phone and 
 
 export default function AskScreen() {
   const { entries, submit, clear } = useAskHistory();
+  const handoffs = useHandoffs();
+  useEffect(() => { handoffs?.consume(); }, [handoffs]); // opening Ask drops a handoff that wasn't used
   const [text, setText] = useState('');
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const { c } = useTheme();
@@ -129,10 +131,42 @@ function EntryCard({ entry, onAsk }: { entry: AskEntry; onAsk: (s: AskSource, ag
             <Badge label={ASK_UI.captureBadge} />
             <T variant="callout" testID="ask-capture">{r.message}</T>
             <T variant="footnote" color="textTertiary">{ASK_UI.captureNote}</T>
-            <Button small kind="secondary" title={ASK_UI.goToCapture} testID="ask-go-capture" style={{ alignSelf: 'flex-start' }} onPress={() => router.push('/capture')} />
+            <HandoffAction r={r} stale={stale} />
           </>
         )}
       </View>
+    </View>
+  );
+}
+
+/**
+ * Phase 7D: "Open Capture", "Open What-if" or "Open Can I afford?" with this answer's resolved details filled in for
+ * review. Checked again right before opening; an out-of-date or no-longer-valid handoff is refused with a reason.
+ */
+function HandoffAction({ r, stale }: { r: Response; stale: boolean }) {
+  const p = useMemo(() => handoffOf(r), [r]);
+  const api = useHandoffs();
+  const [refused, setRefused] = useState<string | null>(null);
+  if (!p || !api || stale) return null;
+  const open = () => {
+    const check = api.start(p);
+    if (!check.ok) {
+      const why = check.reason === 'stale' ? HANDOFF_UI.stale : HANDOFF_UI.invalid;
+      setRefused(why);
+      AccessibilityInfo.announceForAccessibility(why);
+      return;
+    }
+    try {
+      router.push(p.handoff.kind === 'capture' ? '/capture' : p.handoff.kind === 'what_if' ? '/what-if' : '/afford');
+    } catch {
+      api.consume(); // never leave a handoff waiting after a failed navigation
+    }
+  };
+  return (
+    <View testID="ask-handoff" style={{ gap: 4 }}>
+      <Button small kind="secondary" title={HANDOFF_UI[p.handoff.kind]} testID={`ask-handoff-${p.handoff.kind}`} style={{ alignSelf: 'flex-start' }} onPress={open} />
+      <T variant="caption" color="textTertiary">{HANDOFF_UI.note}</T>
+      {refused && <T variant="footnote" color="warning" accessibilityRole="alert" testID="ask-handoff-refused">{refused}</T>}
     </View>
   );
 }
@@ -191,6 +225,7 @@ function AnswerBody({ r, stale }: { r: AnswerResponse; stale: boolean }) {
         </View>
       )}
       <Records evidence={r.evidence} asOfToday={r.asOf.today} />
+      <HandoffAction r={r} stale={stale} />
       <Actions r={r} stale={stale} />
     </View>
   );

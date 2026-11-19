@@ -1,4 +1,4 @@
-# Ask Clarity (Phase 7A: deterministic core; 7B: web; 7C: mobile)
+# Ask Clarity (Phase 7A: deterministic core; 7B: web; 7C: mobile; 7D: handoffs)
 
 Ask Clarity answers a **fixed set of questions** about the user's own records, schedule and forecast, using the same
 calculations as the rest of the app. It is a rule-based assistant, not a language model. It understands the phrasings
@@ -132,7 +132,7 @@ Every question is also run on deeply frozen data.
 - **Payee names:** payees are matched by the engine's `merchantKey`. A payee whose name is a common question word ("Rent", "Pay") is matched only after "at/to/from".
 - **What-ifs:** one change per question (skip, move or change one scheduled payment; one purchase or income). Transfers are not offered.
 - **Afford notes:** Can I afford this? notes that contain amounts are not repeated; the action opens the full screen.
-- **Not built yet:** no saved history, no language model, and no What-if / Can I afford this? / Capture pre-filling (Phase 7D).
+- **Not built yet:** no saved history and no language model.
 
 ## Web interface (Phase 7B, `apps/web/src/features/Ask.tsx`, `apps/web/src/state/ask.tsx`)
 - **Where:** `/ask`, opened from a quiet "Ask Clarity" line on Home, under Clarity Capture (no sidebar item; the Home page header stays without buttons, as Phase 4B.1 requires).
@@ -205,3 +205,26 @@ None of them calculates a figure.
   - jest component tests (`apps/mobile/test/ask.test.tsx`) with a real encrypted in-memory store;
   - the real app exported with `expo export -p web` and driven in Chromium at 320, 390, 430 and 834 px in light and dark: no sideways overflow, and no request outside the local preview while asking. This is a layout approximation, not a device.
 - **Not verified:** iOS/Android devices or simulators, native keyboard behaviour, VoiceOver and TalkBack.
+
+## Handoffs (Phase 7D, `packages/ask/src/handoff.ts`; web and mobile `state/ask.tsx`)
+An answer can open an existing screen with its resolved details filled in for the user to review. The note says: "Opens with this information filled in for you to review. Nothing is saved automatically."
+
+| Action | Offered for | What arrives | What the user still does |
+|---|---|---|---|
+| **Open Capture** | a sentence that records something ("I spent $45 at Walmart") | the sentence, unchanged, in Capture's text box (text already there is kept, above it) | presses Read (Prepare on mobile), reviews the drafts, approves |
+| **Open What-if** | a resolved purchase, income, skip, move or change-of-amount question (never a transfer, never more than one change) | the existing change form, titled "Add: …", with that operation's fields (account, date, amount; or the scheduled payment and its new date or amount). Purchases and income get no label (the form's own default applies) | reviews and presses Add change; only then is the change added and calculated |
+| **Open Can I afford?** | a resolved affordability question | the amount, date and account Ask resolved, as the screen's starting values | reads the screen's own verdict (calculated as the fields are filled, as always) |
+
+- **Not offered:** for an out-of-date answer, a clarification, or a refusal. An ambiguous account or amount is asked about instead, never filled in.
+- **One pending handoff at most:** it lives in the Ask provider (web `AskProvider`, mobile `AskSession`), which is scoped to the open workspace. Lock, demo exit, restore, demo start, reload or restart drop it with the provider.
+  - It is also dropped when the workspace revision or the day changes, when Ask opens again, when navigation fails, and when the destination takes it (once).
+  - Another destination can't take it, and a different workspace never sees it.
+  - It never travels in the URL or route parameters, browser or device storage, a backup or a log.
+- **Checked twice** (`checkHandoff`): when the button is pressed, and again when the destination opens. It is refused, with "Ask the question again", when:
+  - the revision or day differs;
+  - an account is deleted, archived or in another currency;
+  - a scheduled payment is deleted, already recorded or otherwise not in the form's own list (`occurrenceChoices`);
+  - a date falls outside the form's range, or an amount is not positive;
+  - the What-if validation (`validateScenario`) fails.
+- **What the destination screens do:** Capture, What-if and Can I afford? read the handoff with `useHandoffOnce` during their first render. Opened any other way, they behave exactly as before.
+- **The existing Can I afford → What-if handoff (5B.2 D1) is unchanged:** that purchase is still added and calculated on opening.

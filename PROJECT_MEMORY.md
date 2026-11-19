@@ -1014,3 +1014,27 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   - **Fix from QA:** the Home line wrapped badly (icon alone on one row); it is now an icon beside a text-and-link column.
   - **Not verified:** devices, simulators, the native keyboard, VoiceOver and TalkBack.
 - **[Open]** Phase 7D handoffs. Follow-up questions stay unsupported.
+
+## Phase 7D (2026-11-19): Ask Clarity handoffs
+- **[Audit, then owner approval]** Before 7D:
+  - Capture accepted text safely through its in-memory store.
+  - What-if's seed (5B.2 D1) added and calculated the change on opening and treated every seed as a purchase.
+  - Can I afford? had no prefill at all.
+  - Approved: a separate Ask-only What-if handoff that opens the existing form; optional starting values for Can I afford?; checks before and on opening.
+- **[Verified implementation]** `packages/ask/src/handoff.ts`: `handoffOf`, `checkHandoff`, `HANDOFF_UI` (labels "Open Capture", "Open What-if", "Open Can I afford?"), `HANDOFF_FILLED`, `captureTextWith`.
+  - The boundary test now also allows `occurrenceChoices` and `validateScenario` (both read-only).
+- **[Verified implementation]** Destinations read the handoff with `useHandoffOnce` (web and mobile `state/ask.tsx`):
+  - Capture puts the sentence in its text box; nothing is read or saved.
+  - What-if opens the existing `EditForm` with a new `isNew` flag ("Add: …" / "Add change"); no change is added and no simulation runs until Add change. A mobile test counts `simulate` calls to check this.
+  - Can I afford? uses the values as its starting state; its calculation is unchanged and a test compares the verdict with typing the same values.
+  - The 5B.2 D1 path is unchanged and tested.
+- **[Verified]** Pending handoff:
+  - one at most, in the workspace-keyed Ask provider, used once;
+  - dropped on revision or day change, lock, workspace replacement, Ask reopening and navigation failure;
+  - never in URLs or route parameters, storage, logs or the network.
+- **[Verified]** Tests:
+  - shared (13): resolved values only, stale and invalid rejection;
+  - mobile (14): the full flow with a real store; lock and replacement clearing; no mutation;
+  - web (9 + 1 test-mode): every handoff in Chromium; lock clearing; nothing in URL or storage; no requests.
+- **[Fix during 7D]** My first Can I afford? browser test expected "on Friday" to mean Nov 20, but the sample date (Nov 13, 2026) is a Friday, so Ask correctly resolved today. The tests now use an explicit date.
+- **[Open]** Native device checks of these flows.

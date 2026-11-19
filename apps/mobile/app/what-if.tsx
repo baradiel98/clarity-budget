@@ -16,6 +16,8 @@ import {
   WHATIF_START_OVER_CONFIRM, WHATIF_TITLE, WHATIF_TODAY_START, WHATIF_TODAY_START_NOTE, type ISODate, type TransferSettlementChoice, type WorkspaceData,
 } from '@clarity/shared';
 import { setExplain, takeWhatIfSeed } from '../src/state/nav';
+import { useHandoffOnce } from '../src/state/ask';
+import { HANDOFF_FILLED } from '@clarity/ask';
 import { useData, useSession } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Card } from '../src/ui/Card';
@@ -48,7 +50,7 @@ export default function WhatIfScreen() {
   const [edits, setEdits] = useState<readonly ScenarioEdit[]>([]);
   const [calc, setCalc] = useState<Calc | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<{ kind: WhatIfKind | null; edit?: ScenarioEdit; issues?: ScenarioIssue[] } | null>(null);
+  const [form, setForm] = useState<{ kind: WhatIfKind | null; edit?: ScenarioEdit; issues?: ScenarioIssue[]; /** Phase 7D: filled in from Ask, not yet added */ isNew?: boolean } | null>(null);
   const [scope, setScope] = useState('cash');
   const seq = useRef(0);
   const nextId = useRef(0);
@@ -91,10 +93,16 @@ export default function WhatIfScreen() {
     });
   }, []);
 
+  // Phase 7D: a change handed over from Ask opens the change form filled in; nothing is added or calculated until the
+  // user taps the form's own Add change.
+  const askHandoff = useHandoffOnce('what_if');
   useEffect(() => {
     const seed = takeWhatIfSeed();
     if (seed) calculate([seed], { kind: 'purchase', edit: seed });
-    else calculate([]);
+    else {
+      calculate([]);
+      if (askHandoff) setForm((f) => f ?? { kind: askHandoff.edit.kind, edit: { ...askHandoff.edit, id: `w${++nextId.current}` }, isNew: true });
+    }
   }, [calculate]);
   useEffect(() => {
     if (calc && (calc.data !== data || calc.today !== today)) calculate(editsRef.current);
@@ -117,7 +125,7 @@ export default function WhatIfScreen() {
     return form.kind === null ? (
       <Chooser onPick={(k) => setForm({ kind: k })} onCancel={() => setForm(null)} />
     ) : (
-      <EditForm key={`${form.kind}-${form.edit?.id ?? 'new'}`} kind={form.kind} edit={form.edit} issues={form.issues} edits={edits} busy={busy} newId={() => `w${++nextId.current}`}
+      <EditForm key={`${form.kind}-${form.edit?.id ?? 'new'}`} kind={form.kind} edit={form.edit} isNew={form.isNew} issues={form.issues} edits={edits} busy={busy} newId={() => `w${++nextId.current}`}
         onCancel={() => setForm(null)} onSubmit={(k, e) => calculate(proposeEdits(editsRef.current, e, today), { kind: k, edit: e })} />
     );
   }
@@ -325,8 +333,9 @@ function Chooser({ onPick, onCancel }: { onPick: (k: WhatIfKind) => void; onCanc
   );
 }
 
-function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }: {
-  kind: WhatIfKind; edit?: ScenarioEdit; issues?: ScenarioIssue[]; edits: readonly ScenarioEdit[]; busy: boolean; newId: () => string;
+function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onSubmit }: {
+  kind: WhatIfKind; edit?: ScenarioEdit; /** Phase 7D: `edit` holds starting values for a new change (Ask), not an existing one */ isNew?: boolean;
+  issues?: ScenarioIssue[]; edits: readonly ScenarioEdit[]; busy: boolean; newId: () => string;
   onCancel: () => void; onSubmit: (kind: WhatIfKind, e: ScenarioEdit) => void;
 }) {
   const data = useData();
@@ -376,11 +385,12 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
     <View style={{ flex: 1, backgroundColor: c.bg }} testID="whatif-form">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <LinkButton title="Cancel" color="textSecondary" onPress={onCancel} />
-        <T variant="headline" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{edit ? 'Edit' : 'Add'}: {whatIfKindLabel(kind)}</T>
+        <T variant="headline" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{edit && !isNew ? 'Edit' : 'Add'}: {whatIfKindLabel(kind)}</T>
         <View style={{ width: 50 }} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}><WhatIfTag label={WHATIF_BADGE} /><T variant="footnote" color="textSecondary">Nothing is saved: this change exists only here.</T></View>
+        {isNew && <T variant="footnote" color="textTertiary" testID="whatif-handoff-note">{HANDOFF_FILLED} Tap Add change to try it.</T>}
         {others.map((i) => <T key={i.editId + i.field} variant="footnote" color="negative" accessibilityRole="alert">{i.message}</T>)}
         {errs.internal && <T variant="footnote" color="negative" accessibilityRole="alert">{errs.internal}</T>}
         {!isOcc && <>
@@ -425,7 +435,7 @@ function EditForm({ kind, edit, issues, edits, busy, newId, onCancel, onSubmit }
           {kind === 'move' && <Field label="New date" error={errs.newDate}><DateField label="New date" value={newDate} minimum={today} maximum={windowEnd} onChange={setNewDate} testID="whatif-newdate" /></Field>}
           {kind === 'setAmount' && <Field label="New amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="New amount" testID="whatif-amount" /></Field>}
         </>)}
-        <Button title={busy ? WHATIF_CALCULATING : edit ? 'Save change' : 'Add change'} busy={busy} disabled={busy || (isOcc && !occ)} onPress={() => onSubmit(kind, build())} testID="whatif-save" />
+        <Button title={busy ? WHATIF_CALCULATING : edit && !isNew ? 'Save change' : 'Add change'} busy={busy} disabled={busy || (isOcc && !occ)} onPress={() => onSubmit(kind, build())} testID="whatif-save" />
       </ScrollView>
     </View>
   );

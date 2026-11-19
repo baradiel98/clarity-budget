@@ -1264,3 +1264,7 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .ask-rec-main { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
 .ask-record-list .num { font-weight: 600; }
 @media (max-width: 640px) { .ask-form-card { padding: 16px; } .ask-entry { padding: 16px; } }
+/* Phase 7D: handoff actions */
+.ask-handoff { display: grid; gap: 4px; justify-items: start; padding-top: 4px; }
+.ask-handoff .hint { margin: 0; }
+.ask-refused { color: var(--c-warning); }

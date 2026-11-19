@@ -1,9 +1,9 @@
 import { ArrowRight, Info, RotateCcw } from 'lucide-react';
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ASK_UI, askAnnouncement, BASIS_LABEL, evidenceRecords, explanationFor, isStale, MAX_QUESTION_LENGTH, workingActions, type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type WorkingAction } from '@clarity/ask';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ASK_UI, askAnnouncement, BASIS_LABEL, handoffOf, HANDOFF_UI, evidenceRecords, explanationFor, isStale, MAX_QUESTION_LENGTH, workingActions, type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction } from '@clarity/ask';
 import { formatShortDate } from '@clarity/shared';
 import { useRouter } from '../lib/router';
-import { useAskHistory, type AskEntry, type AskSource } from '../state/ask';
+import { useAskHistory, useHandoffs, type AskEntry, type AskSource } from '../state/ask';
 import { useData, useSession, useWorkspaceRevision } from '../state/session';
 import { useUi } from '../state/ui';
 import { Money } from '../ui/Money';
@@ -22,6 +22,8 @@ const STALE_DAY = ASK_UI.staleDay;
 
 export function Ask() {
   const { entries, submit, clear } = useAskHistory();
+  const handoffs = useHandoffs();
+  useEffect(() => { handoffs?.consume(); }, [handoffs]); // back on Ask: a handoff that wasn't used is dropped
   const [text, setText] = useState('');
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -133,19 +135,48 @@ function EntryCard({ entry, onAsk }: { entry: AskEntry; onAsk: (s: AskSource, ag
           </ul>
         </div>
       )}
-      {r.type === 'capture_handoff' && <CaptureBody message={r.message} />}
+      {r.type === 'capture_handoff' && <CaptureBody r={r} stale={stale} />}
     </article>
   );
 }
 
-function CaptureBody({ message }: { message: string }) {
-  const { navigate } = useRouter();
+function CaptureBody({ r, stale }: { r: Extract<Response, { type: 'capture_handoff' }>; stale: boolean }) {
   return (
     <div className="ask-body" data-testid="ask-capture">
       <div className="badge">{ASK_UI.captureBadge}</div>
-      <p className="ask-headline">{message}</p>
+      <p className="ask-headline">{r.message}</p>
       <p className="hint">{ASK_UI.captureNote}</p>
-      <div className="ask-actions"><button type="button" className="btn btn-secondary btn-sm" data-testid="ask-go-capture" onClick={() => navigate('/capture')}>{ASK_UI.goToCapture}</button></div>
+      <HandoffAction r={r} stale={stale} />
+    </div>
+  );
+}
+
+/**
+ * Phase 7D: "Open Capture", "Open What-if" or "Open Can I afford?" with this answer's resolved details filled in for
+ * review. Checked again right before opening; an out-of-date or no-longer-valid handoff is refused with a reason.
+ */
+function HandoffAction({ r, stale }: { r: Response; stale: boolean }) {
+  const p = useMemo(() => handoffOf(r), [r]);
+  const api = useHandoffs();
+  const { navigate } = useRouter();
+  const ui = useUi();
+  const [refused, setRefused] = useState<string | null>(null);
+  if (!p || !api || stale) return null;
+  const open = () => {
+    const check = api.start(p);
+    if (!check.ok) { setRefused(check.reason === 'stale' ? HANDOFF_UI.stale : HANDOFF_UI.invalid); return; }
+    try {
+      if (p.handoff.kind === 'afford') ui.openAfford();
+      else navigate(p.handoff.kind === 'capture' ? '/capture' : '/what-if');
+    } catch {
+      api.consume(); // never leave a handoff waiting after a failed navigation
+    }
+  };
+  return (
+    <div className="ask-handoff" data-testid="ask-handoff">
+      <button type="button" className="btn btn-secondary btn-sm" data-testid={`ask-handoff-${p.handoff.kind}`} onClick={open}>{HANDOFF_UI[p.handoff.kind]}</button>
+      <p className="hint">{HANDOFF_UI.note}</p>
+      {refused && <p className="hint ask-refused" role="alert" data-testid="ask-handoff-refused">{refused}</p>}
     </div>
   );
 }
@@ -202,6 +233,7 @@ function AnswerBody({ r, stale }: { r: AnswerResponse; stale: boolean }) {
         </ul>
       )}
       <Records evidence={r.evidence} asOfToday={r.asOf.today} />
+      <HandoffAction r={r} stale={stale} />
       <Actions r={r} stale={stale} />
     </div>
   );
