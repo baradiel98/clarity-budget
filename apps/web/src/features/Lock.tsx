@@ -1,5 +1,6 @@
 import { AlertCircle, ArrowLeft, Eye, EyeOff, KeyRound, Lock as LockIcon, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { RECOVERY_RESET_UI } from '@clarity/data';
 import { useRouter } from '../lib/router';
 import { TEST_MODE, TEST_PASSPHRASE, useSession, type LockReason } from '../state/session';
 import { TRUST_CHOICES, type TrustDays } from '../platform/deviceTrust';
@@ -99,6 +100,7 @@ export function LockScreen() {
                   : 'Enter the recovery key you saved when you set up Clarity. Dashes and capital letters are optional.'}
               </p>
 
+              {!isPass && <p className="auth-status" data-testid="recovery-reset-hint">{RECOVERY_RESET_UI.lockHint}</p>}
               {reason && <p className="auth-status" role="status" data-testid="lock-reason"><LockIcon size={14} aria-hidden /> {REASON[reason]}</p>}
               {TEST_MODE && <p className="auth-status">Test mode: the sample data passphrase is “{TEST_PASSPHRASE}”.</p>}
               <label className="auth-label" htmlFor={ids.field}>{isPass ? 'Passphrase' : 'Recovery key'}</label>

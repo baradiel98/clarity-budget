@@ -1,6 +1,6 @@
 import { TABLES, type ISODate, type TableName, type WorkspaceData } from '@clarity/shared';
 import {
-  changePassphrase, createVault, decryptRecord, encryptRecord, hasRecoveryKey, makeBackup, parseBackup, regenerateRecoveryKey,
+  changePassphrase, checkPassphrase, createVault, decryptRecord, encryptRecord, hasRecoveryKey, makeBackup, parseBackup, regenerateRecoveryKey,
   removeRecoveryKey, serializeBackup, tombstone, unlockWithPassphrase, unlockWithRecoveryKey, type BackupFile, type CryptoProvider,
   type EncryptedRow, type VaultMeta,
 } from '@clarity/security';
@@ -26,6 +26,28 @@ export class StaleDataError extends Error {
   }
 }
 
+/**
+ * Phase 8B: how the open session was unlocked. Only the store sets it, from the secret it actually verified:
+ * 'recovery_key' only after `unlockWithRecoveryKey` (unlock, or restore) succeeded for this vault.
+ */
+export type UnlockMethod = 'passphrase' | 'recovery_key' | 'device_key' | 'created';
+
+/** Phase 8B: the recovery-only passphrase reset was asked for in a session not unlocked with the recovery key. */
+export class RecoveryResetNotAllowedError extends Error {
+  constructor() {
+    super('Setting a new passphrase without the current one is only possible after unlocking with your recovery key.');
+    this.name = 'RecoveryResetNotAllowedError';
+  }
+}
+
+/** Phase 8B: the new passphrase doesn't meet the passphrase rules (`checkPassphrase`); the message says why. */
+export class PassphrasePolicyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PassphrasePolicyError';
+  }
+}
+
 export interface UndoEntry {
   label: string;
   ops: Op[];
@@ -42,6 +64,8 @@ export class WorkspaceStore {
   private locked = false;
   /** Phase 4A.5.14: the storage revision this copy of the data corresponds to (see StorageAdapter.writeRowsIfRevision). */
   private revision: string | null = null;
+  /** Phase 8B: set by the static constructors only (see UnlockMethod). */
+  private unlockMethod: UnlockMethod = 'created';
 
   private constructor(
     private adapter: StorageAdapter,
@@ -73,6 +97,7 @@ export class WorkspaceStore {
     await adapter.saveVaultMeta(v.meta);
     await adapter.writeRows([await store.encryptSchema(opts.now), await store.encrypt('settings', 'settings', data.settings, opts.now)]);
     store.revision = await adapter.loadRevision();
+    store.unlockMethod = 'created';
     return { store, recoveryKey: v.recoveryKey };
   }
 
@@ -90,6 +115,7 @@ export class WorkspaceStore {
     const data = await decryptAll(provider, mk, meta.vaultId, rows);
     const store = new WorkspaceStore(adapter, provider, meta, mk, await adapter.getDeviceId(), data);
     store.revision = revision;
+    store.unlockMethod = 'passphrase' in how ? 'passphrase' : 'recoveryKey' in how ? 'recovery_key' : 'device_key';
     return store;
   }
 
@@ -106,6 +132,7 @@ export class WorkspaceStore {
     const data = await decryptAll(provider, mk, backup.vault.vaultId, backup.rows);
     await adapter.replaceAll(backup.vault, backup.rows);
     const store = new WorkspaceStore(adapter, provider, backup.vault, mk, await adapter.getDeviceId(), data);
+    store.unlockMethod = 'passphrase' in secret ? 'passphrase' : 'recovery_key';
     // a restore replaces everything: give it a new revision, so other tabs holding the old data can't write over it
     const fresh = store.newRevision();
     if (await adapter.writeRowsIfRevision([], null, fresh)) store.revision = fresh;
@@ -122,6 +149,7 @@ export class WorkspaceStore {
   lock(): void {
     this.mk.fill(0);
     this.locked = true;
+    this.unlockMethod = 'created';
     this._data = emptyWorkspace(this._data.settings);
     this.undoStack = [];
     this.emit();
@@ -239,6 +267,43 @@ export class WorkspaceStore {
     const meta = await changePassphrase(this.provider, this.meta, this.mk, next, now);
     await this.adapter.saveVaultMeta(meta);
     this.meta = meta;
+  }
+
+  /**
+   * Phase 8B: true only in a session this store unlocked with the recovery key (unlock or restore), and only until a
+   * new passphrase is set. Remembered-device and biometric unlocks, passphrase unlocks and new workspaces are false.
+   */
+  get unlockedWithRecoveryKey(): boolean {
+    return !this.locked && this.unlockMethod === 'recovery_key';
+  }
+
+  /**
+   * Phase 8B: someone who forgot the passphrase and unlocked with the recovery key sets a new passphrase.
+   *  - Only in a session unlocked with the recovery key (`unlockedWithRecoveryKey`), never from a UI flag alone.
+   *  - The recovery key is entered again and checked the same way unlocking checks it (it must unwrap this vault's
+   *    master key, the one this session holds), against the key slots as stored now (another tab may have changed them).
+   *  - The new passphrase must pass the same policy as everywhere else.
+   *  - The master key is re-wrapped into a new passphrase slot (`changePassphrase`); records are never re-encrypted and
+   *    the recovery slot is kept. One write of the vault meta (one row): before it the old passphrase works, after it
+   *    only the new one does; if it fails, nothing changed.
+   */
+  async resetPassphraseWithRecoveryKey(recoveryKey: string, next: string, now = Date.now()): Promise<void> {
+    this.assertUnlocked();
+    if (this.unlockMethod !== 'recovery_key') throw new RecoveryResetNotAllowedError();
+    const policy = checkPassphrase(next);
+    if (!policy.ok) throw new PassphrasePolicyError(policy.message);
+    const stored = (await this.adapter.loadVaultMeta()) ?? this.meta;
+    if (stored.vaultId !== this.meta.vaultId) throw new Error('This data was replaced on this device. Lock Clarity and unlock again.');
+    const mk = await unlockWithRecoveryKey(this.provider, stored, recoveryKey); // WrongSecretError if it doesn't match
+    try {
+      if (mk.length !== this.mk.length || mk.some((b, i) => b !== this.mk[i])) throw new Error('That recovery key belongs to different data. Nothing was changed.');
+      const meta = await changePassphrase(this.provider, stored, this.mk, next, now);
+      await this.adapter.saveVaultMeta(meta); // throws → this.meta and the stored slots are unchanged
+      this.meta = meta;
+      this.unlockMethod = 'passphrase'; // the user now knows the passphrase; the recovery-only path closes
+    } finally {
+      mk.fill(0);
+    }
   }
 
   async verifyPassphrase(pass: string): Promise<boolean> {

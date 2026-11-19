@@ -105,7 +105,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified]** Redesign is UI-only: no diff in packages/security or packages/data. Tests: `e2e/lock.spec.ts` (10).
 - **[Lesson]** A grid with `place-items: center` sizes its column from content, so a child's `width: min(400px, 100%)` can overflow a phone. Use `grid-template-columns: minmax(0, 1fr)`.
 - **[Lesson]** Playwright `getByLabel('Passphrase')` also matches "Show passphrase"; use `{ exact: true }`.
-- **[Open]** After unlocking with the recovery key, the passphrase cannot be changed (change requires the current passphrase). Needs a separate, deliberate fix in WorkspaceStore + Settings.
+- **[Superseded by Phase 8B]** ~~After unlocking with the recovery key, the passphrase cannot be changed.~~ Fixed in 8B (see below).
 - **[Open]** The native mobile lock screen has not been redesigned to match.
 
 ## Accounts and motion (Nov 2026)
@@ -1046,3 +1046,10 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified]** Tests: `packages/data/test/fixtures/mixed-currency.ts` (USD + EUR, refunds, splits, transfers, pending, empty accounts; hand-calculated) used by `packages/data/test/currency-reports.test.ts` (11), `apps/mobile/test/currency-transactions.test.tsx` (5, mutation-checked: 4 fail without the filter / row currency), `apps/web/e2e/currency.spec.ts` (5, the workspace restored from a real encrypted backup in Chromium).
 - **[Lesson]** My first budget expectation left out the planned Nov 25 purchase; Budget counts the whole month (planned purchases included), unlike Reports (through today). The fixture now says so.
 - **[Open, not changed in 8A]** Home's recent-transactions rows (web and mobile) still show amounts with the base-currency symbol; mobile Transactions totals include the period's planned rows while web excludes them (pre-existing difference); the web scope line counts every recorded row (transfers and other currencies too). No base-currency choice exists.
+
+## Phase 8B (2026-11-19): new passphrase after a recovery-key unlock
+- **[Verified implementation]** `WorkspaceStore`: private `unlockMethod` set only by `create` / `unlock` / `restoreBackup` (recovery only when the recovery key was the verified secret), `unlockedWithRecoveryKey`, `resetPassphraseWithRecoveryKey(recoveryKey, next)`: refuses non-recovery sessions (`RecoveryResetNotAllowedError`), checks the policy (`PassphrasePolicyError`), re-verifies the recovery key against the stored slots (`WrongSecretError`), requires the same master key, re-wraps with `changePassphrase`, one `saveVaultMeta`. Records, recovery slot, backups and formats unchanged. Design: docs/security.md.
+- **[Verified implementation]** `packages/data/src/recoveryReset.ts`: `RECOVERY_RESET_UI` wording and `recoveryResetError` (shared by web and mobile). Web: Settings › Security row + "Set a new passphrase" dialog; unlock screen's recovery view hint. Mobile: Settings › Security card; lock screen recovery hint. `PassphraseFields` gained an optional `autoFocus` (default unchanged).
+- **[Verified]** Tests: data (10: both providers, wrong key, policy, interrupted write, other-tab change, session kinds, lock, restore, backups), mobile (4, real store + noble), web e2e (2, real vault in Chromium).
+- **[Lesson]** After unlocking, the web app returns to the screen that was open (not Home).
+- **[Open]** Native device check of the mobile flow (Keychain/biometric copy is untouched by design, not device-verified).

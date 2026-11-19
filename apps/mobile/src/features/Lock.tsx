@@ -1,4 +1,5 @@
 import { Fingerprint, ScanFace } from 'lucide-react-native';
+import { RECOVERY_RESET_UI } from '@clarity/data';
 import { useEffect, useState } from 'react';
 import { Alert, Image, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -53,6 +54,7 @@ export function LockScreen() {
       <Field label={mode === 'passphrase' ? 'Passphrase' : 'Recovery key'} error={error}>
         <Input value={secret} onChangeText={setSecret} secureTextEntry={mode === 'passphrase'} autoCapitalize={mode === 'recovery' ? 'characters' : 'none'} autoCorrect={false} textContentType={mode === 'passphrase' ? 'password' : 'none'} onSubmitEditing={() => void unlock()} returnKeyType="go" invalid={!!error} />
       </Field>
+      {mode === 'recovery' && <T variant="footnote" color="textSecondary" testID="recovery-reset-hint">{RECOVERY_RESET_UI.lockHint}</T>}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <LinkButton title={mode === 'passphrase' ? 'Use recovery key instead' : 'Use passphrase instead'} onPress={() => { setMode(mode === 'passphrase' ? 'recovery' : 'passphrase'); setSecret(''); setError(null); }} />
         <LinkButton

@@ -28,6 +28,15 @@ recovery key (160-bit) ──HKDF-SHA256(salt, "clarity/recovery-kek/v1")──�
 - Passphrases are Unicode-normalized (NFKC), so the same text typed on different keyboards derives the same key.
 - `keyVersion` on every record is reserved for future master-key rotation.
 
+### New passphrase after a recovery-key unlock (Phase 8B)
+Someone who forgot the passphrase unlocks with the recovery key, then sets a new passphrase in Settings › Security ("Forgot your passphrase?"), without the old one:
+- **Only in a recovery-key session.** `WorkspaceStore` records how it was unlocked, set only by its own constructors from the secret it verified: `unlock({ recoveryKey })` or `restoreBackup(…, { recoveryKey })` → recovery session. Passphrase, remembered-device and biometric (master key) unlocks and newly created workspaces are not. A lock ends it; a reload or restart starts locked. Once a new passphrase is set, the session counts as a passphrase session.
+- **The recovery key is entered again** and checked exactly as unlocking checks it (`unlockWithRecoveryKey`: HKDF → unwrap the recovery slot), against the key slots as stored now; the unwrapped key must equal the master key this session holds. The new passphrase must pass `checkPassphrase`.
+- **Re-wrap only.** `changePassphrase` wraps the same master key in a new passphrase slot (Argon2id, new salt and IV); the recovery slot, every record, remembered-device and biometric copies of the master key are unchanged. No format change.
+- **Atomic.** The only write is the vault meta (one row; IndexedDB put / SQLite `INSERT OR REPLACE`). Before it, the old passphrase works; after it, only the new one. If it fails, nothing changed (tested with a failing adapter) and the session can retry.
+- **Backups made earlier** still restore with the old passphrase or the recovery key (they carry their own key slots); later backups use the new passphrase.
+- The recovery key and the new passphrase live only in the form's state (cleared on success, on a wrong key and on cancel); never stored, logged, put in a URL or a backup.
+
 ## KDF choice and benchmark
 WebCrypto has no Argon2, and React Native has no WebCrypto. Implementations:
 - **Web:** `hash-wasm` (WASM).

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { accountUsage, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, PAUSE_NOTE, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
+import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
 import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatShortDate, NO_SYNC_NOTICE, parseAmountInput, parseBalanceEntry, formatCents, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, TERMS, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type CardBalanceMode } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { downloadText, pickFile, stamp } from '../platform/files';
@@ -127,6 +128,7 @@ export function Settings() {
           <section className="card" id="security">
             <h2 className="t-title2" style={{ marginBottom: 4 }}>Security</h2>
             <div className="kv"><div><div style={{ fontWeight: 500 }}>Passphrase</div><div className="hint">Changing it does not re-encrypt your data; it re-protects the key.</div></div><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'passphrase' })}><KeyRound size={14} /> Change</button></div>
+            {!demo && <RecoveryResetRow />}
             <RecoveryRow disabled={demo} onShow={(key) => setDialog({ kind: 'recovery', key })} />
             {!demo && <DeviceRow />}
           </section>
@@ -408,6 +410,71 @@ function CategoryDialog({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/**
+ * Phase 8B: shown only while the store says this session was unlocked with the recovery key (the store checks again,
+ * and needs the recovery key re-entered, before anything changes).
+ */
+function RecoveryResetRow() {
+  const { store } = useStore();
+  const [available, setAvailable] = useState(store.unlockedWithRecoveryKey);
+  const [open, setOpen] = useState(false);
+  if (!available) return null;
+  return (
+    <>
+      <div className="kv" data-testid="recovery-reset-row">
+        <div><div style={{ fontWeight: 500 }}>{RECOVERY_RESET_UI.rowTitle}</div><div className="hint">{RECOVERY_RESET_UI.rowHint}</div></div>
+        <button className="btn btn-primary btn-sm" onClick={() => setOpen(true)}><KeyRound size={14} /> {RECOVERY_RESET_UI.action}</button>
+      </div>
+      {open && <RecoveryResetDialog onClose={() => setOpen(false)} onDone={() => { setOpen(false); setAvailable(store.unlockedWithRecoveryKey); }} />}
+    </>
+  );
+}
+
+function RecoveryResetDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const { store } = useStore();
+  const toast = useToast();
+  const [key, setKey] = useState('');
+  const [pass, setPass] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [show, setShow] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // the secrets live only in this dialog's state: cleared on success, failure of the key and cancel
+  const clear = () => { setKey(''); setPass(''); setConfirm(''); };
+  const cancel = () => { clear(); onClose(); };
+  const save = async () => {
+    setShow(true);
+    setKeyError(null);
+    setFormError(null);
+    if (!key.trim()) { setKeyError(RECOVERY_RESET_UI.keyMissing); return; }
+    if (!passphraseValid(pass, confirm)) return;
+    setBusy(true);
+    try {
+      await store.resetPassphraseWithRecoveryKey(key, pass);
+      clear();
+      toast({ message: RECOVERY_RESET_UI.success });
+      onDone();
+    } catch (e) {
+      const r = recoveryResetError(e);
+      if (r.field === 'key') { setKey(''); setKeyError(r.message); } else setFormError(r.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog title={RECOVERY_RESET_UI.title} onClose={cancel} footer={<><button className="btn btn-ghost" onClick={cancel}>Cancel</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()} data-testid="recovery-reset-save">{busy ? <><Spinner /> Saving…</> : RECOVERY_RESET_UI.submit}</button></>}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <p className="t-callout" style={{ margin: 0 }}>{RECOVERY_RESET_UI.intro}</p>
+        {formError && <div className="callout neg" role="alert" data-testid="recovery-reset-error">{formError}</div>}
+        <Field label={RECOVERY_RESET_UI.keyLabel} error={keyError}>{(id) => <input id={id} className="input mono" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX-…" value={key} onChange={(e) => setKey(e.target.value)} aria-invalid={!!keyError} autoFocus />}</Field>
+        <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={show} autoFocus={false} />
+        <p className="hint" style={{ margin: 0 }}>{RECOVERY_RESET_UI.note}</p>
       </form>
     </Dialog>
   );
