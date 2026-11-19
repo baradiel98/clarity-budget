@@ -522,6 +522,12 @@ So:
 - **Left** = budget − spent. Negative is shown as "Over by $X" with an icon and words, not color alone.
 - Identity (tested): spending in budgeted categories + spending not budgeted (including uncategorized) = total spending for the month.
 - **Reports** use recorded transactions only, up to today. The current month is labelled "so far". Nothing estimated or scheduled is included.
+- **One currency at a time (Phase 8A).** A transaction has no currency of its own: it is in its account's currency. Budget, Reports and the Transactions totals add up only accounts in one currency (`currencyAccountIds` passed to `periodTotals`, `spendingByCategory`, `monthlySeries`, `budgetSummary`):
+  - Budget and Reports: the base currency (budgets are base-currency amounts). Archived base-currency accounts still count (their history is that currency's activity).
+  - Transactions: the chosen account's currency, otherwise the base currency. Every row is shown in its own account's currency.
+  - Accounts in another currency with income, spending or refunds in the period (transfers and adjustments are never totalled) are named, never added or converted: "Not included: 1 EUR account. Amounts in other currencies aren't converted or added to USD totals." (`excludedCurrencyAccounts`, `excludedCurrencyNote`).
+  - A transaction whose account no longer exists is in no currency and is not counted.
+  - Without the filter the four functions add up every transaction they are given; callers must pass one currency's records (Ask and Insights already pass records scoped to one currency).
 - **Balance history** on the dashboard chart is the recorded available cash per day. It starts no earlier than the date the newest spendable account was added, because earlier balances are not known.
 
 ## Import rules (`packages/import`)

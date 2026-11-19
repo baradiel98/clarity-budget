@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ReceiptText, Search, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deleteTransactions, queryTransactions, transferSettlement, type Op } from '@clarity/data';
-import { balanceAsOfDate, historyStatus, periodTotals } from '@clarity/engine';
+import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
 import { NARROW, useMedia } from '../lib/media';
@@ -70,8 +70,14 @@ export function Transactions() {
   // rows are listed but summed separately, so the totals never include money that hasn't moved yet.
   const recordedRows = useMemo(() => rows.filter((t) => t.date <= today), [rows, today]);
   const plannedRows = useMemo(() => rows.filter((t) => t.date > today), [rows, today]);
-  const totals = useMemo(() => periodTotals(recordedRows, '0000-01-01', '9999-12-31'), [recordedRows]);
-  const plannedTotals = useMemo(() => periodTotals(plannedRows, '0000-01-01', '9999-12-31'), [plannedRows]);
+  // Phase 8A: totals add up ONE currency: the chosen account's, otherwise the base currency. Rows in other currencies stay
+  // listed (each in its own account's currency) and are named under the totals, never added or converted.
+  const totalsCur = (accountId && accounts.get(accountId)?.currency) || cur;
+  const scopeIds = useMemo(() => currencyAccountIds(data.accounts, totalsCur), [data.accounts, totalsCur]);
+  const totals = useMemo(() => periodTotals(recordedRows, '0000-01-01', '9999-12-31', scopeIds), [recordedRows, scopeIds]);
+  const plannedTotals = useMemo(() => periodTotals(plannedRows, '0000-01-01', '9999-12-31', scopeIds), [plannedRows, scopeIds]);
+  const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, rows, totalsCur, '0000-01-01', '9999-12-31', 'income_spending'), totalsCur), [data.accounts, rows, totalsCur]);
+  const rowCur = (t: Transaction) => accounts.get(t.accountId)?.currency ?? cur;
   const filtered = !!q.trim() || !!accountId || !!categoryId || type !== 'all';
   const periodLabel = period === 'this' ? formatMonthYear(today) : period === 'last' ? formatMonthYear(startOfMonth(addDays(startOfMonth(today), -1))) : period === '90' ? 'last 90 days' : period === 'year' ? today.slice(0, 4) : period === 'all' ? 'all time' : `${range[0] === '0000-01-01' ? 'start' : formatShortDate(range[0])} – ${range[1] === '9999-12-31' ? 'end' : formatShortDate(range[1])}`;
   const visible = rows.slice(0, limit);
@@ -209,11 +215,13 @@ export function Transactions() {
           <div className="scope" data-testid="tx-scope">
             Totals for {recordedRows.length} recorded transaction{recordedRows.length === 1 ? '' : 's'} · {periodLabel}{filtered ? ' · filtered' : ''}
             {plannedRows.length > 0 ? ` · ${plannedRows.length} planned not included` : ''}
+            {totalsCur !== cur ? ` · in ${totalsCur}` : ''}
           </div>
-          <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={cur} /></div></div>
-          <div><div className="k">Spending</div><div className="v num"><Money cents={totals.spendingCents} currency={cur} /></div></div>
-          <div><div className="k">Net</div><div className={`v num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={cur} sign="always" /></div></div>
-          {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={cur} sign="always" /></div></div>}
+          <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} /></div></div>
+          <div><div className="k">Spending</div><div className="v num"><Money cents={totals.spendingCents} currency={totalsCur} /></div></div>
+          <div><div className="k">Net</div><div className={`v num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></div></div>
+          {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}
+          {currencyNote && <div className="currency-note" role="note" data-testid="tx-currency-note">{currencyNote}</div>}
         </div>
         {rows.length === 0 ? (
           <div className="empty">
@@ -239,8 +247,8 @@ export function Transactions() {
                     const m = t.date.slice(0, 7);
                     if (sort.key === 'date' && m !== lastMonth) {
                       lastMonth = m;
-                      const mt = periodTotals(rows.filter((r) => r.date.startsWith(m)), '0000-01-01', '9999-12-31');
-                      out.push(<li key={`g${m}`} className="tx-group"><span>{formatMonthYear(`${m}-01`)}</span><span className="num">{mt.count ? <Money cents={mt.netCents} currency={cur} sign="always" /> : ''}</span></li>);
+                      const mt = periodTotals(rows.filter((r) => r.date.startsWith(m)), '0000-01-01', '9999-12-31', scopeIds);
+                      out.push(<li key={`g${m}`} className="tx-group"><span>{formatMonthYear(`${m}-01`)}</span><span className="num">{mt.count ? <Money cents={mt.netCents} currency={totalsCur} sign="always" /> : ''}</span></li>);
                     }
                     out.push(item(t));
                     return out;
@@ -265,13 +273,13 @@ export function Transactions() {
                   const m = t.date.slice(0, 7);
                   if (sort.key === 'date' && m !== lastMonth) {
                     lastMonth = m;
-                    const mt = periodTotals(rows.filter((r) => r.date.startsWith(m)), '0000-01-01', '9999-12-31');
+                    const mt = periodTotals(rows.filter((r) => r.date.startsWith(m)), '0000-01-01', '9999-12-31', scopeIds);
                     out.push(
                       <tr key={`g${m}`} className="group">
                         <td className="w-check" />
                         <td colSpan={2}>{formatMonthYear(`${m}-01`)}</td>
                         <td className="col-cat" /><td className="col-acct" />
-                        <td className="right num">{mt.count ? <Money cents={mt.netCents} currency={cur} sign="always" /> : ''}</td>
+                        <td className="right num">{mt.count ? <Money cents={mt.netCents} currency={totalsCur} sign="always" /> : ''}</td>
                       </tr>,
                     );
                   }
@@ -338,7 +346,7 @@ export function Transactions() {
    */
   function item(t: Transaction) {
     const { acct, name, catName, inflow } = describe(t);
-    const amount = <Money cents={t.amountCents} currency={cur} sign="always" />;
+    const amount = <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />;
     return (
       <li key={t.id} data-row={t.id} className={['tx-item', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
         <label className="tx-check">
@@ -394,7 +402,7 @@ export function Transactions() {
         </td>
         <td className="muted col-acct">{acct?.name}</td>
         <td className={`right num ${t.amountCents > 0 && t.kind !== 'transfer' ? 'pos' : ''}`} style={{ fontWeight: 600 }}>
-          <Money cents={t.amountCents} currency={cur} sign="always" />
+          <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />
         </td>
       </tr>
     );

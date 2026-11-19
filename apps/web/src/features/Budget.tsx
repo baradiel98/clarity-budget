@@ -1,7 +1,7 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { updateCategory } from '@clarity/data';
-import { budgetSummary, type BudgetRow } from '@clarity/engine';
+import { budgetSummary, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, type BudgetRow } from '@clarity/engine';
 import { centsToDecimalString, daysInMonth, endOfMonth, formatMonthYear, parseAmountInput, parseISO, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useRun, useSession } from '../state/session';
@@ -27,7 +27,10 @@ export function Budget() {
   const go = (step: 1 | -1) => { setDir(step > 0 ? 'next' : 'prev'); setMonth(shiftMonth(month, step)); };
   const from = `${month}-01`;
   const to = endOfMonth(from);
-  const b = useMemo(() => budgetSummary(data.categories, data.transactions, from, to), [data.categories, data.transactions, from, to]);
+  // Phase 8A: budgets are in the base currency; only accounts in that currency count, other currencies are named, never added
+  const ids = useMemo(() => currencyAccountIds(data.accounts, cur), [data.accounts, cur]);
+  const b = useMemo(() => budgetSummary(data.categories, data.transactions, from, to, ids), [data.categories, data.transactions, from, to, ids]);
+  const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, data.transactions, cur, from, to, 'spending'), cur), [data.accounts, data.transactions, cur, from, to]);
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
   const groups = useMemo(() => {
     const m = new Map<string, BudgetRow[]>();
@@ -56,6 +59,7 @@ export function Budget() {
       </div>
 
       <div className="stack month-body" key={month} data-dir={dir ?? undefined}>
+        {currencyNote && <div className="callout" role="note" data-testid="currency-note">{currencyNote}</div>}
         <section className="card" aria-label="Budget summary">
           <div className="summary">
             <div>

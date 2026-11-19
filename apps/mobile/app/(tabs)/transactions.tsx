@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteProblem, deleteTransaction, queryTransactions, transferSettlement } from '@clarity/data';
-import { balanceAsOfDate, historyStatus, periodTotals } from '@clarity/engine';
+import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
@@ -41,7 +41,11 @@ export default function Transactions() {
     for (const t of rows) m.set(t.date, [...(m.get(t.date) ?? []), t]);
     return [...m].map(([date, data]) => ({ title: date, data }));
   }, [rows]);
-  const totals = periodTotals(rows, '0000-01-01', '9999-12-31');
+  // Phase 8A: the totals add up the base currency's accounts only; rows in another currency stay listed (each in its own
+  // account's currency) and are named under the totals, never added or converted.
+  const baseIds = useMemo(() => currencyAccountIds(data.accounts, cur), [data.accounts, cur]);
+  const totals = periodTotals(rows, '0000-01-01', '9999-12-31', baseIds);
+  const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, rows, cur, '0000-01-01', '9999-12-31', 'income_spending'), cur), [data.accounts, rows, cur]);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -67,6 +71,7 @@ export default function Transactions() {
               <View><T variant="caption" color="textTertiary">Spending</T><Money cents={totals.spendingCents} currency={cur} variant="headline" /></View>
               <View><T variant="caption" color="textTertiary">Net</T><Money cents={totals.netCents} currency={cur} sign="always" variant="headline" color={totals.netCents < 0 ? 'negative' : 'text'} /></View>
             </View>
+            {currencyNote ? <T variant="footnote" color="textSecondary" testID="tx-currency-note">{currencyNote}</T> : null}
           </View>
         }
         ListEmptyComponent={
@@ -111,7 +116,7 @@ export default function Transactions() {
                 </View>
                 {histReason ? <T variant="caption" color="textTertiary" testID="history-only">{histReason}</T> : null}
               </View>
-              <Money cents={t.amountCents} currency={cur} sign="always" color={t.amountCents > 0 && t.kind !== 'transfer' ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
+              <Money cents={t.amountCents} currency={acc?.currency ?? cur} sign="always" color={t.amountCents > 0 && t.kind !== 'transfer' ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
             </Pressable>
           );
         }}

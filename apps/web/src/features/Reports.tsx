@@ -1,6 +1,6 @@
 import { BarChart3 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { monthlySeries, monthsEnding, spendingByCategory } from '@clarity/engine';
+import { currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, monthlySeries, monthsEnding, spendingByCategory } from '@clarity/engine';
 import { endOfMonth, formatCents, formatMonthYear, minISO, monthNameShort, TERMS } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useSession } from '../state/session';
@@ -18,19 +18,22 @@ export function Reports() {
   const cur = data.settings.baseCurrency;
   const [span, setSpan] = useState<'6' | '12'>('6');
   const months = useMemo(() => monthsEnding(today, Number(span)), [today, span]);
-  const series = useMemo(() => monthlySeries(data.transactions, months, today), [data.transactions, months, today]);
+  // Phase 8A: base-currency accounts only; activity in other currencies is named, never added or converted
+  const ids = useMemo(() => currencyAccountIds(data.accounts, cur), [data.accounts, cur]);
+  const series = useMemo(() => monthlySeries(data.transactions, months, today, ids), [data.transactions, months, today, ids]);
+  const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, data.transactions, cur, `${months[0]!}-01`, today, 'income_spending'), cur), [data.accounts, data.transactions, cur, months, today]);
   const [picked, setPicked] = useState<string | null>(null);
   const sel = picked && months.includes(picked) ? picked : months[months.length - 1]!;
   const from = `${sel}-01`;
   const to = minISO(endOfMonth(from), today);
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
   const byCat = useMemo(() => {
-    const m = spendingByCategory(data.transactions, from, to);
+    const m = spendingByCategory(data.transactions, from, to, ids);
     const names = new Map(data.categories.map((c) => [c.id, c.name]));
     const rows = [...m].filter(([, v]) => v > 0).map(([id, v]) => ({ id, name: id ? names.get(id) ?? 'Unknown category' : 'Uncategorized', cents: v }));
     rows.sort((a, b) => b.cents - a.cents);
     return rows;
-  }, [data.transactions, data.categories, from, to]);
+  }, [data.transactions, data.categories, from, to, ids]);
   const catTotal = byCat.reduce((s, r) => s + r.cents, 0);
   const max = Math.max(1, ...series.map((p) => Math.max(p.incomeCents, p.spendingCents)));
   const totals = series.reduce((a, p) => ({ income: a.income + p.incomeCents, spending: a.spending + p.spendingCents }), { income: 0, spending: 0 });
@@ -48,10 +51,11 @@ export function Reports() {
         <Segmented label="Period" value={span} onChange={setSpan} options={[{ value: '6', label: '6 months' }, { value: '12', label: '12 months' }]} />
       </div>
 
+      {currencyNote && <div className="callout" role="note" data-testid="currency-note" style={{ marginBottom: 16 }}>{currencyNote}</div>}
       {!hasAny ? (
         <div className="card empty">
           <div className="ico"><BarChart3 size={24} /></div>
-          <div className="t-headline">Nothing to report yet</div>
+          <div className="t-headline">{currencyNote ? `No ${cur} activity to report` : 'Nothing to report yet'}</div>
           <div className="t-callout">Reports appear once you add or import transactions.</div>
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>

@@ -393,6 +393,7 @@ table.data tr.excluded td { opacity: 0.5; }
 .totals { display: flex; gap: 6px 32px; flex-wrap: wrap; align-items: flex-end; padding: 14px 16px; border-bottom: 1px solid var(--c-border); }
 .totals .scope { flex-basis: 100%; font-size: var(--fs-xs); color: var(--c-text-secondary); margin-bottom: 4px; }
 .totals .planned .v { color: var(--c-text-secondary); font-weight: 500; }
+.totals .currency-note { flex-basis: 100%; font-size: var(--fs-xs); color: var(--c-text-secondary); }
 table.data tbody tr.planned td { color: var(--c-text-secondary); }
 table.data tbody tr.planned td .money { opacity: 0.75; }
 .totals .k { font-size: var(--fs-xs); color: var(--c-text-tertiary); }
