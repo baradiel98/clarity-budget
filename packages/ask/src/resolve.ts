@@ -7,7 +7,7 @@ import { SUPPORTED_EXAMPLES } from './intents';
 import { dayPeriod, parsePeriod, rangePeriod, type Lean, type PeriodMatch } from './period';
 import { findScheduled, payeeKeyOf } from './queries';
 import type { AsOf, AskContext, ClarifyOption, ClarifyReason, InsightKind, Period, Query, Response, Scope, TxFilters } from './types';
-import { ADVICE } from './wording';
+import { ADVICE, HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES, NO_CARD } from './wording';
 
 /** What the interpreter produced (validated by parseQuery). Names and dates are read from `text` here, on the device. */
 export interface AskRequest {
@@ -36,6 +36,7 @@ export interface Overrides {
 export type Resolved = { kind: 'query'; query: Query } | { kind: 'response'; response: Response };
 
 const LEAN: Partial<Record<IntentId, Lean>> = {
+  run_out: 'future', card_owed: 'any',
   spending: 'past', income: 'past', spending_by: 'past', compare: 'past', find_transactions: 'past', largest: 'past', count_average: 'past', monthly_history: 'past',
   upcoming: 'future', afford: 'future', what_if: 'future', explain_day: 'any', scheduled: 'future', balance: 'any', budget: 'any',
 };
@@ -229,7 +230,7 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
     case 'spending_by': {
       const period = pastPeriod(); if (isRes(period)) return period;
       const cur = currency({}, period); if (isRes(cur)) return cur;
-      return q({ intent: 'spending_by', period, by: req.params?.by ?? 'category', currency: cur });
+      return q({ intent: 'spending_by', period, by: req.params?.by ?? 'category', currency: cur, ...(req.rule === 'top_category' ? { top: true as const } : {}) });
     }
 
     case 'monthly_history': {
@@ -300,6 +301,29 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
 
     case 'insights':
       return q({ intent: 'insights', kind: req.params?.insight ?? 'recurring' });
+
+    // ── Phase 8C ──
+    case 'history_change':
+      return unsupported(HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES);
+
+    case 'subscriptions':
+      return q({ intent: 'subscriptions' });
+
+    case 'run_out': { const sc = scope(); return isRes(sc) ? sc : q({ intent: 'run_out', scope: sc }); }
+
+    case 'card_owed': {
+      const owes = (a: Account) => a.type === 'credit_card' && (!a.archived || data.transactions.some((t) => t.accountId === a.id));
+      const cards = data.accounts.filter(owes);
+      if (ov.accountId) return q({ intent: 'card_owed', accountId: ov.accountId });
+      const named = [...new Map(s.ent.accounts.map((m) => [m.item.id, m.item])).values()];
+      const namedCards = named.filter((a) => a.type === 'credit_card');
+      if (namedCards.length === 1) return q({ intent: 'card_owed', accountId: namedCards[0]!.id });
+      if (namedCards.length > 1) return clarify('ambiguous_account', `More than one card matches “${s.ent.accounts[0]!.text}”. Which one?`, opts(namedCards.map((a) => opt(a.name, { accountId: a.id }))));
+      if (!cards.length) return unsupported(NO_CARD);
+      if (named.length) return clarify('no_match', `${named[0]!.name} isn’t a credit card. Which card do you mean?`, opts(cards.map((a) => opt(a.name, { accountId: a.id }))));
+      if (cards.length === 1) return q({ intent: 'card_owed', accountId: cards[0]!.id });
+      return clarify('ambiguous_account', 'You have more than one credit card. Which one?', opts(cards.map((a) => opt(a.name, { accountId: a.id }))));
+    }
 
     case 'what_if':
       return whatIf(req, ctx, s, ov, { q, clarify, unsupported, opt, opts, account, isRes });

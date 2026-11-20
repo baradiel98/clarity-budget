@@ -9,7 +9,8 @@ export type IntentId =
   | 'capture' | 'advice'
   | 'what_if' | 'afford' | 'backup' | 'safe_to_spend' | 'explain_day' | 'lowest_point' | 'next_income' | 'month_end'
   | 'budget' | 'compare' | 'insights' | 'scheduled' | 'upcoming' | 'largest' | 'count_average' | 'spending_by'
-  | 'monthly_history' | 'find_transactions' | 'income' | 'spending' | 'balance';
+  | 'monthly_history' | 'find_transactions' | 'income' | 'spending' | 'balance'
+  | 'history_change' | 'run_out' | 'card_owed' | 'subscriptions';
 
 export interface IntentRule {
   id: string;
@@ -39,6 +40,12 @@ export const INTENT_RULES: IntentRule[] = [
     examples: ['Can I afford $300 on Friday from Everyday Checking?', 'Can I spend $45 today?'],
   },
   {
+    // Phase 8C: Clarity keeps no earlier Safe to Spend or forecast figures, so a change over time can't be explained yet
+    id: 'history_change', intent: 'history_change',
+    re: /\b(?:safe to spend|forecast|month[- ]end(?: balance)?)\b.*\b(?:change[ds]?|changing|went (?:up|down)|gone (?:up|down)|go (?:up|down)|drop(?:ped|s)?|fall|falls|fell|rise|rises|rose|jump(?:ed|s)?|increase[ds]?|decrease[ds]?|(?:lower|higher|less|more) than|different (?:from|than)|used to be|since)\b|\b(?:change[ds]?|drop(?:ped)?|went (?:up|down)|increased|decreased)\b.*\b(?:safe to spend|forecast|month[- ]end)\b|\bwhat(?:'s| has)? changed\b/i,
+    examples: ['Why did my Safe to Spend change?', 'Why did Safe to Spend go down?', 'What changed since yesterday?'],
+  },
+  {
     id: 'backup', intent: 'backup',
     re: /\bback\s?up\b|\bbacked up\b|\bbackups?\b/i,
     examples: ['Do I need a backup?', 'When did I last back up?'],
@@ -47,6 +54,16 @@ export const INTENT_RULES: IntentRule[] = [
     id: 'safe_to_spend', intent: 'safe_to_spend',
     re: /\bsafe to spend\b|\bhow much (?:can|could) i (?:safely )?spend\b|\bwhat can i (?:safely )?spend\b|\bspending money\b/i,
     examples: ['What is my Safe to Spend?', 'How much can I spend?', 'Why is Safe to Spend so low?'],
+  },
+  {
+    id: 'run_out', intent: 'run_out',
+    re: /\brun(?:ning)? (?:out|short)\b|\b(?:go|going|be|end up)\s+(?:into\s+)?(?:the\s+)?(?:negative|overdrawn|in the red|below zero)\b|\boverdra(?:w|wn|ft|fts)\b|\bshortfall\b|\b(?:am i|will i)\s+(?:going to\s+)?(?:be\s+)?(?:short|broke)\b/i,
+    examples: ['Will I run out of money?', 'Will I go overdrawn?', 'Am I going to be short this month?', 'Will Everyday Checking go negative?'],
+  },
+  {
+    id: 'card_owed', intent: 'card_owed',
+    re: /\b(?:owe|owed|owing)\b|\b(?:credit )?card (?:debt|balance)\b|\bhow much debt\b/i,
+    examples: ['How much do I owe on my Rewards Visa?', 'What is my credit card balance?', 'How much do I owe?'],
   },
   {
     id: 'explain_day', intent: 'explain_day',
@@ -80,7 +97,14 @@ export const INTENT_RULES: IntentRule[] = [
   },
   { id: 'duplicates', intent: 'insights', params: { insight: 'duplicates' }, re: /\bduplicat\w*\b|\bcharged twice\b|\bdouble[- ]charged\b/i, examples: ['Do I have any duplicate charges?', 'Was I charged twice?'] },
   { id: 'unusual', intent: 'insights', params: { insight: 'unusual' }, re: /\bunusual\b|\bodd\b|\bstrange\b|\bweird\b|\bout of the ordinary\b/i, examples: ['Is there any unusual activity?', 'Anything odd in my spending?'] },
-  { id: 'recurring', intent: 'insights', params: { insight: 'recurring' }, re: /\brepeated payments?\b|\brecurring payments?\b|\bsubscriptions?\b|\bregular payments?\b/i, examples: ['What repeated payments do I have?', 'Show my subscriptions'] },
+  {
+    // Phase 8C: subscriptions and recurring payments: what's scheduled in Planning AND what the records show (kept apart).
+    // "How much is my X subscription?" / "When is X due?" stay with the scheduled-item question below.
+    id: 'subscriptions', intent: 'subscriptions',
+    re: /^(?!.*\b(?:how much is|when is|when does)\b).*(?:\bsubscriptions?\b|\brecurring (?:payments?|bills?|charges?)\b|\bregular payments?\b)/i,
+    examples: ['What are my subscriptions?', 'Show my subscriptions', 'What recurring payments do I have?'],
+  },
+  { id: 'recurring', intent: 'insights', params: { insight: 'recurring' }, re: /\brepeated payments?\b/i, examples: ['What repeated payments do I have?', 'Any repeated payments I haven’t scheduled?'] },
   { id: 'spending_changes', intent: 'insights', params: { insight: 'spending' }, re: /\bspending changes?\b|\bchanges? in (?:my )?spending\b|\bspending (?:go(?:ne|ing)? )?up\b|\bspending patterns?\b/i, examples: ['Any spending changes?', 'Has my spending gone up?'] },
   {
     id: 'scheduled', intent: 'scheduled',
@@ -91,6 +115,12 @@ export const INTENT_RULES: IntentRule[] = [
     id: 'upcoming', intent: 'upcoming',
     re: /\bupcoming\b|\bcoming up\b|\b(?:bills?|payments?)\b.*\bdue\b|\bdue\b.*\b(?:this|next)\b|\bwhat (?:do i|bills do i) (?:have|need) to pay\b|\bwhat(?:'s| is) due\b|\bwhat (?:bills|payments)\b/i,
     examples: ['What bills are due this week?', 'What is coming up?', 'What income is coming up in the next 14 days?', 'What do I have to pay before Dec 31?'],
+  },
+  {
+    // Phase 8C: a category ranking, never the largest single purchases (checked before 'largest')
+    id: 'top_category', intent: 'spending_by', params: { by: 'category' },
+    re: /\b(?:biggest|largest|top|highest|main|most expensive)\b[\w\s]{0,24}\bcategor(?:y|ies)\b|\bcategor(?:y|ies)\b[\w\s]{0,40}\b(?:most|biggest|largest|highest)\b|\bwhich categor(?:y|ies)\b/i,
+    examples: ['What is my biggest expense category this month?', 'Which category did I spend the most on last month?', 'Top spending categories in October'],
   },
   { id: 'largest', intent: 'largest', re: /\b(?:largest|biggest|most expensive|top \d+)\b/i, examples: ['What were my largest purchases last month?', 'Biggest purchases this month'] },
   { id: 'count_average', intent: 'count_average', re: /\bhow many\b|\baverage\b|\bhow often\b/i, examples: ['How many times did I go to Costco last month?', 'What is my average purchase at Costco?'] },
@@ -140,4 +170,6 @@ export const SUPPORTED_EXAMPLES = [
   'Can I afford $300 on Friday from Everyday Checking?',
   'What if I skip Rent on Dec 1?',
   'Is there any unusual activity?',
+  'Will I run out of money?',
+  'What are my subscriptions?',
 ];

@@ -1,6 +1,6 @@
 import { backupDue, engineInput, queryTransactions, simulate, type ScenarioEdit } from '@clarity/data';
 import {
-  accountBalance, balanceOnDate, budgetSummary, buildDailyLedger, buildDashboard, canIAfford, computeSafeToSpend, ledgerDayExplanation, monthlySeries,
+  accountBalance, balanceOnDate, budgetSummary, buildDailyLedger, buildDashboard, canIAfford, computeSafeToSpend, describeSchedule, ledgerDayExplanation, monthlySeries, pendingItems, postedBalance,
   monthsEnding, periodTotals, planningWindowEnd, spendingByCategory, expandOccurrences, nextIncome, INCOME_LOOKAHEAD_DAYS, type IncomeRef, type Dashboard, type EngineInput, type LedgerBasis, type UpcomingItem,
 } from '@clarity/engine';
 import { buildInsightsView, buildLowPointExplanation, buildSpendingView, buildUnusualView, type InsightStates } from '@clarity/insights';
@@ -10,7 +10,7 @@ import { evidenceOfEvent, evidenceOfLedgerEntry, evidenceOfUpcoming, uniqueEvide
 import { monthPeriod } from './period';
 import { averageCents, balanceHistoryOn, findScheduled, payeeKeyOf, scopedTransactions, spendingFor, type Component } from './queries';
 import { BASIS_LABEL, type AnswerResponse, type AskContext, type Basis, type ComponentRule, type Evidence, type Fact, type Line, type Query, type Reconciliation, type Scope, type SuggestedAction, type TxFilters } from './types';
-import { ASK } from './wording';
+import { ASK, CARD, RUN_OUT, SUBSCRIPTIONS } from './wording';
 
 /** How many rows a list answer shows; the rest are counted and reachable through the action (e.g. Transactions). */
 export const LIST_LIMIT = 50;
@@ -344,10 +344,25 @@ export function execute(q: Query, ctx: AskContext, opts: { insightStates?: Insig
         }
       }
       rows.sort((a, c) => c.cents - a.cents || (a.name < c.name ? -1 : 1));
+      const refs: { fact: string }[] = [];
       for (const r of rows.slice(0, LIST_LIMIT)) {
         const ref = b.fact(r.name, r.cents, 'recorded', q.by === 'category' ? 'engine.spendingByCategory' : 'engine.periodTotals');
         b.reconcile(ref, r.rule, r.comps);
         b.lines.push([{ name: r.name }, ': ', ref]);
+        refs.push(ref);
+      }
+      // Phase 8C: "my biggest category": the same ranked breakdown, led by the largest (ties said, never a guess)
+      if (q.top) {
+        const top = rows[0];
+        const totalLine = b.headline;
+        if (!top || top.cents <= 0) b.headline = ['No spending by category was recorded in ', q.period.label, '.'];
+        else {
+          const tied = rows.filter((r) => r.cents === top.cents).length;
+          b.headline = tied > 1
+            ? [`${tied} categories are tied for the most spending in `, q.period.label, ', each ', refs[0]!, '.']
+            : ['Your biggest spending category in ', q.period.label, ' is ', { name: top.name }, ': ', refs[0]!, '.'];
+          b.lines.unshift(['Ranked by spending (', ...totalLine.slice(3, 4), ' in all):']);
+        }
       }
       if (rows.length > LIST_LIMIT) b.lines.push([`And ${rows.length - LIST_LIMIT} more.`]);
       spendingCaveats(b, 0, 0, true);
@@ -523,6 +538,15 @@ export function execute(q: Query, ctx: AskContext, opts: { insightStates?: Insig
     case 'what_if':
       return whatIfAnswer(q, ctx);
 
+    case 'subscriptions':
+      return subscriptionsAnswer(q, ctx, opts.insightStates ?? ctx.data.insightStates);
+
+    case 'run_out':
+      return runOutAnswer(q, ctx, eng);
+
+    case 'card_owed':
+      return cardOwedAnswer(q, ctx, eng);
+
     case 'backup': {
       const b = new Builder(null);
       const r = backupDue(ctx.data, ctx.now);
@@ -674,5 +698,170 @@ function whatIfAnswer(q: Extract<Query, { intent: 'what_if' }>, ctx: AskContext)
   b.lines.push(['Month-end: ', b.fact('Month-end now', d.monthEnd.before, 'projected', 'data.simulate'), ' now, ', b.fact('Month-end in this What-if', d.monthEnd.after, 'hypothetical', 'data.simulate'), ' in this What-if.']);
   b.lines.push(['Lowest point through month-end: ', b.fact('Lowest now', d.lowestThroughMonthEnd.before.cents, 'projected', 'data.simulate', { date: d.lowestThroughMonthEnd.before.date }), ` (${formatShortDate(d.lowestThroughMonthEnd.before.date)}) now, `, b.fact('Lowest in this What-if', d.lowestThroughMonthEnd.after.cents, 'hypothetical', 'data.simulate', { date: d.lowestThroughMonthEnd.after.date }), ` (${formatShortDate(d.lowestThroughMonthEnd.after.date)}) in this What-if.`]);
   if (d.warnings.added.length) b.lines.push([`${d.warnings.added.length} new warning${d.warnings.added.length === 1 ? '' : 's'} in this What-if.`]);
+  return b.done(q, ctx);
+}
+
+/**
+ * Phase 8C: subscriptions. Two lists kept apart and never added up:
+ *  - scheduled in Planning as a subscription (the item's own kind; a bill is never called a subscription);
+ *  - repeated payments found in the records that aren't scheduled (the Insights detector, which already leaves out any
+ *    payee linked to, or named like, a scheduled item, so nothing appears twice).
+ */
+function subscriptionsAnswer(q: Extract<Query, { intent: 'subscriptions' }>, ctx: AskContext, states: InsightStates): AnswerResponse {
+  const d = ctx.data;
+  const base = d.settings.baseCurrency;
+  const b = new Builder(base);
+  const today = ctx.today;
+  const curOfAcct = (id: ID) => d.accounts.find((a) => a.id === id)?.currency ?? base;
+  const subs = d.recurring.filter((r) => r.kind === 'subscription').sort((a, c) => (a.paused === c.paused ? (a.name < c.name ? -1 : 1) : a.paused ? 1 : -1));
+  const v = buildInsightsView({ transactions: d.transactions, accounts: d.accounts, recurring: d.recurring, today, baseCurrency: base }, states);
+  const found = [...v.likely, ...v.possible];
+  const otherBills = d.recurring.filter((r) => r.kind === 'bill' && !r.paused).length;
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  b.headline = [subs.length ? `${n(subs.length, 'subscription is', 'subscriptions are')} scheduled in Planning` : 'No subscriptions are scheduled in Planning',
+    v.state === 'insufficient_history' ? '; there isn’t enough history yet to find repeated payments.' : found.length ? `; ${n(found.length, 'more repeated payment was', 'more repeated payments were')} found in your records that ${found.length === 1 ? 'isn’t' : 'aren’t'} scheduled.` : '; no other repeated payments were found in your records.'];
+  if (subs.length) b.lines.push(['Scheduled in Planning (future payments you set up):']);
+  for (const r of subs.slice(0, LIST_LIMIT)) {
+    const info = findScheduled(d, r.id, today)!;
+    const cur = curOfAcct(r.accountId);
+    const a = info.amount;
+    const line: Line = [{ name: r.name }, ': '];
+    if (a.kind === 'fixed') line.push(b.fact(r.name, -a.forecastCents, 'scheduled', 'data.recurringAmountView', { currency: cur }));
+    else if (a.kind === 'estimate') line.push('about ', b.fact(`${r.name} estimate`, -a.forecastCents, 'estimated', 'data.recurringAmountView', { currency: cur }), ' (varies)');
+    else line.push('amount not known');
+    line.push(`, ${describeSchedule(r.schedule).toLowerCase()}`);
+    if (r.paused) line.push(' (paused)');
+    else if (info.next[0]) line.push(info.next[0].status === 'overdue' ? `, past due since ${formatShortDate(info.next[0].date)}` : `, next ${formatShortDate(info.next[0].date)}`);
+    line.push(' · ', { name: accountName(ctx, r.accountId) });
+    const last = info.recent[0];
+    if (last) line.push('; last recorded payment ', b.txFact(last.transaction, today, cur, 'data.findScheduled'), ` on ${formatShortDate(last.transaction.date)}`);
+    line.push('.');
+    b.lines.push(line);
+    b.evidence.push({ kind: 'scheduled_item', recurringId: r.id }, ...info.next.map((o) => ({ kind: 'occurrence' as const, recurringId: o.recurringId, originalDate: o.originalDate })));
+  }
+  if (found.length) b.lines.push(['Found in your records, not scheduled (a pattern of past payments):']);
+  const byId = new Map(d.transactions.map((t) => [t.id, t]));
+  for (const c of found.slice(0, LIST_LIMIT)) {
+    const lastEv = c.evidence.find((e) => e.date === c.lastPaidDate) ?? c.evidence[c.evidence.length - 1];
+    const t = lastEv ? byId.get(lastEv.transactionId) : undefined;
+    const line: Line = [{ name: c.payee }, `: ${c.confidenceLabel}, ${c.frequency}, ${c.count} payments`];
+    if (t) line.push('; latest ', b.txFact(t, today, curOfAcct(t.accountId), 'insights.buildInsightsView'), ` on ${formatShortDate(t.date)}`);
+    line.push(c.reviewed ? ' (reviewed).' : '.');
+    b.lines.push(line);
+    b.evidence.push({ kind: 'insight', key: c.key }, ...c.evidence.map((e) => ({ kind: 'transaction' as const, id: e.transactionId })));
+  }
+  if (v.alreadyScheduledCount) b.lines.push([`${n(v.alreadyScheduledCount, 'payee in your records is', 'payees in your records are')} already linked to, or named like, a scheduled item, so ${v.alreadyScheduledCount === 1 ? 'it isn’t' : 'they aren’t'} listed again.`]);
+  if (v.dismissedCount) b.lines.push([`${n(v.dismissedCount, 'dismissed finding is', 'dismissed findings are')} hidden.`]);
+  if (otherBills) b.lines.push([`${n(otherBills, 'other scheduled bill', 'other scheduled bills')} (rent, utilities and the like) ${otherBills === 1 ? 'isn’t' : 'aren’t'} listed: ${otherBills === 1 ? 'it isn’t' : 'they aren’t'} marked as subscriptions.`]);
+  b.caveats.push(SUBSCRIPTIONS.meaning, SUBSCRIPTIONS.noTotal);
+  if (found.length) b.caveats.push(ASK.detected);
+  if (subs.some((r) => curOfAcct(r.accountId) !== base)) b.caveats.push(ASK.otherCurrency(curOfAcct(subs.find((r) => curOfAcct(r.accountId) !== base)!.accountId)));
+  b.actions.push({ kind: 'open_planning', label: 'Open Planning' }, { kind: 'open_insights', label: 'Open Insights' });
+  return b.done(q, ctx);
+}
+
+/**
+ * Phase 8C: "Will I run out of money?" from Planning's forecast (the daily ledger) for the chosen view. Kept apart: an
+ * account overdrawn NOW (recorded), a projected shortfall (forecast), and, for all spendable cash, a single account that
+ * the forecast takes below zero on its own. No shortfall is never presented as a promise.
+ */
+function runOutAnswer(q: Extract<Query, { intent: 'run_out' }>, ctx: AskContext, eng: Engine): AnswerResponse {
+  const d = ctx.data;
+  const base = d.settings.baseCurrency;
+  const today = ctx.today;
+  const scope = q.scope;
+  const account = scope.kind === 'account' ? d.accounts.find((a) => a.id === scope.accountId) : undefined;
+  const cur = account?.currency ?? base;
+  const b = new Builder(cur);
+  const ledger = buildDailyLedger(eng.input, scope.kind === 'cash' ? { kind: 'cash' } : { kind: 'account', accountId: scope.accountId });
+  const name = account?.name ?? 'your spendable cash';
+  if (ledger.isCard) {
+    b.headline = ['A card shows what is owed, not money you have, so it can’t run out. Ask “How much do I owe on ', { name }, '?” instead.'];
+    return b.done(q, ctx);
+  }
+  const v = buildLowPointExplanation(ledger, account?.name ?? 'All spendable cash');
+  // recorded: overdrawn now
+  const overdrawn = eng.dashboard.balances.lines.filter((l) => l.type !== 'credit_card' && l.balanceCents < 0 && (scope.kind === 'cash' ? l.countsAsCash : l.accountId === scope.accountId));
+  for (const l of overdrawn) b.lines.push([{ name: l.name }, ' is overdrawn now: its recorded balance is ', b.fact(`${l.name} now`, l.balanceCents, 'recorded', 'engine.balanceSummary', { date: today }), '.']);
+  // forecast: the first day below zero and the lowest point
+  const firstBelow = ledger.days.find((x) => x.lowCents < 0);
+  const low = v.low;
+  if (firstBelow && low) {
+    b.headline = ['Yes, the forecast shows a shortfall: ', { name }, ' is projected to go below zero on ', formatWeekdayDate(firstBelow.date), ', reaching ', b.fact('Lowest projected balance', low.cents, 'projected', 'insights.buildLowPointExplanation', { date: low.date }), ' on ', low.dateText, '.'];
+    const entries = ledger.days.filter((x) => x.date <= low.date).flatMap((x) => x.entries);
+    b.lines.push(['What leads there:']);
+    for (const c of v.contributors.slice(0, LIST_LIMIT)) {
+      const e = entries.find((x) => x.eventId === c.key);
+      b.lines.push([c.dateText, ': ', { name: c.label }, ' ', b.fact(c.label, c.deltaCents, e ? LEDGER_BASIS_TO[e.basis] : c.estimated ? 'estimated' : 'scheduled', 'engine.buildDailyLedger', { date: c.date }), c.estimated ? ' (estimated)' : '']);
+    }
+    b.evidence.push(...entries.map(evidenceOfLedgerEntry), { kind: 'explanation', target: { day: low.date, scope } });
+    b.caveats.push(RUN_OUT.projection);
+    b.actions.push({ kind: 'open_explain', label: 'Day details', target: { day: firstBelow.date, scope } });
+  } else {
+    const lowRef = low ? b.fact('Lowest projected balance', low.cents, 'projected', 'insights.buildLowPointExplanation', { date: low.date }) : b.fact('Today', v.startCents, 'recorded', 'insights.buildLowPointExplanation');
+    b.headline = ['The forecast doesn’t show ', { name }, ' going below zero through ', v.throughText, '. Lowest projected: ', lowRef, low ? ` on ${low.dateText}.` : ' (today’s balance; nothing scheduled takes it lower).'];
+    if (low) b.evidence.push(...ledger.days.filter((x) => x.date <= low.date).flatMap((x) => x.entries).map(evidenceOfLedgerEntry), { kind: 'explanation', target: { day: low.date, scope } });
+    b.caveats.push(RUN_OUT.notGuaranteed);
+  }
+  // all spendable cash can stay above zero while one account goes below it (money may need to move between accounts)
+  if (scope.kind === 'cash') {
+    for (const a of d.accounts.filter((x) => !x.archived && x.spendable && x.type !== 'credit_card' && x.currency === base)) {
+      const one = buildDailyLedger(eng.input, { kind: 'account', accountId: a.id });
+      const below = one.days.find((x) => x.lowCents < 0);
+      if (!below || (below.date === today && overdrawn.some((l) => l.accountId === a.id))) continue;
+      const lowDay = one.days.reduce((m, x) => (x.lowCents < m.lowCents ? x : m), below);
+      b.lines.push(['On its own, ', { name: a.name }, ' is projected to go below zero on ', formatShortDate(below.date), ' (lowest ', b.fact(`${a.name} lowest`, lowDay.lowCents, 'projected', 'engine.buildDailyLedger', { date: lowDay.date }), ` on ${formatShortDate(lowDay.date)}), even if your other accounts cover it.`]);
+      b.evidence.push({ kind: 'explanation', target: { day: below.date, scope: { kind: 'account', accountId: a.id } } });
+    }
+  }
+  const sts = computeSafeToSpend(eng.input);
+  if (scope.kind === 'cash' && sts.shortfallCents > 0) b.lines.push(['Safe to Spend shows you short by ', b.fact('Safe to Spend short by', sts.shortfallCents, 'projected', 'engine.computeSafeToSpend'), ` through ${formatShortDate(sts.horizonEnd)} (it also keeps your minimum reserve and what is owed on cards).`]);
+  if (firstBelow) b.lines.push([`The forecast runs from today through ${v.throughText}.`]);
+  if (scope.kind === 'cash') b.caveats.push(RUN_OUT.combined);
+  b.caveats.push(...v.notes, ASK.projectedRule);
+  if (overdrawn.length) b.caveats.push('“Overdrawn now” is your recorded balance today, pending transactions included; the rest is a projection.');
+  b.actions.push({ kind: 'open_planning', label: 'Open Planning' });
+  return b.done(q, ctx);
+}
+
+/** Phase 8C: what is owed on one card: the engine's recorded balance, its posted part and pending items, and the next scheduled payment. */
+function cardOwedAnswer(q: Extract<Query, { intent: 'card_owed' }>, ctx: AskContext, eng: Engine): AnswerResponse {
+  const d = ctx.data;
+  const today = ctx.today;
+  const a = d.accounts.find((x) => x.id === q.accountId)!;
+  const b = new Builder(a.currency);
+  const name = { name: a.name };
+  if (a.type !== 'credit_card') {
+    b.headline = [name, ' isn’t a credit card.'];
+    return b.done(q, ctx);
+  }
+  const bal = accountBalance(a, d.transactions, today); // a card is negative when money is owed
+  const posted = postedBalance(a, d.transactions, today);
+  const pend = pendingItems(a, d.transactions, today);
+  if (bal < 0) b.headline = ['You owe ', b.fact(`${a.name} owed`, -bal, 'recorded', 'engine.accountBalance', { date: today }), ' on ', name, '.'];
+  else if (bal > 0) b.headline = [name, ' is in credit by ', b.fact(`${a.name} in credit`, bal, 'recorded', 'engine.accountBalance', { date: today }), ': nothing is owed.'];
+  else b.headline = ['Nothing is owed on ', name, '.'];
+  if (pend.length) {
+    b.lines.push(['Posted, as your card company shows it: ', posted <= 0 ? 'owed ' : 'in credit ', b.fact(`${a.name} posted`, Math.abs(posted), 'recorded', 'engine.postedBalance', { date: today }), '.']);
+    b.lines.push([`Pending (included above, not posted yet):`]);
+    for (const t of pend.slice(0, LIST_LIMIT)) {
+      const kind = t.kind === 'transfer' ? (t.amountCents > 0 ? 'payment' : 'transfer out') : t.kind === 'refund' ? 'refund' : t.amountCents < 0 ? 'purchase' : 'credit';
+      b.lines.push([formatShortDate(t.date), ': ', { name: t.merchant || kind }, ` (pending ${kind}) `, b.txFact(t, today, a.currency, 'engine.pendingItems')]);
+    }
+  }
+  const payments = [...eng.dashboard.upcoming, ...eng.dashboard.upcomingLater]
+    .filter((u) => u.occurrence && d.recurring.find((r) => r.id === u.occurrence!.recurringId)?.toAccountId === a.id && (u.currency ?? d.settings.baseCurrency) === a.currency)
+    .sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
+  const next = payments[0];
+  if (next) {
+    const basis = upcomingBasis(next);
+    b.lines.push(['Next scheduled payment to it: ', { name: next.label }, ' ', b.fact(`${next.label} (scheduled payment)`, Math.abs(next.cents), basis, 'engine.buildDashboard.upcoming', { date: next.date }), basis === 'estimated' ? ' (estimated)' : '', ` on ${formatShortDate(next.date)}.`]);
+    b.evidence.push(evidenceOfUpcoming(next));
+  }
+  b.caveats.push(CARD.notCash, CARD.recorded);
+  if (a.currency !== d.settings.baseCurrency) b.caveats.push(ASK.otherCurrency(a.currency));
+  if (next && upcomingBasis(next) === 'estimated') b.caveats.push(ASK.estimates);
+  b.evidence.push({ kind: 'explanation', target: { day: today, scope: { kind: 'account', accountId: a.id } } });
+  b.actions.push({ kind: 'open_explain', label: 'How this balance is reached', target: { day: today, scope: { kind: 'account', accountId: a.id } } });
   return b.done(q, ctx);
 }

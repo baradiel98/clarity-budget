@@ -1053,3 +1053,11 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified]** Tests: data (10: both providers, wrong key, policy, interrupted write, other-tab change, session kinds, lock, restore, backups), mobile (4, real store + noble), web e2e (2, real vault in Chromium).
 - **[Lesson]** After unlocking, the web app returns to the screen that was open (not Home).
 - **[Open]** Native device check of the mobile flow (Keychain/biometric copy is untouched by design, not device-verified).
+
+## Phase 8C (2026-11-20): Ask Clarity routing, coverage and accuracy
+- **[Verified defects, fixed]** "biggest expense category" was answered with the largest purchases ('largest' rule matched first); "subscriptions" listed only unscheduled repeated payments; "Why did my Safe to Spend change?" returned the current breakdown.
+- **[Verified implementation]** `packages/ask`: rules `history_change`, `run_out`, `card_owed`, `subscriptions`, `top_category` (order matters: tested); queries `subscriptions`, `run_out`, `card_owed`, `spending_by.top`; wording `HISTORY_CHANGE`, `RUN_OUT`, `CARD`, `SUBSCRIPTIONS`, `NO_CARD`. All figures from existing engine/insights/data functions; validated by `validateResponse`. Details: docs/ask.md "Phase 8C".
+- **[Decision, mine]** Historical change questions are explicitly unsupported (no stored earlier figures; edits/deletes don't keep history). Phase 8E owns any comparison.
+- **[Verified]** Tests: `packages/ask/test/phase8c.test.ts` (21, hand-worked), mobile `ask.test.tsx` (same answers as `ask()`), web `e2e/ask-8c.spec.ts`.
+- **[Lesson]** Positive amounts render without a "+" sign (formatCents 'auto'); my first card test expected "+$10.00".
+- **[Open]** Follow-up questions remain unsupported; the subscription answer lists only items scheduled with kind `subscription` (a subscription scheduled as a bill is counted among "other scheduled bills").

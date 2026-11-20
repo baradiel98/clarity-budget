@@ -73,7 +73,8 @@ export type Query =
   | { intent: 'explain_day'; date: ISODate; scope: Scope }
   | { intent: 'afford'; amountCents: Cents; date: ISODate; accountId: ID }
   | { intent: 'spending'; period: Period; filters: TxFilters; currency: CurrencyCode; measure: 'spending' | 'income' | 'both' }
-  | { intent: 'spending_by'; period: Period; by: 'category' | 'payee' | 'account'; currency: CurrencyCode }
+  /** Phase 8C: `top` = "my biggest category": the same ranked breakdown, led by the largest. */
+  | { intent: 'spending_by'; period: Period; by: 'category' | 'payee' | 'account'; currency: CurrencyCode; top?: true }
   | { intent: 'monthly_history'; months: number; currency: CurrencyCode }
   | { intent: 'compare'; a: Period; b: Period; filters: TxFilters; currency: CurrencyCode; measure: 'spending' | 'income' }
   | { intent: 'budget'; month: string; categoryId?: ID }
@@ -83,6 +84,12 @@ export type Query =
   | { intent: 'scheduled'; recurringId: ID }
   | { intent: 'insights'; kind: InsightKind }
   | { intent: 'what_if'; edits: ScenarioEdit[] }
+  /** Phase 8C: scheduled subscriptions (Planning) and repeated payments found in the records, kept apart. */
+  | { intent: 'subscriptions' }
+  /** Phase 8C: does Planning's forecast go below zero (now overdrawn, projected shortfall, account-level shortfalls)? */
+  | { intent: 'run_out'; scope: Scope }
+  /** Phase 8C: what is owed on one credit card. */
+  | { intent: 'card_owed'; accountId: ID }
   | { intent: 'backup' };
 
 export type Intent = Query['intent'];

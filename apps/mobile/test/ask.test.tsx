@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
-import { ask, BASIS_LABEL, type AnswerResponse } from '@clarity/ask';
+import { ask, BASIS_LABEL, HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES, lineText, type AnswerResponse } from '@clarity/ask';
 import { addTransaction, buildDemoWorkspace, MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createNobleProvider } from '@clarity/security/noble';
 import { dark, light } from '@clarity/design-system';
@@ -110,7 +110,9 @@ describe('Ask on mobile: the same answers as the web screen', () => {
     const qs = ['What is my balance?', 'What was my balance on Nov 1?', 'How much will I have on Dec 15?', 'How much will I have at the end of the month?', 'What is my lowest projected balance?',
       'What bills are due this week?', 'Why is Dec 1 so low?', 'Can I afford $300 on Friday from Everyday Checking?', 'How much did I spend last month?', 'Spending by category last month',
       'Compare spending in October with September', 'How is my budget this month?', 'Show transactions in Groceries this month', 'What were my largest purchases last month?', 'When is Rent due?',
-      'What repeated payments do I have?', 'Any spending changes?', 'Is there any unusual activity?', 'Do I have any duplicate charges?', 'What if I skip Rent?', 'Do I need a backup?'];
+      'What repeated payments do I have?', 'Any spending changes?', 'Is there any unusual activity?', 'Do I have any duplicate charges?', 'What if I skip Rent?', 'Do I need a backup?',
+      // Phase 8C
+      'What is my biggest expense category this month?', 'What are my subscriptions?', 'Will I run out of money?', 'How much do I owe on my Visa Card?'];
     for (const q of qs) {
       const e = await askQ(ui, q);
       const expected = ask(q, ctxNow());
@@ -120,6 +122,22 @@ describe('Ask on mobile: the same answers as the web screen', () => {
       const amounts = r.facts.length <= 8 ? within(e).queryAllByTestId('ask-fact-amount').map((x) => x.props.children) : null;
       if (amounts) expect([q, amounts]).toEqual([q, r.facts.map((f) => formatCents(f.cents, f.currency))]);
     }
+  }, 120_000);
+});
+
+describe('Phase 8C on mobile: the same answers as the shared functions', () => {
+  it('biggest category, subscriptions, run out, card owed: headline and lines exactly as ask() renders them; a change question is not answered with the breakdown', async () => {
+    const ui = await show('p8c');
+    for (const q of ['What is my biggest expense category this month?', 'What are my subscriptions?', 'Will I run out of money?', 'How much do I owe on my Visa Card?']) {
+      const e = await askQ(ui, q);
+      const r = ask(q, ctxNow()) as AnswerResponse;
+      expect([q, textOf(within(e).getByTestId('ask-headline'))]).toEqual([q, lineText(r.headline, r.facts)]);
+    }
+    expect(textOf(within(await askQ(ui, 'What is my biggest expense category this month?')).getByTestId('ask-headline'))).toBe('Your biggest spending category in November 2026 is Rent & mortgage: $1,450.00.');
+    const h = await askQ(ui, 'Why did my Safe to Spend change?');
+    expect(within(h).queryAllByTestId('ask-answer')).toHaveLength(0);
+    expect(within(h).getByTestId('ask-unsupported')).toHaveTextContent(HISTORY_CHANGE);
+    expect(within(h).getAllByTestId('ask-example').map((x) => textOf(x))).toEqual(HISTORY_CHANGE_EXAMPLES);
   }, 120_000);
 });
 

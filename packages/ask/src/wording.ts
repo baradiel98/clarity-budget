@@ -22,6 +22,29 @@ export const ASK = {
   splitRule: 'A split purchase counts in each of its categories; refunds reduce the category or payee they refund.',
 };
 
+/**
+ * Phase 8C: Clarity keeps no earlier Safe to Spend, forecast or month-end figures (each is calculated from the records as
+ * they are now, and records edited or deleted since don't keep their earlier values), so a change over time can't be
+ * explained reliably. Said plainly; the current calculation is offered as a separate question.
+ */
+export const HISTORY_CHANGE = 'I can explain how your current Safe to Spend is calculated, but I can’t reliably compare it with an earlier figure yet. Clarity doesn’t keep earlier Safe to Spend or forecast figures, and records you edit or delete don’t keep their earlier values.';
+export const HISTORY_CHANGE_EXAMPLES = ['How is my Safe to Spend calculated?', 'What is my lowest projected balance?', 'Show transactions from yesterday'];
+export const NO_CARD = 'There are no credit card accounts in Clarity, so nothing is owed on a card.';
+
+export const RUN_OUT = {
+  notGuaranteed: 'This isn’t a guarantee: the forecast counts only what is recorded and scheduled. Spending you haven’t entered or scheduled isn’t included, and estimated amounts can differ.',
+  projection: 'A projection from Planning’s forecast, not a confirmed outcome.',
+  combined: 'All spendable cash: your spendable accounts added together, as in Safe to Spend.',
+};
+export const CARD = {
+  notCash: 'What you owe on a card isn’t spending cash: it isn’t part of Available cash. Purchases on the card add to what you owe; payments to it reduce it.',
+  recorded: 'Clarity’s recorded balance for the card (pending items included). Interest, fees and statement balances aren’t modelled; check your card statement for the amount due.',
+};
+export const SUBSCRIPTIONS = {
+  meaning: 'Only items scheduled in Planning as subscriptions are called subscriptions. Repeated payments found in your records are patterns, not confirmed subscriptions.',
+  noTotal: 'Nothing is added up here, so nothing is counted twice: a payment linked to, or named like, a scheduled item is listed only once, under Planning.',
+};
+
 export const EXAMPLES_HINT = 'Here are some questions Clarity can answer:';
 export const UNSUPPORTED = 'Clarity can’t answer that yet. Ask Clarity answers a fixed set of questions about your recorded transactions, balances, schedule and forecast, using the same calculations as the rest of the app.';
 export const ADVICE = 'Ask Clarity doesn’t give financial advice. It can tell you what your records and forecast show.';
