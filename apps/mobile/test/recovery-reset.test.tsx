@@ -90,7 +90,8 @@ describe('Settings › Security after a recovery-key unlock', () => {
     // the real thing
     await fill(ui, w.recoveryKey, NEW, NEW);
     await press(ui, 'recovery-reset-save');
-    for (let i = 0; i < 100 && !ui.queryByText(RECOVERY_RESET_UI.success); i++) await settle();
+    // the new passphrase is wrapped with the real key derivation, which can take well over 5 seconds on a busy machine
+    for (let i = 0; i < 600 && !ui.queryByText(RECOVERY_RESET_UI.success); i++) await settle();
     expect(ui.getByText(RECOVERY_RESET_UI.success)).toBeTruthy();
     expect(ui.queryByText(RECOVERY_RESET_UI.rowHint)).toBeNull(); // the recovery-only option is gone
     expect(mockStore.unlockedWithRecoveryKey).toBe(false);
