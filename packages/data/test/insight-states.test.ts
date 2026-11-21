@@ -99,14 +99,28 @@ describe('older readers, backup and restore', () => {
     expect(target.rows.has('futureTable/fut_1')).toBe(true);
   });
 
+  /**
+   * The same records, whatever order storage returns them in (rows are read back in an order that depends on their
+   * random ids). Each record is keyed by its own unique id and compared in full (every field), so a missing, extra,
+   * changed or re-identified record still fails; a duplicate id fails the explicit uniqueness check first (a map would
+   * otherwise hide it), and the counts must match.
+   */
+  const sameRecords = (actual: readonly { id: string }[], expected: readonly { id: string }[]) => {
+    expect(new Set(actual.map((r) => r.id)).size).toBe(actual.length);
+    expect(new Set(expected.map((r) => r.id)).size).toBe(expected.length);
+    expect(actual).toHaveLength(expected.length);
+    expect(Object.fromEntries(actual.map((r) => [r.id, r]))).toEqual(Object.fromEntries(expected.map((r) => [r.id, r])));
+  };
+
   it('backup → restore keeps insight state, web → mobile and back (two crypto providers, two adapters)', async () => {
     const { store, recoveryKey, tx } = await fresh(web);
     await dismiss(store, [tx.id]);
     await store.apply(setInsightState(store.ctx(NOW, TODAY), { insightKey: 'unusual:USD:large:x', fingerprint: '12345', evidenceTxIds: [] }, 'acknowledged'), { now: NOW });
+    expect(store.data.insightStates).toHaveLength(2); // one dismissed, one acknowledged
     const phone = await WorkspaceStore.restoreBackup(new MemoryAdapter('phone'), noble, await store.exportBackup('web', NOW), { recoveryKey });
-    expect(phone.data.insightStates).toEqual(store.data.insightStates);
+    sameRecords(phone.data.insightStates, store.data.insightStates);
     const webAgain = await WorkspaceStore.restoreBackup(new MemoryAdapter('web2'), web, await phone.exportBackup('android', NOW), { passphrase: PASS });
-    expect(webAgain.data.insightStates).toEqual(store.data.insightStates);
+    sameRecords(webAgain.data.insightStates, store.data.insightStates);
   });
 
   it('restore replaces the state; wipe removes it', async () => {
