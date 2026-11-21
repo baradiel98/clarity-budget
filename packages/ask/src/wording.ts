@@ -27,7 +27,14 @@ export const ASK = {
  * they are now, and records edited or deleted since don't keep their earlier values), so a change over time can't be
  * explained reliably. Said plainly; the current calculation is offered as a separate question.
  */
-export const HISTORY_CHANGE = 'I can explain how your current Safe to Spend is calculated, but I can’t reliably compare it with an earlier figure yet. Clarity doesn’t keep earlier Safe to Spend or forecast figures, and records you edit or delete don’t keep their earlier values.';
+/** Phase 8E: no saved figure to compare with (yet, or from far enough back). */
+export const HISTORY_NONE = 'Clarity has no earlier Safe to Spend figure to compare with yet. It saves one each day you open Clarity (not in sample data), so from tomorrow it can show what changed. I can explain how your current Safe to Spend is calculated.';
+export const HISTORY_NONE_WEEK = (earliest: string) => `Clarity has no Safe to Spend figure saved a week ago or earlier; the earliest it has is from ${earliest}. Ask “What changed since yesterday?” to compare with the most recent one.`;
+export const HISTORY_NOT_COMPARABLE = 'The earlier Safe to Spend figure was in another currency, so it can’t be compared with today’s. I can explain how your current Safe to Spend is calculated.';
+export const STS_CHANGE = {
+  saved: 'Clarity kept the earlier figure on that day, together with the inputs it came from; nothing is rebuilt from today’s records.',
+  kinds: 'Recorded balances come from recorded transactions (pending ones included). Forecast items are scheduled or planned, and some are estimates.',
+};
 export const HISTORY_CHANGE_EXAMPLES = ['How is my Safe to Spend calculated?', 'What is my lowest projected balance?', 'Show transactions from yesterday'];
 export const NO_CARD = 'There are no credit card accounts in Clarity, so nothing is owed on a card.';
 

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
-import { ask, BASIS_LABEL, HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES, lineText, type AnswerResponse } from '@clarity/ask';
+import { ask, BASIS_LABEL, HISTORY_NONE, HISTORY_CHANGE_EXAMPLES, lineText, type AnswerResponse } from '@clarity/ask';
 import { addTransaction, buildDemoWorkspace, MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createNobleProvider } from '@clarity/security/noble';
 import { dark, light } from '@clarity/design-system';
@@ -136,7 +136,7 @@ describe('Phase 8C on mobile: the same answers as the shared functions', () => {
     expect(textOf(within(await askQ(ui, 'What is my biggest expense category this month?')).getByTestId('ask-headline'))).toBe('Your biggest spending category in November 2026 is Rent & mortgage: $1,450.00.');
     const h = await askQ(ui, 'Why did my Safe to Spend change?');
     expect(within(h).queryAllByTestId('ask-answer')).toHaveLength(0);
-    expect(within(h).getByTestId('ask-unsupported')).toHaveTextContent(HISTORY_CHANGE);
+    expect(within(h).getByTestId('ask-unsupported')).toHaveTextContent(HISTORY_NONE); // Phase 8E: no saved figure yet
     expect(within(h).getAllByTestId('ask-example').map((x) => textOf(x))).toEqual(HISTORY_CHANGE_EXAMPLES);
   }, 120_000);
 });

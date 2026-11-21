@@ -7,7 +7,8 @@ import { SUPPORTED_EXAMPLES } from './intents';
 import { dayPeriod, parsePeriod, rangePeriod, type Lean, type PeriodMatch } from './period';
 import { findScheduled, payeeKeyOf } from './queries';
 import type { AsOf, AskContext, ClarifyOption, ClarifyReason, InsightKind, Period, Query, Response, Scope, TxFilters } from './types';
-import { ADVICE, HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES, NO_CARD } from './wording';
+import { compareSafeToSpend } from '@clarity/data';
+import { ADVICE, HISTORY_CHANGE_EXAMPLES, HISTORY_NONE, HISTORY_NONE_WEEK, HISTORY_NOT_COMPARABLE, NO_CARD } from './wording';
 
 /** What the interpreter produced (validated by parseQuery). Names and dates are read from `text` here, on the device. */
 export interface AskRequest {
@@ -303,8 +304,14 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
       return q({ intent: 'insights', kind: req.params?.insight ?? 'recurring' });
 
     // ── Phase 8C ──
-    case 'history_change':
-      return unsupported(HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES);
+    case 'history_change': {
+      // Phase 8E: only against a figure Clarity saved earlier; never rebuilt from today's records
+      const since = /\b(?:last week|a week|week ago|7 days|seven days)\b/i.test(req.text) ? 'week' : 'previous_day';
+      const c = compareSafeToSpend(data, today, since);
+      if (c.state === 'none') return unsupported(c.reason === 'none_old_enough' && c.earliestDay ? HISTORY_NONE_WEEK(formatWeekdayDate(c.earliestDay)) : HISTORY_NONE, HISTORY_CHANGE_EXAMPLES);
+      if (c.state === 'not_comparable') return unsupported(HISTORY_NOT_COMPARABLE, HISTORY_CHANGE_EXAMPLES);
+      return q({ intent: 'sts_change', since });
+    }
 
     case 'subscriptions':
       return q({ intent: 'subscriptions' });

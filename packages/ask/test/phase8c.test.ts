@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, RecurringItem, Transaction, WorkspaceData } from '@clarity/shared';
 import { answer, ask, matchIntent, renderLine, validateResponse, type AnswerResponse, type Query, type Response } from '../src';
-import { HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES, NO_CARD, RUN_OUT } from '../src/wording';
+import { HISTORY_CHANGE_EXAMPLES, HISTORY_NONE, NO_CARD, RUN_OUT } from '../src/wording';
 import { askWorkspace, ctxOf } from './fixture';
 
 /**
@@ -129,7 +129,7 @@ describe('3. "Why did my Safe to Spend change?": honest, never the current break
     for (const q of ['Why did my Safe to Spend change?', 'Why did Safe to Spend go down?', 'Is my Safe to Spend lower than last week?', 'Why did my month-end balance drop?', 'What changed since yesterday?']) {
       const r = run(q);
       expect([q, r.type]).toEqual([q, 'unsupported']);
-      if (r.type === 'unsupported') { expect(r.message).toBe(HISTORY_CHANGE); expect(r.examples).toEqual(HISTORY_CHANGE_EXAMPLES); }
+      if (r.type === 'unsupported') { expect(r.message).toBe(HISTORY_NONE); expect(r.examples).toEqual(HISTORY_CHANGE_EXAMPLES); } // Phase 8E: no saved figure in the fixture
     }
     // the offered question answers the current calculation, as its own question
     expect(a(HISTORY_CHANGE_EXAMPLES[0]!).intent).toBe('safe_to_spend');

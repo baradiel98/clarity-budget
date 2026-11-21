@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Explanation } from '@clarity/engine';
 import { TERMS } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
-import { TEST_MODE, useData, useSession } from './state/session';
+import { TEST_MODE, useData, useSession, useStore } from './state/session';
+import { dailySnapshotOps } from '@clarity/data';
 import { InsightsProvider } from './state/insights';
 import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
@@ -80,7 +81,23 @@ function Unlocked() {
   }, [theme]);
   if (!data.settings.onboardingComplete || session.introActive || session.pendingRecoveryKey) return <Onboarding />;
   // Phase 7B: Ask Clarity's session history lives here, keyed to the open workspace: a lock, demo exit or restore unmounts it
-  return <InsightsProvider><AskProvider key={session.phase.kind === 'ready' ? workspaceKey(session.phase.store) : 'none'}><Shell /></AskProvider></InsightsProvider>;
+  return <InsightsProvider><AskProvider key={session.phase.kind === 'ready' ? workspaceKey(session.phase.store) : 'none'}><DailySnapshot /><Shell /></AskProvider></InsightsProvider>;
+}
+
+/**
+ * Phase 8E: Safe to Spend is saved once a day, from saved data, the first time the unlocked app opens that day (and
+ * again when the date changes while it is open), so Ask can later explain what changed. Never in sample data. A save
+ * that loses to another tab is simply skipped: that tab saved the day's figure, or will.
+ */
+function DailySnapshot() {
+  const { store, demo } = useStore();
+  const { today } = useSession();
+  useEffect(() => {
+    if (demo || store.isLocked) return;
+    const ops = dailySnapshotOps(store.ctx(Date.now(), today));
+    if (ops.length) store.apply(ops).catch(() => undefined);
+  }, [store, demo, today]);
+  return null;
 }
 
 const NAV = [

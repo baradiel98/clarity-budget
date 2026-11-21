@@ -1,6 +1,6 @@
-import { backupDue, engineInput, queryTransactions, simulate, type ScenarioEdit } from '@clarity/data';
+import { backupDue, compareSafeToSpend, engineInput, queryTransactions, simulate, type EventChange, type ScenarioEdit, type TracedTx } from '@clarity/data';
 import {
-  accountBalance, balanceOnDate, budgetSummary, buildDailyLedger, buildDashboard, canIAfford, computeSafeToSpend, describeSchedule, ledgerDayExplanation, monthlySeries, pendingItems, postedBalance,
+  accountBalance, balanceOnDate, budgetSummary, scheduleDates, buildDailyLedger, buildDashboard, canIAfford, computeSafeToSpend, describeSchedule, ledgerDayExplanation, monthlySeries, pendingItems, postedBalance,
   monthsEnding, periodTotals, planningWindowEnd, spendingByCategory, expandOccurrences, nextIncome, INCOME_LOOKAHEAD_DAYS, type IncomeRef, type Dashboard, type EngineInput, type LedgerBasis, type UpcomingItem,
 } from '@clarity/engine';
 import { buildInsightsView, buildLowPointExplanation, buildSpendingView, buildUnusualView, type InsightStates } from '@clarity/insights';
@@ -10,7 +10,7 @@ import { evidenceOfEvent, evidenceOfLedgerEntry, evidenceOfUpcoming, uniqueEvide
 import { monthPeriod } from './period';
 import { averageCents, balanceHistoryOn, findScheduled, payeeKeyOf, scopedTransactions, spendingFor, type Component } from './queries';
 import { BASIS_LABEL, type AnswerResponse, type AskContext, type Basis, type ComponentRule, type Evidence, type Fact, type Line, type Query, type Reconciliation, type Scope, type SuggestedAction, type TxFilters } from './types';
-import { ASK, CARD, RUN_OUT, SUBSCRIPTIONS } from './wording';
+import { ASK, CARD, RUN_OUT, STS_CHANGE, SUBSCRIPTIONS } from './wording';
 
 /** How many rows a list answer shows; the rest are counted and reachable through the action (e.g. Transactions). */
 export const LIST_LIMIT = 50;
@@ -547,6 +547,9 @@ export function execute(q: Query, ctx: AskContext, opts: { insightStates?: Insig
     case 'card_owed':
       return cardOwedAnswer(q, ctx, eng);
 
+    case 'sts_change':
+      return stsChangeAnswer(q, ctx);
+
     case 'backup': {
       const b = new Builder(null);
       const r = backupDue(ctx.data, ctx.now);
@@ -864,4 +867,95 @@ function cardOwedAnswer(q: Extract<Query, { intent: 'card_owed' }>, ctx: AskCont
   b.evidence.push({ kind: 'explanation', target: { day: today, scope: { kind: 'account', accountId: a.id } } });
   b.actions.push({ kind: 'open_explain', label: 'How this balance is reached', target: { day: today, scope: { kind: 'account', accountId: a.id } } });
   return b.done(q, ctx);
+}
+
+/** "Wed, Nov 18 at 9:14 AM" (the device's local time). */
+export function savedAtText(day: ISODate, takenAt: number): string {
+  const d = new Date(takenAt);
+  const h = d.getHours();
+  return `${formatWeekdayDate(day)} at ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/**
+ * Phase 8E: today's Safe to Spend compared with one Clarity saved earlier (`compareSafeToSpend`). Recorded balances and
+ * forecast items are kept apart; each listed change comes from the saved inputs and today's records by id and amount.
+ * The parts are said to add up only when the arithmetic proves it; otherwise the rest is shown as not traceable.
+ */
+function stsChangeAnswer(q: Extract<Query, { intent: 'sts_change' }>, ctx: AskContext): AnswerResponse {
+  const d = ctx.data;
+  const base = d.settings.baseCurrency;
+  const b = new Builder(base);
+  const c = compareSafeToSpend(d, ctx.today, q.since);
+  if (c.state !== 'ok') { b.headline = ['There is no earlier figure to compare with.']; return b.done(q, ctx); }
+  const when = savedAtText(c.before.day, c.before.takenAt);
+  const diff = c.differenceCents;
+  const now = b.fact('Safe to Spend now', c.now.cents, 'projected', 'engine.computeSafeToSpend', { date: ctx.today });
+  if (diff === 0) b.headline = ['Safe to Spend is the same as on ', when, ': ', now, '.'];
+  else {
+    const then = b.fact('Safe to Spend then', c.before.cents, 'projected', 'data.stsSnapshot', { date: c.before.day });
+    const delta = b.fact('Difference', Math.abs(diff), 'projected', 'ask.compareSnapshots', diff > 0 ? { derivedFrom: { op: 'difference', minuend: now.fact, subtrahend: then.fact } } : { derivedFrom: { op: 'difference', minuend: then.fact, subtrahend: now.fact } });
+    b.headline = ['Safe to Spend is ', delta, diff < 0 ? ' lower' : ' higher', ' than on ', when, ': ', now, ' now, ', then, ' then.'];
+  }
+
+  const acctName = (id: ID) => d.accounts.find((a) => a.id === id)?.name ?? 'An account no longer in Clarity';
+  // recorded balances
+  const cd = c.cash.differenceCents;
+  if (cd !== 0 || c.cash.traced.length) {
+    b.lines.push(['Recorded balances (actual, pending included): ', cd === 0 ? 'no overall change' : cd < 0 ? 'down ' : 'up ', ...(cd === 0 ? [] : [b.fact('Change in recorded balances', Math.abs(cd), 'recorded', 'engine.balanceSummary')]), '.']);
+    for (const a of c.cash.accounts) {
+      if (a.before === null && a.now !== null) b.lines.push([{ name: acctName(a.accountId) }, ' is now counted as spendable cash: ', b.fact(`${acctName(a.accountId)} now counted`, a.now, 'recorded', 'engine.balanceSummary'), '.']);
+      else if (a.now === null && a.before !== null) b.lines.push([{ name: acctName(a.accountId) }, ' is no longer counted as spendable cash (it held ', b.fact(`${acctName(a.accountId)} no longer counted`, a.before, 'recorded', 'data.stsSnapshot'), ').']);
+    }
+    for (const t of c.cash.traced.slice(0, LIST_LIMIT)) b.lines.push(tracedLine(b, t, ctx, acctName));
+    if (c.cash.traced.length > LIST_LIMIT) b.lines.push([`And ${c.cash.traced.length - LIST_LIMIT} more recorded changes.`]);
+    if (c.cash.untracedCents !== 0) b.lines.push(['Not traced to a specific record: ', b.fact('Not traced to a record', c.cash.untracedCents, 'recorded', 'ask.compareSnapshots'), ' (a change to a record older than 62 days, or to how a balance is counted).']);
+  }
+  // forecast items up to the lowest point
+  const counted = c.events.filter((e) => e.lowEffectCents !== 0);
+  if (counted.length) b.lines.push(['Forecast items up to the lowest point (scheduled or planned, not yet happened):']);
+  for (const e of counted.slice(0, LIST_LIMIT)) b.lines.push(eventLine(b, e, ctx));
+  const later = c.events.length - counted.length;
+  if (later) b.lines.push([`${later} other forecast change${later === 1 ? '' : 's'} came after the lowest point, so ${later === 1 ? 'it doesn’t' : 'they don’t'} change Safe to Spend.`]);
+  if (c.cardSetAside.before !== c.cardSetAside.now) b.lines.push(['Set aside for what you owe on cards: ', b.fact('Card set-aside then', c.cardSetAside.before, 'projected', 'data.stsSnapshot'), ' then, ', b.fact('Card set-aside now', c.cardSetAside.now, 'projected', 'engine.computeSafeToSpend'), ' now.']);
+  if (c.reserve.before !== c.reserve.now) b.lines.push(['Your minimum reserve: ', b.fact('Reserve then', c.reserve.before, 'set_by_you', 'data.stsSnapshot'), ' then, ', b.fact('Reserve now', c.reserve.now, 'set_by_you', 'settings.minReserveCents'), ' now.']);
+  if (c.before.horizonEnd !== c.now.horizonEnd) b.lines.push([`The period now runs through ${formatShortDate(c.now.horizonEnd)} (it ran through ${formatShortDate(c.before.horizonEnd)}).`]);
+  if (c.before.lowDate !== c.now.lowDate) b.lines.push([`The lowest point is now on ${formatShortDate(c.now.lowDate)} (it was on ${formatShortDate(c.before.lowDate)}).`]);
+  if (diff !== 0) {
+    if (c.exact) b.lines.push(['These changes add up to the difference.']);
+    else b.lines.push(['Part of the difference, ', b.fact('Not attributed', c.unexplainedCents, 'projected', 'ask.compareSnapshots'), ', can’t be tied reliably to a single change: it comes from how the lowest point and the amounts set aside are worked out.']);
+  }
+  b.caveats.push(STS_CHANGE.saved, STS_CHANGE.kinds);
+  if (counted.some((e) => (e.after ?? e.before)?.basis === 'estimated')) b.caveats.push(ASK.estimates);
+  b.evidence.push({ kind: 'explanation', target: 'safe_to_spend' });
+  b.actions.push({ kind: 'open_explain', label: 'Why this number?', target: 'safe_to_spend' });
+  return b.done(q, ctx);
+}
+
+function tracedLine(b: Builder, t: TracedTx, ctx: AskContext, acctName: (id: ID) => string): Line {
+  const tx = ctx.data.transactions.find((x) => x.id === t.id);
+  const what = t.change === 'added' ? 'recorded' : t.change === 'edited' ? 'changed' : t.change === 'deleted' ? 'deleted' : 'planned before, now recorded';
+  const basis: Basis = t.pending ? 'pending' : 'recorded';
+  if (tx) b.evidence.push({ kind: 'transaction', id: tx.id });
+  return [formatShortDate(t.date), ': ', { name: tx ? tx.merchant || tx.kind : 'A deleted transaction' }, ` (${what}${t.pending ? ', pending' : ''}) `, b.fact(`${tx?.merchant || 'Transaction'} ${what}`, t.cents, basis, 'ask.compareSnapshots', { date: t.date }), ' · ', { name: acctName(t.accountId) }];
+}
+
+function eventLine(b: Builder, e: EventChange, ctx: AskContext): Line {
+  const d = ctx.data;
+  const cur = e.after ?? e.before!;
+  const [kind, id, orig] = e.key.split(':') as [string, string, string | undefined];
+  let name = 'A forecast item';
+  if (kind === 'occ') {
+    const item = d.recurring.find((r) => r.id === id);
+    if (item) { name = item.name; b.evidence.push({ kind: 'scheduled_item', recurringId: id }); if (orig && scheduleDates(item.schedule, orig, orig).includes(orig)) b.evidence.push({ kind: 'occurrence', recurringId: id, originalDate: orig }); }
+    else name = 'A scheduled item that was deleted';
+  } else if (kind === 'tx') {
+    const tx = d.transactions.find((x) => x.id === id);
+    if (tx) { name = tx.merchant || 'Planned transaction'; b.evidence.push({ kind: 'transaction', id }); } else name = 'A planned transaction that was deleted';
+  }
+  const what = e.change === 'added' ? `added, ${formatShortDate(cur.date)}`
+    : e.change === 'removed' ? `no longer counted (paid, skipped, deleted or now outside the period), was ${formatShortDate(cur.date)}`
+      : e.change === 'moved' ? `moved from ${formatShortDate(e.before!.date)} to ${formatShortDate(e.after!.date)}`
+        : `amount changed, ${formatShortDate(cur.date)}`;
+  const basis: Basis = cur.basis === 'estimated' ? 'estimated' : 'scheduled';
+  return [{ name }, ` (${what}${cur.basis === 'estimated' ? ', estimated' : ''}): `, b.fact(`${name} effect`, e.lowEffectCents, basis, 'ask.compareSnapshots', { date: cur.date })];
 }

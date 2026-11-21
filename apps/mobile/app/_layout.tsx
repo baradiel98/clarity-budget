@@ -15,6 +15,7 @@ import { Onboarding } from '../src/features/Onboarding';
 import { Welcome } from '../src/features/Welcome';
 import { AskSession } from '../src/state/ask';
 import { InsightsProvider } from '../src/state/insights';
+import { DailySnapshot } from '../src/state/dailySnapshot';
 import { SessionProvider, useData, useSession } from '../src/state/session';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
 import { ToastProvider } from '../src/ui/Toast';
@@ -61,6 +62,8 @@ function Unlocked() {
         ) : (
           // Phase 6B: session-only insight dismissals live here, so they are gone when Clarity locks
           <InsightsProvider>
+          {/* Phase 8E: the day's Safe to Spend figure is saved when the unlocked app opens */}
+          <DailySnapshot />
           {/* Phase 7C: Ask Clarity's session-only history, keyed to the open workspace (cleared by lock, demo exit, restore) */}
           <AskSession>
           <Stack screenOptions={{ headerShown: false }}>

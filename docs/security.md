@@ -37,6 +37,9 @@ Someone who forgot the passphrase unlocks with the recovery key, then sets a new
 - **Backups made earlier** still restore with the old passphrase or the recovery key (they carry their own key slots); later backups use the new passphrase.
 - The recovery key and the new passphrase live only in the form's state (cleared on success, on a wrong key and on cancel); never stored, logged, put in a URL or a backup.
 
+### Saved Safe to Spend figures (Phase 8E)
+A daily Safe to Spend figure with its inputs (table `stsSnapshots`) is stored like every other record: encrypted under the workspace master key, included in backups and restored with them, removed by a wipe. It holds ids, dates and integer cents only (no payee, description or account name). Added without a schema-version or backup-format change: an older app skips the table on load and keeps its rows, as with `insightStates`. Nothing is sent anywhere.
+
 ## KDF choice and benchmark
 WebCrypto has no Argon2, and React Native has no WebCrypto. Implementations:
 - **Web:** `hash-wasm` (WASM).

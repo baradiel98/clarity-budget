@@ -42,8 +42,8 @@ export const INTENT_RULES: IntentRule[] = [
   {
     // Phase 8C: Clarity keeps no earlier Safe to Spend or forecast figures, so a change over time can't be explained yet
     id: 'history_change', intent: 'history_change',
-    re: /\b(?:safe to spend|forecast|month[- ]end(?: balance)?)\b.*\b(?:change[ds]?|changing|went (?:up|down)|gone (?:up|down)|go (?:up|down)|drop(?:ped|s)?|fall|falls|fell|rise|rises|rose|jump(?:ed|s)?|increase[ds]?|decrease[ds]?|(?:lower|higher|less|more) than|different (?:from|than)|used to be|since)\b|\b(?:change[ds]?|drop(?:ped)?|went (?:up|down)|increased|decreased)\b.*\b(?:safe to spend|forecast|month[- ]end)\b|\bwhat(?:'s| has)? changed\b/i,
-    examples: ['Why did my Safe to Spend change?', 'Why did Safe to Spend go down?', 'What changed since yesterday?'],
+    re: /\b(?:safe to spend|forecast|month[- ]end(?: balance)?)\b.*\b(?:change[ds]?|changing|went (?:up|down)|gone (?:up|down)|go (?:up|down)|drop(?:ped|s)?|fall|falls|fell|rise|rises|rose|jump(?:ed|s)?|increase[ds]?|decrease[ds]?|(?:lower|higher|less|more) than|different (?:from|than)|used to be|since)\b|\b(?:change[ds]?|drop(?:ped)?|went (?:up|down)|increased|decreased)\b.*\b(?:safe to spend|forecast|month[- ]end)\b|\bwhat(?:'s| has)? changed\b|^(?!.*\b(?:spen[dt]\w*|income|earn\w*|paid|budget)\b).*\b(?:lower|higher|less|more|different)\s+than\s+(?:yesterday|last week|a week ago|before)\b/i,
+    examples: ['Why did my Safe to Spend change?', 'Why did Safe to Spend go down?', 'What changed since yesterday?', 'Why is it lower than last week?'],
   },
   {
     id: 'backup', intent: 'backup',

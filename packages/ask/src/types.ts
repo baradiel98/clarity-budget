@@ -90,6 +90,8 @@ export type Query =
   | { intent: 'run_out'; scope: Scope }
   /** Phase 8C: what is owed on one credit card. */
   | { intent: 'card_owed'; accountId: ID }
+  /** Phase 8E: today's Safe to Spend compared with one Clarity saved earlier (the day before, or a week or more ago). */
+  | { intent: 'sts_change'; since: 'previous_day' | 'week' }
   | { intent: 'backup' };
 
 export type Intent = Query['intent'];

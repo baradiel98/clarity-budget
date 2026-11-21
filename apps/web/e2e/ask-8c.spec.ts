@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ask, HISTORY_CHANGE, HISTORY_CHANGE_EXAMPLES, lineText, type AnswerResponse } from '@clarity/ask';
+import { ask, HISTORY_CHANGE_EXAMPLES, HISTORY_NONE, lineText, type AnswerResponse } from '@clarity/ask';
 import { buildDemoWorkspace } from '@clarity/data';
 
 /**
@@ -39,7 +39,7 @@ test('biggest category, subscriptions, run out and card owed: the same answers a
   // a change over time: said plainly, with the current calculation offered as its own question
   const h = await askQ(page, 'Why did my Safe to Spend change?');
   await expect(h).toHaveAttribute('data-type', 'unsupported');
-  await expect(h.getByTestId('ask-unsupported')).toContainText(HISTORY_CHANGE);
+  await expect(h.getByTestId('ask-unsupported')).toContainText(HISTORY_NONE); // Phase 8E: sample data saves no figure
   await expect(h.getByTestId('ask-example')).toHaveText(HISTORY_CHANGE_EXAMPLES);
   await h.getByTestId('ask-example').first().click();
   await expect(page.getByTestId('ask-entry').first().getByTestId('ask-answer')).toHaveAttribute('data-intent', 'safe_to_spend');

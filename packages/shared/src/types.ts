@@ -335,6 +335,47 @@ export interface InsightState {
 }
 
 /** Everything that belongs to one workspace, decrypted, in memory. */
+/**
+ * Phase 8E: one saved Safe to Spend figure with the exact inputs it was worked out from, so a later figure can be
+ * compared with it without rebuilding the past from records that may have changed since. At most one per day; ids,
+ * dates and integer cents only (no payee, description or account name); encrypted like every other record. Never
+ * read by the financial engine.
+ */
+export interface StsSnapshot {
+  id: ID;
+  v: 1;
+  /** When it was saved (ms) and the calculation day. */
+  takenAt: number;
+  day: ISODate;
+  currency: CurrencyCode;
+  /** What the figure covers: always all spendable cash in the base currency (the Home figure). */
+  scope: 'spendable_cash';
+  /** The spendable accounts counted, sorted. */
+  accountIds: ID[];
+  cents: Cents;
+  shortfallCents: Cents;
+  horizonEnd: ISODate;
+  lowDate: ISODate;
+  lowCents: Cents;
+  /** 'day': the lowest day's cash (outflows before inflows); 'horizon_end': the cash at the end of the period. */
+  lowKind: 'day' | 'horizon_end';
+  /** What the lowest point sets aside for cards (unpaid card debt, cash advances), from the engine's own figures. */
+  cardSetAsideCents: Cents;
+  availableCashCents: Cents;
+  reserveCents: Cents;
+  /** Recorded balance today of each counted account (pending included, as on Home). */
+  accounts: { accountId: ID; cents: Cents }[];
+  /**
+   * Every forecast item counted from today through `horizonEnd`: `key` is `occ:<recurringId>:<originalDate>` for a
+   * scheduled item or `tx:<id>` for a planned transaction; `cents` its effect on spendable cash.
+   */
+  events: { key: string; date: ISODate; cents: Cents; basis: 'scheduled' | 'estimated' | 'overdue' | 'planned' }[];
+  /** Recorded transactions on the counted accounts dated in the 62 days up to `day` (to trace later edits and deletions). */
+  txs: { id: ID; accountId: ID; date: ISODate; cents: Cents; pending: boolean }[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface WorkspaceData {
   accounts: Account[];
   transactions: Transaction[];
@@ -346,6 +387,8 @@ export interface WorkspaceData {
   mappingProfiles: MappingProfile[];
   /** Phase 6F. Added without a schema version change: older apps skip this table and keep its rows. */
   insightStates: InsightState[];
+  /** Phase 8E. Added like `insightStates`: no schema version change; older apps skip this table and keep its rows. */
+  stsSnapshots: StsSnapshot[];
 }
 
 export type TableName =
@@ -357,7 +400,8 @@ export type TableName =
   | 'settings'
   | 'importBatches'
   | 'mappingProfiles'
-  | 'insightStates';
+  | 'insightStates'
+  | 'stsSnapshots';
 
 export const TABLES: readonly TableName[] = [
   'accounts',
@@ -369,4 +413,5 @@ export const TABLES: readonly TableName[] = [
   'importBatches',
   'mappingProfiles',
   'insightStates',
+  'stsSnapshots',
 ] as const;

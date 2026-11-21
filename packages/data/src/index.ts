@@ -14,3 +14,4 @@ export * from './dayDetails';
 export * from './insightStates';
 export * from './transactionQuery';
 export * from './recoveryReset';
+export * from './stsHistory';
