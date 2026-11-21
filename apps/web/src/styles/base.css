@@ -770,6 +770,7 @@ tr.fresh > td:first-child { animation-name: fresh; }
 .strength span.on { background: var(--c-positive); }
 .strength.weak span.on { background: var(--c-warning); }
 .callout { padding: 12px 14px; border-radius: var(--radius-card); background: var(--c-surface-muted); font-size: var(--fs-sm); line-height: 19px; color: var(--c-text-secondary); }
+.proposal-notes { margin: 8px 0 0; padding-left: 18px; }
 .callout.warn { background: var(--c-warning-soft); color: var(--c-warning); }
 .callout.neg { background: var(--c-negative-soft); color: var(--c-negative); }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--c-border); }

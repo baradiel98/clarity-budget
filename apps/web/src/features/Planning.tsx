@@ -15,7 +15,8 @@ import {
   FULL_BALANCE_COVERED,
 } from '@clarity/shared';
 import { LowPointPanel } from './LowPoint';
-import { Link } from '../lib/router';
+import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
+import { Link, useRouter } from '../lib/router';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -482,22 +483,32 @@ function scheduleToUi(s: Schedule | undefined, fallbackDate: string): { freq: Fr
   }
 }
 
-function RecurringDialog({ item, kind: initialKind, once, onClose }: { item?: RecurringItem; kind: RecurringKind; once: boolean; onClose: () => void }) {
+/**
+ * The scheduled-item form (Planning). Phase 8D: with `proposal` it opens prefilled from a repeated payment found in the
+ * records (Insights › Add to Planning); every field stays editable, nothing is saved until Save, and the proposal is
+ * checked again against the current records first (`checkScheduleProposal`).
+ */
+export function RecurringDialog({ item, kind: initialKind, once, onClose, proposal, onSaved }: { item?: RecurringItem; kind: RecurringKind; once: boolean; onClose: () => void; proposal?: ScheduleProposal; onSaved?: (name: string) => void }) {
   const data = useData();
+  const { store } = useStore();
   const { today } = useSession();
   const run = useRun();
-  const cur = data.settings.baseCurrency;
-  const ui0 = scheduleToUi(item?.schedule, addDays(today, 7));
-  const [kind, setKind] = useState<RecurringKind>(item?.kind ?? initialKind);
-  const [name, setName] = useState(item?.name ?? '');
-  const [accountId, setAccountId] = useState(item?.accountId ?? data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? '');
+  const cur = proposal?.currency ?? data.settings.baseCurrency;
+  const ui0 = proposal ? { freq: proposal.freq as FreqUI, date: proposal.nextDate, lastDay: proposal.lastDay, d1: '1', d2: '15' } : scheduleToUi(item?.schedule, addDays(today, 7));
+  const [kind, setKind] = useState<RecurringKind>(item?.kind ?? proposal?.kind ?? initialKind);
+  const [name, setName] = useState(item?.name ?? proposal?.name ?? '');
+  const [accountId, setAccountId] = useState(item?.accountId ?? (proposal ? proposal.accountId ?? '' : data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? ''));
   const [toAccountId, setToAccountId] = useState(item?.toAccountId ?? '');
-  const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? (initialKind === 'income' ? 'cat_paycheck' : null));
-  const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? 'fixed');
-  const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : '');
+  const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? (proposal ? proposal.categoryId : initialKind === 'income' ? 'cat_paycheck' : null));
+  const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? proposal?.amount.type ?? 'fixed');
+  const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : proposal ? centsToDecimalString(proposal.amount.cents) : '');
   const [freq, setFreq] = useState<FreqUI>(once ? 'once' : ui0.freq);
   const [date, setDate] = useState(ui0.date);
   const [lastDay, setLastDay] = useState(ui0.lastDay);
+  const [confirmNeeded, setConfirmNeeded] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [planned, setPlanned] = useState(false);
+  const { navigate } = useRouter();
   const [d1, setD1] = useState(ui0.d1);
   const [d2, setD2] = useState(ui0.d2);
   const [weekendRule, setWeekendRule] = useState<WeekendRule>(item?.weekendRule ?? 'none');
@@ -527,15 +538,28 @@ function RecurringDialog({ item, kind: initialKind, once, onClose }: { item?: Re
       kind, accountId, ...(isTransfer && toAccountId ? { toAccountId } : {}), categoryId: isTransfer ? null : categoryId, schedule, amount: amt, weekendRule,
       ...(endDate ? { endDate } : {}),
     };
+    if (proposal) {
+      // Phase 8D: checked against the records as they are now; an equivalent item stops it, a similar one needs a tick
+      const c = checkScheduleProposal(proposal, { name: input.name, kind, accountId }, { transactions: store.data.transactions, accounts: store.data.accounts, recurring: store.data.recurring, today });
+      if (!c.ok) { setPlanned(c.reason === 'already_planned'); setErrors(c.reason === 'account' ? { accountId: c.message } : { form: c.message }); return; }
+      if (c.needsConfirmation && !confirmed) { setConfirmNeeded(c.needsConfirmation.message); return; }
+    }
     const r = await run((ctx) => (item ? updateRecurring(ctx, item.id, input) : createRecurring(ctx, input)));
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((x) => [x.field, x.message])));
+    else if (onSaved) onSaved(input.name);
     else onClose();
   };
 
-  const title = item ? `Edit ${item.name}` : once ? 'Planned expense' : kind === 'income' ? 'Add income' : isTransfer ? 'Add transfer or savings' : 'Add bill or subscription';
+  const title = proposal ? SCHEDULE_PROPOSAL_UI.title : item ? `Edit ${item.name}` : once ? 'Planned expense' : kind === 'income' ? 'Add income' : isTransfer ? 'Add transfer or savings' : 'Add bill or subscription';
   return (
-    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()}>Save</button></>}>
+    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()} data-testid="recurring-save">Save</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        {proposal && (
+          <div className="callout" data-testid="proposal-intro">
+            <p style={{ margin: 0 }}>{SCHEDULE_PROPOSAL_UI.intro}</p>
+            <ul className="proposal-notes" data-testid="proposal-notes">{proposal.notes.map((x) => <li key={x}>{x}</li>)}</ul>
+          </div>
+        )}
         {!item && !once && kind !== 'income' && (
           <Segmented label="Kind" value={kind} block onChange={(k) => { setKind(k); if (k !== 'transfer' && k !== 'savings' && amountType === 'card_full_balance') setAmountType('fixed'); }}
             options={isTransfer ? [{ value: 'savings', label: 'Savings' }, { value: 'transfer', label: 'Transfer / card payment' }] : [{ value: 'bill', label: 'Bill' }, { value: 'subscription', label: 'Subscription' }]} />
@@ -615,7 +639,15 @@ function RecurringDialog({ item, kind: initialKind, once, onClose }: { item?: Re
         {freq !== 'twice' && freq !== 'once' && date && !lastDay && parseISO(date).d > 28 && (freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && (
           <div className="hint">In months without a day {parseISO(date).d}, it falls on the last day of the month.</div>
         )}
-        {errors.form && <div className="error-text">{errors.form}</div>}
+        {proposal && !nameRecognized(name, proposal) && <div className="hint" data-testid="proposal-renamed">{SCHEDULE_PROPOSAL_UI.renamed(proposal.payee)}</div>}
+        {confirmNeeded && (
+          <div className="callout warn" role="alert" data-testid="proposal-confirm">
+            <p style={{ margin: '0 0 8px' }}>{confirmNeeded}</p>
+            <label className="check"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> {SCHEDULE_PROPOSAL_UI.confirm}</label>
+          </div>
+        )}
+        {errors.form && <div className="error-text" role="alert" data-testid="recurring-form-error">{errors.form}</div>}
+        {planned && <button type="button" className="btn btn-secondary btn-sm" style={{ justifySelf: 'start' }} onClick={() => { onClose(); navigate('/planning'); }} data-testid="proposal-open-planning">Open Planning</button>}
       </form>
     </Dialog>
   );

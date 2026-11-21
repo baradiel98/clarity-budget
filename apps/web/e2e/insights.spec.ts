@@ -44,7 +44,7 @@ test('sample data alone: Insights is in the sidebar; nothing new is found, the s
   await expect(page.getByTestId('insights-none')).toContainText('No repeated payments found');
   await expect(page.getByTestId('insights-already-scheduled')).toHaveText('4 other repeated payees are not listed: their payments are already linked to, or named like, an item in your schedule.');
   await expect(page.getByTestId('insights-intro')).toContainText('Clarity looks only at what you have recorded or imported');
-  await expect(page.getByTestId('insights-boundary')).toHaveText('Insights never change your balances, Safe to Spend, Planning or What-if, and never add anything to your schedule.');
+  await expect(page.getByTestId('insights-boundary')).toHaveText('Insights never change your balances, Safe to Spend, Planning or What-if on their own. Nothing is added to your schedule unless you choose Add to Planning and save it.'); // Phase 8D: Add to Planning
   await expect(page.getByTestId('insight')).toHaveCount(0);
 });
 

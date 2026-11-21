@@ -5,8 +5,11 @@ import { View } from 'react-native';
 import {
   INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_INSUFFICIENT,
   INSIGHTS_INSUFFICIENT_TITLE, INSIGHTS_INTRO, INSIGHTS_LIKELY_HINT, INSIGHTS_LIKELY_TITLE, INSIGHTS_LOADING, INSIGHTS_NONE, INSIGHTS_NONE_TITLE,
-  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, type InsightCard,
+  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, SCHEDULE_PROPOSAL_UI, scheduleProposal, type InsightCard,
 } from '@clarity/insights';
+import { useSession, useStore } from '../src/state/session';
+import { useToast } from '../src/ui/Toast';
+import { setRecurringEdit } from './recurring';
 import { TERMS } from '@clarity/shared';
 import { useInsightStates, useInsightsView } from '../src/state/insights';
 import { SpendingInsights } from '../src/features/SpendingInsights';
@@ -91,6 +94,17 @@ function Fact({ k, v, testID }: { k: string; v: string | number; testID?: string
 function Insight({ c, first }: { c: InsightCard; first: boolean }) {
   const { c: col } = useTheme();
   const [open, setOpen] = useState(false);
+  const { store } = useStore();
+  const { today } = useSession();
+  const toast = useToast();
+  // Phase 8D: the existing scheduled-item form, prefilled; nothing is added until the user saves there
+  const addToPlanning = () => {
+    const d = store.data;
+    const p = scheduleProposal(c.id, { transactions: d.transactions, accounts: d.accounts, recurring: d.recurring, today });
+    if (!p) { toast({ message: 'These payments are no longer found as a repeated payment. Nothing was added.' }); return; }
+    setRecurringEdit({ kind: p.kind, proposal: p });
+    try { router.push('/recurring'); } catch { setRecurringEdit({ kind: 'bill' }); }
+  };
   return (
     <View testID="insight" style={{ gap: 10, paddingTop: 12, marginTop: first ? 4 : 8, borderTopWidth: first ? 0 : 1, borderTopColor: col.border }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -126,6 +140,7 @@ function Insight({ c, first }: { c: InsightCard; first: boolean }) {
         </View>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Button small kind="secondary" title={SCHEDULE_PROPOSAL_UI.action} onPress={addToPlanning} testID="insight-add-planning" accessibilityLabel={`${SCHEDULE_PROPOSAL_UI.action}: ${c.payee}`} />
         <StateActions c={c} title={c.payee} label={c.payee} prefix="insight" dismissKind={'secondary'} />
       </View>
     </View>

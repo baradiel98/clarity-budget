@@ -1061,3 +1061,11 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified]** Tests: `packages/ask/test/phase8c.test.ts` (21, hand-worked), mobile `ask.test.tsx` (same answers as `ask()`), web `e2e/ask-8c.spec.ts`.
 - **[Lesson]** Positive amounts render without a "+" sign (formatCents 'auto'); my first card test expected "+$10.00".
 - **[Open]** Follow-up questions remain unsupported; the subscription answer lists only items scheduled with kind `subscription` (a subscription scheduled as a bill is counted among "other scheduled bills").
+
+## Phase 8D (2026-11-21): Add a detected repeated payment to Planning
+- **[Verified implementation]** `packages/insights/src/schedule.ts`: `proposalFromPattern` / `scheduleProposal`, `checkScheduleProposal`, `nameRecognized`, `cadenceSchedule`, `proposedNextDate`, `SCHEDULE_PROPOSAL_UI`. Rules: docs/calculation-rules.md "Add to Planning from Insights".
+- **[Decision, mine]** Recognition after saving uses the detector's EXISTING name rule (`occurrenceEvidence` 'name'); no new detection rule, no data-model field, no transaction linking. Consequence: a renamed item leaves the payee listed in Insights (the form says so).
+- **[Verified implementation]** Web: Insights card "Add to Planning" → the exported Planning `RecurringDialog` with `proposal` (intro, notes, rename note, confirmation tick, save-time check, Open Planning on "already planned"); `AccountSelect` shows "Choose…" when no account is set. Mobile: Insights card button → `setRecurringEdit({ proposal })` (now taken once) → `/recurring` with the same behaviour. `INSIGHTS_BOUNDARY` reworded (nothing is added unless the user chooses Add to Planning and saves).
+- **[Verified]** Tests: `packages/data/test/insight-schedule.test.ts` (15, fixture `fixtures/insight-schedule.ts`), mobile `insight-schedule.test.tsx` (4, one mounted tree with a route store), web `e2e/insight-schedule.spec.ts` (3, sample data on Nov 19).
+- **[Lesson]** The sample data has no repeated payment detected on Nov 13 (only from Nov 19). Its Bookshop payments come from two accounts, so no account is proposed.
+- **[Lesson]** RNTL 14: rendering and unmounting several roots in one test lost updates (overlapping act warnings); keep one mounted tree with a route store, as the 7D tests do.

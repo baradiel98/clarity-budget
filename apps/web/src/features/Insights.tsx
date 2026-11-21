@@ -2,8 +2,13 @@ import { Lightbulb, Repeat } from 'lucide-react';
 import {
   INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_INSUFFICIENT,
   INSIGHTS_INSUFFICIENT_TITLE, INSIGHTS_INTRO, INSIGHTS_LIKELY_HINT, INSIGHTS_LIKELY_TITLE, INSIGHTS_LOADING, INSIGHTS_NONE, INSIGHTS_NONE_TITLE,
-  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, INSIGHTS_VIEW_TRANSACTIONS, type InsightCard,
+  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, INSIGHTS_VIEW_TRANSACTIONS, SCHEDULE_PROPOSAL_UI, scheduleProposal, type InsightCard,
+  type ScheduleProposal,
 } from '@clarity/insights';
+import { useState } from 'react';
+import { useSession, useStore } from '../state/session';
+import { useToast } from '../ui/Toast';
+import { RecurringDialog } from './Planning';
 import { TERMS } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useInsightStates, useInsightsView } from '../state/insights';
@@ -82,6 +87,17 @@ export function Insights() {
 function Insight({ c }: { c: InsightCard }) {
   const { navigate } = useRouter();
   const ui = useUi();
+  const { store } = useStore();
+  const { today } = useSession();
+  const toast = useToast();
+  // Phase 8D: the proposal lives only in this card's state while the form is open (gone on close, lock or navigation)
+  const [proposal, setProposal] = useState<ScheduleProposal | null>(null);
+  const addToPlanning = () => {
+    const d = store.data;
+    const p = scheduleProposal(c.id, { transactions: d.transactions, accounts: d.accounts, recurring: d.recurring, today });
+    if (!p) { toast({ message: 'These payments are no longer found as a repeated payment. Nothing was added.' }); return; }
+    setProposal(p);
+  };
   const hid = `ins-${c.id.replace(/[^a-z0-9]/gi, '-')}`;
   return (
     <article className={`insight ${c.confidence}`} aria-labelledby={hid} data-testid="insight">
@@ -123,8 +139,14 @@ function Insight({ c }: { c: InsightCard }) {
       <div className="insight-actions">
         <button className="btn btn-secondary btn-sm" data-testid="insight-transactions"
           onClick={() => navigate(`/transactions?${new URLSearchParams({ q: c.transactions.q, from: c.transactions.from, to: c.transactions.to }).toString()}`)}>{INSIGHTS_VIEW_TRANSACTIONS}</button>
+        <button className="btn btn-secondary btn-sm" data-testid="insight-add-planning" onClick={addToPlanning} aria-label={`${SCHEDULE_PROPOSAL_UI.action}: ${c.payee}`}>{SCHEDULE_PROPOSAL_UI.action}</button>
         <StateActions c={c} title={c.payee} label={c.payee} prefix="insight" />
       </div>
+      {proposal && (
+        <RecurringDialog kind={proposal.kind} once={false} proposal={proposal}
+          onClose={() => { setProposal(null); toast({ message: SCHEDULE_PROPOSAL_UI.cancelled }); }}
+          onSaved={(name) => { setProposal(null); toast({ message: SCHEDULE_PROPOSAL_UI.saved(name) }); }} />
+      )}
     </article>
   );
 }

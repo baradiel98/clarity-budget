@@ -47,6 +47,8 @@ export function AccountSelect({ id, value, onChange, exclude }: { id?: string; v
   const data = useData();
   return (
     <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+      {/* Phase 8D: no account chosen yet (e.g. payments from two accounts): say so instead of showing the first one */}
+      {value === '' && <option value="" disabled>Choose…</option>}
       {data.accounts.filter((a) => (!a.archived || a.id === value) && a.id !== exclude).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
     </select>
   );

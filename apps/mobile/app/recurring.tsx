@@ -6,7 +6,9 @@ import { createRecurring, updateRecurring, type RecurringInput } from '@clarity/
 import { nextScheduleDate } from '@clarity/engine';
 import { addDays, centsToDecimalString, parseAmountInput, parseISO, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type WeekendRule } from '@clarity/shared';
 import { Check } from '../src/features/Welcome';
-import { useData, useRun, useSession } from '../src/state/session';
+import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
+import { useData, useRun, useSession, useStore } from '../src/state/session';
+import { useToast } from '../src/ui/Toast';
 import { Button, LinkButton } from '../src/ui/Button';
 import { DateField } from '../src/ui/DateField';
 import { Field, Input } from '../src/ui/Field';
@@ -15,32 +17,38 @@ import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
 import { Chip } from './add';
 
-let pending: { item?: RecurringItem; kind: RecurringKind } = { kind: 'bill' };
-export const setRecurringEdit = (p: { item?: RecurringItem; kind: RecurringKind }) => (pending = p);
+/** In-memory hand-off to this screen (never a route param). Phase 8D: taken once, so a proposal can't be reused. */
+let pending: { item?: RecurringItem; kind: RecurringKind; proposal?: ScheduleProposal } = { kind: 'bill' };
+export const setRecurringEdit = (p: { item?: RecurringItem; kind: RecurringKind; proposal?: ScheduleProposal }) => (pending = p);
+const takeRecurringEdit = () => { const p = pending; pending = { kind: 'bill' }; return p; };
 
 type Freq = 'once' | 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'quarterly' | 'yearly';
 
 export default function RecurringForm() {
-  const [{ item, kind: initialKind }] = useState(() => pending);
+  const [{ item, kind: initialKind, proposal }] = useState(takeRecurringEdit);
   const data = useData();
+  const { store } = useStore();
+  const toast = useToast();
   const { today } = useSession();
   const run = useRun();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const cur = data.settings.baseCurrency;
+  const cur = proposal?.currency ?? data.settings.baseCurrency;
   const s = item?.schedule;
-  const initFreq: Freq = !s ? 'monthly' : s.freq === 'once' ? 'once' : s.freq === 'weekly' ? (s.interval === 2 ? 'biweekly' : 'weekly') : s.freq === 'twice_monthly' ? 'twice' : s.freq === 'monthly' ? (s.interval === 3 ? 'quarterly' : s.interval === 12 ? 'yearly' : 'monthly') : 'weekly';
-  const [kind, setKind] = useState<RecurringKind>(item?.kind ?? initialKind);
-  const [name, setName] = useState(item?.name ?? '');
-  const [accountId, setAccountId] = useState(item?.accountId ?? data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? '');
+  const initFreq: Freq = proposal ? proposal.freq : !s ? 'monthly' : s.freq === 'once' ? 'once' : s.freq === 'weekly' ? (s.interval === 2 ? 'biweekly' : 'weekly') : s.freq === 'twice_monthly' ? 'twice' : s.freq === 'monthly' ? (s.interval === 3 ? 'quarterly' : s.interval === 12 ? 'yearly' : 'monthly') : 'weekly';
+  const [kind, setKind] = useState<RecurringKind>(item?.kind ?? proposal?.kind ?? initialKind);
+  const [name, setName] = useState(item?.name ?? proposal?.name ?? '');
+  const [accountId, setAccountId] = useState(item?.accountId ?? (proposal ? proposal.accountId ?? '' : data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? ''));
   const [toAccountId, setToAccountId] = useState(item?.toAccountId ?? '');
-  const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? (initialKind === 'income' ? 'cat_paycheck' : null));
-  const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? 'fixed');
-  const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : '');
+  const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? (proposal ? proposal.categoryId : initialKind === 'income' ? 'cat_paycheck' : null));
+  const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? proposal?.amount.type ?? 'fixed');
+  const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : proposal ? centsToDecimalString(proposal.amount.cents) : '');
   const [freq, setFreq] = useState<Freq>(initFreq);
-  const [date, setDate] = useState((s && nextScheduleDate(s, today)) ?? addDays(today, 7));
+  const [date, setDate] = useState(proposal?.nextDate ?? (s && nextScheduleDate(s, today)) ?? addDays(today, 7));
   const [twice, setTwice] = useState<'1-15' | '15-last'>(s?.freq === 'twice_monthly' && s.day1 === 15 ? '15-last' : '1-15');
-  const [lastDay, setLastDay] = useState(s?.freq === 'monthly' && s.day === 'last');
+  const [lastDay, setLastDay] = useState(proposal?.lastDay ?? (s?.freq === 'monthly' && s.day === 'last'));
+  const [confirmNeeded, setConfirmNeeded] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [weekendRule, setWeekendRule] = useState<WeekendRule>(item?.weekendRule ?? 'none');
   const [error, setError] = useState<string | null>(null);
   const isTransfer = kind === 'transfer' || kind === 'savings';
@@ -58,23 +66,40 @@ export default function RecurringForm() {
       : { freq: 'monthly', interval: freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, day: lastDay ? 'last' : parseISO(date).d, anchor: date };
     const amt: RecurringAmount = amountType === 'fixed' || amountType === 'variable' ? { type: amountType, cents: cents! } : { type: amountType };
     const input: RecurringInput = { name: name.trim() || (kind === 'income' ? 'Income' : 'Bill'), kind, accountId, ...(isTransfer && toAccountId ? { toAccountId } : {}), categoryId: isTransfer ? null : categoryId, schedule, amount: amt, weekendRule };
+    if (proposal) {
+      // Phase 8D: checked against the records as they are now; an equivalent item stops it, a similar one needs a tick
+      const ck = checkScheduleProposal(proposal, { name: input.name, kind, accountId }, { transactions: store.data.transactions, accounts: store.data.accounts, recurring: store.data.recurring, today });
+      if (!ck.ok) return setError(ck.message);
+      if (ck.needsConfirmation && !confirmed) return setConfirmNeeded(ck.needsConfirmation.message);
+    }
     const r = await run((ctx) => (item ? updateRecurring(ctx, item.id, input) : createRecurring(ctx, input)));
     if (!r.ok) setError(r.errors.map((e) => e.message).join(' '));
-    else router.back();
+    else {
+      if (proposal) toast({ message: SCHEDULE_PROPOSAL_UI.saved(input.name) });
+      router.back();
+    }
   };
+  const cancel = () => { if (proposal) toast({ message: SCHEDULE_PROPOSAL_UI.cancelled }); router.back(); };
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-        <LinkButton title="Cancel" color="textSecondary" onPress={() => router.back()} />
-        <T variant="headline" accessibilityRole="header">{item ? `Edit ${item.name}` : kind === 'income' ? 'Add income' : isTransfer ? 'Add transfer' : 'Add bill'}</T>
+        <LinkButton title="Cancel" color="textSecondary" onPress={cancel} testID="recurring-cancel" />
+        <T variant="headline" accessibilityRole="header">{proposal ? SCHEDULE_PROPOSAL_UI.title : item ? `Edit ${item.name}` : kind === 'income' ? 'Add income' : isTransfer ? 'Add transfer' : 'Add bill'}</T>
         <View style={{ width: 52 }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 16, paddingBottom: 24 }}>
+        {proposal && (
+          <View testID="proposal-intro" style={{ gap: 6, backgroundColor: c.surfaceMuted, borderRadius: 12, padding: 12 }}>
+            <T>{SCHEDULE_PROPOSAL_UI.intro}</T>
+            {proposal.notes.map((x) => <T key={x} variant="footnote" color="textSecondary" testID="proposal-note">{x}</T>)}
+          </View>
+        )}
         {!item && kind !== 'income' && (
           <Segmented label="Kind" value={kind} onChange={setKind} options={isTransfer ? [{ value: 'savings', label: 'Savings' }, { value: 'transfer', label: 'Transfer / card' }] : [{ value: 'bill', label: 'Bill' }, { value: 'subscription', label: 'Subscription' }]} />
         )}
-        <Field label="Name"><Input value={name} onChangeText={setName} placeholder={kind === 'income' ? 'Paycheck' : isTransfer ? 'Savings, Card payment' : 'Rent, Phone'} /></Field>
+        <Field label="Name"><Input value={name} onChangeText={setName} placeholder={kind === 'income' ? 'Paycheck' : isTransfer ? 'Savings, Card payment' : 'Rent, Phone'} accessibilityLabel="Name" /></Field>
+        {proposal && !nameRecognized(name, proposal) && <T variant="footnote" color="textSecondary" testID="proposal-renamed">{SCHEDULE_PROPOSAL_UI.renamed(proposal.payee)}</T>}
         <Field label={kind === 'income' ? 'Paid into' : 'From account'}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{accounts.map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}</ScrollView>
         </Field>
@@ -108,9 +133,15 @@ export default function RecurringForm() {
             <Segmented label="Weekend rule" value={weekendRule} onChange={setWeekendRule} options={[{ value: 'none', label: 'Keep date' }, { value: 'before', label: 'Friday before' }, { value: 'after', label: 'Monday after' }]} />
           </Field>
         )}
-        {error && <T color="negative" accessibilityRole="alert">{error}</T>}
+        {confirmNeeded && (
+          <View testID="proposal-confirm" style={{ gap: 8 }}>
+            <T color="warning" accessibilityRole="alert">{confirmNeeded}</T>
+            <Check label={SCHEDULE_PROPOSAL_UI.confirm} value={confirmed} onChange={setConfirmed} />
+          </View>
+        )}
+        {error && <T color="negative" accessibilityRole="alert" testID="recurring-error">{error}</T>}
       </ScrollView>
-      <View style={{ padding: 16, paddingBottom: insets.bottom + 12 }}><Button title="Save" onPress={() => void save()} /></View>
+      <View style={{ padding: 16, paddingBottom: insets.bottom + 12 }}><Button title="Save" onPress={() => void save()} testID="recurring-save" /></View>
     </View>
   );
 }

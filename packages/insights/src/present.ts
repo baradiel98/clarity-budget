@@ -12,7 +12,7 @@ import { detectRecurringPayments, LIKELY_OCCURRENCES, MIN_OCCURRENCES, type Cade
 export const INSIGHTS_TITLE = 'Insights';
 export const INSIGHT_KIND_LABEL = 'Repeated payment';
 export const INSIGHTS_INTRO = 'Patterns in your recorded transactions: payments that repeat, and changes in spending. Clarity looks only at what you have recorded or imported, so a pattern may be incomplete, and a payment made elsewhere won’t appear.';
-export const INSIGHTS_BOUNDARY = 'Insights never change your balances, Safe to Spend, Planning or What-if, and never add anything to your schedule.';
+export const INSIGHTS_BOUNDARY = 'Insights never change your balances, Safe to Spend, Planning or What-if on their own. Nothing is added to your schedule unless you choose Add to Planning and save it.';
 export const INSIGHTS_LIKELY_TITLE = 'Likely';
 export const INSIGHTS_LIKELY_HINT = `${LIKELY_OCCURRENCES} or more payments in a row, at a steady rhythm.`;
 export const INSIGHTS_POSSIBLE_TITLE = 'Possible';
