@@ -15,6 +15,7 @@ import { T } from '../ui/Text';
 import { fontSize, useTheme } from '../ui/theme';
 import { Panel } from './Panel';
 import { Check } from './Welcome';
+import { AmountNote } from '../ui/AmountNote';
 
 type Freq = 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'none';
 
@@ -150,6 +151,7 @@ export function Onboarding() {
         {!varies && (
           <Field label="Usual paycheck amount (optional)" hint="After taxes: what actually arrives in your account.">
             <Input value={pay} onChangeText={(t) => setPay(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" />
+            <AmountNote text={pay} currency={cur} />
           </Field>
         )}
         <Check label="It varies" hint="It will show as “amount unknown” and won't be counted until you add an amount." value={varies} onChange={setVaries} />
@@ -162,7 +164,7 @@ export function Onboarding() {
       <T variant="title1" accessibilityRole="header">Any big bill coming up?</T>
       <T color="textSecondary">Optional. Rent, a loan or a card payment is a good start.</T>
       <Field label="Name"><Input value={billName} onChangeText={setBillName} /></Field>
-      <Field label="Amount"><Input value={billAmount} onChangeText={(t) => setBillAmount(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" /></Field>
+      <Field label="Amount"><Input value={billAmount} onChangeText={(t) => setBillAmount(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" /><AmountNote text={billAmount} currency={cur} /></Field>
       <Field label="Due date"><DateField label="Due date" value={billDate} onChange={setBillDate} /></Field>
       <Check label="Repeats every month" value={billMonthly} onChange={setBillMonthly} />
       {error && <T color="negative" accessibilityRole="alert">{error}</T>}

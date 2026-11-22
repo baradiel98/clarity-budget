@@ -16,6 +16,7 @@ import { Segmented } from '../src/ui/Segmented';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
 import { Chip } from './add';
+import { AmountNote } from '../src/ui/AmountNote';
 
 /** In-memory hand-off to this screen (never a route param). Phase 8D: taken once, so a proposal can't be reused. */
 let pending: { item?: RecurringItem; kind: RecurringKind; proposal?: ScheduleProposal } = { kind: 'bill' };
@@ -116,6 +117,7 @@ export default function RecurringForm() {
         <Field label="Amount" hint={amountType === 'variable' ? 'Uses your estimate until there is history, then the average of the last 3 payments.' : amountType === 'unknown' ? 'Counts as $0 until you add an amount. Clarity never invents income.' : amountType === 'card_full_balance' ? 'Pays whatever the card owes that day.' : undefined}>
           <Segmented label="Amount type" value={amountType} onChange={setAmountType} options={[{ value: 'fixed', label: 'Fixed' }, { value: 'variable', label: 'Varies' }, ...(kind === 'income' ? [{ value: 'unknown' as const, label: "Don't know" }] : []), ...(isTransfer && toCard ? [{ value: 'card_full_balance' as const, label: 'Full balance' }] : [])]} />
           {(amountType === 'fixed' || amountType === 'variable') && <Input value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" />}
+          {(amountType === 'fixed' || amountType === 'variable') && <AmountNote text={amount} currency={cur} />}
         </Field>
         <Field label="How often">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

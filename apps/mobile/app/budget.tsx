@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { BUDGET_UI, budgetRowPct, buildBudgetView, shiftMonth, updateCategory } from '@clarity/data';
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatCents, formatMonthYear, parseAmountInput, type Cents } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
 import { useData, useRun, useSession } from '../src/state/session';
 import { Button } from '../src/ui/Button';
 import { Card, Divider } from '../src/ui/Card';
@@ -15,6 +15,7 @@ import { Money } from '../src/ui/Money';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { FONT, useTheme } from '../src/ui/theme';
+import { AmountNote } from '../src/ui/AmountNote';
 
 /**
  * Phase 8G: Budget on mobile. Every figure comes from the shared `buildBudgetView` (packages/data), the same one the web
@@ -145,7 +146,11 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const save = async (text: string) => {
     const next: Cents | null = text.trim() === '' ? null : parseAmountInput(text.trim(), cur);
-    if (text.trim() !== '' && next === null) return setError('Enter an amount, like 250 or 250.00.');
+    if (text.trim() !== '' && next === null) {
+      // Phase 9D: an amount that could be read two ways ("1,250") says so; anything else keeps the usual hint
+      const why = parseAmountDetailed(text.trim(), cur);
+      return setError(!why.ok && why.reason === 'ambiguous' ? why.message : 'Enter an amount, like 250 or 250.00.');
+    }
     setBusy(true);
     const r = await run((ctx) => updateCategory(ctx, row.categoryId, { budgetCents: next }), { undoLabel: `Budget for ${row.name}` });
     setBusy(false);
@@ -165,7 +170,7 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
         onSubmitEditing={() => void save(value)}
         testID="budget-input"
       />
-      {error && <T variant="footnote" color="negative" testID="budget-error">{error}</T>}
+      {error ? <T variant="footnote" color="negative" testID="budget-error">{error}</T> : <AmountNote text={value} currency={cur} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Button small title="Save" busy={busy} onPress={() => void save(value)} testID="budget-save" style={{ minHeight: 44 }} />
         {row.budgetCents !== null && <Button small kind="secondary" title="Remove budget" onPress={() => void save('')} testID="budget-remove" style={{ minHeight: 44 }} />}

@@ -528,6 +528,17 @@ So:
 - Lowest: **$1,050 on Sep 12**.
 - Safe to Spend: 1,050 − 100 = **$950**.
 
+## Typed amounts (Phase 9D, audit H3)
+Clarity doesn't know the device's number format (it formats amounts the same way everywhere: $1,234.56), so a typed amount is accepted only when it has exactly one reading (`parseAmountDetailed` in packages/shared/src/money.ts; `parseAmountInput`, `parseSignedAmountInput` and `parseBalanceEntry` use it, on web and mobile):
+- **Decimal mark:** "." or "," followed by at most the currency's decimals: "12.50", "12,50", "12,5", ".5", "12." are $12.50 / $12.50 / $12.50 / $0.50 / $12.00.
+- **Thousands separators:** ",", "." or a space (also a non-breaking space), in groups of exactly three: "1,250,000", "1.250.000", "1 250".
+- **Both:** the last one is the decimal mark and appears once: "1,250.00" and "1.250,00" are $1,250.00; "1 250,50" is $1,250.50.
+- **Unclear, refused with a message:** one separator followed by exactly three digits ("1,250", "1.250", "12.345"): it could be thousands or a decimal. "Type 1250 for $1,250.00, or use two decimals". Without minor units (yen) it can only be thousands and is accepted.
+- **Malformed, refused:** "12 50", "1,25,000", "1,2.5", three decimals, two decimal marks, letters, a minus sign where none is allowed. Nothing is ever guessed.
+- **Shown:** under an amount field, "Read as $12.50" when a comma decimal or thousands separator was read, and the reason when it can't be read (web `AmountInput`, the web Budget field via a message, mobile `AmountNote` under every amount typed on the system keyboard). Plain "12" or "12.50" shows nothing. Integer cents only; never parseFloat.
+- Before 9D commas were removed: "12,50" became $1,250.00 and "12 50" $1,250.00. The meaning of every plain or dot-decimal amount, and of US-style groups with decimals or several groups, is unchanged (tested against the old parser); "1,250" alone is now refused instead of read as $1,250.00.
+- The main Add Transaction keypad on mobile and "Can I afford this?" use the app's own keypad, which only has ".", so they were never affected. Bank statement import has its own column-format detection (unchanged).
+
 ## Budget and reports
 - A **budget** is one optional monthly amount per spending category. It repeats every month. Empty means "not tracked".
 - **Spent** in a category = expenses − refunds, with split transactions divided by their parts. Transfers, card payments and balance adjustments are never spending.

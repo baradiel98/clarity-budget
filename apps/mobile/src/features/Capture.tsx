@@ -11,6 +11,7 @@ import { DateField } from '../ui/DateField';
 import { Field, Input } from '../ui/Field';
 import { T } from '../ui/Text';
 import { FONT, radius, useTheme } from '../ui/theme';
+import { AmountNote } from '../ui/AmountNote';
 
 /**
  * Clarity Capture on mobile. Same shared interpreter, validation and review rules as the web app
@@ -198,6 +199,7 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
       )}
       <Field label="Amount">
         <Input accessibilityLabel="Amount" keyboardType="decimal-pad" value={amountText} onChangeText={(v) => { setAmountText(v); const x = parseAmountInput(v, cur); onChange({ amountCents: x !== null && x > 0 ? x : null, approximate: false, currency: cur }); }} invalid={blocking.some((i) => i.field === 'amount')} />
+        <AmountNote text={amountText} currency={cur} />
       </Field>
       <DateField label={`Date${d.date && d.dateSource ? ` · ${SOURCE[d.dateSource]}` : ''}`} value={d.date ?? today} onChange={(date) => onChange({ date, dateSource: 'words', dateAmbiguous: false, dateText: null })} />
       {/* Phase 4A.8 (N3): a confirmed returned card payment has no category (as in the Add form) */}

@@ -15,6 +15,7 @@ import { Money } from '../../src/ui/Money';
 import { Segmented } from '../../src/ui/Segmented';
 import { SubScreen } from '../../src/ui/SubScreen';
 import { T } from '../../src/ui/Text';
+import { AmountNote } from '../../src/ui/AmountNote';
 
 const TYPE: Record<AccountType, string> = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit_card: 'Credit card' };
 
@@ -84,7 +85,7 @@ export default function Accounts() {
             <Field label="Name"><Input value={name} onChangeText={setName} autoFocus /></Field>
             <Segmented label="Type" value={type} onChange={(t) => { setType(t); setSpendable(t === 'checking' || t === 'cash'); }} options={[{ value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' }, { value: 'cash', label: 'Cash' }, { value: 'credit_card', label: 'Card' }]} />
             {type === 'credit_card' && <Segmented label="Card balance" value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: 'Owed' }, { value: 'credit', label: 'In credit' }]} />}
-            <Field label={type === 'credit_card' ? (cardMode === 'owed' ? 'Amount owed today' : 'Credit on the card today') : 'Balance today'} hint={type === 'credit_card' ? CARD_BALANCE_ENTRY_HINT : BALANCE_ENTRY_HINT}><Input testID="new-account-balance" value={balance} onChangeText={(t) => setBalance(t.replace(/[^\d.,\-\u2212]/g, ''))} keyboardType="numbers-and-punctuation" placeholder="0.00" /></Field>
+            <Field label={type === 'credit_card' ? (cardMode === 'owed' ? 'Amount owed today' : 'Credit on the card today') : 'Balance today'} hint={type === 'credit_card' ? CARD_BALANCE_ENTRY_HINT : BALANCE_ENTRY_HINT}><Input testID="new-account-balance" value={balance} onChangeText={(t) => setBalance(t.replace(/[^\d.,\-\u2212]/g, ''))} keyboardType="numbers-and-punctuation" placeholder="0.00" /><AmountNote text={balance} currency={cur} signed={type !== 'credit_card'} /></Field>
             {type !== 'credit_card' && <Check label="Count toward available cash and Safe to Spend" value={spendable} onChange={setSpendable} />}
             {type === 'credit_card' && <T variant="footnote" color="textSecondary">Card purchases count as spending when they happen; paying the card is a transfer, so nothing is counted twice.</T>}
             {error && <T color="negative">{error}</T>}
@@ -148,6 +149,7 @@ export function UpdateBalancePanel({ account: a, onDone }: { account: Account; o
       {isCard && <Segmented label="Card balance per bank" value={mode} onChange={setMode} options={[{ value: 'owed', label: 'Owed' }, { value: 'credit', label: 'In credit' }]} />}
       <Field label={isCard ? (mode === 'owed' ? 'Posted amount owed per bank' : 'Posted credit per bank') : 'Posted balance per bank'}>
         <Input testID="update-balance-input" value={value} onChangeText={(t) => { setValue(t.replace(/[^\d.,\-\u2212]/g, '')); setError(null); setUnrelated(false); }} keyboardType="numbers-and-punctuation" autoFocus />
+        <AmountNote text={value} currency={cur} signed={!isCard} />
       </Field>
       {matchItems.length > 0 && (
         <View testID="pending-match" style={{ gap: 6 }}>

@@ -1282,3 +1282,7 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .ask-handoff { display: grid; gap: 4px; justify-items: start; padding-top: 4px; }
 .ask-handoff .hint { margin: 0; }
 .ask-refused { color: var(--c-warning); }
+
+/* Phase 9D: how a typed amount was read ("Read as $12.50"), or why it can't be (red) */
+.amount-note { display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--c-text-secondary); }
+.amount-note.neg { color: var(--c-negative); }

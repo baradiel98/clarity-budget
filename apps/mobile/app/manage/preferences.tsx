@@ -8,6 +8,7 @@ import { Field, Input } from '../../src/ui/Field';
 import { Segmented } from '../../src/ui/Segmented';
 import { SubScreen } from '../../src/ui/SubScreen';
 import { Chip } from '../add';
+import { AmountNote } from '../../src/ui/AmountNote';
 
 export default function Preferences() {
   const data = useData();
@@ -20,6 +21,7 @@ export default function Preferences() {
         <View style={{ gap: 18 }}>
           <Field label={TERMS.minReserve} hint="Safe to Spend keeps this much aside.">
             <Input value={reserve} onChangeText={(t) => setReserve(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" onEndEditing={() => { const v = parseAmountInput(reserve, cur); if (v !== null) void run((ctx) => updateSettings(ctx, { minReserveCents: v })); }} />
+            <AmountNote text={reserve} currency={cur} />
           </Field>
           <Field label="Appearance">
             <Segmented label="Theme" value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />

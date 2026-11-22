@@ -2,7 +2,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, PieChart } from 'lucide-react
 import { useMemo, useState } from 'react';
 import { BUDGET_UI, budgetRowPct, buildBudgetView, shiftMonth, updateCategory } from '@clarity/data';
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatCents, formatMonthYear, parseAmountInput, type Cents } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useRun, useSession } from '../state/session';
 import { categoryColors } from '../ui/categoryColor';
@@ -148,7 +148,13 @@ function BudgetInput({ row }: { row: BudgetRow }) {
     const text = value.trim();
     if (text === initial) return;
     const next: Cents | null = text === '' ? null : parseAmountInput(text, cur);
-    if (text !== '' && next === null) return setInvalid(true);
+    if (text !== '' && next === null) {
+      // Phase 9D: say why ("1,250" is unclear; "12 50" isn't an amount) instead of only marking the field
+      setInvalid(true);
+      const why = parseAmountDetailed(text, cur);
+      toast({ message: why.ok ? 'Could not read that amount' : why.message, tone: 'error' });
+      return;
+    }
     setInvalid(false);
     const r = await run((ctx) => updateCategory(ctx, row.categoryId, { budgetCents: next }), { undoLabel: `Budget for ${row.name}` });
     if (!r.ok) {

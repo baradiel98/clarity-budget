@@ -29,6 +29,7 @@ import { T } from '../src/ui/Text';
 import { FONT, useTheme } from '../src/ui/theme';
 import { WarningList } from '../src/ui/WarningList';
 import { Chip } from './add';
+import { AmountNote } from '../src/ui/AmountNote';
 
 /**
  * Phase 5B.2: What-if on mobile. Same behaviour as the web screen: the scenario lives only in this screen's state
@@ -394,7 +395,7 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
         {others.map((i) => <T key={i.editId + i.field} variant="footnote" color="negative" accessibilityRole="alert">{i.message}</T>)}
         {errs.internal && <T variant="footnote" color="negative" accessibilityRole="alert">{errs.internal}</T>}
         {!isOcc && <>
-          <Field label="Amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="Amount" testID="whatif-amount" /></Field>
+          <Field label="Amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="Amount" testID="whatif-amount" /><AmountNote text={amount} currency={acctCur} /></Field>
           <Field label={kind === 'transfer' ? 'From' : kind === 'income' ? 'Into' : 'Pay with'} error={errs.accountId ?? errs.fromAccountId}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{active.map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => changeFrom(a.id)} />)}</ScrollView>
           </Field>
@@ -433,7 +434,7 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
             </View>
           </Field>
           {kind === 'move' && <Field label="New date" error={errs.newDate}><DateField label="New date" value={newDate} minimum={today} maximum={windowEnd} onChange={setNewDate} testID="whatif-newdate" /></Field>}
-          {kind === 'setAmount' && <Field label="New amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="New amount" testID="whatif-amount" /></Field>}
+          {kind === 'setAmount' && <Field label="New amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="New amount" testID="whatif-amount" /><AmountNote text={amount} currency={data.settings.baseCurrency} /></Field>}
         </>)}
         <Button title={busy ? WHATIF_CALCULATING : edit && !isNew ? 'Save change' : 'Add change'} busy={busy} disabled={busy || (isOcc && !occ)} onPress={() => onSubmit(kind, build())} testID="whatif-save" />
       </ScrollView>
