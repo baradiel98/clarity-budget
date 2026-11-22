@@ -21,7 +21,17 @@ export const TERMS = {
   minReserve: 'Minimum cash reserve',
   cardOwed: 'Owed on cards',
   shortBy: 'Short by',
-  tabs: { home: 'Home', transactions: 'Transactions', planning: 'Planning', settings: 'Settings' },
+  tabs: { home: 'Home', transactions: 'Transactions', planning: 'Planning', settings: 'Settings', more: 'More' },
+} as const;
+
+/**
+ * Phase 8F: the same names and one-line descriptions wherever these screens are listed (web sidebar and More dialog,
+ * mobile More tab). Descriptions say what each screen does today; nothing more.
+ */
+export const DESTINATIONS = {
+  ask: { title: 'Ask Clarity', subtitle: 'Questions about your records, schedule and forecast' },
+  insights: { title: 'Insights', subtitle: 'Repeated payments, spending changes and unusual activity' },
+  capture: { title: 'Clarity Capture', subtitle: 'Tell Clarity what you spent' },
 } as const;
 
 export const OCCURRENCE_STATUS_LABEL = {

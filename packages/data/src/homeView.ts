@@ -140,3 +140,30 @@ export const currentUpcoming = (d: Dashboard): Dashboard['upcoming'] => d.upcomi
  * lists itself (every one, with its actions). Every other warning is kept, in order.
  */
 export const warningsBesideCatchUp = (warnings: Dashboard['warnings']): Dashboard['warnings'] => warnings.filter((w) => !w.id.startsWith('overdue:'));
+
+/**
+ * Phase 8F: the accounts behind Home's recorded balance, for the balance card (web desktop and tablet). Only the
+ * engine's own balance lines, unchanged: spendable accounts (they add up to the recorded balance) and credit cards
+ * (they add up to "card owed"; an archived card that still owes money is kept, as in the total). Accounts in another
+ * currency and assets that don't count as spendable are not in either total, so they aren't listed. Shown only when
+ * there are at least two rows (one row would repeat the figure above it). At most `max` rows; `more` counts the rest.
+ */
+export interface BalanceRow {
+  accountId: string;
+  name: string;
+  kind: 'cash' | 'card';
+  /** cash: the recorded balance; card: what is owed (negative when the card is in credit). */
+  cents: number;
+  /** Pending activity already included in `cents` (the engine's own figure for the account; 0 when none). */
+  pendingCents: number;
+  archived: boolean;
+}
+export const BALANCE_ROWS_MAX = 5;
+export function balanceRows(balances: Dashboard['balances'], max = BALANCE_ROWS_MAX): { rows: BalanceRow[]; more: number } {
+  const all: BalanceRow[] = [
+    ...balances.lines.filter((l) => l.countsAsCash).map((l) => ({ accountId: l.accountId, name: l.name, kind: 'cash' as const, cents: l.balanceCents, pendingCents: l.pendingCents, archived: false })),
+    ...balances.lines.filter((l) => l.type === 'credit_card').map((l) => ({ accountId: l.accountId, name: l.name, kind: 'card' as const, cents: 0 - l.balanceCents, pendingCents: 0 - l.pendingCents, archived: !!l.archived })),
+  ];
+  if (all.length < 2) return { rows: [], more: 0 };
+  return { rows: all.slice(0, max), more: Math.max(0, all.length - max) };
+}

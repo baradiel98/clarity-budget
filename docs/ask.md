@@ -142,7 +142,7 @@ Every question is also run on deeply frozen data.
 - **Not built yet:** no saved history and no language model.
 
 ## Web interface (Phase 7B, `apps/web/src/features/Ask.tsx`, `apps/web/src/state/ask.tsx`)
-- **Where:** `/ask`, opened from a quiet "Ask Clarity" line on Home, under Clarity Capture (no sidebar item; the Home page header stays without buttons, as Phase 4B.1 requires).
+- **Where:** `/ask`. Since Phase 8F: an "Ask Clarity" button beside the date on Home, an "Ask Clarity" sidebar item (with Clarity Capture), and the first entry in the compact More dialog. ~~A quiet line on Home under Clarity Capture, no sidebar item~~ (Phase 7B, superseded by 8F). On mobile: a Home action and the first row of the More tab.
 - **Form:** a question box with an Ask button (Enter submits; focus stays in the box), and six suggested questions. Suggestions use only supported question types and are worded for any workspace.
 - **Response types:** each is shown differently.
   - **Answer:** the kinds of figures it contains; the headline and lines with amounts taken from Facts; a "Figures in this answer" table (amount with its currency code, basis label, date); what the answer counts (caveats); "Show records" (collapsed) listing the transactions and scheduled dates behind it.

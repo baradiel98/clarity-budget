@@ -1,10 +1,10 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CircleAlert, CircleHelp, Info, MessageSquareText, Sparkles } from 'lucide-react-native';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CircleAlert, CircleHelp, Info, Lightbulb, MessageSquareText, Sparkles } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
 import { buildHomeView, catchUp, currentUpcoming, recentRow, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
-import { formatCents, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { DESTINATIONS, formatCents, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
 import type { AddPrefill } from '../state/nav';
 import { Button, LinkButton } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -48,21 +48,10 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
 
   return (
     <>
-      <Pressable testID="capture-launch" accessibilityRole="button" accessibilityLabel="Clarity Capture. Tell Clarity what you spent." onPress={() => actions.open('/capture')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: c.accentSoft }}>
-        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Sparkles size={16} color={c.accent} /></View>
-        <View style={{ flex: 1 }}>
-          <T style={{ fontFamily: 'Inter_600SemiBold' }}>Clarity Capture</T>
-          <T variant="footnote" color="textSecondary">Tell Clarity what you spent. We’ll organize it for you.</T>
-        </View>
-      </Pressable>
-      {/* Phase 7C: Ask Clarity's entry point, one quiet line (no tab of its own) */}
-      <View testID="home-ask-line" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: -4, paddingHorizontal: 2 }}>
-        <View style={{ marginTop: 3 }}><MessageSquareText size={14} color={c.textTertiary} /></View>
-        <View style={{ flex: 1, alignItems: 'flex-start' }}>
-          <T variant="footnote" color="textTertiary">Have a question about your records, schedule or forecast?</T>
-          <LinkButton title="Ask Clarity" testID="home-ask" onPress={() => actions.open('/ask')} />
-        </View>
+      {/* Phase 8F: Ask and Capture as two clear, equal actions above Safe to Spend (small, so the figure stays the headline) */}
+      <View testID="home-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -4 }}>
+        <Button kind="secondary" small title={DESTINATIONS.ask.title} testID="home-ask" icon={<MessageSquareText size={16} color={c.accent} />} onPress={() => actions.open('/ask')} style={{ minHeight: 44, flexGrow: 1 }} />
+        <Button kind="secondary" small title={DESTINATIONS.capture.title} testID="capture-launch" icon={<Sparkles size={16} color={c.accent} />} onPress={() => actions.open('/capture')} style={{ minHeight: 44, flexGrow: 1 }} />
       </View>
       {backup.due && (
         <Pressable onPress={() => actions.open('/manage/backup')} accessibilityRole="button" style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.surface, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: c.border }}>
@@ -230,6 +219,14 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         )}
       </Card>
 
+      {/* Phase 6B / 8F: one concise entry, only when Insights lists something (no empty card, no count of nothing) */}
+      {insightCount > 0 && (
+        <View testID="home-insights" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.border, paddingHorizontal: 14, paddingVertical: 12 }}>
+          <Lightbulb size={17} color={c.accent} />
+          <T variant="callout" style={{ flex: 1, minWidth: 140 }}>{INSIGHTS_HOME_LINE(insightCount)}.</T>
+          <Button kind="secondary" small title="View Insights" onPress={() => actions.open('/insights')} style={{ minHeight: 44 }} />
+        </View>
+      )}
       {/* 5. Recent transactions */}
       <Card title="Recent transactions" right={view.recent.length > 0 ? <LinkButton title="View all" onPress={() => actions.open('/transactions')} /> : undefined}>
         {view.recent.length === 0 ? (
@@ -253,13 +250,6 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                 />
               );
             })}
-          </View>
-        )}
-        {/* Phase 6B: one quiet line, only when Insights lists something; the details stay on the Insights screen */}
-        {insightCount > 0 && (
-          <View testID="home-insights" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
-            <T variant="footnote" color="textTertiary">{INSIGHTS_HOME_LINE(insightCount)}.</T>
-            <LinkButton title="View Insights" onPress={() => actions.open('/insights')} />
           </View>
         )}
       </Card>

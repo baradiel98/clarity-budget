@@ -31,7 +31,7 @@ export default function Insights() {
   const view = useInsightsView();
   const states = useInsightStates();
   return (
-    <SubScreen title={INSIGHTS_TITLE}>
+    <SubScreen title={INSIGHTS_TITLE} backLabel={null}>
       <T color="textSecondary" testID="insights-intro">{INSIGHTS_INTRO}</T>
       <T variant="footnote" color="textTertiary" testID="insights-boundary">{INSIGHTS_BOUNDARY}</T>
       {view === null ? (

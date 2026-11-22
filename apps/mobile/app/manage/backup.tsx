@@ -21,7 +21,7 @@ export default function Backup() {
   const [restoring, setRestoring] = useState(false);
   if (restoring) return <Restore onBack={() => setRestoring(false)} replacing />;
   return (
-    <SubScreen title="Backup & export">
+    <SubScreen title="Backup & export" backLabel={null}>
       <T variant="footnote" color="textSecondary">{NO_SYNC_NOTICE}</T>
       <Card title="Encrypted backup">
         <T color="textSecondary">{data.settings.lastBackupAt ? `Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.` : 'No backup yet.'} Save the file to Files, iCloud Drive, Google Drive or a computer. It restores on any phone or on the Clarity web app with your passphrase or recovery key.</T>

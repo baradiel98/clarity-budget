@@ -44,7 +44,7 @@ export default function AskScreen() {
   };
 
   return (
-    <SubScreen title={ASK_UI.title} backLabel="Home">
+    <SubScreen title={ASK_UI.title} backLabel={null}>
       <T color="textSecondary" testID="ask-intro">{ASK_UI.intro}</T>
       <Card>
         <View style={{ gap: 12 }}>

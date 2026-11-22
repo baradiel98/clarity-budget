@@ -23,9 +23,9 @@ async function askQ(page: Page, q: string) {
 }
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-test('Home has an Ask Clarity entry (no sidebar item); the page explains itself; suggestions are supported questions', async ({ page }) => {
+test('Home has an Ask Clarity entry (and, since Phase 8F, the sidebar too); the page explains itself; suggestions are supported questions', async ({ page }) => {
   await sample(page);
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByText('Ask Clarity')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Ask Clarity' })).toHaveCount(1); // Phase 8F (was: no sidebar item)
   await page.getByTestId('home-ask').click();
   await expect(page).toHaveURL(/\/ask$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Ask Clarity' })).toBeVisible();

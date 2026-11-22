@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Activity, Database, FileUp, KeyRound, Layers, Lightbulb, Lock, ShieldCheck, SlidersHorizontal, Tags, Trash2, Wallet } from 'lucide-react-native';
-import { NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
+import { Activity, Database, FileUp, KeyRound, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Wallet } from 'lucide-react-native';
+import { DESTINATIONS, NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
 import { confirmWipe } from '../../src/features/Lock';
 import { useSession, useStore } from '../../src/state/session';
 import { Card } from '../../src/ui/Card';
@@ -16,11 +16,15 @@ export default function SettingsTab() {
   const ic = (I: typeof Wallet, color = c.textSecondary) => <IconBubble><I size={17} color={color} /></IconBubble>;
   const go = (p: string) => () => router.push(p as never);
   return (
-    <Screen title={TERMS.tabs.settings}>
-      <T variant="footnote" color="textSecondary">{NO_SYNC_NOTICE}</T>
+    <Screen title={TERMS.tabs.more}>
+      {/* Phase 8F: the screens that aren't tabs, by name, before the settings */}
       <Card>
-        <ListRow icon={ic(Lightbulb)} title="Insights" subtitle="Repeated payments in your records" onPress={go('/insights')} chevron last testID="settings-insights" />
+        <ListRow icon={ic(MessageSquareText, c.accent)} title={DESTINATIONS.ask.title} subtitle={DESTINATIONS.ask.subtitle} onPress={go('/ask')} chevron testID="more-ask" />
+        <ListRow icon={ic(Lightbulb, c.accent)} title={DESTINATIONS.insights.title} subtitle={DESTINATIONS.insights.subtitle} onPress={go('/insights')} chevron testID="settings-insights" />
+        <ListRow icon={ic(Sparkles, c.accent)} title={DESTINATIONS.capture.title} subtitle={DESTINATIONS.capture.subtitle} onPress={go('/capture')} chevron last testID="more-capture" />
       </Card>
+      <T variant="headline" accessibilityRole="header" style={{ marginBottom: -6 }}>{TERMS.tabs.settings}</T>
+      <T variant="footnote" color="textSecondary">{NO_SYNC_NOTICE}</T>
       <Card>
         <ListRow icon={ic(Wallet)} title="Accounts" onPress={go('/manage/accounts')} chevron />
         <ListRow icon={ic(Tags)} title="Categories" onPress={go('/manage/categories')} chevron />

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, Plus, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, captureTotals, chosenReturnOf, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, saveCaptured } from '@clarity/data';
@@ -323,20 +323,6 @@ function Cell({ label, hint, invalid, children }: { label: string; hint?: string
       <label htmlFor={id}>{label}{hint && <span className="draft-hint"> · {hint}</span>}</label>
       {children(id)}
     </div>
-  );
-}
-
-/** Compact entry point for Home. */
-export function CaptureLauncher({ onOpen }: { onOpen: () => void }) {
-  return (
-    <button type="button" className="capture-launch" onClick={onOpen} data-testid="capture-launch">
-      <span className="capture-launch-ico"><Sparkles size={16} aria-hidden /></span>
-      <span className="grow">
-        <span className="t">Clarity Capture</span>
-        <span className="s">Tell Clarity what you spent. We’ll organize it for you.</span>
-      </span>
-      <Plus size={16} aria-hidden className="faint" />
-    </button>
   );
 }
 

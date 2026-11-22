@@ -17,7 +17,8 @@ test.describe('motion system', () => {
     await toDashboard(page);
     // sections enter one after another
     const delays = await page.evaluate(() => [...document.querySelectorAll('.stagger > *')].map((el) => getComputedStyle(el).animationDelay));
-    expect(delays.slice(0, 3)).toEqual(['0s', '0.045s', '0.09s']);
+    // Phase 8F: Home's stack is now the overview and the cards below it (the Capture card and Ask line are gone), so two sections
+    expect(delays.slice(0, 2)).toEqual(['0s', '0.045s']);
     // the forecast draws in from left to right
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fc-reveal')!).animationName)).toBe('reveal-x');
     // navigating plays the page transition
@@ -105,7 +106,7 @@ test.describe('motion system', () => {
         .filter((x) => x.name !== 'spin' && x.name !== 'auth-spin' && ((x.t.duration as number) > 1 || (x.t.delay ?? 0) > 0)),
     );
     expect(slow).toEqual([]);
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.stagger > :nth-child(3)')!).animationDelay)).toBe('0s');
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.stagger > :nth-child(2)')!).animationDelay)).toBe('0s'); // Phase 8F: Home has two staggered sections (was the 3rd)
     await page.getByRole('button', { name: 'Add Transaction' }).first().click();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 100 });

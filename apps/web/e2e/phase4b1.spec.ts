@@ -56,7 +56,8 @@ test('first run: short balance question with the full explanation on request; on
   const next = await page.getByTestId('sts-next').boundingBox();
   expect(next!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(6);
   // Home has no Add Transaction of its own in the page header; the sidebar's opens the dialog; the empty state keeps its own
-  await expect(page.locator('main .page-head').getByRole('button')).toHaveCount(0);
+  // Phase 8F: the header now holds exactly Ask Clarity and Clarity Capture (was: no buttons); still no Add Transaction there
+  await expect(page.locator('main .page-head').getByRole('button')).toHaveText(['Ask Clarity', 'Clarity Capture']);
   await expect(page.getByRole('button', { name: 'Add Transaction' })).toHaveCount(2); // sidebar + "Nothing recorded yet" card
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4b1-03-first-dashboard.png`, fullPage: true });
   await page.locator('.sidebar-add').click();

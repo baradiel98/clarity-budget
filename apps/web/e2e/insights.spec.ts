@@ -51,7 +51,7 @@ test('sample data alone: Insights is in the sidebar; nothing new is found, the s
 test('Likely and Possible, the facts, why and the supporting payments; open one; view them in Transactions', async ({ page }) => {
   await sample(page);
   await importPatterns(page);
-  // Home: one quiet line, no card
+  // Home: one concise entry (Phase 8F: its own compact row after the overview)
   await expect(page.getByTestId('home-insights')).toHaveText('2 repeated payments found in your records.View Insights');
   await page.getByTestId('home-insights').getByRole('button', { name: 'View Insights' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();

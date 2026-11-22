@@ -1,12 +1,11 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, Info, MessageSquareText, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, Info, Lightbulb, MessageSquareText, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, buildHomeView, recentRow, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
+import { backupDue, balanceRows, buildHomeView, recentRow, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
-import { addDays, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
+import { addDays, DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
 import { isFresh } from '../state/fresh';
 import { useInsightCount } from '../state/insights';
-import { CaptureLauncher } from './Capture';
 import { useRouter } from '../lib/router';
 import { useData, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
@@ -56,6 +55,7 @@ export function Home() {
   const upcoming = useMemo(() => currentUpcoming(d), [d]);
   const warnings = useMemo(() => warningsBesideCatchUp(d.warnings), [d]);
   const { monthEndDeltaCents: delta, show, recent } = view;
+  const accounts = useMemo(() => balanceRows(d.balances), [d.balances]);
   const cats = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
   const Why = ({ ex, label }: { ex: Explanation; label: string }) => (
     <button className="why" aria-label={`${TERMS.whyThisNumber} ${label}`} title={TERMS.whyThisNumber} onClick={() => ui.explain(ex)}>
@@ -70,6 +70,11 @@ export function Home() {
           <h1>{formatMonthYear(today)}</h1>
           <div className="sub muted t-callout">{formatWeekdayDate(today)}</div>
         </div>
+        {/* Phase 8F: Ask and Capture are clear actions here, beside the date, so Safe to Spend is the first thing on the page */}
+        <div className="home-actions">
+          <button className="btn btn-secondary btn-sm" data-testid="home-ask" onClick={() => navigate('/ask')}><MessageSquareText size={15} aria-hidden /> {DESTINATIONS.ask.title}</button>
+          <button className="btn btn-secondary btn-sm" data-testid="capture-launch" onClick={() => navigate('/capture')}><Sparkles size={15} aria-hidden /> {DESTINATIONS.capture.title}</button>
+        </div>
       </div>
 
       {backup.due && (
@@ -81,13 +86,6 @@ export function Home() {
       )}
 
       <div className="stack stagger">
-        <CaptureLauncher onOpen={() => navigate('/capture')} />
-        {/* Phase 7B: Ask Clarity's entry point, one quiet line (no sidebar item; the page header stays without buttons) */}
-        <p className="hint home-ask" data-testid="home-ask-line">
-          <MessageSquareText size={14} aria-hidden />
-          <span>Have a question about your records, schedule or forecast?</span>
-          <button className="btn-link" data-testid="home-ask" onClick={() => navigate('/ask')}>Ask Clarity</button>
-        </p>
         <div className="overview">
           {/* V2 hierarchy: 1. what you can safely spend (Safe to Spend, the headline), 2. what you have (recorded balance)
               and the next income, 3. where you are heading (month-end, the month's low, the chart), 4. what is coming.
@@ -122,6 +120,23 @@ export function Home() {
               <div className={`v money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
               <div className="s">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
             </div>
+            {/* Phase 8F: the accounts behind these figures (the engine's balance lines; only when there are two or more) */}
+            {accounts.rows.length > 0 && (
+              <ul className="bal-rows" data-testid="balance-rows" aria-label="Accounts">
+                {accounts.rows.map((r) => (
+                  <li key={r.accountId}>
+                    <span className="bal-name">
+                      {r.name}{r.archived && <span className="faint"> · archived</span>}
+                      {r.pendingCents !== 0 && <span className="bal-pending">includes <Money cents={r.pendingCents} currency={cur} sign="always" /> pending</span>}
+                    </span>
+                    <span className={`num ${r.kind === 'cash' && r.cents < 0 ? 'neg' : ''}`}>
+                      {r.kind === 'card' ? (r.cents >= 0 ? <><Money cents={r.cents} currency={cur} /> <span className="faint">owed</span></> : <><Money cents={-r.cents} currency={cur} /> <span className="faint">in credit</span></>) : <Money cents={r.cents} currency={cur} />}
+                    </span>
+                  </li>
+                ))}
+                {accounts.more > 0 && <li className="bal-more"><button className="btn-link" onClick={() => navigate('/settings#accounts')}>{accounts.more} more account{accounts.more === 1 ? '' : 's'} in Settings</button></li>}
+              </ul>
+            )}
           </section>
           <section className="card next-income" aria-label="Next income">
             <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
@@ -256,6 +271,15 @@ export function Home() {
           </section>
         </div>
 
+        {/* Phase 6B / 8F: one concise entry, only when Insights lists something (no empty card, no count of nothing) */}
+        {insightCount > 0 && (
+          <section className="card home-insights" aria-label="Insights" data-testid="home-insights">
+            <Lightbulb size={17} aria-hidden className="home-insights-ico" />
+            <span className="grow">{INSIGHTS_HOME_LINE(insightCount)}.</span>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigate('/insights')}>View Insights</button>
+          </section>
+        )}
+
         <div className="grid home-bottom">
           {/* 5. Things that need attention (only when there are any) */}
           {warnings.length > 0 && (
@@ -305,13 +329,6 @@ export function Home() {
                   );
                 })}
               </div>
-            )}
-            {/* Phase 6B: one quiet line, only when Insights lists something; the details stay on the Insights screen */}
-            {insightCount > 0 && (
-              <p className="hint home-insights" data-testid="home-insights">
-                <span>{INSIGHTS_HOME_LINE(insightCount)}.</span>
-                <button className="btn-link" onClick={() => navigate('/insights')}>View Insights</button>
-              </p>
             )}
           </section>
         </div>

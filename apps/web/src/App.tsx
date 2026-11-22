@@ -1,7 +1,7 @@
-import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Lightbulb, Lock, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
-import { TERMS } from '@clarity/shared';
+import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession, useStore } from './state/session';
 import { dailySnapshotOps } from '@clarity/data';
@@ -170,7 +170,7 @@ function Shell() {
       {n.label}
     </Link>
   );
-  const inMore = ['/capture', '/budget', '/reports', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
+  const inMore = ['/ask', '/capture', '/budget', '/reports', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
     <UiCtx.Provider value={ui}>
@@ -191,11 +191,12 @@ function Shell() {
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
           <div className="nav-group">
             {NAV.slice(0, 5).map(item)}
-            <Link to="/insights" className="nav-item"><Lightbulb size={17} strokeWidth={1.9} /> Insights</Link>
+            <Link to="/insights" className="nav-item"><Lightbulb size={17} strokeWidth={1.9} /> {DESTINATIONS.insights.title}</Link>
           </div>
           <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction}</button>
           <div className="nav-group">
-            <Link to="/capture" className="nav-item"><Sparkles size={17} strokeWidth={1.9} /> Clarity Capture <kbd aria-hidden="true">C</kbd></Link>
+            <Link to="/ask" className="nav-item"><MessageSquareText size={17} strokeWidth={1.9} /> {DESTINATIONS.ask.title}</Link>
+            <Link to="/capture" className="nav-item"><Sparkles size={17} strokeWidth={1.9} /> {DESTINATIONS.capture.title} <kbd aria-hidden="true">C</kbd></Link>
           </div>
           <div className="nav-group">
             <Link to="/import" className="nav-item"><Upload size={17} strokeWidth={1.9} /> {TERMS.importStatement}</Link>
@@ -217,19 +218,20 @@ function Shell() {
         {tab(NAV[1]!)}
         <button className="tab-add" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={26} strokeWidth={2.3} /></button>
         {tab(NAV[3]!)}
-        <button className="tab" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={21} strokeWidth={1.9} />More</button>
+        <button className="tab" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={21} strokeWidth={1.9} />{TERMS.tabs.more}</button>
       </nav>
 
       {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
       {afford && <AffordDialog onClose={() => setAfford(false)} />}
       {explain && <ExplainDialog ex={explain} currency={explain.currency ?? data.settings.baseCurrency} onClose={() => setExplain(null)} />}
       {more && (
-        <Dialog title="More" onClose={() => setMore(false)}>
+        <Dialog title={TERMS.tabs.more} onClose={() => setMore(false)}>
           <div className="more-list" onClick={() => setMore(false)}>
-            <Link to="/capture" className="nav-item"><Sparkles size={19} /> Clarity Capture</Link>
+            <Link to="/ask" className="nav-item"><MessageSquareText size={19} /> {DESTINATIONS.ask.title}</Link>
+            <Link to="/insights" className="nav-item"><Lightbulb size={19} /> {DESTINATIONS.insights.title}</Link>
+            <Link to="/capture" className="nav-item"><Sparkles size={19} /> {DESTINATIONS.capture.title}</Link>
             <Link to="/budget" className="nav-item"><PieChart size={19} /> Budget</Link>
             <Link to="/reports" className="nav-item"><BarChart3 size={19} /> Reports</Link>
-            <Link to="/insights" className="nav-item"><Lightbulb size={19} /> Insights</Link>
             <Link to="/import" className="nav-item"><Upload size={19} /> {TERMS.importStatement}</Link>
             <Link to="/settings" className="nav-item"><SettingsIcon size={19} /> {TERMS.tabs.settings}</Link>
             <Link to="/privacy" className="nav-item"><ShieldCheck size={19} /> {TERMS.privacyCenter}</Link>

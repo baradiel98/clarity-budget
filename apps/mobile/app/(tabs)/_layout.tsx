@@ -1,6 +1,6 @@
 import { Tabs, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { CalendarRange, House, Plus, ReceiptText, Settings } from 'lucide-react-native';
+import { CalendarRange, Ellipsis, House, Plus, ReceiptText } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TERMS } from '@clarity/shared';
@@ -10,8 +10,9 @@ import { Glass } from '../../src/ui/Glass';
 import { T } from '../../src/ui/Text';
 import { useTheme } from '../../src/ui/theme';
 
-const ICONS = { index: House, transactions: ReceiptText, planning: CalendarRange, settings: Settings } as const;
-const LABELS = { index: TERMS.tabs.home, transactions: TERMS.tabs.transactions, planning: TERMS.tabs.planning, settings: TERMS.tabs.settings } as const;
+// Phase 8F: the fourth tab is "More" (as on the web's compact bar): Ask Clarity, Insights and Clarity Capture first, then Settings
+const ICONS = { index: House, transactions: ReceiptText, planning: CalendarRange, settings: Ellipsis } as const;
+const LABELS = { index: TERMS.tabs.home, transactions: TERMS.tabs.transactions, planning: TERMS.tabs.planning, settings: TERMS.tabs.more } as const;
 
 export default function TabsLayout() {
   return (
