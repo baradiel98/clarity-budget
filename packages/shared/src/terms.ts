@@ -24,6 +24,9 @@ export const TERMS = {
   tabs: { home: 'Home', transactions: 'Transactions', planning: 'Planning', settings: 'Settings', more: 'More' },
 } as const;
 
+/** Phase 9A (audit M1): mobile Transactions, like the web's scope line: planned rows are listed but not in the totals. */
+export const TX_PLANNED_NOT_INCLUDED = (n: number) => `${n} planned transaction${n === 1 ? '' : 's'} dated after today ${n === 1 ? 'is' : 'are'} listed but not included in these totals.`;
+
 /**
  * Phase 8F: the same names and one-line descriptions wherever these screens are listed (web sidebar and More dialog,
  * mobile More tab). Descriptions say what each screen does today; nothing more.

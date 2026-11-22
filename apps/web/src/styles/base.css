@@ -681,6 +681,10 @@ tr.fresh > td:first-child { animation-name: fresh; }
 .hbar .track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--c-surface-muted); overflow: hidden; }
 .hbar .fill { display: block; height: 100%; border-radius: 3px; transform-origin: left; transition: width var(--motion-slow) var(--ease); animation: grow-x var(--motion-chart) var(--ease-out) both; }
 .hbar .name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* Phase 9A: a category with refunds shows what its net is made of */
+/* Phase 9A: planned (dated after today) beside a budget row's Left; never part of Spent */
+.budget-row .planned-text { display: block; font-size: var(--fs-sm); color: var(--c-text-secondary); }
+.hbar .hbar-sub { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--c-text-secondary); }
 .hbar .pct { color: var(--c-text-tertiary); font-size: var(--fs-xs); margin-left: 6px; }
 
 /* ───────── budget ───────── */
@@ -1036,6 +1040,8 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .split-line { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(150px, 1fr); gap: 10px; align-items: center; font-size: var(--fs-md); }
 .split-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .draft-issues { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+/* Phase 9A: a draft that records a scheduled payment (link checkbox, as in the Add form) */
+.draft-occurrence { margin-top: 12px; }
 .draft-issues li { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); line-height: 19px; padding: 7px 10px; border-radius: var(--radius-card); }
 .draft-issues li svg { flex: none; }
 .draft-issues .blocking { background: var(--c-warning-soft); color: var(--c-warning); }

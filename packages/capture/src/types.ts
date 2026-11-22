@@ -1,4 +1,4 @@
-import type { Account, Category, Cents, ID, ISODate, Transaction } from '@clarity/shared';
+import type { Account, Category, Cents, ID, ISODate, OccurrenceException, RecurringItem, Transaction } from '@clarity/shared';
 
 /**
  * Clarity Capture: turn "Yesterday I spent $45 at Walmart on groceries…" into DRAFT transactions.
@@ -61,6 +61,12 @@ export interface CaptureDraft {
   returnChoice?: string | 'separate' | null;
   /** Phase 4A.7: the user asked to see every card payment this could be a return of (not only the suggestions). */
   askReturn?: boolean;
+  /**
+   * Phase 9A: the user's answer to "does this record a scheduled payment?": the occurrence key it records, 'none' (it
+   * doesn't), or unset (not decided: a STRONG suggestion is then linked, a weak one never, exactly like the Add form).
+   * Only ever set by the user in the review (parseDrafts never copies it).
+   */
+  occurrenceChoice?: string | 'none' | null;
 }
 
 export type IssueCode =
@@ -73,11 +79,12 @@ export type IssueCode =
   | 'kind_unclear'
   | 'splits_mismatch' | 'split_category_missing'
   | 'duplicate'
-  | 'possible_return' | 'return_unavailable';
+  | 'possible_return' | 'return_unavailable'
+  | 'occurrence_unavailable';
 
 export interface Issue {
   code: IssueCode;
-  field: 'amount' | 'date' | 'merchant' | 'category' | 'account' | 'toAccount' | 'kind' | 'splits' | 'currency' | 'return';
+  field: 'amount' | 'date' | 'merchant' | 'category' | 'account' | 'toAccount' | 'kind' | 'splits' | 'currency' | 'return' | 'occurrence';
   message: string;
   /** Blocks approval until fixed (or confirmed, when `confirmable`). */
   blocking: boolean;
@@ -92,6 +99,9 @@ export interface CaptureContext {
   accounts: readonly Account[];
   defaultAccountId: ID | null;
   transactions: readonly Transaction[];
+  /** Phase 9A: the schedule, so a draft that records a scheduled payment can be linked to it (omitted: no suggestions). */
+  recurring?: readonly RecurringItem[];
+  exceptions?: readonly OccurrenceException[];
 }
 
 /** A pluggable interpreter. The local one runs on the device; a cloud one could be added later. */

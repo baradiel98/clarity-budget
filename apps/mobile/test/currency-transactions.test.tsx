@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { buildDemoWorkspace } from '@clarity/data';
-import type { WorkspaceData } from '@clarity/shared';
+import { TX_PLANNED_NOT_INCLUDED, type WorkspaceData } from '@clarity/shared';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)), digestStringAsync: async () => 'hash', CryptoDigestAlgorithm: { SHA256: 'SHA256' } }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), selectionAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
@@ -21,7 +21,8 @@ import { buildMixedCurrencyWorkspace } from '../../../packages/data/test/fixture
 /**
  * Phase 8A on mobile (component test in Node, not a device): each row in its own account's currency; the totals add up
  * the base currency (USD) only and name what they leave out. Hand-calculated values: packages/data/test/fixtures/mixed-currency.ts.
- * The mobile period totals include planned (future-dated) rows of the period, as they did before this phase.
+ * Phase 9A (audit M1): like the web, the totals count recorded rows only (dated today or earlier); planned rows are listed
+ * and named under the totals. (Before 9A the mobile totals included the planned Nov 25 purchase: $305.00.)
  */
 const NOTE = 'Not included: 1 EUR account. Amounts in other currencies aren’t converted or added to USD totals.';
 /** The three totals as shown (income and spending unsigned, net signed): each must be on screen exactly once. */
@@ -33,10 +34,11 @@ describe('mobile Transactions with USD and EUR accounts', () => {
   it('This month: totals USD only (EUR never added); the note names the EUR account', async () => {
     mockData = buildMixedCurrencyWorkspace();
     const ui = await render(<Transactions />);
-    // USD: income 2,000.00; spending 120 + 90 − 20 + 45 + 70 (planned Nov 25) = 305.00; net 1,695.00
-    // (all accounts together would be income 5,000.00 and spending 580.00)
-    totals(ui, '$2,000.00', '$305.00', '+$1,695.00');
-    for (const wrong of ['$5,000.00', '$580.00', '€305.00', '+$4,420.00']) expect(ui.queryByText(wrong)).toBeNull();
+    // USD: income 2,000.00; spending 120 + 90 − 20 + 45 = 235.00 (the Nov 25 purchase is planned); net 1,765.00
+    // (all accounts together would be income 5,000.00 and spending 510.00; with the planned purchase: 305.00)
+    totals(ui, '$2,000.00', '$235.00', '+$1,765.00');
+    for (const wrong of ['$5,000.00', '$510.00', '$305.00', '€235.00', '+$4,490.00']) expect(ui.queryByText(wrong)).toBeNull();
+    expect(ui.getByTestId('tx-planned-note').props.children).toBe(TX_PLANNED_NOT_INCLUDED(1));
     expect(ui.getByTestId('tx-currency-note').props.children).toBe(NOTE);
   });
 

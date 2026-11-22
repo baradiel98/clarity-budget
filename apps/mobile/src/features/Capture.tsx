@@ -1,10 +1,11 @@
 import { AlertTriangle, Check, Info, ShieldCheck, Trash2 } from 'lucide-react-native';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { batchAccountNote, captureTotals, chosenReturnOf, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
+import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, type CaptureItem } from '@clarity/data';
-import { centsToDecimalString, formatCents, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData } from '@clarity/shared';
 import { captureStore } from '../state/capture';
+import { Check as CheckRow } from './Welcome';
 import { Button } from '../ui/Button';
 import { DateField } from '../ui/DateField';
 import { Field, Input } from '../ui/Field';
@@ -25,7 +26,7 @@ const KIND_LABEL: Record<DraftKind, string> = { expense: 'Expense', income: 'Inc
 const SOURCE: Record<string, string> = { words: 'from your words', memory: 'used before', rule: 'suggested', default: 'your default', carried: 'from earlier', later: 'from later', none: 'not mentioned', description: 'your words' };
 
 export function captureContext(data: WorkspaceData, today: string): CaptureContext {
-  return { today, currency: data.settings.baseCurrency, categories: data.categories, accounts: data.accounts, defaultAccountId: data.settings.defaultAccountId, transactions: data.transactions };
+  return { today, currency: data.settings.baseCurrency, categories: data.categories, accounts: data.accounts, defaultAccountId: data.settings.defaultAccountId, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions };
 }
 
 function Pill({ label, on, onPress, testID }: { label: string; on?: boolean; onPress: () => void; testID?: string }) {
@@ -212,6 +213,7 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
         <Choices label={d.role === 'card_payment' ? 'Card paid' : 'To account'} value={d.toAccountId} options={accounts.filter((a) => a.id !== d.accountId).map((a) => ({ value: a.id, label: a.name }))} onChange={(v) => onChange({ toAccountId: v, toAccountWords: null })} />
       )}
       <ReturnCheck d={d} data={data} ctx={ctx} cur={cur} onChange={onChange} />
+      <OccurrenceCheck d={d} ctx={ctx} onChange={onChange} />
       {blocking.map((i) => (
         <View key={i.code} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.warningSoft, borderRadius: 10, padding: 10 }}>
           <AlertTriangle size={14} color={c.warning} />
@@ -231,6 +233,25 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
 }
 
 /** Phase 4A.7: the returned-card-payment decision for money coming in (same choice as the Add form and the web app). */
+/** Phase 9A: link a draft to the scheduled payment it records (as the web Capture and the Add form). */
+function OccurrenceCheck({ d, ctx, onChange }: { d: CaptureDraft; ctx: CaptureContext; onChange: (p: Partial<CaptureDraft>) => void }) {
+  const { occurrence, suggestion, stale } = draftOccurrenceLink(d, ctx);
+  if (!suggestion && !stale) return null;
+  return (
+    <View testID="capture-occurrence" style={{ gap: 6 }}>
+      {suggestion && (
+        <CheckRow
+          label={captureOccurrenceText(suggestion.occurrence, formatShortDate(suggestion.occurrence.date))}
+          {...(suggestion.strong ? {} : { hint: OCCURRENCE_WEAK_HINT })}
+          value={!!occurrence}
+          onChange={(v) => onChange({ occurrenceChoice: v ? suggestion.occurrence.key : 'none' })}
+        />
+      )}
+      {stale && !suggestion && <Button small kind="secondary" title={CAPTURE_OCCURRENCE_CLEAR} testID="capture-occurrence-clear" onPress={() => onChange({ occurrenceChoice: 'none' })} style={{ alignSelf: 'flex-start', minHeight: 44 }} />}
+    </View>
+  );
+}
+
 function ReturnCheck({ d, data, ctx, cur, onChange }: { d: CaptureDraft; data: WorkspaceData; ctx: CaptureContext; cur: string; onChange: (p: Partial<CaptureDraft>) => void }) {
   const { c } = useTheme();
   const suggested = draftReturnOptions(d, ctx);

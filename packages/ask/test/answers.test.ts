@@ -3,6 +3,7 @@ import { buildDailyLedger, computeSafeToSpend } from '@clarity/engine';
 import { engineInput } from '@clarity/data';
 import { answer, ask, renderLine, validateResponse, type AnswerResponse, type Query, type Response } from '../src';
 import { askWorkspace, ctxOf, TODAY } from './fixture';
+import { ASK } from '../src/wording';
 
 /**
  * Phase 7A: every supported question type against the hand-worked fixture (see fixture.ts for every record).
@@ -182,12 +183,19 @@ describe('spending and budgets (recorded transactions only)', () => {
 
   it('budget for the month and one category (USD accounts only, like the Budget screen’s month)', () => {
     const r = a('How is my budget this month?');
-    expect(headline(r)).toBe('Budgets for November 2026: $297.50 left (spent $202.50 of $500.00).');
-    expect(lines(r)).toContain('Groceries: spent $190.00 of $400.00.'); // 60 + 30 + 100 planned (the Budget screen counts the whole month)
+    // Phase 9A (audit M1): Spent is recorded through today (60 + 30 groceries, 12.50 dining = 102.50); the $100.00 Costco
+    // purchase dated Nov 20 is planned, shown on its own line and never counted as spent (it was, before 9A: $190.00)
+    expect(headline(r)).toBe('Budgets for November 2026: $397.50 left (spent $102.50 of $500.00).');
+    expect(lines(r)).toContain('Groceries: spent $90.00 of $400.00.');
     expect(lines(r)).toContain('Dining: spent $12.50 of $100.00.'); // the €25.00 Le Bistro purchase is not added in
+    expect(lines(r)).toContain('Also planned later in November 2026: $100.00, dated after today and not spent yet.');
+    expect(fact(r, 'Planned in budgeted categories')).toMatchObject({ cents: 10000, basis: 'scheduled' });
     expect(r.caveats).toContain('Budgets count spending on your USD accounts only.');
+    expect(r.caveats).toContain(ASK.budgetSpentRule);
     const g = a('How much is left in my Groceries budget?');
-    expect(headline(g)).toBe('Groceries in November 2026: $210.00 left (spent $190.00 of $400.00).');
+    expect(headline(g)).toBe('Groceries in November 2026: $310.00 left (spent $90.00 of $400.00).');
+    expect(lines(g)).toContain('Also planned later in November 2026: $100.00, dated after today and not spent yet.');
+    expect(fact(g, 'Groceries planned')).toMatchObject({ cents: 10000, basis: 'scheduled' });
     expect(fact(g, 'Left').derivedFrom).toEqual({ op: 'difference', minuend: fact(g, 'Groceries budget').id, subtrahend: fact(g, 'Groceries spent').id });
   });
 });

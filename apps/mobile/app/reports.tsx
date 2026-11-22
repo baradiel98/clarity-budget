@@ -102,22 +102,25 @@ export default function ReportsScreen() {
               <T variant="callout" color="textSecondary">{REPORTS_UI.noSpending}</T>
             ) : (
               <View style={{ gap: 14 }} testID="report-categories">
+                <T variant="footnote" color="textSecondary">{REPORTS_UI.categoryNote}</T>
                 {v.categories.map((r) => {
                   const color = r.id && colorIdx.has(r.id) ? palette[colorIdx.get(r.id)!]! : c.chartNeutral;
                   return (
-                    <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}, ${r.pct}% of spending.`} style={{ gap: 6 }} testID="report-category">
+                    <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}.`} style={{ gap: 6 }} testID="report-category">
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
                         <T style={{ flex: 1 }} numberOfLines={2}>{r.name}</T>
                         <Money cents={r.cents} currency={cur} style={{ fontFamily: FONT.semibold }} />
-                        <T variant="footnote" color="textTertiary" num style={{ width: 38, textAlign: 'right' }}>{r.pct}%</T>
+                        <T variant="footnote" color="textTertiary" num style={{ width: 38, textAlign: 'right' }}>{r.pct !== null ? `${r.pct}%` : ''}</T>
                       </View>
                       <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceMuted }}>
                         <View style={{ width: `${r.barPct}%`, height: 6, borderRadius: 3, backgroundColor: color }} />
                       </View>
+                      {r.refundsCents > 0 && <T variant="footnote" color="textSecondary">{REPORTS_UI.rowRefunds(formatCents(r.purchasesCents, cur), formatCents(r.refundsCents, cur))}</T>}
                     </View>
                   );
                 })}
+                {v.categoryTotals.refundsCents > 0 && <T variant="footnote" color="textSecondary" testID="report-reconcile">{REPORTS_UI.reconcile(formatCents(v.categoryTotals.purchasesCents, cur), formatCents(v.categoryTotals.refundsCents, cur), formatCents(v.categoryTotals.netCents, cur))}</T>}
               </View>
             )}
           </Card>

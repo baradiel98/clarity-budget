@@ -1,8 +1,8 @@
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { batchAccountNote, captureTotals, chosenReturnOf, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
+import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, saveCaptured } from '@clarity/data';
-import { centsToDecimalString, formatCents, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { captureStore } from '../state/capture';
 import { useHandoffOnce } from '../state/ask';
@@ -25,7 +25,7 @@ const KIND_LABEL: Record<DraftKind, string> = { expense: 'Expense', income: 'Inc
 const SOURCE_LABEL: Record<string, string> = { words: 'from your words', memory: 'you used this before', rule: 'suggested', default: 'your default', carried: 'from earlier in your message', later: 'from later in your sentence', none: 'not mentioned', description: 'your words' };
 
 export function captureContext(data: WorkspaceData, today: string): CaptureContext {
-  return { today, currency: data.settings.baseCurrency, categories: data.categories, accounts: data.accounts, defaultAccountId: data.settings.defaultAccountId, transactions: data.transactions };
+  return { today, currency: data.settings.baseCurrency, categories: data.categories, accounts: data.accounts, defaultAccountId: data.settings.defaultAccountId, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions };
 }
 
 /** Clarity Capture: describe what you spent; review drafts; approve. Nothing is saved before approval. */
@@ -271,6 +271,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
       )}
 
       <ReturnCheck d={d} data={data} ctx={ctx} cur={cur} onChange={onChange} />
+      <OccurrenceCheck d={d} ctx={ctx} onChange={onChange} />
 
       {(blocking.length > 0 || notes.length > 0) && (
         <ul className="draft-issues">
@@ -290,6 +291,27 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
         </button>
       </footer>
     </article>
+  );
+}
+
+/**
+ * Phase 9A: a draft that records a scheduled payment can be linked to it (the Add form's rule and wording): a strong
+ * suggestion is ticked, a weak one never is; the user can tick or untick it. A choice that can't be made any more is
+ * reported (blocking) and can be cleared here.
+ */
+function OccurrenceCheck({ d, ctx, onChange }: { d: CaptureDraft; ctx: CaptureContext; onChange: (p: Partial<CaptureDraft>) => void }) {
+  const { occurrence, suggestion, stale } = draftOccurrenceLink(d, ctx);
+  if (!suggestion && !stale) return null;
+  return (
+    <div className="draft-occurrence">
+      {suggestion && (
+        <label className="check callout" data-testid="capture-occurrence">
+          <input type="checkbox" checked={!!occurrence} onChange={(e) => onChange({ occurrenceChoice: e.target.checked ? suggestion.occurrence.key : 'none' })} />
+          <span>{captureOccurrenceText(suggestion.occurrence, formatShortDate(suggestion.occurrence.date))}{!suggestion.strong && <span className="hint" data-testid="capture-occurrence-weak"> {OCCURRENCE_WEAK_HINT}</span>}</span>
+        </label>
+      )}
+      {stale && !suggestion && <button className="btn btn-secondary btn-sm" data-testid="capture-occurrence-clear" onClick={() => onChange({ occurrenceChoice: 'none' })}>{CAPTURE_OCCURRENCE_CLEAR}</button>}
+    </div>
   );
 }
 

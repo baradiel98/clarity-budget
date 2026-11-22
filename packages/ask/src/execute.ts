@@ -1,6 +1,6 @@
-import { backupDue, compareSafeToSpend, engineInput, queryTransactions, simulate, type EventChange, type ScenarioEdit, type TracedTx } from '@clarity/data';
+import { backupDue, budgetSplit, compareSafeToSpend, engineInput, queryTransactions, simulate, type EventChange, type ScenarioEdit, type TracedTx } from '@clarity/data';
 import {
-  accountBalance, balanceOnDate, budgetSummary, scheduleDates, buildDailyLedger, buildDashboard, canIAfford, computeSafeToSpend, describeSchedule, ledgerDayExplanation, monthlySeries, pendingItems, postedBalance,
+  accountBalance, balanceOnDate, scheduleDates, buildDailyLedger, buildDashboard, canIAfford, computeSafeToSpend, describeSchedule, ledgerDayExplanation, monthlySeries, pendingItems, postedBalance,
   monthsEnding, periodTotals, planningWindowEnd, spendingByCategory, expandOccurrences, nextIncome, INCOME_LOOKAHEAD_DAYS, type IncomeRef, type Dashboard, type EngineInput, type LedgerBasis, type UpcomingItem,
 } from '@clarity/engine';
 import { buildInsightsView, buildLowPointExplanation, buildSpendingView, buildUnusualView, type InsightStates } from '@clarity/insights';
@@ -419,20 +419,32 @@ export function execute(q: Query, ctx: AskContext, opts: { insightStates?: Insig
       const to = endOfMonth(from);
       const label = monthPeriod(Number(q.month.slice(0, 4)), Number(q.month.slice(5, 7))).label;
       const txs = scopedTransactions(ctx.data, {}, base);
-      const s = budgetSummary(ctx.data.categories, txs, from, to);
+      // Phase 9A (audit M1): Spent is what was recorded through today, as on the Budget screen; planned transactions
+      // dated later in the month are a separate figure (never added to Spent, Left or Over)
+      const split = budgetSplit(ctx.data.categories, txs, q.month, today);
+      const s = split.actual;
+      const spentTo = split.actualTo;
+      const plannedLine = (cents: number, cat: ID | null) => {
+        if (!cents) return;
+        const f = b.fact(cat ? `${ctx.data.categories.find((c) => c.id === cat)?.name ?? 'Category'} planned` : 'Planned in budgeted categories', cents, 'scheduled', 'engine.spendingByCategory');
+        if (cat) b.reconcile(f, { category: cat }, budgetComponents(txs, split.plannedFrom, to, cat));
+        b.lines.push(['Also planned later in ', label, ': ', f, ', dated after today and not spent yet.']);
+      };
       if (q.categoryId) {
         const row = s.rows.find((r) => r.categoryId === q.categoryId);
         const name = ctx.data.categories.find((c) => c.id === q.categoryId)?.name ?? 'That category';
         if (!row || row.budgetCents === null) {
           const spent = b.fact(`${name} spent`, row?.spentCents ?? 0, 'recorded', 'engine.budgetSummary');
-          b.reconcile(spent, { category: q.categoryId }, budgetComponents(txs, from, to, q.categoryId));
+          b.reconcile(spent, { category: q.categoryId }, budgetComponents(txs, from, spentTo, q.categoryId));
           b.headline = [{ name }, ' has no budget for ', label, '. Spent so far: ', spent, '.'];
+          plannedLine(split.plannedByCategory.get(q.categoryId) ?? 0, q.categoryId);
         } else {
           const budget = b.fact(`${name} budget`, row.budgetCents, 'set_by_you', 'category.budgetCents');
           const spent = b.fact(`${name} spent`, row.spentCents, 'recorded', 'engine.budgetSummary');
-          b.reconcile(spent, { category: q.categoryId }, budgetComponents(txs, from, to, q.categoryId));
+          b.reconcile(spent, { category: q.categoryId }, budgetComponents(txs, from, spentTo, q.categoryId));
           const rem = b.fact(row.over ? 'Over by' : 'Left', Math.abs(row.remainingCents!), 'recorded', 'engine.budgetSummary', row.over ? { derivedFrom: { op: 'difference', minuend: spent.fact, subtrahend: budget.fact } } : { derivedFrom: { op: 'difference', minuend: budget.fact, subtrahend: spent.fact } });
           b.headline = row.over ? [{ name }, ' in ', label, ': over budget by ', rem, ' (spent ', spent, ' of ', budget, ').'] : [{ name }, ' in ', label, ': ', rem, ' left (spent ', spent, ' of ', budget, ').'];
+          plannedLine(split.plannedByCategory.get(q.categoryId) ?? 0, q.categoryId);
         }
       } else {
         const budgeted = b.fact('Budgeted', s.budgetedCents, 'set_by_you', 'engine.budgetSummary');
@@ -445,13 +457,14 @@ export function execute(q: Query, ctx: AskContext, opts: { insightStates?: Insig
         if (s.overCount) b.lines.push([`${s.overCount} categor${s.overCount === 1 ? 'y is' : 'ies are'} over budget.`]);
         for (const r of s.rows.filter((x) => x.budgetCents !== null).slice(0, LIST_LIMIT)) {
           const sp = b.fact(`${r.name} spent`, r.spentCents, 'recorded', 'engine.budgetSummary');
-          b.reconcile(sp, { category: r.categoryId }, budgetComponents(txs, from, to, r.categoryId));
+          b.reconcile(sp, { category: r.categoryId }, budgetComponents(txs, from, spentTo, r.categoryId));
           b.lines.push([{ name: r.name }, ': spent ', sp, ' of ', b.fact(`${r.name} budget`, r.budgetCents!, 'set_by_you', 'category.budgetCents'), r.over ? ' (over)' : '', '.']);
         }
         if (s.spentUnbudgetedCents) b.lines.push(['Spending without a budget: ', b.fact('Not budgeted', s.spentUnbudgetedCents, 'recorded', 'engine.budgetSummary'), '.']);
+        plannedLine(split.plannedBudgetedCents, null);
       }
       if (ctx.data.accounts.some((a) => a.currency !== base)) b.caveats.push(ASK.budgetScope(base));
-      if (to > today) b.caveats.push('Like the Budget screen, the month counts every transaction dated in it, planned ones too.');
+      if (to > today) b.caveats.push(ASK.budgetSpentRule);
       b.caveats.push(ASK.splitRule, ASK.transfersExcluded);
       b.actions.push({ kind: 'open_transactions', label: 'See these transactions', filter: { from, to, ...(q.categoryId ? { category: q.categoryId } : {}) } });
       return b.done(q, ctx);

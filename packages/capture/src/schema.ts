@@ -1,7 +1,7 @@
 import { isValidISO, type ISODate } from '@clarity/shared';
 import type { CaptureItem, TxInput } from '@clarity/data';
 import type { CaptureContext, CaptureDraft, DraftKind, DraftSplit, IssueCode, TransferRole } from './types';
-import { chosenReturnOf, draftReturnOptions, reviewDraft } from './review';
+import { chosenReturnOf, draftOccurrenceLink, draftReturnOptions, reviewDraft } from './review';
 
 /**
  * Interpreter output is untrusted (today it is the local interpreter; later it could be a cloud model).
@@ -83,7 +83,9 @@ export function toTxInput(d: CaptureDraft, ctx: CaptureContext): TxInput | null 
   // Phase 4A.7: the user said it's separate income: the payments it could have been are kept on record
   const separateFrom = d.returnChoice === 'separate' ? draftReturnOptions(d, ctx).map((m) => m.txId) : [];
   const provenance = { source: 'capture' as const, rawDescription: d.sourceText.slice(0, 500), ...(separateFrom.length ? { separateFrom } : {}) };
-  const base = { accountId: d.accountId!, date: d.date!, amountCents: d.amountCents!, provenance };
+  // Phase 9A: a scheduled payment this draft records (chosen, or a strong suggestion) is linked, so it isn't counted again
+  const occ = draftOccurrenceLink(d, ctx).occurrence;
+  const base = { accountId: d.accountId!, date: d.date!, amountCents: d.amountCents!, provenance, ...(occ ? { occurrenceRef: { recurringId: occ.recurringId, originalDate: occ.originalDate } } : {}) };
   if (d.kind === 'transfer') {
     const to = ctx.accounts.find((a) => a.id === d.toAccountId)!;
     const label = d.role === 'card_payment' ? `Payment to ${to.name}` : `Transfer to ${to.name}`;

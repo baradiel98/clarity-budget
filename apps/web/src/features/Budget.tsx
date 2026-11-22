@@ -2,7 +2,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, PieChart } from 'lucide-react
 import { useMemo, useState } from 'react';
 import { BUDGET_UI, budgetRowPct, buildBudgetView, shiftMonth, updateCategory } from '@clarity/data';
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatMonthYear, parseAmountInput, type Cents } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, parseAmountInput, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useRun, useSession } from '../state/session';
 import { categoryColors } from '../ui/categoryColor';
@@ -60,6 +60,8 @@ export function Budget() {
               <div className="s">{b.spentUnbudgetedCents > 0 ? <>plus <Money cents={b.spentUnbudgetedCents} currency={cur} /> not budgeted</> : 'in budgeted categories'}</div>
             </div>
           </div>
+          {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
+          {view.plannedCents !== 0 && <p className="hint" data-testid="budget-planned" style={{ marginTop: 10 }}>{BUDGET_UI.plannedTotal(formatCents(view.plannedCents, cur))} {BUDGET_UI.plannedRule}</p>}
           <div className={`meter lg ${b.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={anyBudget ? `${totalPct}% of the budget spent${isCurrent ? `, ${monthPct}% of the month gone` : ''}` : 'No budget set'}>
             <span style={{ width: `${totalPct}%` }} />
             {isCurrent && anyBudget && <i style={{ left: `${monthPct}%` }} />}
@@ -102,7 +104,7 @@ export function Budget() {
 
   function Row({ r }: { r: BudgetRow }) {
     const pct = budgetRowPct(r);
-    const idle = r.budgetCents === null && r.spentCents === 0;
+    const idle = r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId); // Phase 9A: planned-only rows stay visible
     return (
       <div className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`}>
         <span className="name">
@@ -127,6 +129,7 @@ export function Budget() {
           ) : (
             <span key="left" className="left-text"><Money cents={r.remainingCents} currency={cur} animate /> left</span>
           )}
+          {(view.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <span className="planned-text" data-testid={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(view.plannedByCategory.get(r.categoryId)!, cur))}</span>}
         </span>
       </div>
     );

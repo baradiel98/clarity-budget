@@ -1,5 +1,5 @@
 import { budgetSummary, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, monthlySeries, monthsEnding, spendingByCategory, type BudgetRow, type BudgetSummary, type MonthPoint } from '@clarity/engine';
-import { daysInMonth, endOfMonth, minISO, parseISO, type Category, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { addDays, daysInMonth, endOfMonth, maxISO, minISO, parseISO, type Category, type ISODate, type WorkspaceData } from '@clarity/shared';
 
 /**
  * Phase 8G: what the Budget and Reports screens show, derived once for both apps (web and mobile), so the two cannot
@@ -19,6 +19,10 @@ export const BUDGET_UI = {
   /** Phase 8G, mobile: how to set one (the web says to type in the Budget column). */
   howToMobile: 'Tap a category to set a monthly amount. Leave it empty for categories you don’t want to track.',
   uncategorized: 'Uncategorized spending',
+  /** Phase 9A: planned (dated after today) is never spent; said wherever it is shown. */
+  planned: (amount: string) => `${amount} planned`,
+  plannedTotal: (amount: string) => `Planned later this month: ${amount}, dated after today and not spent yet.`,
+  plannedRule: 'Spent counts recorded transactions dated today or earlier. Planned ones dated later this month are shown separately and aren’t counted until that date.',
 } as const;
 
 export const REPORTS_UI = {
@@ -29,6 +33,11 @@ export const REPORTS_UI = {
   emptyCurrency: (currency: string) => `No ${currency} activity to report`,
   emptyHint: 'Reports appear once you add or import transactions.',
   noSpending: 'No spending recorded in this month.',
+  /** Phase 9A (audit M2): how the category list adds up. */
+  categoryNote: 'Amounts are purchases minus refunds. Shares are of purchases.',
+  reconcile: (purchases: string, refunds: string, net: string) => `Purchases ${purchases} − refunds ${refunds} = spending ${net}`,
+  rowRefunds: (purchases: string, refunds: string) => `Purchases ${purchases} · refunds ${refunds}`,
+  pctOfPurchases: (pct: number) => `${pct}% of purchases`,
 } as const;
 
 /** 'YYYY-MM' moved by `by` months. */
@@ -51,12 +60,51 @@ export function categoryColorIndex(categories: readonly Category[]): Map<string,
 
 const pctOf = (part: number, whole: number) => Math.min(100, Math.round((Math.max(0, part) * 100) / whole));
 
+/**
+ * Phase 9A (audit M1): one definition of Spent everywhere. SPENT is what was actually recorded: purchases minus refunds
+ * dated today or earlier (posted and pending alike, as before). Transactions dated AFTER today are PLANNED: not spent
+ * yet, shown separately and never added to Spent, Left or Over. Both parts are the engine's own `budgetSummary` /
+ * `spendingByCategory`, over [month start, today] and [tomorrow, month end]; nothing new is calculated. For a month that
+ * has ended, everything is actual. `accountIds`: the currency scope (Phase 8A).
+ */
+export interface BudgetSplit {
+  /** Spent = recorded through min(month end, today). */
+  actual: BudgetSummary;
+  /** Planned spending per category (null: uncategorized), dated after today within the month. Zero entries left out. */
+  plannedByCategory: Map<string | null, number>;
+  /** Planned in categories with a budget, and in total. */
+  plannedBudgetedCents: number;
+  plannedCents: number;
+  /** The days each part covers. `plannedFrom` > `to` when nothing in the month is still ahead. */
+  actualTo: ISODate;
+  plannedFrom: ISODate;
+}
+export function budgetSplit(categories: readonly Category[], transactions: readonly Parameters<typeof budgetSummary>[1][number][], month: string, today: ISODate, accountIds?: ReadonlySet<string>): BudgetSplit {
+  const from = `${month}-01`;
+  const to = endOfMonth(from);
+  const actualTo = minISO(to, today);
+  const plannedFrom = maxISO(from, addDays(today, 1));
+  const actual = budgetSummary(categories, transactions, from, actualTo, accountIds);
+  const plannedByCategory = new Map<string | null, number>();
+  if (plannedFrom <= to) for (const [id, v] of spendingByCategory(transactions, plannedFrom, to, accountIds)) if (v !== 0) plannedByCategory.set(id, v);
+  const budgeted = new Set(categories.filter((c) => c.kind === 'expense' && c.budgetCents != null).map((c) => c.id));
+  let plannedBudgetedCents = 0;
+  let plannedCents = 0;
+  for (const [id, v] of plannedByCategory) { plannedCents += v; if (id !== null && budgeted.has(id)) plannedBudgetedCents += v; }
+  return { actual, plannedByCategory, plannedBudgetedCents, plannedCents, actualTo, plannedFrom };
+}
+
 export interface BudgetView {
   month: string;
   from: ISODate;
   to: ISODate;
   isCurrent: boolean;
+  /** Phase 9A: Spent / Left / Over are ACTUAL (recorded through today); see BudgetSplit. */
   summary: BudgetSummary;
+  /** Phase 9A: planned spending per category dated after today (not spent yet), and totals. */
+  plannedByCategory: Map<string | null, number>;
+  plannedBudgetedCents: number;
+  plannedCents: number;
   /** Phase 8A: other currencies left out of these totals (null when none had spending this month). */
   currencyNote: string | null;
   groups: [string, BudgetRow[]][];
@@ -79,7 +127,8 @@ export function buildBudgetView(data: WorkspaceData, today: ISODate, month: stri
   const from = `${month}-01`;
   const to = endOfMonth(from);
   const ids = currencyAccountIds(data.accounts, cur);
-  const b = budgetSummary(data.categories, data.transactions, from, to, ids);
+  const split = budgetSplit(data.categories, data.transactions, month, today, ids);
+  const b = split.actual;
   const groups = new Map<string, BudgetRow[]>();
   for (const r of b.rows) groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
   const isCurrent = month === today.slice(0, 7);
@@ -87,6 +136,7 @@ export function buildBudgetView(data: WorkspaceData, today: ISODate, month: stri
   const anyBudget = b.rows.some((r) => r.budgetCents !== null);
   return {
     month, from, to, isCurrent, summary: b,
+    plannedByCategory: split.plannedByCategory, plannedBudgetedCents: split.plannedBudgetedCents, plannedCents: split.plannedCents,
     currencyNote: excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, data.transactions, cur, from, to, 'spending'), cur),
     groups: [...groups],
     anyBudget,
@@ -100,10 +150,14 @@ export interface ReportCategoryRow {
   /** null: uncategorized. */
   id: string | null;
   name: string;
+  /** Phase 9A: NET spending = purchases − refunds (the engine's spendingByCategory); can be zero or negative. */
   cents: number;
-  /** Share of the month's categorized spending, whole percent. */
-  pct: number;
-  /** Bar length relative to the largest category (0–100, not rounded). */
+  /** Phase 9A: purchases (≥ 0) and refunds (≥ 0, the amount given back) in this category in the month. */
+  purchasesCents: number;
+  refundsCents: number;
+  /** Share of the month's PURCHASES, whole percent; null when the month has no purchases. */
+  pct: number | null;
+  /** Bar length: this category's purchases relative to the largest (0–100, not rounded). */
   barPct: number;
 }
 
@@ -119,7 +173,10 @@ export interface ReportsView {
   /** The selected month's range, never past today. */
   from: ISODate;
   to: ISODate;
+  /** Every category with purchases or refunds in the chosen month (none dropped, whatever the sign of its net). */
   categories: ReportCategoryRow[];
+  /** Phase 9A: the list's totals; `netCents` equals `selectedPoint.spendingCents` (asserted by the tests). */
+  categoryTotals: { purchasesCents: number; refundsCents: number; netCents: number };
   /** Largest monthly income or spending, for bar heights (at least 1). */
   max: number;
   totals: { incomeCents: number; spendingCents: number; netCents: number };
@@ -134,9 +191,20 @@ export function buildReportsView(data: WorkspaceData, today: ISODate, spanMonths
   const from = `${selected}-01`;
   const to = minISO(endOfMonth(from), today);
   const names = new Map(data.categories.map((c) => [c.id, c.name]));
-  const rows = [...spendingByCategory(data.transactions, from, to, ids)].filter(([, v]) => v > 0).map(([id, v]) => ({ id, name: id ? names.get(id) ?? 'Unknown category' : 'Uncategorized', cents: v }));
-  rows.sort((a, b) => b.cents - a.cents);
-  const catTotal = rows.reduce((s, r) => s + r.cents, 0);
+  // Phase 9A (audit M2): the engine's spendingByCategory, once for purchases and once for refunds (splits respected
+  // in both), so each row shows what makes up its net and the list adds up to the month's spending
+  const purchases = spendingByCategory(data.transactions.filter((t) => t.kind === 'expense'), from, to, ids);
+  const refunds = spendingByCategory(data.transactions.filter((t) => t.kind === 'refund'), from, to, ids);
+  const keys = [...new Set([...purchases.keys(), ...refunds.keys()])].filter((k) => (purchases.get(k) ?? 0) !== 0 || (refunds.get(k) ?? 0) !== 0);
+  const rows = keys.map((id) => {
+    const p = purchases.get(id) ?? 0;
+    const r = 0 - (refunds.get(id) ?? 0); // refunds come back negative (they reduce spending); 0 - x: never −0
+    return { id, name: id ? names.get(id) ?? 'Unknown category' : 'Uncategorized', cents: p - r, purchasesCents: p, refundsCents: r };
+  });
+  rows.sort((a, b) => b.purchasesCents - a.purchasesCents || b.cents - a.cents || a.name.localeCompare(b.name));
+  const purchasesTotal = rows.reduce((s, r) => s + r.purchasesCents, 0);
+  const refundsTotal = rows.reduce((s, r) => s + r.refundsCents, 0);
+  const maxPurchases = Math.max(0, ...rows.map((r) => r.purchasesCents));
   const totals = series.reduce((a, p) => ({ incomeCents: a.incomeCents + p.incomeCents, spendingCents: a.spendingCents + p.spendingCents }), { incomeCents: 0, spendingCents: 0 });
   return {
     months, series, selected,
@@ -144,7 +212,8 @@ export function buildReportsView(data: WorkspaceData, today: ISODate, spanMonths
     currencyNote: excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, data.transactions, cur, `${months[0]!}-01`, today, 'income_spending'), cur),
     hasAny: series.some((p) => p.count > 0),
     from, to,
-    categories: rows.map((r) => ({ ...r, pct: Math.round((r.cents * 100) / catTotal), barPct: (r.cents * 100) / rows[0]!.cents })),
+    categories: rows.map((r) => ({ ...r, pct: purchasesTotal > 0 ? Math.round((r.purchasesCents * 100) / purchasesTotal) : null, barPct: maxPurchases > 0 ? (r.purchasesCents * 100) / maxPurchases : 0 })),
+    categoryTotals: { purchasesCents: purchasesTotal, refundsCents: refundsTotal, netCents: purchasesTotal - refundsTotal },
     max: Math.max(1, ...series.map((p) => Math.max(p.incomeCents, p.spendingCents))),
     totals: { ...totals, netCents: totals.incomeCents - totals.spendingCents },
   };

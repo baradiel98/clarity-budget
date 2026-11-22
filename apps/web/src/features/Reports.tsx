@@ -21,7 +21,7 @@ export function Reports() {
   // Phase 8A: base-currency accounts only; activity in other currencies is named, never added or converted.
   // Phase 8G: every figure comes from the shared `buildReportsView` (packages/data), as on mobile.
   const v = useMemo(() => buildReportsView(data, today, Number(span), picked), [data, today, span, picked]);
-  const { months, series, currencyNote, selected: sel, selectedPoint: selPoint, from, to, categories: byCat, max, totals, hasAny } = v;
+  const { months, series, currencyNote, selected: sel, selectedPoint: selPoint, from, to, categories: byCat, categoryTotals: catTotals, max, totals, hasAny } = v;
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
   const label = (month: string) => `${monthNameShort(Number(month.slice(5, 7)))}${month.endsWith('-01') || month === months[0] ? ` ’${month.slice(2, 4)}` : ''}`;
 
@@ -89,13 +89,17 @@ export function Reports() {
                 <p className="t-callout muted">{REPORTS_UI.noSpending}</p>
               ) : (
                 <div data-testid="report-categories">
+                  <p className="hint" style={{ margin: '0 0 10px' }}>{REPORTS_UI.categoryNote}</p>
                   {byCat.map((r) => (
-                    <button key={r.id ?? 'none'} className="hbar" onClick={() => navigate(`/transactions?category=${r.id ?? '__none'}&from=${from}&to=${to}`)} aria-label={`${r.name}: ${formatCents(r.cents, cur)}, ${r.pct}% of spending. View transactions.`}>
+                    <button key={r.id ?? 'none'} className="hbar" data-testid="report-category" onClick={() => navigate(`/transactions?category=${r.id ?? '__none'}&from=${from}&to=${to}`)}
+                      aria-label={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. View transactions.`}>
                       <span className="name"><span className="dot" style={{ background: r.id ? colors.get(r.id) : undefined }} /> {r.name}</span>
-                      <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} /><span className="pct">{r.pct}%</span></span>
+                      <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} />{r.pct !== null && <span className="pct" title={REPORTS_UI.pctOfPurchases(r.pct)}>{r.pct}%</span>}</span>
                       <span className="track"><span className="fill" style={{ width: `${r.barPct}%`, background: r.id ? colors.get(r.id) : 'var(--c-chart-neutral)' }} /></span>
+                      {r.refundsCents > 0 && <span className="hbar-sub">{REPORTS_UI.rowRefunds(formatCents(r.purchasesCents, cur), formatCents(r.refundsCents, cur))}</span>}
                     </button>
                   ))}
+                  {catTotals.refundsCents > 0 && <p className="hint" data-testid="report-reconcile" style={{ margin: '10px 0 0' }}>{REPORTS_UI.reconcile(formatCents(catTotals.purchasesCents, cur), formatCents(catTotals.refundsCents, cur), formatCents(catTotals.netCents, cur))}</p>}
                 </div>
               )}
             </section>

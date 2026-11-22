@@ -3,7 +3,7 @@ import {
   type MappingProfile, type OccurrenceException, type Provenance, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type Settings,
   type Split, type Transaction, type TxKind, type TxStatus, type WeekendRule, type WorkspaceData,
 } from '@clarity/shared';
-import { accountBalance, balanceAsOfDate, expandOccurrences, inclusionProblem, occurrenceEligible, occurrenceEvidence, occurrenceLinkProblem, paymentReturnStatus, pendingMatches, pendingPartialMatches, postedBalance, validateTransaction, validateTransferPair, type InclusionProblem, type Occurrence, type ValidationIssue } from '@clarity/engine';
+import { accountBalance, balanceAsOfDate, expandOccurrences, inclusionProblem, occurrenceEligible, occurrenceEvidence, occurrenceLinkProblem, paymentReturnStatus, suggestOccurrenceLink, type OccurrenceSuggestion, pendingMatches, pendingPartialMatches, postedBalance, validateTransaction, validateTransferPair, type InclusionProblem, type Occurrence, type ValidationIssue } from '@clarity/engine';
 import { candidateLabel, feeOfLeg, findExactDuplicate, findMatchCandidates, findReturnCandidates, returnedBlocksFee, sameSnapshot, snapshotOf, statementReturnOptions, type CandidateSnapshot, type ImportCandidate, type ImportSettings, type MatchCandidate, type ReconciliationPreview, type StatementReturnOption } from '@clarity/import';
 import { applyOps as applyLocal, type Op } from './ops';
 
@@ -652,6 +652,12 @@ export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op
           const undecided = open.filter((m) => !separate.has(m.txId));
           if (undecided.length) fail(`this could be the return of the card payment ${txLabel(before.transactions.find((t) => t.id === undecided[0]!.txId), before.settings.baseCurrency)}. Choose whether it is, or that it's separate income.`, 'return');
         }
+        // Phase 9A: a link chosen in the review is made only if that occurrence is still open now (the schedule may have
+        // changed since, e.g. in another tab); an earlier draft in this batch recording it counts too
+        if (x.occurrenceRef) {
+          const stale = occurrenceStillOpenProblem(data, x.occurrenceRef, ctx.today);
+          if (stale) fail(stale, 'occurrence');
+        }
         r = addTransaction({ ...ctx, data }, x);
       }
     } catch (e) {
@@ -663,6 +669,37 @@ export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op
     data = applyLocal(data, r.ops);
   });
   return { ops, txs };
+}
+
+/**
+ * Phase 9A: the scheduled payment a NEW transaction most likely records, by the existing Phase 4A.9 rule
+ * (`suggestOccurrenceLink`: amount and date alone are never strong; strong only with name or history evidence and no
+ * ambiguity), over the same window the Add forms always used (40 days before the date to 10 after). Shared by the Add
+ * forms (web and mobile) and Clarity Capture, so every way of entering a payment offers the same link. Refunds never
+ * settle anything. `amountCents` is the positive amount as typed.
+ */
+export function occurrenceSuggestionFor(
+  data: { recurring: readonly WorkspaceData['recurring'][number][]; exceptions: readonly WorkspaceData['exceptions'][number][]; transactions: readonly Transaction[] }, today: ISODate,
+  tx: { kind: Transaction['kind']; accountId: ID; date: ISODate; amountCents: Cents; merchant: string; toAccountId?: ID | null },
+): OccurrenceSuggestion | null {
+  if (tx.kind === 'refund' || tx.kind === 'adjustment' || !(tx.amountCents > 0)) return null;
+  const occ = expandOccurrences(data.recurring, data.exceptions, data.transactions, { from: addDays(tx.date, -40), to: addDays(tx.date, 10), today });
+  const signed = tx.kind === 'income' ? tx.amountCents : -tx.amountCents;
+  return suggestOccurrenceLink({ accountId: tx.accountId, date: tx.date, amountCents: signed, merchant: tx.merchant, kind: tx.kind, toAccountId: tx.kind === 'transfer' ? tx.toAccountId || null : null }, occ, data.transactions);
+}
+
+/**
+ * Phase 9A: why a link chosen during a review can no longer be made (the schedule changed before saving: the item was
+ * deleted, paused or ended, the occurrence moved away, was skipped, or another transaction now records it), or null.
+ * Saving never links to an occurrence that isn't open any more.
+ */
+export function occurrenceStillOpenProblem(data: WorkspaceData, ref: { recurringId: ID; originalDate: ISODate }, today: ISODate): string | null {
+  const o = findOccurrence(data, ref, today);
+  const name = data.recurring.find((r) => r.id === ref.recurringId)?.name ?? 'That scheduled payment';
+  if (!o) return `${name} due ${formatShortDate(ref.originalDate)} is no longer in your schedule. Review the link again.`;
+  if (o.status === 'skipped') return `${name} due ${formatShortDate(ref.originalDate)} was skipped since you reviewed this. Review the link again.`;
+  if (o.status === 'confirmed') return `${name} due ${formatShortDate(ref.originalDate)} is already recorded. A scheduled payment is settled by one transaction.`;
+  return null;
 }
 
 /** Transfer legs are always edited together. */

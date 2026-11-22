@@ -9,6 +9,8 @@ export const ASK = {
   nothingSaved: 'Nothing was saved: this What-if was calculated on a temporary copy of your data.',
   detected: 'Found by Clarity’s Insights in your records: a pattern, not a confirmed fact about the payee, and not fraud detection.',
   recordedOnly: 'Counts recorded transactions only; planned transactions dated after today aren’t spending yet.',
+  /** Phase 9A: the Budget screen's rule (BUDGET_UI.plannedRule). */
+  budgetSpentRule: 'Like the Budget screen, Spent counts recorded transactions dated today or earlier; planned ones dated later this month are shown separately, not as spent.',
   transfersExcluded: 'Transfers between your accounts (card payments included) and balance adjustments are never counted as spending or income.',
   pendingIncluded: (n: number) => `Includes ${n} pending transaction${n === 1 ? '' : 's'}.`,
   plannedLeftOut: (n: number) => `${n} planned transaction${n === 1 ? '' : 's'} dated after today ${n === 1 ? 'is' : 'are'} not counted.`,

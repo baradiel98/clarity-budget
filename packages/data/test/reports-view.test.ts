@@ -14,17 +14,23 @@ const EUR_NOTE = 'Not included: 1 EUR account. Amounts in other currencies aren�
 const withBudget = (d: WorkspaceData, id: string, cents: number | null): WorkspaceData => ({ ...d, categories: d.categories.map((c) => (c.id === id ? { ...c, budgetCents: cents } : c)) });
 
 describe('Budget view', () => {
-  it('Nov 19 (current month): USD only, EUR named; totals, bars and the month mark', () => {
+  it('Nov 19 (current month): USD only, EUR named; Spent is recorded through today, the Nov 25 purchase is Planned', () => {
     const v = buildBudgetView(data, MIXED_TODAY, '2026-11');
     expect([v.from, v.to, v.isCurrent]).toEqual(['2026-11-01', '2026-11-30', true]);
-    expect({ budgetedCents: v.summary.budgetedCents, spentBudgetedCents: v.summary.spentBudgetedCents, remainingCents: v.summary.remainingCents }).toEqual(MIXED.usd.budget); // 500.00, 305.00, 195.00
-    expect(v.summary).toEqual(budgetSummary(data.categories, data.transactions, '2026-11-01', '2026-11-30', currencyAccountIds(data.accounts, 'USD'))); // the engine's, unchanged
+    // Phase 9A (audit M1): spent groceries 160.00 + dining 75.00 = 235.00 of 500.00 → 265.00 left (before 9A the planned
+    // Nov 25 groceries were counted as spent: 305.00, 195.00 left: MIXED.usd.budget, the engine's whole-month figure)
+    expect({ budgetedCents: v.summary.budgetedCents, spentBudgetedCents: v.summary.spentBudgetedCents, remainingCents: v.summary.remainingCents }).toEqual({ budgetedCents: 50000, spentBudgetedCents: 23500, remainingCents: 26500 });
+    expect(v.summary).toEqual(budgetSummary(data.categories, data.transactions, '2026-11-01', MIXED_TODAY, currencyAccountIds(data.accounts, 'USD'))); // the engine's, through today
+    expect([...v.plannedByCategory]).toEqual([['cat_groceries', 7000]]);
+    expect([v.plannedBudgetedCents, v.plannedCents]).toEqual([7000, 7000]);
+    // actual + planned = the engine's whole month (nothing lost, nothing counted twice)
+    expect(v.summary.spentBudgetedCents + v.plannedBudgetedCents).toBe(MIXED.usd.budget.spentBudgetedCents);
     expect(v.currencyNote).toBe(EUR_NOTE);
-    expect(v.totalPct).toBe(61); // 305 / 500 = 61%
+    expect(v.totalPct).toBe(47); // 235 / 500 = 47%
     expect(v.monthPct).toBe(63); // day 19 of 30 = 63.3%
     expect(v.status).toBe(BUDGET_UI.allWithin);
     const row = (id: string) => v.summary.rows.find((r) => r.categoryId === id)!;
-    expect(budgetRowPct(row('cat_groceries'))).toBe(58); // 230 / 400 = 57.5% → 58
+    expect(budgetRowPct(row('cat_groceries'))).toBe(40); // 160 / 400
     expect(budgetRowPct(row('cat_dining'))).toBe(75); // 75 / 100
     // every row sits in its category group, in the categories' order
     expect(v.groups.flatMap(([, rows]) => rows)).toEqual(v.summary.rows);
@@ -42,7 +48,7 @@ describe('Budget view', () => {
     const dining = v.summary.rows.find((r) => r.categoryId === 'cat_dining')!;
     expect([dining.remainingCents, dining.over, budgetRowPct(dining)]).toEqual([-2500, true, 100]);
     expect(v.status).toBe('1 category is over budget');
-    expect(v.totalPct).toBe(68); // 305 / 450 = 67.8%
+    expect(v.totalPct).toBe(52); // 235 / 450 = 52.2%
   });
 
   it('a zero budget with spending is over (bar full); a refund larger than spending leaves the bar empty', () => {
@@ -68,8 +74,11 @@ describe('Reports view', () => {
     expect(v.selectedPoint).toEqual({ month: '2026-11', ...MIXED.usd.nov });
     expect([v.from, v.to]).toEqual(['2026-11-01', MIXED_TODAY]); // never past today (the planned Nov 25 purchase isn't counted)
     expect(v.currencyNote).toBe(EUR_NOTE);
-    // Nov: groceries 160.00 and dining 75.00 = 235.00 → 68% and 32%; bars relative to the largest
-    expect(v.categories.map((r) => [r.id, r.cents, r.pct, r.barPct])).toEqual([['cat_groceries', 16000, 68, 100], ['cat_dining', 7500, 32, 46.875]]);
+    // Nov: groceries net 160.00 (purchases 120 + 60 = 180.00, refund 20.00) and dining 75.00. Phase 9A (audit M2): shares
+    // are of purchases, 180 / 255 = 70.6% → 71% and 75 / 255 = 29.4% → 29% (before 9A: of net, 68% and 32%); bars by purchases
+    expect(v.categories.map((r) => [r.id, r.cents, r.purchasesCents, r.refundsCents, r.pct])).toEqual([['cat_groceries', 16000, 18000, 2000, 71], ['cat_dining', 7500, 7500, 0, 29]]);
+    expect(v.categories.map((r) => r.barPct.toFixed(2))).toEqual(['100.00', '41.67']);
+    expect(v.categoryTotals).toEqual({ purchasesCents: 25500, refundsCents: 2000, netCents: 23500 });
     // totals: Oct 1,000.00 / 80.00 and Nov 2,000.00 / 235.00 (no USD activity Jun–Sep)
     expect(v.totals).toEqual({ incomeCents: 300000, spendingCents: 31500, netCents: 268500 });
     expect([v.hasAny, v.max]).toEqual([true, 200000]);

@@ -1,4 +1,5 @@
-import { normalizeDescription, similarity } from '@clarity/engine';
+import { normalizeDescription, similarity, type Occurrence, type OccurrenceSuggestion } from '@clarity/engine';
+import { occurrenceSuggestionFor } from '@clarity/data';
 import { diffDays, formatCents, formatShortDate, isValidISO, type Cents, type Transaction } from '@clarity/shared';
 import { findReturnCandidates, type MatchCandidate } from '@clarity/import';
 import type { CaptureContext, CaptureDraft, Issue, IssueCode } from './types';
@@ -20,6 +21,34 @@ export function chosenReturnOf(d: CaptureDraft, ctx: CaptureContext): MatchCandi
   if (!d.returnChoice || d.returnChoice === 'separate') return null;
   return draftReturnOptions(d, ctx, true).find((m) => m.txId === d.returnChoice) ?? null;
 }
+
+/**
+ * Phase 9A: the scheduled payment this draft most likely records (the Add form's rule, shared: occurrenceSuggestionFor),
+ * or null. None for a refund, a returned card payment, or before the amount, date and account are known.
+ */
+export function draftOccurrenceSuggestion(d: CaptureDraft, ctx: CaptureContext): OccurrenceSuggestion | null {
+  if (!ctx.recurring || d.kind === 'refund' || d.amountCents === null || !(d.amountCents > 0) || !d.date || !isValidISO(d.date) || !d.accountId) return null;
+  if (d.returnChoice && d.returnChoice !== 'separate') return null;
+  return occurrenceSuggestionFor({ recurring: ctx.recurring, exceptions: ctx.exceptions ?? [], transactions: ctx.transactions }, ctx.today, { kind: d.kind, accountId: d.accountId, date: d.date, amountCents: d.amountCents, merchant: d.merchant || d.sourceText, toAccountId: d.toAccountId });
+}
+
+/**
+ * Phase 9A: what the draft will link to when saved: the user's choice, or (not decided) a STRONG suggestion; a weak one
+ * is never linked unless the user ticks it. `stale`: the user chose an occurrence that isn't the suggestion any more
+ * (the schedule or the draft changed), so nothing is linked until they choose again.
+ */
+export function draftOccurrenceLink(d: CaptureDraft, ctx: CaptureContext): { occurrence: Occurrence | null; suggestion: OccurrenceSuggestion | null; stale: boolean } {
+  const suggestion = draftOccurrenceSuggestion(d, ctx);
+  const choice = d.occurrenceChoice ?? (suggestion?.strong ? suggestion.occurrence.key : 'none');
+  if (!choice || choice === 'none') return { occurrence: null, suggestion, stale: false };
+  if (suggestion && suggestion.occurrence.key === choice) return { occurrence: suggestion.occurrence, suggestion, stale: false };
+  return { occurrence: null, suggestion, stale: true };
+}
+
+/** Phase 9A: the link's sentence, worded as in the Add form. */
+export const captureOccurrenceText = (o: Pick<Occurrence, 'kind' | 'name' | 'date'>, dateText: string) =>
+  `This ${o.kind === 'income' ? 'is' : 'pays'} ${o.name} ${o.kind === 'income' ? 'expected' : 'due'} ${dateText}, so it won’t be counted again in your forecast.`;
+export const CAPTURE_OCCURRENCE_CLEAR = 'Don’t link';
 
 /**
  * Deterministic review rules. Recomputed after every edit. A draft can be approved only when it has
@@ -94,6 +123,9 @@ export function reviewDraft(d: CaptureDraft, ctx: CaptureContext): Issue[] {
       add('possible_return', 'return', 'This could be a card payment coming back to you (returned or reversed). Choose below whether it is, or that it’s separate income. Not sure? Leave this draft; nothing is saved until you choose.', true);
     }
   }
+
+  // Phase 9A: a scheduled payment chosen earlier that this draft can no longer record
+  if (draftOccurrenceLink(d, ctx).stale) add('occurrence_unavailable', 'occurrence', 'The scheduled payment you chose can’t be linked any more (it was changed, skipped or already recorded, or this draft changed so it no longer fits). Choose again.', true);
 
   // Possible duplicate of a saved transaction
   const dup = d.kind !== 'transfer' && !chosenReturnOf(d, ctx) ? possibleDuplicate(d, ctx.transactions) : null;

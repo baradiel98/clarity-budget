@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { BUDGET_UI, budgetRowPct, buildBudgetView, shiftMonth, updateCategory } from '@clarity/data';
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatMonthYear, parseAmountInput, type Cents } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, parseAmountInput, type Cents } from '@clarity/shared';
 import { useData, useRun, useSession } from '../src/state/session';
 import { Button } from '../src/ui/Button';
 import { Card, Divider } from '../src/ui/Card';
@@ -61,6 +61,8 @@ export default function BudgetScreen() {
             <Money cents={b.spentBudgetedCents} currency={cur} variant="headline" testID="budget-spent" />
           </Figure>
         </View>
+        {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
+        {v.plannedCents !== 0 && <T variant="footnote" color="textSecondary" style={{ marginTop: 10 }} testID="budget-planned">{BUDGET_UI.plannedTotal(formatCents(v.plannedCents, cur))} {BUDGET_UI.plannedRule}</T>}
       </Card>
 
       {!v.anyBudget && <Note>{BUDGET_UI.howToMobile}</Note>}
@@ -94,7 +96,7 @@ export default function BudgetScreen() {
 
   function Row({ r }: { r: BudgetRow }) {
     const pct = budgetRowPct(r);
-    const idle = r.budgetCents === null && r.spentCents === 0;
+    const idle = r.budgetCents === null && r.spentCents === 0 && !v.plannedByCategory.get(r.categoryId); // Phase 9A: planned-only rows stay visible
     const open = editing === r.categoryId;
     return (
       <Pressable
@@ -123,6 +125,7 @@ export default function BudgetScreen() {
             ) : (
               <T variant="footnote" color="textSecondary"><Money cents={r.remainingCents} currency={cur} variant="footnote" color="textSecondary" /> left</T>
             )}
+            {(v.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <T variant="footnote" color="textSecondary" testID={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(v.plannedByCategory.get(r.categoryId)!, cur))}</T>}
           </View>
         </View>
         {r.budgetCents !== null && <Meter pct={pct} over={r.over} mark={v.isCurrent ? v.monthPct : null} label={`${pct}% of budget spent`} />}

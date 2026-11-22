@@ -41,3 +41,11 @@ Voice, receipts, recurring descriptions, conversational corrections, a cloud mod
 
 ## Mobile app
 `apps/mobile/app/capture.tsx` (a modal) with `src/features/Capture.tsx` (`CaptureView`). It uses the same package and rules, approves through `addTransactions` in one atomic write, and gives a success haptic. Entry points: a card on Home and the sparkle button on the Transactions tab. Drafts live in memory (`src/state/capture.ts`) and are cleared by `lock()`, including the automatic lock after time in the background. Tests: `apps/mobile/test/capture.test.tsx` renders the real view against an encrypted in-memory workspace.
+
+## Scheduled payments (Phase 9A, audit H1)
+- A draft that records a scheduled payment is offered the link, by the Add form's rule and window (`occurrenceSuggestionFor` in packages/data, used by the Add forms and Capture on web and mobile; `suggestOccurrenceLink`, Phase 4A.9): a STRONG suggestion (name or history evidence, not ambiguous) is shown ticked; a weak one (amount and date only, or ambiguous between items) is shown unticked with the weak-match hint and is never linked unless the user ticks it. The user can untick or tick it (`CaptureDraft.occurrenceChoice`: an occurrence key or 'none'; never set by the interpreter).
+- Linked, the saved transaction carries `occurrenceRef` (the same field the Add form and Mark paid write), so the scheduled occurrence is recorded and not counted again by the forecast or Safe to Spend.
+- Stale choices: a chosen occurrence that is no longer the suggestion (skipped, moved, recorded by another transaction, or the draft changed) blocks the draft ("Choose again"; "Don’t link" clears it). At save, `saveCaptured` refuses a link to an occurrence that is no longer open (`occurrenceStillOpenProblem`) and, as before, a second link to an occurrence already recorded (including by an earlier draft in the same batch): nothing is saved.
+- Refunds and returned card payments never settle a scheduled payment.
+- Audit case (tests): Checking $3,000, Rent $1,450 due monthly on the 15th, today Nov 15: Safe to Spend $100; "Rent $1,450" captured and linked → $100 (counted once); unlinked → −$1,350 (counted twice: before 9A Capture always did this).
+

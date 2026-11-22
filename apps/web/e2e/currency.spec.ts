@@ -46,10 +46,13 @@ test.describe('USD and EUR accounts in one workspace', () => {
   test('Budget: USD spending only against the budgets; the EUR account is named, not added', async ({ page }) => {
     await restoreMixed(page, file);
     await go(page, '/budget');
-    // Nov: budgeted 500.00; spent 160 + 70 (planned Nov 25) groceries + 75 dining = 305.00; left 195.00 (with EUR: 580.00 spent, over budget)
+    // Phase 9A (audit M1): Nov budgeted 500.00; spent (recorded through today) 160 groceries + 75 dining = 235.00; left
+    // 265.00. The $70.00 groceries dated Nov 25 is shown as planned, never as spent (before 9A: 305.00 spent, 195.00 left)
     await expect(page.getByTestId('budget-total')).toHaveText('$500.00');
-    await expect(page.getByTestId('budget-spent')).toHaveText('$305.00');
-    await expect(page.getByTestId('budget-left')).toHaveText('$195.00');
+    await expect(page.getByTestId('budget-spent')).toHaveText('$235.00');
+    await expect(page.getByTestId('budget-left')).toHaveText('$265.00');
+    await expect(page.getByTestId('budget-planned-cat_groceries')).toHaveText('$70.00 planned');
+    await expect(page.getByTestId('budget-planned')).toContainText('Planned later this month: $70.00, dated after today and not spent yet.');
     await expect(page.getByTestId('currency-note')).toHaveText(NOTE);
     // Oct: USD groceries 80.00 → 420.00 left; the EUR Oct 16 dinner is named, not added
     await page.getByRole('button', { name: 'Previous month' }).click();
@@ -70,6 +73,10 @@ test.describe('USD and EUR accounts in one workspace', () => {
     await expect(cats).toContainText('$75.00');
     await expect(cats).not.toContainText('€');
     await expect(cats).not.toContainText('$380.00'); // groceries with EUR added
+    // Phase 9A (audit M2): what makes up each net, shares of purchases (180.00 + 75.00 = 255.00), and the sum
+    await expect(cats).toContainText('Purchases $180.00 · refunds $20.00');
+    await expect(cats.getByTestId('report-category').first()).toHaveAttribute('aria-label', 'Groceries: $160.00 (purchases $180.00, refunds $20.00), 71% of purchases. View transactions.');
+    await expect(page.getByTestId('report-reconcile')).toHaveText('Purchases $255.00 − refunds $20.00 = spending $235.00');
     // 6 months: income 1,000 + 2,000 = 3,000.00; spending 80 + 235 = 315.00; net +2,685.00
     const table = page.getByTestId('report-table');
     await expect(table.locator('tfoot, tr').last()).toContainText('$3,000.00');

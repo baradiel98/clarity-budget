@@ -76,18 +76,22 @@ describe('Budget', () => {
     const ui = await render(<BudgetScreen />);
     const v = buildBudgetView(mockData, MIXED_TODAY, '2026-11');
     expect(content(ui.getByTestId('budget-month'))).toBe('November 2026');
-    expect(content(ui.getByTestId('budget-left'))).toBe('$195.00'); // 500.00 − 305.00
+    // Phase 9A (audit M1): Spent is recorded through today: 160.00 + 75.00 = 235.00 → 265.00 left (it was 305.00 / 195.00
+    // with the planned Nov 25 purchase counted as spent); the $70.00 is shown as planned
+    expect(content(ui.getByTestId('budget-left'))).toBe('$265.00');
     expect(content(ui.getByTestId('budget-total'))).toBe('$500.00');
-    expect(content(ui.getByTestId('budget-spent'))).toBe('$305.00');
+    expect(content(ui.getByTestId('budget-spent'))).toBe('$235.00');
+    expect(content(ui.getByTestId('budget-planned'))).toBe(`${BUDGET_UI.plannedTotal('$70.00')} ${BUDGET_UI.plannedRule}`);
+    expect(content(ui.getByTestId('budget-planned-cat_groceries'))).toBe('$70.00 planned');
     expect(content(ui.getByTestId('budget-status'))).toBe(BUDGET_UI.allWithin);
     expect(content(ui.getByTestId('currency-note'))).toBe(EUR_NOTE);
     expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe(`${v.totalPct}% of the budget spent, ${v.monthPct}% of the month gone`);
-    expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe('61% of the budget spent, 63% of the month gone');
+    expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe('47% of the budget spent, 63% of the month gone');
     expect(ui.getByText(BUDGET_UI.monthMark(63))).toBeTruthy();
     const gro = ui.getByTestId('budget-cat_groceries');
-    expect(content(gro)).toContain('$230.00 of $400.00'); // 160 recorded + 70 planned (Budget counts the whole month)
-    expect(content(gro)).toContain('$170.00 left');
-    expect(within(gro).getByLabelText('58% of budget spent')).toBeTruthy();
+    expect(content(gro)).toContain('$160.00 of $400.00'); // recorded through today (the $70.00 on Nov 25 is planned)
+    expect(content(gro)).toContain('$240.00 left');
+    expect(within(gro).getByLabelText('40% of budget spent')).toBeTruthy();
     const din = ui.getByTestId('budget-cat_dining');
     expect(content(din)).toContain('$75.00 of $100.00');
     expect(content(din)).toContain('$25.00 left');
@@ -129,7 +133,7 @@ describe('Budget', () => {
     expect(mockData.categories.find((c) => c.id === 'cat_groceries')!.budgetCents).toBe(45000);
     expect(ui.queryByTestId('budget-editor')).toBeNull();
     expect(content(ui.getByTestId('budget-total'))).toBe('$550.00');
-    expect(content(ui.getByTestId('budget-left'))).toBe('$245.00'); // 550 − 305
+    expect(content(ui.getByTestId('budget-left'))).toBe('$315.00'); // 550 − 235
     await press(ui.getByTestId('budget-cat_groceries'));
     await press(ui.getByTestId('budget-remove'));
     expect(mockData.categories.find((c) => c.id === 'cat_groceries')!.budgetCents).toBeNull();
@@ -156,7 +160,7 @@ describe('Budget', () => {
 
   it('dark theme renders the same figures', async () => {
     const ui = await render(<ThemeProvider preference="dark"><BudgetScreen /></ThemeProvider>);
-    expect(content(ui.getByTestId('budget-left'))).toBe('$195.00');
+    expect(content(ui.getByTestId('budget-left'))).toBe('$265.00');
   });
 });
 
@@ -172,8 +176,10 @@ describe('Reports', () => {
     expect(content(ui.getByTestId('report-month'))).toContain('$2,000.00');
     expect(content(ui.getByTestId('report-net'))).toBe('+$1,765.00');
     const cats = ui.getAllByTestId('report-category').map((r) => r.props.accessibilityLabel);
-    expect(cats).toEqual(['Groceries: $160.00, 68% of spending.', 'Dining out: $75.00, 32% of spending.']);
-    expect(cats).toEqual(v.categories.map((r) => `${r.name}: ${r.cents === 16000 ? '$160.00' : '$75.00'}, ${r.pct}% of spending.`));
+    // Phase 9A (audit M2): net with what makes it up; shares are of purchases (groceries 180.00, dining 75.00 = 255.00)
+    expect(cats).toEqual(['Groceries: $160.00 (purchases $180.00, refunds $20.00), 71% of purchases.', 'Dining out: $75.00, 29% of purchases.']);
+    expect(cats).toEqual(v.categories.map((r) => `${r.name}: ${r.cents === 16000 ? '$160.00 (purchases $180.00, refunds $20.00)' : '$75.00'}, ${r.pct}% of purchases.`));
+    expect(content(ui.getByTestId('report-reconcile'))).toBe('Purchases $255.00 − refunds $20.00 = spending $235.00');
     // total, 6 months: income 3,000.00, spending 315.00 (Oct 80 + Nov 235), net +2,685.00
     expect(content(ui.getByTestId('report-total'))).toBe('Total, 6 months+$2,685.00Income $3,000.00 · Spending $315.00');
     expect(ui.getByTestId('report-row-2026-09').props.accessibilityLabel).toBe('September 2026: nothing recorded');
@@ -184,7 +190,7 @@ describe('Reports', () => {
     await press(ui.getByTestId('bar-2026-10'));
     expect(ui.getAllByRole('header').map(content)).toContain('October 2026');
     expect(content(ui.getByTestId('report-net'))).toBe('+$920.00'); // 1,000.00 − 80.00
-    expect(ui.getAllByTestId('report-category').map((r) => r.props.accessibilityLabel)).toEqual(['Groceries: $80.00, 100% of spending.']);
+    expect(ui.getAllByTestId('report-category').map((r) => r.props.accessibilityLabel)).toEqual(['Groceries: $80.00, 100% of purchases.']);
     expect(ui.getByTestId('bar-2026-10').props.accessibilityState).toEqual({ selected: true });
     await press(ui.getByTestId('report-row-2026-11'));
     expect(content(ui.getByTestId('report-net'))).toBe('+$1,765.00');

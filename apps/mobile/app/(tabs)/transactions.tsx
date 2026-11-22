@@ -5,7 +5,7 @@ import { Alert, Pressable, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteProblem, deleteTransaction, queryTransactions, transferSettlement } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
-import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS } from '@clarity/shared';
+import { addDays, TX_PLANNED_NOT_INCLUDED, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
 import { Badge } from '../../src/ui/Card';
@@ -44,7 +44,10 @@ export default function Transactions() {
   // Phase 8A: the totals add up the base currency's accounts only; rows in another currency stay listed (each in its own
   // account's currency) and are named under the totals, never added or converted.
   const baseIds = useMemo(() => currencyAccountIds(data.accounts, cur), [data.accounts, cur]);
-  const totals = periodTotals(rows, '0000-01-01', '9999-12-31', baseIds);
+  // Phase 9A (audit M1): like the web, the totals count recorded rows only (dated today or earlier); planned rows dated
+  // after today stay listed and are named under the totals, never added as income or spending
+  const plannedCount = rows.filter((t) => t.date > today).length; // as the web's "N planned not included"
+  const totals = periodTotals(rows.filter((t) => t.date <= today), '0000-01-01', '9999-12-31', baseIds);
   const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, rows, cur, '0000-01-01', '9999-12-31', 'income_spending'), cur), [data.accounts, rows, cur]);
 
   return (
@@ -71,6 +74,7 @@ export default function Transactions() {
               <View><T variant="caption" color="textTertiary">Spending</T><Money cents={totals.spendingCents} currency={cur} variant="headline" /></View>
               <View><T variant="caption" color="textTertiary">Net</T><Money cents={totals.netCents} currency={cur} sign="always" variant="headline" color={totals.netCents < 0 ? 'negative' : 'text'} /></View>
             </View>
+            {plannedCount > 0 ? <T variant="footnote" color="textSecondary" testID="tx-planned-note">{TX_PLANNED_NOT_INCLUDED(plannedCount)}</T> : null}
             {currencyNote ? <T variant="footnote" color="textSecondary" testID="tx-currency-note">{currencyNote}</T> : null}
           </View>
         }

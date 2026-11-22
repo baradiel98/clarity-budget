@@ -11,7 +11,7 @@ const SRC = join(__dirname, '../src');
 const files = readdirSync(SRC).filter((f) => f.endsWith('.ts')).map((f) => ({ f, text: readFileSync(join(SRC, f), 'utf8') }));
 
 /** Everything packages/ask may take from @clarity/data: selectors, the in-memory simulation, read-only views and types. */
-const DATA_ALLOWED = new Set(['engineInput', 'simulate', 'backupDue', 'queryTransactions', 'recurringAmountView', 'occurrenceChoices', 'validateScenario', 'ScenarioEdit', 'RecurringAmountView', 'type ScenarioEdit', 'type RecurringAmountView', 'compareSafeToSpend', 'type EventChange', 'type TracedTx']); // Phase 8E: compareSafeToSpend only reads
+const DATA_ALLOWED = new Set(['engineInput', 'simulate', 'backupDue', 'queryTransactions', 'recurringAmountView', 'occurrenceChoices', 'validateScenario', 'ScenarioEdit', 'RecurringAmountView', 'type ScenarioEdit', 'type RecurringAmountView', 'compareSafeToSpend', 'type EventChange', 'type TracedTx', 'budgetSplit']); // Phase 8E: compareSafeToSpend only reads; Phase 9A: budgetSplit only reads (the engine's budgetSummary / spendingByCategory)
 const CAPTURE_ALLOWED = new Set(['findAmounts', 'type AmountMatch', 'AmountMatch']);
 const PACKAGES_ALLOWED = new Set(['@clarity/shared', '@clarity/engine', '@clarity/data', '@clarity/insights', '@clarity/capture']);
 
