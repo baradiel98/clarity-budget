@@ -1,7 +1,7 @@
 import { BarChart3 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, monthlySeries, monthsEnding, spendingByCategory } from '@clarity/engine';
-import { endOfMonth, formatCents, formatMonthYear, minISO, monthNameShort, TERMS } from '@clarity/shared';
+import { buildReportsView, REPORTS_UI } from '@clarity/data';
+import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useSession } from '../state/session';
 import { useUi } from '../state/ui';
@@ -17,36 +17,20 @@ export function Reports() {
   const ui = useUi();
   const cur = data.settings.baseCurrency;
   const [span, setSpan] = useState<'6' | '12'>('6');
-  const months = useMemo(() => monthsEnding(today, Number(span)), [today, span]);
-  // Phase 8A: base-currency accounts only; activity in other currencies is named, never added or converted
-  const ids = useMemo(() => currencyAccountIds(data.accounts, cur), [data.accounts, cur]);
-  const series = useMemo(() => monthlySeries(data.transactions, months, today, ids), [data.transactions, months, today, ids]);
-  const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, data.transactions, cur, `${months[0]!}-01`, today, 'income_spending'), cur), [data.accounts, data.transactions, cur, months, today]);
   const [picked, setPicked] = useState<string | null>(null);
-  const sel = picked && months.includes(picked) ? picked : months[months.length - 1]!;
-  const from = `${sel}-01`;
-  const to = minISO(endOfMonth(from), today);
+  // Phase 8A: base-currency accounts only; activity in other currencies is named, never added or converted.
+  // Phase 8G: every figure comes from the shared `buildReportsView` (packages/data), as on mobile.
+  const v = useMemo(() => buildReportsView(data, today, Number(span), picked), [data, today, span, picked]);
+  const { months, series, currencyNote, selected: sel, selectedPoint: selPoint, from, to, categories: byCat, max, totals, hasAny } = v;
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
-  const byCat = useMemo(() => {
-    const m = spendingByCategory(data.transactions, from, to, ids);
-    const names = new Map(data.categories.map((c) => [c.id, c.name]));
-    const rows = [...m].filter(([, v]) => v > 0).map(([id, v]) => ({ id, name: id ? names.get(id) ?? 'Unknown category' : 'Uncategorized', cents: v }));
-    rows.sort((a, b) => b.cents - a.cents);
-    return rows;
-  }, [data.transactions, data.categories, from, to, ids]);
-  const catTotal = byCat.reduce((s, r) => s + r.cents, 0);
-  const max = Math.max(1, ...series.map((p) => Math.max(p.incomeCents, p.spendingCents)));
-  const totals = series.reduce((a, p) => ({ income: a.income + p.incomeCents, spending: a.spending + p.spendingCents }), { income: 0, spending: 0 });
-  const hasAny = series.some((p) => p.count > 0);
   const label = (month: string) => `${monthNameShort(Number(month.slice(5, 7)))}${month.endsWith('-01') || month === months[0] ? ` ’${month.slice(2, 4)}` : ''}`;
-  const selPoint = series.find((p) => p.month === sel)!;
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>Reports</h1>
-          <div className="sub muted t-callout">What you recorded: income, spending and where it went. Transfers between your accounts are never counted.</div>
+          <h1>{REPORTS_UI.title}</h1>
+          <div className="sub muted t-callout">{REPORTS_UI.intro}</div>
         </div>
         <Segmented label="Period" value={span} onChange={setSpan} options={[{ value: '6', label: '6 months' }, { value: '12', label: '12 months' }]} />
       </div>
@@ -55,8 +39,8 @@ export function Reports() {
       {!hasAny ? (
         <div className="card empty">
           <div className="ico"><BarChart3 size={24} /></div>
-          <div className="t-headline">{currencyNote ? `No ${cur} activity to report` : 'Nothing to report yet'}</div>
-          <div className="t-callout">Reports appear once you add or import transactions.</div>
+          <div className="t-headline">{currencyNote ? REPORTS_UI.emptyCurrency(cur) : REPORTS_UI.empty}</div>
+          <div className="t-callout">{REPORTS_UI.emptyHint}</div>
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
             <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
@@ -102,14 +86,14 @@ export function Reports() {
                 <h2 className="card-title" id="r-cat">Spending by category <span className="faint" style={{ fontWeight: 500 }}>· {formatMonthYear(from)}</span></h2>
               </div>
               {byCat.length === 0 ? (
-                <p className="t-callout muted">No spending recorded in this month.</p>
+                <p className="t-callout muted">{REPORTS_UI.noSpending}</p>
               ) : (
                 <div data-testid="report-categories">
                   {byCat.map((r) => (
-                    <button key={r.id ?? 'none'} className="hbar" onClick={() => navigate(`/transactions?category=${r.id ?? '__none'}&from=${from}&to=${to}`)} aria-label={`${r.name}: ${formatCents(r.cents, cur)}, ${Math.round((r.cents * 100) / catTotal)}% of spending. View transactions.`}>
+                    <button key={r.id ?? 'none'} className="hbar" onClick={() => navigate(`/transactions?category=${r.id ?? '__none'}&from=${from}&to=${to}`)} aria-label={`${r.name}: ${formatCents(r.cents, cur)}, ${r.pct}% of spending. View transactions.`}>
                       <span className="name"><span className="dot" style={{ background: r.id ? colors.get(r.id) : undefined }} /> {r.name}</span>
-                      <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} /><span className="pct">{Math.round((r.cents * 100) / catTotal)}%</span></span>
-                      <span className="track"><span className="fill" style={{ width: `${(r.cents * 100) / byCat[0]!.cents}%`, background: r.id ? colors.get(r.id) : 'var(--c-chart-neutral)' }} /></span>
+                      <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} /><span className="pct">{r.pct}%</span></span>
+                      <span className="track"><span className="fill" style={{ width: `${r.barPct}%`, background: r.id ? colors.get(r.id) : 'var(--c-chart-neutral)' }} /></span>
                     </button>
                   ))}
                 </div>
@@ -132,9 +116,9 @@ export function Reports() {
                     ))}
                     <tr className="group">
                       <td>Total, {span} months</td>
-                      <td className="right num"><Money cents={totals.income} currency={cur} /></td>
-                      <td className="right num"><Money cents={totals.spending} currency={cur} /></td>
-                      <td className="right num"><Money cents={totals.income - totals.spending} currency={cur} sign="always" /></td>
+                      <td className="right num"><Money cents={totals.incomeCents} currency={cur} /></td>
+                      <td className="right num"><Money cents={totals.spendingCents} currency={cur} /></td>
+                      <td className="right num"><Money cents={totals.netCents} currency={cur} sign="always" /></td>
                     </tr>
                   </tbody>
                 </table>

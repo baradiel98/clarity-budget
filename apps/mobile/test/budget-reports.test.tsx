@@ -1,0 +1,221 @@
+import { act, fireEvent, render, within } from '@testing-library/react-native';
+import { BUDGET_UI, buildBudgetView, buildReportsView, REPORTS_UI, type Ctx, type Op } from '@clarity/data';
+import type { WorkspaceData } from '@clarity/shared';
+
+jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)) }));
+jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), selectionAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
+jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
+jest.mock('@react-native-community/datetimepicker', () => () => null);
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: any) => children }));
+jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() }, Stack: { Screen: () => null } }));
+// A small in-memory store: commands are the real shared ones (`updateCategory`), applied with `applyOps`.
+let mockData: WorkspaceData;
+const mockListeners = new Set<() => void>();
+let mockN = 0;
+jest.mock('../src/state/session', () => {
+  const React = require('react');
+  const { applyOps: mockApply, CommandError: MockCommandError } = require('@clarity/data');
+  const sub = (cb: () => void) => { mockListeners.add(cb); return () => mockListeners.delete(cb); };
+  return {
+    useData: () => React.useSyncExternalStore(sub, () => mockData),
+    useSession: () => ({ today: '2026-11-19', phase: { kind: 'ready', demo: false }, biometric: { enabled: false, label: '' }, lock: jest.fn(), wipe: jest.fn() }),
+    useStore: () => ({ store: {}, demo: false }),
+    useRun: () => async (fn: (ctx: Ctx) => Op[] | { ops: Op[] }) => {
+      try {
+        const r = fn({ data: mockData, now: Date.UTC(2026, 10, 19, 12), today: '2026-11-19', newId: (p: string) => `${p}_t${++mockN}` });
+        mockData = mockApply(mockData, Array.isArray(r) ? r : r.ops);
+        mockListeners.forEach((l) => l());
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, errors: e instanceof MockCommandError ? (e as { issues: unknown }).issues : [{ field: 'form', message: String(e) }] };
+      }
+    },
+  };
+});
+
+import { router } from 'expo-router';
+import MoreTab from '../app/(tabs)/settings';
+import BudgetScreen from '../app/budget';
+import ReportsScreen from '../app/reports';
+import { ThemeProvider } from '../src/ui/theme';
+import { buildMixedCurrencyWorkspace, MIXED_TODAY } from '../../../packages/data/test/fixtures/mixed-currency';
+
+/**
+ * Phase 8G on mobile (component tests in Node; not a simulator or a device): Budget and Reports show exactly what the
+ * shared views (the web's too) compute, in the base currency only, with other currencies named. Records and
+ * hand-calculated values: packages/data/test/fixtures/mixed-currency.ts (USD base, EUR accounts active in the same months).
+ */
+const EUR_NOTE = 'Not included: 1 EUR account. Amounts in other currencies aren’t converted or added to USD totals.';
+const text = (n: unknown): string => (n == null || typeof n === 'boolean' ? '' : typeof n === 'string' || typeof n === 'number' ? String(n) : Array.isArray(n) ? n.map(text).join('') : text((n as { children?: unknown }).children));
+const content = (el: unknown) => text((el as { children: unknown }).children ?? el);
+const press = async (el: Parameters<typeof fireEvent.press>[0]) => { await act(async () => { fireEvent.press(el); }); };
+const withBudget = (d: WorkspaceData, id: string, cents: number | null): WorkspaceData => ({ ...d, categories: d.categories.map((c) => (c.id === id ? { ...c, budgetCents: cents } : c)) });
+
+beforeEach(() => { mockData = buildMixedCurrencyWorkspace(); (router.push as jest.Mock).mockClear(); });
+
+describe('navigation', () => {
+  it('More lists Budget and Reports after Clarity Capture; each opens its screen; Back says "Back to More"', async () => {
+    const ui = await render(<MoreTab />);
+    const json = JSON.stringify(ui.toJSON());
+    const at = (id: string) => json.indexOf(`"testID":"${id}"`);
+    expect([at('more-capture') < at('more-budget'), at('more-budget') < at('more-reports'), at('more-reports') > -1]).toEqual([true, true, true]);
+    await press(ui.getByTestId('more-budget'));
+    await press(ui.getByTestId('more-reports'));
+    expect((router.push as jest.Mock).mock.calls).toEqual([['/budget'], ['/reports']]);
+    await ui.unmount();
+    for (const Screen of [BudgetScreen, ReportsScreen]) {
+      const s = await render(<Screen />);
+      expect(s.getByLabelText('Back to More')).toBeTruthy();
+      await s.unmount();
+    }
+  });
+});
+
+describe('Budget', () => {
+  it('November (current month): USD only, EUR named; totals, rows, bars and the month mark match the shared view', async () => {
+    const ui = await render(<BudgetScreen />);
+    const v = buildBudgetView(mockData, MIXED_TODAY, '2026-11');
+    expect(content(ui.getByTestId('budget-month'))).toBe('November 2026');
+    expect(content(ui.getByTestId('budget-left'))).toBe('$195.00'); // 500.00 − 305.00
+    expect(content(ui.getByTestId('budget-total'))).toBe('$500.00');
+    expect(content(ui.getByTestId('budget-spent'))).toBe('$305.00');
+    expect(content(ui.getByTestId('budget-status'))).toBe(BUDGET_UI.allWithin);
+    expect(content(ui.getByTestId('currency-note'))).toBe(EUR_NOTE);
+    expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe(`${v.totalPct}% of the budget spent, ${v.monthPct}% of the month gone`);
+    expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe('61% of the budget spent, 63% of the month gone');
+    expect(ui.getByText(BUDGET_UI.monthMark(63))).toBeTruthy();
+    const gro = ui.getByTestId('budget-cat_groceries');
+    expect(content(gro)).toContain('$230.00 of $400.00'); // 160 recorded + 70 planned (Budget counts the whole month)
+    expect(content(gro)).toContain('$170.00 left');
+    expect(within(gro).getByLabelText('58% of budget spent')).toBeTruthy();
+    const din = ui.getByTestId('budget-cat_dining');
+    expect(content(din)).toContain('$75.00 of $100.00');
+    expect(content(din)).toContain('$25.00 left');
+    expect(within(din).getByLabelText('75% of budget spent')).toBeTruthy();
+    // a category without a budget says so and has no bar
+    expect(content(ui.getByTestId('budget-cat_coffee'))).toContain(BUDGET_UI.notBudgeted);
+    expect(within(ui.getByTestId('budget-cat_coffee')).queryByLabelText(/of budget spent/)).toBeNull();
+    // every row the shared view lists is on screen, grouped
+    for (const [group, rows] of v.groups) {
+      expect(ui.getAllByText(group).length).toBeGreaterThan(0);
+      for (const r of rows) expect(ui.getByTestId(`budget-${r.categoryId}`)).toBeTruthy();
+    }
+  });
+
+  it('months: back to October (USD 80.00 groceries; EUR still named), Next is disabled on the current month', async () => {
+    const ui = await render(<BudgetScreen />);
+    expect(ui.getByTestId('budget-next').props.accessibilityState).toMatchObject({ disabled: true });
+    await press(ui.getByTestId('budget-prev'));
+    expect(content(ui.getByTestId('budget-month'))).toBe('October 2026');
+    expect(content(ui.getByTestId('budget-left'))).toBe('$420.00'); // 500.00 − 80.00
+    expect(content(ui.getByTestId('currency-note'))).toBe(EUR_NOTE); // EUR dining 60.00 on Oct 16
+    expect(ui.queryByText(BUDGET_UI.monthMark(100))).toBeNull(); // no "today" mark in a past month
+    expect(ui.getByTestId('budget-next').props.accessibilityState).toMatchObject({ disabled: false });
+    await press(ui.getByTestId('budget-next'));
+    expect(content(ui.getByTestId('budget-month'))).toBe('November 2026');
+  });
+
+  it('editing: set $450.00 on Groceries (same command as web), then remove it; a bad amount is refused and nothing changes', async () => {
+    const ui = await render(<BudgetScreen />);
+    await press(ui.getByTestId('budget-cat_groceries'));
+    expect(ui.getByTestId('budget-cat_groceries').props.accessibilityState).toMatchObject({ expanded: true });
+    expect(ui.getByTestId('budget-input').props.value).toBe('400.00');
+    await act(async () => { fireEvent.changeText(ui.getByTestId('budget-input'), '1.2.3'); });
+    await press(ui.getByTestId('budget-save'));
+    expect(content(ui.getByTestId('budget-error'))).toBe('Enter an amount, like 250 or 250.00.');
+    expect(mockData.categories.find((c) => c.id === 'cat_groceries')!.budgetCents).toBe(40000);
+    await act(async () => { fireEvent.changeText(ui.getByTestId('budget-input'), '450'); });
+    await press(ui.getByTestId('budget-save'));
+    expect(mockData.categories.find((c) => c.id === 'cat_groceries')!.budgetCents).toBe(45000);
+    expect(ui.queryByTestId('budget-editor')).toBeNull();
+    expect(content(ui.getByTestId('budget-total'))).toBe('$550.00');
+    expect(content(ui.getByTestId('budget-left'))).toBe('$245.00'); // 550 − 305
+    await press(ui.getByTestId('budget-cat_groceries'));
+    await press(ui.getByTestId('budget-remove'));
+    expect(mockData.categories.find((c) => c.id === 'cat_groceries')!.budgetCents).toBeNull();
+    expect(content(ui.getByTestId('budget-total'))).toBe('$100.00');
+    expect(content(ui.getByTestId('budget-spent'))).toContain('$75.00');
+  });
+
+  it('over budget: Dining $50.00 against $75.00 → "Over by $25.00", one category over', async () => {
+    mockData = withBudget(mockData, 'cat_dining', 5000);
+    const ui = await render(<BudgetScreen />);
+    expect(content(ui.getByTestId('budget-cat_dining'))).toContain('Over by $25.00');
+    expect(content(ui.getByTestId('budget-status'))).toBe('1 category is over budget');
+    expect(within(ui.getByTestId('budget-cat_dining')).getByLabelText('100% of budget spent')).toBeTruthy();
+  });
+
+  it('no budgets: says so and how to set one; no bar or month mark', async () => {
+    mockData = withBudget(withBudget(mockData, 'cat_groceries', null), 'cat_dining', null);
+    const ui = await render(<BudgetScreen />);
+    expect(content(ui.getByTestId('budget-status'))).toBe(BUDGET_UI.noBudgets);
+    expect(ui.getByText(BUDGET_UI.howToMobile)).toBeTruthy();
+    expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe('No budget set');
+    expect(content(ui.getByTestId('budget-total'))).toBe('$0.00');
+  });
+
+  it('dark theme renders the same figures', async () => {
+    const ui = await render(<ThemeProvider preference="dark"><BudgetScreen /></ThemeProvider>);
+    expect(content(ui.getByTestId('budget-left'))).toBe('$195.00');
+  });
+});
+
+describe('Reports', () => {
+  it('6 months to Nov 19: USD only; November so far; categories with shares; totals; matches the shared view', async () => {
+    const ui = await render(<ReportsScreen />);
+    const v = buildReportsView(mockData, MIXED_TODAY, 6, null);
+    expect(content(ui.getByTestId('report-currency'))).toBe('Amounts in USD');
+    expect(content(ui.getByTestId('currency-note'))).toBe(EUR_NOTE);
+    expect(ui.getAllByRole('button').filter((b) => /^bar-/.test(b.props.testID ?? ''))).toHaveLength(6);
+    expect(ui.getByTestId('bar-2026-11').props.accessibilityLabel).toBe('November 2026: income $2,000.00, spending $235.00');
+    expect(ui.getAllByRole('header').map(content)).toContain('November 2026 so far');
+    expect(content(ui.getByTestId('report-month'))).toContain('$2,000.00');
+    expect(content(ui.getByTestId('report-net'))).toBe('+$1,765.00');
+    const cats = ui.getAllByTestId('report-category').map((r) => r.props.accessibilityLabel);
+    expect(cats).toEqual(['Groceries: $160.00, 68% of spending.', 'Dining out: $75.00, 32% of spending.']);
+    expect(cats).toEqual(v.categories.map((r) => `${r.name}: ${r.cents === 16000 ? '$160.00' : '$75.00'}, ${r.pct}% of spending.`));
+    // total, 6 months: income 3,000.00, spending 315.00 (Oct 80 + Nov 235), net +2,685.00
+    expect(content(ui.getByTestId('report-total'))).toBe('Total, 6 months+$2,685.00Income $3,000.00 · Spending $315.00');
+    expect(ui.getByTestId('report-row-2026-09').props.accessibilityLabel).toBe('September 2026: nothing recorded');
+  });
+
+  it('choose October from the chart or the list: its income, spending, net and categories', async () => {
+    const ui = await render(<ReportsScreen />);
+    await press(ui.getByTestId('bar-2026-10'));
+    expect(ui.getAllByRole('header').map(content)).toContain('October 2026');
+    expect(content(ui.getByTestId('report-net'))).toBe('+$920.00'); // 1,000.00 − 80.00
+    expect(ui.getAllByTestId('report-category').map((r) => r.props.accessibilityLabel)).toEqual(['Groceries: $80.00, 100% of spending.']);
+    expect(ui.getByTestId('bar-2026-10').props.accessibilityState).toEqual({ selected: true });
+    await press(ui.getByTestId('report-row-2026-11'));
+    expect(content(ui.getByTestId('report-net'))).toBe('+$1,765.00');
+  });
+
+  it('12 months: twelve months and a 12-month total', async () => {
+    const ui = await render(<ReportsScreen />);
+    await press(ui.getByText('12 months'));
+    expect(ui.getAllByRole('button').filter((b) => /^bar-/.test(b.props.testID ?? ''))).toHaveLength(12);
+    expect(content(ui.getByTestId('report-total'))).toContain('Total, 12 months');
+    expect(ui.getByTestId('bar-2025-12')).toBeTruthy();
+  });
+
+  it('empty states: nothing recorded; only EUR activity (no USD figures, the EUR account named)', async () => {
+    mockData = { ...mockData, transactions: [] };
+    let ui = await render(<ReportsScreen />);
+    expect(content(ui.getByTestId('report-empty'))).toContain(REPORTS_UI.empty);
+    expect(ui.queryByTestId('currency-note')).toBeNull();
+    expect(ui.queryByTestId('report-bars')).toBeNull();
+    await press(ui.getByText('Import Statement'));
+    expect(router.push).toHaveBeenCalledWith('/import');
+    await ui.unmount();
+    mockData = buildMixedCurrencyWorkspace();
+    mockData = { ...mockData, transactions: mockData.transactions.filter((t) => t.accountId.startsWith('eur')) };
+    ui = await render(<ReportsScreen />);
+    expect(content(ui.getByTestId('report-empty'))).toContain('No USD activity to report');
+    expect(content(ui.getByTestId('currency-note'))).toBe(EUR_NOTE);
+  });
+
+  it('dark theme renders the same figures', async () => {
+    const ui = await render(<ThemeProvider preference="dark"><ReportsScreen /></ThemeProvider>);
+    expect(content(ui.getByTestId('report-net'))).toBe('+$1,765.00');
+  });
+});

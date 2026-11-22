@@ -32,6 +32,9 @@ export const DESTINATIONS = {
   ask: { title: 'Ask Clarity', subtitle: 'Questions about your records, schedule and forecast' },
   insights: { title: 'Insights', subtitle: 'Repeated payments, spending changes and unusual activity' },
   capture: { title: 'Clarity Capture', subtitle: 'Tell Clarity what you spent' },
+  // Phase 8G: on mobile too (More tab)
+  budget: { title: 'Budget', subtitle: 'Monthly amounts per category and what you’ve spent' },
+  reports: { title: 'Reports', subtitle: 'Recorded income and spending by month and category' },
 } as const;
 
 export const OCCURRENCE_STATUS_LABEL = {

@@ -69,7 +69,7 @@ Everything in the inventory marked "Working" still works and is covered by the b
 - **Budgets are one amount per category, repeating monthly.** No per-month overrides, rollover or "assign every dollar" workflow.
 - **Reports** have no savings-progress or forecast-vs-actual views (the data does not exist yet).
 - **Chart "actual" history** only goes back to when the newest spendable account was added, at most 14 days.
-- **Native mobile app:** picks up the new colors but not the new dashboard layout, Budget or Reports.
+- **Native mobile app:** picks up the new colors but not the new dashboard layout, Budget or Reports. (Budget and Reports added to mobile in Phase 8G.)
 - **Settings → Categories** is still a dense chip list; it works but is the least refined screen.
 - The black screen reported on the deployed site has not been reproduced. The app now reports storage problems instead of showing nothing.
 

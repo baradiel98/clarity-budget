@@ -1,0 +1,183 @@
+import { router } from 'expo-router';
+import { BarChart3 } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { buildReportsView, categoryColorIndex, REPORTS_UI } from '@clarity/data';
+import { categorical } from '@clarity/design-system';
+import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
+import { setAddPrefill } from '../src/state/nav';
+import { useData, useSession } from '../src/state/session';
+import { Button } from '../src/ui/Button';
+import { Card } from '../src/ui/Card';
+import { Money } from '../src/ui/Money';
+import { Note } from '../src/ui/Note';
+import { Segmented } from '../src/ui/Segmented';
+import { SubScreen } from '../src/ui/SubScreen';
+import { T } from '../src/ui/Text';
+import { FONT, useTheme } from '../src/ui/theme';
+
+/**
+ * Phase 8G: Reports on mobile. Every figure comes from the shared `buildReportsView` (packages/data), the same one the
+ * web Reports page uses: the engine's `monthlySeries` and `spendingByCategory` over the base currency's accounts only
+ * (Phase 8A; other currencies are named, never added or converted). Recorded transactions only; nothing estimated.
+ */
+export default function ReportsScreen() {
+  const data = useData();
+  const { today } = useSession();
+  const { c, scheme } = useTheme();
+  const cur = data.settings.baseCurrency;
+  const [span, setSpan] = useState<'6' | '12'>('6');
+  const [picked, setPicked] = useState<string | null>(null);
+  const v = useMemo(() => buildReportsView(data, today, Number(span), picked), [data, today, span, picked]);
+  const colorIdx = useMemo(() => categoryColorIndex(data.categories), [data.categories]);
+  const palette = categorical[scheme];
+  const thisMonth = today.slice(0, 7);
+  const so = (m: string) => (m === thisMonth ? ' so far' : '');
+  // 12 months on a phone: every third month is labelled (counting back from this month), each label centred on its
+  // column with room to spare, so no label is clipped; the chosen month is named in full in the card below
+  const showLabel = (i: number) => span === '6' || (v.months.length - 1 - i) % 3 === 0;
+  const [axisW, setAxisW] = useState(0);
+  // the year goes on its own line under the first labelled month and wherever the year changes (as the web marks the
+  // first month and Januaries), so a narrow column never clips it
+  const labelled = v.months.filter((_, i) => span === '6' || (v.months.length - 1 - i) % 3 === 0);
+  const year = (m: string) => { const k = labelled.indexOf(m); return k === 0 || (k > 0 && labelled[k - 1]!.slice(0, 4) !== m.slice(0, 4)) ? `’${m.slice(2, 4)}` : ''; };
+
+  return (
+    <SubScreen title={REPORTS_UI.title}>
+      <T variant="callout" color="textSecondary">{REPORTS_UI.intro}</T>
+      <Segmented label="Period" value={span} onChange={setSpan} options={[{ value: '6', label: '6 months' }, { value: '12', label: '12 months' }]} />
+      <T variant="footnote" color="textTertiary" testID="report-currency">Amounts in {cur}</T>
+      {v.currencyNote && <Note testID="currency-note">{v.currencyNote}</Note>}
+
+      {!v.hasAny ? (
+        <Card>
+          <View style={{ alignItems: 'center', gap: 8, paddingVertical: 8 }} testID="report-empty">
+            <BarChart3 size={24} color={c.textTertiary} />
+            <T variant="headline" style={{ textAlign: 'center' }}>{v.currencyNote ? REPORTS_UI.emptyCurrency(cur) : REPORTS_UI.empty}</T>
+            <T variant="callout" color="textSecondary" style={{ textAlign: 'center' }}>{REPORTS_UI.emptyHint}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 6 }}>
+              <Button small title={TERMS.addTransaction} onPress={() => { setAddPrefill(null); router.push('/add'); }} style={{ minHeight: 44 }} />
+              <Button small kind="secondary" title={TERMS.importStatement} onPress={() => router.push('/import')} style={{ minHeight: 44 }} />
+            </View>
+          </View>
+        </Card>
+      ) : (
+        <>
+          <Card title="Income and spending" right={<Legend />}>
+            <View style={{ flexDirection: 'row', height: 150, gap: 2 }} accessibilityLabel="Months. Choose one to see its categories." testID="report-bars">
+              {v.series.map((p) => {
+                const on = p.month === v.selected;
+                return (
+                  <Pressable key={p.month} testID={`bar-${p.month}`} accessibilityRole="button" accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`}
+                    onPress={() => setPicked(p.month)}
+                    style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, borderRadius: 6, paddingHorizontal: 1, backgroundColor: on ? c.surfaceMuted : 'transparent' }}>
+                    <View style={{ width: '38%', maxWidth: 14, height: `${(p.incomeCents * 100) / v.max}%`, backgroundColor: c.chartPositive, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
+                    <View style={{ width: '38%', maxWidth: 14, height: `${(Math.max(0, p.spendingCents) * 100) / v.max}%`, backgroundColor: c.chartLine, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={{ height: 34, marginTop: 6 }} onLayout={(e) => setAxisW(e.nativeEvent.layout.width)} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="report-axis">
+              {axisW > 0 && v.series.map((p, i) => showLabel(i) && (
+                <View key={p.month} style={{ position: 'absolute', top: 0, width: 44, left: Math.max(0, Math.min(axisW - 44, ((i + 0.5) * axisW) / v.series.length - 22)), alignItems: 'center' }}>
+                  <T variant="caption" color={p.month === v.selected ? 'text' : 'textTertiary'} numberOfLines={1} style={{ fontFamily: p.month === v.selected ? FONT.semibold : undefined }}>{monthNameShort(Number(p.month.slice(5, 7)))}</T>
+                  <T variant="caption" color="textTertiary" numberOfLines={1}>{year(p.month)}</T>
+                </View>
+              ))}
+            </View>
+          </Card>
+
+          <Card title={`${formatMonthYear(v.from)}${so(v.selected)}`}>
+            <View style={{ gap: 6 }} testID="report-month">
+              <Line label="Income"><Money cents={v.selectedPoint.incomeCents} currency={cur} color="positive" /></Line>
+              <Line label="Spending"><Money cents={v.selectedPoint.spendingCents} currency={cur} /></Line>
+              <View style={{ height: 1, backgroundColor: c.border, marginVertical: 4 }} />
+              <Line label="Net" strong><Money cents={v.selectedPoint.netCents} currency={cur} sign="always" color={v.selectedPoint.netCents < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} testID="report-net" /></Line>
+            </View>
+          </Card>
+
+          <Card title={`Spending by category · ${formatMonthYear(v.from)}`}>
+            {v.categories.length === 0 ? (
+              <T variant="callout" color="textSecondary">{REPORTS_UI.noSpending}</T>
+            ) : (
+              <View style={{ gap: 14 }} testID="report-categories">
+                {v.categories.map((r) => {
+                  const color = r.id && colorIdx.has(r.id) ? palette[colorIdx.get(r.id)!]! : c.chartNeutral;
+                  return (
+                    <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}, ${r.pct}% of spending.`} style={{ gap: 6 }} testID="report-category">
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+                        <T style={{ flex: 1 }} numberOfLines={2}>{r.name}</T>
+                        <Money cents={r.cents} currency={cur} style={{ fontFamily: FONT.semibold }} />
+                        <T variant="footnote" color="textTertiary" num style={{ width: 38, textAlign: 'right' }}>{r.pct}%</T>
+                      </View>
+                      <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceMuted }}>
+                        <View style={{ width: `${r.barPct}%`, height: 6, borderRadius: 3, backgroundColor: color }} />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </Card>
+
+          <Card title="Month by month">
+            <View testID="report-table">
+              {[...v.series].reverse().map((p, i) => {
+                const on = p.month === v.selected;
+                return (
+                  <Pressable key={p.month} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setPicked(p.month)} testID={`report-row-${p.month}`}
+                    accessibilityLabel={p.count ? `${formatMonthYear(`${p.month}-01`)}${so(p.month)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}, net ${formatCents(p.netCents, cur, { sign: 'always' })}` : `${formatMonthYear(`${p.month}-01`)}: nothing recorded`}
+                    style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 8, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: c.border, backgroundColor: on ? c.surfaceMuted : pressed ? c.surfaceMuted : 'transparent' })}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                      <T style={{ fontFamily: on ? FONT.semibold : FONT.medium, flexShrink: 1 }}>{formatMonthYear(`${p.month}-01`)}<T color="textTertiary">{so(p.month)}</T></T>
+                      {p.count ? <Money cents={p.netCents} currency={cur} sign="always" color={p.netCents < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} /> : <T color="textTertiary">None</T>}
+                    </View>
+                    {p.count > 0 && (
+                      <T variant="footnote" color="textSecondary">Income <Money cents={p.incomeCents} currency={cur} variant="footnote" color="textSecondary" /> · Spending <Money cents={p.spendingCents} currency={cur} variant="footnote" color="textSecondary" /></T>
+                    )}
+                  </Pressable>
+                );
+              })}
+              <View style={{ borderTopWidth: 1, borderTopColor: c.borderStrong, paddingTop: 10, marginTop: 2 }} testID="report-total">
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <T style={{ fontFamily: FONT.semibold }}>Total, {span} months</T>
+                  <Money cents={v.totals.netCents} currency={cur} sign="always" style={{ fontFamily: FONT.semibold }} />
+                </View>
+                <T variant="footnote" color="textSecondary">Income <Money cents={v.totals.incomeCents} currency={cur} variant="footnote" color="textSecondary" /> · Spending <Money cents={v.totals.spendingCents} currency={cur} variant="footnote" color="textSecondary" /></T>
+              </View>
+            </View>
+          </Card>
+        </>
+      )}
+    </SubScreen>
+  );
+
+  function Legend() {
+    return (
+      <View style={{ flexDirection: 'row', gap: 10 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Key color={c.chartPositive} label="Income" />
+        <Key color={c.chartLine} label="Spending" />
+      </View>
+    );
+  }
+}
+
+function Key({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
+      <T variant="caption" color="textSecondary">{label}</T>
+    </View>
+  );
+}
+
+function Line({ label, strong, children }: { label: string; strong?: boolean; children: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+      <T style={strong ? { fontFamily: FONT.semibold } : undefined} color={strong ? 'text' : 'textSecondary'}>{label}</T>
+      {children}
+    </View>
+  );
+}

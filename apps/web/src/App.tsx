@@ -103,9 +103,9 @@ function DailySnapshot() {
 const NAV = [
   { to: '/', label: TERMS.tabs.home, icon: HomeIcon, key: '1' },
   { to: '/transactions', label: TERMS.tabs.transactions, icon: ReceiptText, key: '2' },
-  { to: '/budget', label: 'Budget', icon: PieChart, key: '3' },
+  { to: '/budget', label: DESTINATIONS.budget.title, icon: PieChart, key: '3' },
   { to: '/planning', label: TERMS.tabs.planning, icon: CalendarRange, key: '4' },
-  { to: '/reports', label: 'Reports', icon: BarChart3, key: '5' },
+  { to: '/reports', label: DESTINATIONS.reports.title, icon: BarChart3, key: '5' },
   { to: '/settings', label: TERMS.tabs.settings, icon: SettingsIcon, key: '6' },
 ];
 
@@ -230,8 +230,8 @@ function Shell() {
             <Link to="/ask" className="nav-item"><MessageSquareText size={19} /> {DESTINATIONS.ask.title}</Link>
             <Link to="/insights" className="nav-item"><Lightbulb size={19} /> {DESTINATIONS.insights.title}</Link>
             <Link to="/capture" className="nav-item"><Sparkles size={19} /> {DESTINATIONS.capture.title}</Link>
-            <Link to="/budget" className="nav-item"><PieChart size={19} /> Budget</Link>
-            <Link to="/reports" className="nav-item"><BarChart3 size={19} /> Reports</Link>
+            <Link to="/budget" className="nav-item"><PieChart size={19} /> {DESTINATIONS.budget.title}</Link>
+            <Link to="/reports" className="nav-item"><BarChart3 size={19} /> {DESTINATIONS.reports.title}</Link>
             <Link to="/import" className="nav-item"><Upload size={19} /> {TERMS.importStatement}</Link>
             <Link to="/settings" className="nav-item"><SettingsIcon size={19} /> {TERMS.tabs.settings}</Link>
             <Link to="/privacy" className="nav-item"><ShieldCheck size={19} /> {TERMS.privacyCenter}</Link>

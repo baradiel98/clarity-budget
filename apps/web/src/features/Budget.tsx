@@ -1,8 +1,8 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { updateCategory } from '@clarity/data';
-import { budgetSummary, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, type BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, daysInMonth, endOfMonth, formatMonthYear, parseAmountInput, parseISO, type Cents } from '@clarity/shared';
+import { BUDGET_UI, budgetRowPct, buildBudgetView, shiftMonth, updateCategory } from '@clarity/data';
+import type { BudgetRow } from '@clarity/engine';
+import { centsToDecimalString, formatMonthYear, parseAmountInput, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useRun, useSession } from '../state/session';
 import { categoryColors } from '../ui/categoryColor';
@@ -10,12 +10,7 @@ import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
 
-const shiftMonth = (month: string, by: number) => {
-  const idx = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + by;
-  return `${String(Math.floor(idx / 12)).padStart(4, '0')}-${String((idx % 12) + 1).padStart(2, '0')}`;
-};
-
-/** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary. */
+/** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
 export function Budget() {
   const data = useData();
   const { today } = useSession();
@@ -25,31 +20,18 @@ export function Budget() {
   const [month, setMonth] = useState(thisMonth);
   const [dir, setDir] = useState<'next' | 'prev' | null>(null);
   const go = (step: 1 | -1) => { setDir(step > 0 ? 'next' : 'prev'); setMonth(shiftMonth(month, step)); };
-  const from = `${month}-01`;
-  const to = endOfMonth(from);
   // Phase 8A: budgets are in the base currency; only accounts in that currency count, other currencies are named, never added
-  const ids = useMemo(() => currencyAccountIds(data.accounts, cur), [data.accounts, cur]);
-  const b = useMemo(() => budgetSummary(data.categories, data.transactions, from, to, ids), [data.categories, data.transactions, from, to, ids]);
-  const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, data.transactions, cur, from, to, 'spending'), cur), [data.accounts, data.transactions, cur, from, to]);
+  const view = useMemo(() => buildBudgetView(data, today, month), [data, today, month]);
+  const { from, to, summary: b, currencyNote, groups, isCurrent, monthPct, totalPct, anyBudget } = view;
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
-  const groups = useMemo(() => {
-    const m = new Map<string, BudgetRow[]>();
-    for (const r of b.rows) m.set(r.group, [...(m.get(r.group) ?? []), r]);
-    return [...m];
-  }, [b.rows]);
-  const isCurrent = month === thisMonth;
-  const { y, m, d } = parseISO(isCurrent ? today : to);
-  const monthPct = Math.round((d * 100) / daysInMonth(y, m));
-  const totalPct = b.budgetedCents > 0 ? Math.min(100, Math.round((Math.max(0, b.spentBudgetedCents) * 100) / b.budgetedCents)) : 0;
   const open = (categoryId: string) => navigate(`/transactions?category=${categoryId}&from=${from}&to=${to}`);
-  const anyBudget = b.rows.some((r) => r.budgetCents !== null);
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>Budget</h1>
-          <div className="sub muted t-callout">A monthly amount for each category you want to keep an eye on. Budgets repeat every month.</div>
+          <h1>{BUDGET_UI.title}</h1>
+          <div className="sub muted t-callout">{BUDGET_UI.intro}</div>
         </div>
         <div className="month-nav" role="group" aria-label="Month">
           <button className="icon-btn" aria-label="Previous month" onClick={() => go(-1)}><ChevronLeft size={18} /></button>
@@ -65,7 +47,7 @@ export function Budget() {
             <div>
               <div className="k">{b.remainingCents < 0 ? 'Over budget' : 'Left to spend'}</div>
               <div className={`v money ${b.remainingCents < 0 ? 'neg' : ''}`} data-testid="budget-left"><Money cents={Math.abs(b.remainingCents)} currency={cur} animate /></div>
-              <div className="s">{anyBudget ? (b.overCount > 0 ? `${b.overCount} ${b.overCount === 1 ? 'category is' : 'categories are'} over budget` : 'Every budgeted category is within its amount') : 'No budgets set yet'}</div>
+              <div className="s">{view.status}</div>
             </div>
             <div>
               <div className="k">Budgeted</div>
@@ -82,7 +64,7 @@ export function Budget() {
             <span style={{ width: `${totalPct}%` }} />
             {isCurrent && anyBudget && <i style={{ left: `${monthPct}%` }} />}
           </div>
-          {isCurrent && anyBudget && <p className="hint" style={{ marginTop: 8 }}>The small mark shows how far through the month you are ({monthPct}%).</p>}
+          {isCurrent && anyBudget && <p className="hint" style={{ marginTop: 8 }}>{BUDGET_UI.monthMark(monthPct)}</p>}
         </section>
 
         <section className="card" aria-label="Categories">
@@ -105,7 +87,7 @@ export function Budget() {
             <div>
               <div className="budget-group">Uncategorized</div>
               <div className="budget-row">
-                <span className="name"><span className="cat-icon sm"><CategoryIcon name="tag" size={15} /></span><button onClick={() => open('__none')}>Uncategorized spending</button></span>
+                <span className="name"><span className="cat-icon sm"><CategoryIcon name="tag" size={15} /></span><button onClick={() => open('__none')}>{BUDGET_UI.uncategorized}</button></span>
                 <span className="col-meter" />
                 <span className="right num col-spent"><Money cents={b.uncategorizedCents} currency={cur} /></span>
                 <span />
@@ -119,7 +101,7 @@ export function Budget() {
   );
 
   function Row({ r }: { r: BudgetRow }) {
-    const pct = r.budgetCents && r.budgetCents > 0 ? Math.min(100, Math.round((Math.max(0, r.spentCents) * 100) / r.budgetCents)) : r.over ? 100 : 0;
+    const pct = budgetRowPct(r);
     const idle = r.budgetCents === null && r.spentCents === 0;
     return (
       <div className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`}>
