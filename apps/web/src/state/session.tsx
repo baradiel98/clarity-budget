@@ -27,6 +27,8 @@ export const TEST_PASSPHRASE = 'clarity sample data';
 
 interface Session {
   phase: Phase;
+  /** Phase 9G: a lock is waiting for a save or key operation in progress; the workspace is not shown meanwhile. */
+  locking: boolean;
   /** "Remember this device" status for this browser (no key material). */
   trust: TrustInfo | null;
   forgetDevice(): Promise<void>;
@@ -86,7 +88,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
   const [introActive, setIntroActive] = useState(false);
   const [trust, setTrust] = useState<TrustInfo | null>(null);
+  const [locking, setLocking] = useState(false);
   const today = useToday();
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
 
   useEffect(() => {
     // Opening browser storage can hang or fail (private browsing, in-app browsers, blocked site data).
@@ -141,14 +146,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return { kind: 'locked', ...(t.status === 'expired' ? { reason: 'expired' as const } : t.status === 'suspended' ? { reason: 'suspended' as const } : {}) };
   }, []);
 
+  // Phase 9G: the one lock for the Lock button, the idle check (interval and tab visibility change) and leaving the demo.
+  // Nothing being saved: locks at once, in the same update as before. A save or key operation running: nothing new can
+  // start from this moment, the workspace is taken off the screen, and the key is cleared (and the lock screen shown) as
+  // soon as that operation finishes or fails (`WorkspaceStore.lockWhenSettled`, Phase 9F).
   const lock = useCallback((reason: 'manual' | 'idle' = 'manual') => {
     // Lock now; remembered access pauses until the passphrase is entered again.
     void suspendTrust().then(() => trustInfo()).then(setTrust);
     captureStore.clear(); // drafts may describe spending: never keep them past a lock
-    setPhase((p) => {
-      if (p.kind !== 'ready') return p;
-      p.store.lock();
-      return p.demo ? { kind: 'welcome' } : { kind: 'locked', reason };
+    const p = phaseRef.current;
+    if (p.kind !== 'ready') return;
+    const store = p.store;
+    if (store.isClosing) return; // already waiting: one lock per operation
+    const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', reason }) : cur));
+    const settled = store.lockWhenSettled();
+    if (store.isLocked) return show();
+    setLocking(true);
+    void settled.then(() => {
+      setLocking(false);
+      show();
     });
   }, []);
 
@@ -175,6 +191,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const session = useMemo<Session>(
     () => ({
       phase,
+      locking,
       trust,
       async forgetDevice() {
         await forgetDevice();
@@ -182,10 +199,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async resetTestData() {
         if (!TEST_MODE) return;
-        if (phase.kind === 'ready') phase.store.lock();
         setPhase({ kind: 'loading' });
         const adapter = await getAdapter();
-        await adapter.wipe();
+        // Phase 9G: waits for an operation in progress, then deletes and clears the key
+        if (phase.kind === 'ready') await phase.store.wipe();
+        else await adapter.wipe();
         await forgetDevice();
         setTrust(null);
         setPhase({ kind: 'ready', store: await seedSampleVault(adapter), demo: false });
@@ -225,7 +243,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return !!meta && hasRecoveryKey(meta);
       },
       async restore(text, secret) {
+        const previous = phaseRef.current.kind === 'ready' ? phaseRef.current.store : null; // Settings › Restore while unlocked
         const store = await WorkspaceStore.restoreBackup(await getAdapter(), provider, text, secret);
+        // Phase 9G: the replaced workspace's key is cleared once anything it was doing has settled (its late writes are
+        // refused by the storage revision check, Phase 4A.5.14). A failed restore leaves it open, as before.
+        if (previous) void previous.lockWhenSettled();
         // A restored backup is a different vault: remembered access to the old one no longer applies.
         await forgetDevice();
         setTrust(null);
@@ -241,10 +263,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPhase({ kind: 'ready', store, demo: true });
       },
       exitDemo() {
-        setPhase((p) => {
-          if (p.kind === 'ready') p.store.lock();
-          return { kind: 'loading' };
-        });
+        const p = phaseRef.current;
+        if (p.kind === 'ready') void p.store.lockWhenSettled(); // sample data in memory only; never cleared mid-write
+        setPhase({ kind: 'loading' });
         void startup().then(setPhase);
       },
       lock,
@@ -256,10 +277,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPhase({ kind: 'welcome' });
       },
     }),
-    [phase, trust, today, lock, startup, pendingRecoveryKey, introActive],
+    [phase, locking, trust, today, lock, startup, pendingRecoveryKey, introActive],
   );
 
-  return <SessionCtx.Provider value={session}>{children}</SessionCtx.Provider>;
+  return (
+    <SessionCtx.Provider value={session}>
+      {/* Phase 9G: while a lock waits, the workspace is unmounted (no decrypted data in the page, nothing to click or type
+          into, no shortcuts); the loading screen's look is reused */}
+      {locking ? (
+        <div className="boot" role="status" aria-busy="true" data-testid="locking">
+          <img className="boot-logo" src="/favicon.svg" width={44} height={44} alt="" />
+          <p className="boot-title">Locking Clarity…</p>
+        </div>
+      ) : (
+        children
+      )}
+    </SessionCtx.Provider>
+  );
 }
 
 export function useSession(): Session {
