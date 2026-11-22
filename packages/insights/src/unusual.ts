@@ -1,4 +1,4 @@
-import { findPossibleDuplicates, merchantKey } from '@clarity/engine';
+import { merchantKey, normalizeDescription } from '@clarity/engine';
 import { addDays, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction } from '@clarity/shared';
 import { detectRecurringPayments } from './recurring';
 import { insightResolver, markOf, type InsightMark, type InsightStates } from './state';
@@ -133,6 +133,32 @@ export function isLargeOutlier(amount: Cents, history: readonly Cents[], rules =
   return { outlier, median, mad, scale };
 }
 
+/**
+ * Phase 9C (performance only): isLargeOutlier for a history already sorted ascending, with the same results (outlier,
+ * median, MAD, scale): the median is read from the sorted list as `medianCents` reads it after sorting, and the absolute
+ * deviations are produced in ascending order by merging the two sides of the median instead of sorting them again.
+ * Proved equal to isLargeOutlier on random and edge-case histories (test/unusual-equivalence.test.ts).
+ */
+export function isLargeOutlierSorted(amount: Cents, sorted: readonly Cents[], rules = UNUSUAL_RULES.large): { outlier: boolean; median: Cents; mad: Cents; scale: Cents } {
+  const pick = (s: (i: number) => Cents, n: number) => { const mid = n >> 1; return n % 2 ? s(mid) : Math.floor((s(mid - 1) + s(mid)) / 2); };
+  const n = sorted.length;
+  const median = pick((i) => sorted[i]!, n);
+  // deviations |v − median|: below the median they shrink towards it, from it they grow: two ascending runs, merged
+  let split = 0;
+  while (split < n && sorted[split]! < median) split++;
+  const dev: Cents[] = new Array(n);
+  for (let i = split - 1, j = split, k = 0; k < n; k++) {
+    const left = i >= 0 ? median - sorted[i]! : Infinity;
+    const right = j < n ? sorted[j]! - median : Infinity;
+    if (left <= right) { dev[k] = left; i--; } else { dev[k] = right; j++; }
+  }
+  const mad = pick((i) => dev[i]!, n);
+  const scale = Math.max(mad, Math.ceil((median * rules.minScalePctOfMedian) / 100), rules.minScaleCents);
+  const above = amount - median;
+  const outlier = n >= rules.minHistory && above >= rules.minAboveMedianCents && above * rules.zNumerator >= rules.zDenominator * scale;
+  return { outlier, median, mad, scale };
+}
+
 /** Nearest-rank percentile of integer cents. */
 export function percentileCents(values: readonly Cents[], p: number): Cents {
   const s = [...values].sort((a, b) => a - b);
@@ -169,11 +195,24 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
     const purchases = txs.filter(isPurchase).map((t) => ({ t, cents: Math.max(0, -t.amountCents - (refunded.get(t.id) ?? 0)), key: merchantKey(t.merchant) }));
     const ev = (t: Transaction, cents: Cents, note?: string): UnusualEvidence => ({ transactionId: t.id, date: t.date, dateText: formatShortDate(t.date), label: t.merchant || 'Purchase', amountText: money(cents), accountName: accountName(t.accountId), ...(note ? { note } : {}) });
     const recent = purchases.filter((p) => p.t.date >= since && p.key);
+    // Phase 9C (performance only): each purchase's position in `purchases` (sorted by date and id) and, per payee key,
+    // its purchases in that same order. They replace a scan of every purchase for each recent one.
+    const position = new Map<Transaction, number>();
+    const byKey = new Map<string, (typeof purchases)[number][]>();
+    purchases.forEach((p, i) => { position.set(p.t, i); const l = byKey.get(p.key); if (l) l.push(p); else byKey.set(p.key, [p]); });
 
-    // 1. Possible duplicates: the existing manual-entry rule (same account, date, amount and payee), unchanged
+    // 1. Possible duplicates: the existing manual-entry rule (same account, date, amount and payee), unchanged.
+    // Phase 9C: the engine's findPossibleDuplicates (same account, amount and date, same normalizeDescription of the
+    // payee, another id), answered from an index of this currency's transactions by account, date and amount (kept in
+    // `txs` order, as the filter returned them), each payee normalized once instead of once per comparison.
+    const sameSlot = new Map<string, Transaction[]>();
+    for (const t of txs) { const k = `${t.accountId}\u0000${t.date}\u0000${t.amountCents}`; const l = sameSlot.get(k); if (l) l.push(t); else sameSlot.set(k, [t]); }
+    const normal = new Map<Transaction, string>();
+    const norm = (t: Transaction) => { let v = normal.get(t); if (v === undefined) { v = normalizeDescription(t.merchant); normal.set(t, v); } return v; };
+    const possibleDuplicates = (c: Transaction) => { const m = norm(c); return (sameSlot.get(`${c.accountId}\u0000${c.date}\u0000${c.amountCents}`) ?? []).filter((t) => t.id !== c.id && norm(t) === m); };
     const seen = new Set<string>();
     for (const p of recent) {
-      const others = findPossibleDuplicates(p.t, txs, p.t.id).filter((o) => isPurchase(o)
+      const others = possibleDuplicates(p.t).filter((o) => isPurchase(o)
         // the user or the bank already said they are different
         && !(p.t.provenance.separateFrom ?? []).includes(o.id) && !(o.provenance.separateFrom ?? []).includes(p.t.id)
         && !(p.t.provenance.externalId && o.provenance.externalId && p.t.provenance.externalId !== o.provenance.externalId));
@@ -193,12 +232,26 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
     }
 
     // 2. Unusually large for this payee (5+ earlier purchases from it, same currency)
+    // Phase 9C (performance only): per payee, the earlier purchases' amounts are kept sorted as the recent purchases are
+    // taken in date order (they only ever grow), so the median and MAD don't sort the whole history again each time.
+    const sortedSoFar = new Map<string, { next: number; cents: Cents[] }>();
     for (const p of recent) {
       if (p.t.occurrenceRef || p.cents === 0) continue;
       // earlier means an earlier day: a purchase from the same day isn't history for this one
-      const history = purchases.filter((h) => h.key === p.key && h.t.date < p.t.date);
+      const list = byKey.get(p.key)!;
+      const history = list.filter((h) => h.t.date < p.t.date); // Phase 9C: this payee's purchases only (same order)
       if (history.length >= UNUSUAL_RULES.large.minHistory) enoughHistory = true;
-      const r = isLargeOutlier(p.cents, history.map((h) => h.cents));
+      let acc = sortedSoFar.get(p.key);
+      if (!acc) { acc = { next: 0, cents: [] }; sortedSoFar.set(p.key, acc); }
+      while (acc.next < history.length) { // history is a prefix of `list` (sorted by date); add what is new to it, in order
+        const c = list[acc.next++]!.cents;
+        let lo = 0, hi = acc.cents.length;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (acc.cents[mid]! <= c) lo = mid + 1; else hi = mid; }
+        acc.cents.splice(lo, 0, c);
+      }
+      // fewer than minHistory earlier purchases can never be an outlier (isLargeOutlier's own condition)
+      if (history.length < UNUSUAL_RULES.large.minHistory) continue;
+      const r = isLargeOutlierSorted(p.cents, acc.cents);
       if (!r.outlier) continue;
       found.push({
         ...mk(`unusual:${cur}:large:${p.t.id}`, String(p.cents), [p.t.id]),
@@ -211,13 +264,19 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
       });
     }
 
-    // 3. A large first purchase from a payee never recorded before (in this currency)
+    // 3. A large first purchase from a payee never recorded before (in this currency).
+    // Phase 9C: `purchases` is sorted by date and id, so the purchases before this one are exactly the ones before its
+    // position, and the payee is new exactly when its first purchase is this one. The distinct months before each
+    // position are counted once. The earlier list is only built for a new payee (the rest are skipped first, as before).
+    const monthsBeforeAt: number[] = [];
+    { const m = new Set<string>(); for (const p of purchases) { monthsBeforeAt.push(m.size); m.add(p.t.date.slice(0, 7)); } }
     for (const p of recent) {
       if (p.t.occurrenceRef || p.cents === 0) continue;
-      const earlier = purchases.filter((h) => byDateId(h.t, p.t) < 0);
-      if (earlier.some((h) => h.key === p.key)) continue; // not new
-      const months = new Set(earlier.map((h) => h.t.date.slice(0, 7)));
-      if (earlier.length < UNUSUAL_RULES.newPayee.minHistory || months.size < UNUSUAL_RULES.newPayee.minHistoryMonths) continue;
+      const at = position.get(p.t)!;
+      if (byKey.get(p.key)![0] !== p) continue; // not new
+      if (at < UNUSUAL_RULES.newPayee.minHistory || monthsBeforeAt[at]! < UNUSUAL_RULES.newPayee.minHistoryMonths) continue;
+      const earlier = purchases.slice(0, at);
+      const months = { size: monthsBeforeAt[at]! };
       enoughHistory = true;
       const p95 = percentileCents(earlier.map((h) => h.cents), UNUSUAL_RULES.newPayee.percentile);
       if (p.cents < p95 || p.cents < UNUSUAL_RULES.newPayee.minCents) continue;
@@ -245,13 +304,13 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
       type G = { kind: 'payee' | 'category'; key: string; title: string; members: typeof mine; link: { q?: string; category?: string } };
       const groups: G[] = [];
       const payees = new Map<string, typeof mine>();
-      for (const p of mine) if (p.key) payees.set(p.key, [...(payees.get(p.key) ?? []), p]);
+      for (const p of mine) if (p.key) { const l = payees.get(p.key); if (l) l.push(p); else payees.set(p.key, [p]); } // Phase 9C: appended, not copied
       for (const [k, ms] of payees) if (!scheduled.has(`${cur}\u0000${k}`) && !ms.some((m) => m.t.occurrenceRef)) groups.push({ kind: 'payee', key: k, title: ms.at(-1)!.t.merchant, members: ms, link: { q: ms.at(-1)!.t.merchant } });
       const cats = new Map<string, typeof mine>();
       for (const p of mine) {
         if (p.t.occurrenceRef) continue; // scheduled payments repeat by design
         const ids2 = p.t.splits?.length ? [...new Set(p.t.splits.map((s) => s.categoryId))] : [p.t.categoryId];
-        for (const c of ids2) cats.set(c ?? 'none', [...(cats.get(c ?? 'none') ?? []), p]); // a split purchase counts once per category it touches
+        for (const c of ids2) { const l = cats.get(c ?? 'none'); if (l) l.push(p); else cats.set(c ?? 'none', [p]); } // a split purchase counts once per category it touches (Phase 9C: appended, not copied)
       }
       // a category whose purchases are all from one payee would only repeat that payee's card
       for (const [k, ms] of cats) if (new Set(ms.map((m) => m.key)).size > 1) groups.push({ kind: 'category', key: k, title: k === 'none' ? 'Uncategorized' : catName.get(k) ?? 'Unknown category', members: ms, link: { category: k === 'none' ? '__none' : k } });
