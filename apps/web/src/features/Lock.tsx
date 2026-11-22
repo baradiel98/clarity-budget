@@ -259,4 +259,5 @@ const REASON: Record<LockReason, string> = {
   suspended: 'Clarity was locked on this device. Enter your passphrase to continue.',
   expired: 'Your remembered access on this device has ended. Enter your passphrase to continue.',
   forgotten: 'This device is no longer remembered. Enter your passphrase to continue.',
+  elsewhere: 'Clarity was changed in another tab or window (its passphrase, recovery key or data), so this tab was locked. Unlock again to continue.',
 };

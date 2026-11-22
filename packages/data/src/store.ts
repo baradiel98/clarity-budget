@@ -5,7 +5,7 @@ import {
   type EncryptedRow, type VaultMeta,
 } from '@clarity/security';
 import { makeIdFactory } from '@clarity/shared';
-import type { StorageAdapter } from './adapter';
+import { slotsFingerprint, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceChange, type WorkspaceIdentity } from './adapter';
 import { defaultSettings, type Ctx } from './commands';
 import { migrate, SCHEMA_VERSION } from './migrations';
 import { applyOps, emptyWorkspace, inverseOps, type Op } from './ops';
@@ -14,6 +14,21 @@ const META_TABLE = '_meta';
 const SCHEMA_ID = 'schema';
 
 export type Unlock = { passphrase: string } | { recoveryKey: string } | { masterKey: Uint8Array };
+
+/** Phase 9I: told to the session: this store no longer matches storage and is locking itself (save-safe). */
+export type WorkspaceEvent = { type: 'invalidated'; change: WorkspaceChange } | { type: 'key-slots-changed'; before: WorkspaceRef };
+
+/** Phase 9I: which workspace and key slots a store holds, for matching cross-tab messages. No secrets. */
+export interface WorkspaceRef {
+  vaultId: string;
+  generation: string;
+  slots: string;
+}
+
+/** A random workspace generation (Phase 9I). */
+function newGeneration(provider: CryptoProvider): string {
+  return Array.from(provider.randomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 /**
  * Phase 4A.5.14: another tab or window changed the workspace after this copy was loaded, so this change was NOT saved
@@ -69,6 +84,11 @@ export class WorkspaceStore {
   private closing = false;
   private closingDone: Promise<void> | null = null;
   private active = 0;
+  /** Phase 9I: the workspace generation this store opened (see WorkspaceIdentity). */
+  private generation = '';
+  /** Phase 9I: set once this store finds the workspace changed elsewhere (then it locks itself, save-safe). */
+  private staleChange: WorkspaceChange | null = null;
+  private workspaceListeners = new Set<(e: WorkspaceEvent) => void>();
   /** Phase 4A.5.14: the storage revision this copy of the data corresponds to (see StorageAdapter.writeRowsIfRevision). */
   private revision: string | null = null;
   /** Phase 8B: set by the static constructors only (see UnlockMethod). */
@@ -100,8 +120,9 @@ export class WorkspaceStore {
     const deviceId = await adapter.getDeviceId();
     const data = emptyWorkspace(defaultSettings(opts.now, opts.baseCurrency));
     const store = new WorkspaceStore(adapter, provider, v.meta, v.masterKey, deviceId, data);
-    // Write meta first, then the initial settings + schema rows.
-    await adapter.saveVaultMeta(v.meta);
+    // Write meta first (Phase 9I: with a new generation, refused if a workspace exists), then settings + schema rows.
+    store.generation = newGeneration(provider);
+    await adapter.createWorkspace(v.meta, store.generation);
     await adapter.writeRows([await store.encryptSchema(opts.now), await store.encrypt('settings', 'settings', data.settings, opts.now)]);
     store.revision = await adapter.loadRevision();
     store.unlockMethod = 'created';
@@ -117,10 +138,13 @@ export class WorkspaceStore {
         : 'recoveryKey' in how
           ? await unlockWithRecoveryKey(provider, meta, how.recoveryKey)
           : how.masterKey;
+    // Phase 9I: the generation this store belongs to (a workspace made before 9I gets one now, only if unchanged)
+    const generation = await adapter.ensureGeneration(meta, newGeneration(provider));
     const revision = await adapter.loadRevision(); // before the rows (see loadRevision)
     const rows = await adapter.loadRows();
     const data = await decryptAll(provider, mk, meta.vaultId, rows);
     const store = new WorkspaceStore(adapter, provider, meta, mk, await adapter.getDeviceId(), data);
+    store.generation = generation;
     store.revision = revision;
     store.unlockMethod = 'passphrase' in how ? 'passphrase' : 'recoveryKey' in how ? 'recovery_key' : 'device_key';
     return store;
@@ -137,12 +161,15 @@ export class WorkspaceStore {
     const mk = 'passphrase' in secret ? await unlockWithPassphrase(provider, backup.vault, secret.passphrase) : await unlockWithRecoveryKey(provider, backup.vault, secret.recoveryKey);
     // Decrypt everything first: a damaged backup must never replace good data.
     const data = await decryptAll(provider, mk, backup.vault.vaultId, backup.rows);
-    await adapter.replaceAll(backup.vault, backup.rows);
+    // Phase 9I: a new generation even when restoring the same workspace, so every tab still holding the old one is refused
+    const generation = newGeneration(provider);
+    await adapter.replaceAll(backup.vault, backup.rows, generation);
     const store = new WorkspaceStore(adapter, provider, backup.vault, mk, await adapter.getDeviceId(), data);
+    store.generation = generation;
     store.unlockMethod = 'passphrase' in secret ? 'passphrase' : 'recovery_key';
     // a restore replaces everything: give it a new revision, so other tabs holding the old data can't write over it
     const fresh = store.newRevision();
-    if (await adapter.writeRowsIfRevision([], null, fresh)) store.revision = fresh;
+    if (await adapter.writeRowsIfRevision([], null, fresh, store.identity)) store.revision = fresh;
     if (backup.schemaVersion < SCHEMA_VERSION) await store.rewriteAll(Date.now());
     return store;
   }
@@ -275,7 +302,7 @@ export class WorkspaceStore {
     // Phase 4A.5.14: only if no other tab/window has written since this copy was loaded; otherwise nothing is
     // written, the latest data is loaded, and the caller is told (the change was decided against old data)
     const next = this.newRevision();
-    if (!(await this.adapter.writeRowsIfRevision(rows, this.revision, next))) { // throws → memory unchanged
+    if (!(await this.guarded(() => this.adapter.writeRowsIfRevision(rows, this.revision, next, this.identity)))) { // throws → memory unchanged
       await this.reloadNow();
       throw new StaleDataError();
     }
@@ -327,8 +354,7 @@ export class WorkspaceStore {
     return this.serialize(async () => {
       await unlockWithPassphrase(this.provider, this.meta, current); // re-verify
       const meta = await changePassphrase(this.provider, this.meta, this.mk, next, now);
-      await this.adapter.saveVaultMeta(meta);
-      this.meta = meta;
+      await this.saveKeySlots(this.identity, meta);
     });
   }
 
@@ -364,8 +390,8 @@ export class WorkspaceStore {
     try {
       if (mk.length !== this.mk.length || mk.some((b, i) => b !== this.mk[i])) throw new Error('That recovery key belongs to different data. Nothing was changed.');
       const meta = await changePassphrase(this.provider, stored, this.mk, next, now);
-      await this.adapter.saveVaultMeta(meta); // throws → this.meta and the stored slots are unchanged
-      this.meta = meta;
+      // Phase 9I: compare-and-write against the slots as read above (8B: the stored ones), in this same generation
+      await this.saveKeySlots({ meta: stored, generation: this.generation }, meta); // throws → nothing changed
       this.unlockMethod = 'passphrase'; // the user now knows the passphrase; the recovery-only path closes
     } finally {
       mk.fill(0);
@@ -384,8 +410,7 @@ export class WorkspaceStore {
   regenerateRecoveryKey(now = Date.now()): Promise<string> {
     return this.serialize(async () => {
       const r = await regenerateRecoveryKey(this.provider, this.meta, this.mk, now);
-      await this.adapter.saveVaultMeta(r.meta);
-      this.meta = r.meta;
+      await this.saveKeySlots(this.identity, r.meta);
       return r.recoveryKey;
     });
   }
@@ -393,8 +418,7 @@ export class WorkspaceStore {
   removeRecoveryKey(now = Date.now()): Promise<void> {
     return this.serialize(async () => {
       const meta = removeRecoveryKey(this.meta, now);
-      await this.adapter.saveVaultMeta(meta);
-      this.meta = meta;
+      await this.saveKeySlots(this.identity, meta);
     });
   }
 
@@ -420,6 +444,13 @@ export class WorkspaceStore {
     this.closing = true;
     await this.whenSettled();
     try {
+      // Phase 9I: a stale tab must not delete a workspace it no longer holds (one restored or created elsewhere)
+      const change = await this.storedChange();
+      if (change) {
+        this.closing = wasClosing;
+        this.invalidate(change);
+        throw new WorkspaceChangedError(change);
+      }
       await this.adapter.wipe();
     } catch (e) {
       this.closing = wasClosing; // nothing deleted: the store stays as it was
@@ -437,12 +468,97 @@ export class WorkspaceStore {
 
   private async reloadNow() {
     this.assertUnlocked();
+    await this.assertSameWorkspace(); // Phase 9I: never load another workspace's rows, or an empty one after a delete
     const revision = await this.adapter.loadRevision(); // before the rows (see loadRevision)
     const rows = await this.adapter.loadRows();
+    await this.assertSameWorkspace(); // and still the same after reading them
     this._data = await decryptAll(this.provider, this.mk, this.meta.vaultId, rows);
     this.revision = revision;
     this.undoStack = [];
     this.emit();
+  }
+
+  // ─── Phase 9I: workspace identity ───
+
+  /** What this store proves it belongs to on every write (see WorkspaceIdentity). */
+  private get identity(): WorkspaceIdentity {
+    return { meta: this.meta, generation: this.generation };
+  }
+
+  /** Events for the session: invalidation (lock and explain) and key-slot changes (tell other tabs). */
+  onWorkspaceEvent(fn: (e: WorkspaceEvent) => void): () => void {
+    this.workspaceListeners.add(fn);
+    return () => this.workspaceListeners.delete(fn);
+  }
+
+  /** Which workspace and key slots this store holds (for cross-tab messages; no secrets). */
+  get workspaceRef(): WorkspaceRef {
+    return { vaultId: this.meta.vaultId, generation: this.generation, slots: slotsFingerprint(this.meta) };
+  }
+
+  /** Why this store was invalidated, if it was. */
+  get invalidatedBy(): WorkspaceChange | null {
+    return this.staleChange;
+  }
+
+  /**
+   * Phase 9I: check storage still holds this store's workspace (e.g. when the tab becomes visible again, or on a message
+   * from another tab). Queued like a write, so it never sees this store's own write half done. On a mismatch the store
+   * invalidates itself (save-safe lock). Returns the change found, or null. Never rejects.
+   */
+  revalidate(): Promise<WorkspaceChange | null> {
+    if (this.locked || this.closing) return Promise.resolve(this.staleChange);
+    return this.serialize(async () => {
+      const change = await this.storedChange();
+      if (change) this.invalidate(change);
+      return change;
+    }).catch((e: unknown) => (e instanceof WorkspaceChangedError ? e.change : this.staleChange)); // e.g. refused because a queued save already found it
+  }
+
+  /**
+   * Phase 9I: another tab or window changed the workspace. Refuse everything from now on, lock save-safely (the running
+   * operation, if any, settles first; nothing waits on itself), and tell the session once.
+   */
+  private invalidate(change: WorkspaceChange): void {
+    if (this.locked || this.staleChange) return;
+    this.staleChange = change;
+    void this.lockWhenSettled();
+    for (const fn of this.workspaceListeners) fn({ type: 'invalidated', change });
+  }
+
+  private async storedChange(): Promise<WorkspaceChange | null> {
+    try {
+      return workspaceChange(await this.adapter.loadVaultMeta(), await this.adapter.loadGeneration(), this.identity);
+    } catch (e) {
+      if (e instanceof WorkspaceChangedError) return e.change; // e.g. the database was deleted by another tab
+      throw e;
+    }
+  }
+
+  private async assertSameWorkspace(): Promise<void> {
+    const change = await this.storedChange();
+    if (change) {
+      this.invalidate(change);
+      throw new WorkspaceChangedError(change);
+    }
+  }
+
+  /** Run a guarded storage write; a WorkspaceChangedError invalidates this store and is passed on. */
+  private async guarded<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof WorkspaceChangedError) this.invalidate(e.change);
+      throw e;
+    }
+  }
+
+  /** Every key-slot write: compare-and-write against `expected` (Phase 9I), then adopt the new slots. */
+  private async saveKeySlots(expected: WorkspaceIdentity, next: VaultMeta): Promise<void> {
+    const before = { vaultId: expected.meta.vaultId, generation: expected.generation, slots: slotsFingerprint(expected.meta) };
+    await this.guarded(() => this.adapter.saveVaultMetaIf(expected, next));
+    this.meta = next;
+    for (const fn of this.workspaceListeners) fn({ type: 'key-slots-changed', before });
   }
 
   private newRevision(): string {

@@ -77,6 +77,7 @@ export function Welcome() {
         <img className="logo" src="/favicon.svg" alt="" />
         <h1 className="t-display" style={{ margin: 0 }}>Understand your money. Privately.</h1>
         <p className="muted" style={{ marginTop: 10 }}>See what you can safely spend, what's coming up, and where you'll land at the end of the month.</p>
+        {session.notice && <p className="callout" role="status" data-testid="welcome-notice">{session.notice}</p>}
         <div className="privacy-points">
           <div><HardDrive size={18} /><span><strong>Your data stays on this device.</strong> There is no account and no server holding your finances.</span></div>
           <div><ShieldCheck size={18} /><span><strong>No bank login, ever.</strong> Add transactions yourself or import a statement file.</span></div>

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, WorkspaceStore, type Ctx, type Op } from '@clarity/data';
+import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WorkspaceRef } from '@clarity/data';
 import { localISODate, TABLES, type ISODate, type WorkspaceData } from '@clarity/shared';
 import { hasRecoveryKey, WrongSecretError } from '@clarity/security';
 import type { DexieAdapter } from '../platform/dexieAdapter';
@@ -17,7 +17,7 @@ type Phase =
   | { kind: 'ready'; store: WorkspaceStore; demo: boolean };
 
 /** Why the lock screen is showing (shapes its message). */
-export type LockReason = 'manual' | 'idle' | 'expired' | 'suspended' | 'forgotten';
+export type LockReason = 'manual' | 'idle' | 'expired' | 'suspended' | 'forgotten' | 'elsewhere';
 
 /** Test mode: dev server and the separate test site only (compiled out of production). */
 export const TEST_MODE: boolean = __CLARITY_TEST_MODE__;
@@ -29,6 +29,8 @@ interface Session {
   phase: Phase;
   /** Phase 9G: a lock is waiting for a save or key operation in progress; the workspace is not shown meanwhile. */
   locking: boolean;
+  /** Phase 9I: shown on the welcome screen after the workspace was deleted or replaced in another tab. */
+  notice: string | null;
   /** "Remember this device" status for this browser (no key material). */
   trust: TrustInfo | null;
   forgetDevice(): Promise<void>;
@@ -49,7 +51,7 @@ interface Session {
   restore(fileText: string, secret: { passphrase: string } | { recoveryKey: string }): Promise<void>;
   startDemo(): Promise<void>;
   exitDemo(): void;
-  lock(reason?: 'manual' | 'idle'): void;
+  lock(reason?: 'manual' | 'idle' | 'elsewhere'): void;
   wipe(): Promise<void>;
 }
 
@@ -62,6 +64,42 @@ async function getAdapter(): Promise<DexieAdapter> {
     adapterInstance = TEST_MODE ? new Impl(TEST_DB) : new Impl();
   }
   return adapterInstance;
+}
+
+/** Phase 9I: shown when this tab's workspace was deleted or replaced in another tab and none is left to unlock. */
+export const DELETED_ELSEWHERE = 'Clarity was deleted or replaced in another tab or window, so this tab was closed.';
+
+/**
+ * Phase 9I: best-effort messages between tabs of this browser about key-slot changes, restore and Delete data. They only
+ * name the workspace (vault id, generation, a non-secret fingerprint of the key slots); never keys, secrets or data.
+ * The storage checks are what protect the data; a message only lets another tab leave the screen sooner.
+ */
+type WorkspaceMessage = { v: 1; kind: 'key-slots' | 'replaced' | 'deleted' } & WorkspaceRef;
+const CHANNEL = `clarity-workspace:${TEST_MODE ? TEST_DB : 'clarity'}`;
+function openChannel(): BroadcastChannel | null {
+  try {
+    return typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL);
+  } catch {
+    return null;
+  }
+}
+function isWorkspaceMessage(m: unknown): m is WorkspaceMessage {
+  const x = m as Partial<WorkspaceMessage> | null;
+  return !!x && x.v === 1 && (x.kind === 'key-slots' || x.kind === 'replaced' || x.kind === 'deleted') && typeof x.vaultId === 'string' && typeof x.generation === 'string' && typeof x.slots === 'string';
+}
+/** Does a message describe the workspace (and, for key slots, the exact slots) this store holds? */
+function messageMatches(m: WorkspaceMessage, ref: WorkspaceRef): boolean {
+  return m.vaultId === ref.vaultId && m.generation === ref.generation && (m.kind !== 'key-slots' || m.slots === ref.slots);
+}
+/** The workspace stored right now (before a restore or delete), as a reference for the message to other tabs. */
+async function storedRef(adapter: DexieAdapter): Promise<WorkspaceRef | null> {
+  try {
+    const meta = await adapter.loadVaultMeta();
+    const generation = await adapter.loadGeneration();
+    return meta && generation ? { vaultId: meta.vaultId, generation, slots: '' } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Tells the startup safety net (public/boot.js) that the app started. */
@@ -89,9 +127,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [introActive, setIntroActive] = useState(false);
   const [trust, setTrust] = useState<TrustInfo | null>(null);
   const [locking, setLocking] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const today = useToday();
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  /** Phase 9I: the store whose save-safe lock this session is already waiting for (one lock per store). */
+  const pendingLock = useRef<WorkspaceStore | null>(null);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const post = useCallback((kind: WorkspaceMessage['kind'], ref: WorkspaceRef | null) => {
+    if (!ref) return;
+    try {
+      channel.current?.postMessage({ v: 1, kind, ...ref } satisfies WorkspaceMessage);
+    } catch {
+      /* best effort only */
+    }
+  }, []);
 
   useEffect(() => {
     // Opening browser storage can hang or fail (private browsing, in-app browsers, blocked site data).
@@ -150,23 +200,86 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Nothing being saved: locks at once, in the same update as before. A save or key operation running: nothing new can
   // start from this moment, the workspace is taken off the screen, and the key is cleared (and the lock screen shown) as
   // soon as that operation finishes or fails (`WorkspaceStore.lockWhenSettled`, Phase 9F).
-  const lock = useCallback((reason: 'manual' | 'idle' = 'manual') => {
+  const lock = useCallback((reason: 'manual' | 'idle' | 'elsewhere' = 'manual') => {
     // Lock now; remembered access pauses until the passphrase is entered again.
     void suspendTrust().then(() => trustInfo()).then(setTrust);
     captureStore.clear(); // drafts may describe spending: never keep them past a lock
     const p = phaseRef.current;
     if (p.kind !== 'ready') return;
     const store = p.store;
-    if (store.isClosing) return; // already waiting: one lock per operation
-    const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', reason }) : cur));
+    if (pendingLock.current === store) return; // already waiting: one lock per operation
+    const mine = (cur: Phase) => cur.kind === 'ready' && cur.store === store;
+    const show = () => {
+      if (reason !== 'elsewhere' || p.demo) return setPhase((cur) => (mine(cur) ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', reason }) : cur));
+      // Phase 9I: changed elsewhere. If the other tab deleted the database, this tab's connection is closed for good:
+      // start again with a new one, and show the lock screen only if a workspace is still there to unlock.
+      if (adapterInstance?.closedByOtherTab) adapterInstance = null;
+      void getAdapter()
+        .then((a) => WorkspaceStore.exists(a))
+        .catch(() => false)
+        .then((exists) => {
+          if (!exists) setNotice(DELETED_ELSEWHERE);
+          setPhase((cur) => (mine(cur) ? (exists ? { kind: 'locked', reason: 'elsewhere' } : { kind: 'welcome' }) : cur));
+        });
+    };
+    pendingLock.current = store;
     const settled = store.lockWhenSettled();
-    if (store.isLocked) return show();
+    if (store.isLocked) {
+      pendingLock.current = null;
+      if (reason === 'elsewhere') setLocking(true); // off the screen until the next screen is chosen
+      show();
+      return;
+    }
     setLocking(true);
     void settled.then(() => {
-      setLocking(false);
+      pendingLock.current = null;
       show();
     });
   }, []);
+  // the waiting screen ends when the next screen (lock screen or welcome) is set
+  useEffect(() => {
+    if (phase.kind !== 'ready') setLocking(false);
+  }, [phase]);
+
+  // Phase 9I: this tab's store found its workspace changed elsewhere (a refused write, a reload, a revalidation): lock and
+  // explain. Its own key-slot changes are announced to other tabs.
+  useEffect(() => {
+    if (phase.kind !== 'ready' || phase.demo) return;
+    return phase.store.onWorkspaceEvent((e) => {
+      if (e.type === 'invalidated') lock('elsewhere');
+      else post('key-slots', e.before);
+    });
+  }, [phase, lock, post]);
+
+  // Phase 9I: messages from other tabs (early warning only), and a fresh check whenever this tab is shown or resumed, so a
+  // tab that was frozen or missed a message still finds out before showing anything for long.
+  useEffect(() => {
+    const ch = openChannel();
+    channel.current = ch;
+    if (ch) {
+      ch.onmessage = (ev: MessageEvent) => {
+        const p = phaseRef.current;
+        if (!isWorkspaceMessage(ev.data) || p.kind !== 'ready' || p.demo) return;
+        if (messageMatches(ev.data, p.store.workspaceRef)) lock('elsewhere');
+      };
+    }
+    const recheck = () => {
+      const p = phaseRef.current;
+      if (p.kind === 'ready' && !p.demo && document.visibilityState !== 'hidden') void p.store.revalidate();
+    };
+    document.addEventListener('visibilitychange', recheck);
+    document.addEventListener('resume', recheck);
+    window.addEventListener('focus', recheck);
+    window.addEventListener('pageshow', recheck);
+    return () => {
+      ch?.close();
+      channel.current = null;
+      document.removeEventListener('visibilitychange', recheck);
+      document.removeEventListener('resume', recheck);
+      window.removeEventListener('focus', recheck);
+      window.removeEventListener('pageshow', recheck);
+    };
+  }, [lock]);
 
   // Auto-lock after inactivity, including while the tab is hidden.
   const lastActive = useRef(Date.now());
@@ -192,6 +305,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       phase,
       locking,
+      notice,
       trust,
       async forgetDevice() {
         await forgetDevice();
@@ -215,6 +329,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       finishIntro: () => setIntroActive(false),
       async createVault(passphrase, withRecoveryKey) {
         const { store, recoveryKey } = await WorkspaceStore.create(await getAdapter(), provider, passphrase, { withRecoveryKey, now: Date.now() });
+        setNotice(null);
         void requestPersistence();
         setPendingRecoveryKey(recoveryKey);
         setIntroActive(true);
@@ -235,6 +350,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setTrust(null);
         }
         lastActive.current = Date.now();
+        setNotice(null);
         void requestPersistence();
         setPhase({ kind: 'ready', store, demo: false });
       },
@@ -244,7 +360,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async restore(text, secret) {
         const previous = phaseRef.current.kind === 'ready' ? phaseRef.current.store : null; // Settings › Restore while unlocked
-        const store = await WorkspaceStore.restoreBackup(await getAdapter(), provider, text, secret);
+        const adapter = await getAdapter();
+        const replaced = await storedRef(adapter); // Phase 9I: other tabs holding this workspace are told after the restore
+        const store = await WorkspaceStore.restoreBackup(adapter, provider, text, secret);
+        post('replaced', replaced);
+        setNotice(null);
         // Phase 9G: the replaced workspace's key is cleared once anything it was doing has settled (its late writes are
         // refused by the storage revision check, Phase 4A.5.14). A failed restore leaves it open, as before.
         if (previous) void previous.lockWhenSettled();
@@ -258,6 +378,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const now = Date.now();
         const mem = new MemoryAdapter('demo');
         const pass = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16)).join('');
+        setNotice(null);
         const { store } = await WorkspaceStore.create(mem, provider, pass, { withRecoveryKey: false, now });
         await store.apply(sampleOps(now));
         setPhase({ kind: 'ready', store, demo: true });
@@ -270,14 +391,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       lock,
       async wipe() {
+        const deleted = await storedRef(await getAdapter()); // Phase 9I: told to other tabs once deleted
         if (phase.kind === 'ready') await phase.store.wipe();
         else await (await getAdapter()).wipe();
+        post('deleted', deleted);
         await forgetDevice();
         setTrust(null);
         setPhase({ kind: 'welcome' });
       },
     }),
-    [phase, locking, trust, today, lock, startup, pendingRecoveryKey, introActive],
+    [phase, locking, notice, trust, today, lock, startup, pendingRecoveryKey, introActive, post],
   );
 
   return (
@@ -344,6 +467,8 @@ export function useRun() {
         if (e instanceof CommandError) return { ok: false, errors: e.issues };
         // Phase 4A.5.14: another tab/window changed the data first; nothing was saved and the latest data is now shown
         if (e instanceof StaleDataError) return { ok: false, errors: [{ field: 'stale', message: e.message }] };
+        // Phase 9I: the workspace changed in another tab; nothing was saved and this tab is locking
+        if (e instanceof WorkspaceChangedError) return { ok: false, errors: [{ field: 'stale', message: e.message }] };
         return { ok: false, errors: [{ field: 'form', message: e instanceof Error ? e.message : 'Something went wrong.' }] };
       }
     },

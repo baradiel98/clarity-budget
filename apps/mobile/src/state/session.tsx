@@ -57,6 +57,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const backgroundedAt = useRef<number | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  /** Phase 9I: the store whose save-safe lock is already being waited for (one lock per store). */
+  const pendingLock = useRef<WorkspaceStore | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -79,15 +81,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     captureStore.clear(); // drafts may describe spending: never keep them past a lock
     const store = p.store;
     const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? (p.demo ? { kind: 'welcome' } : { kind: 'locked' }) : cur));
-    if (store.isClosing) return; // already waiting: one lock per save
+    if (pendingLock.current === store) return; // already waiting: one lock per save
+    pendingLock.current = store;
     const settled = store.lockWhenSettled();
-    if (store.isLocked) return show();
+    if (store.isLocked) {
+      pendingLock.current = null;
+      return show();
+    }
     setLocking(true);
     void settled.then(() => {
+      pendingLock.current = null;
       setLocking(false);
       show();
     });
   }, []);
+
+  // Phase 9I: a store that finds its storage changed underneath it (a refused write) locks itself save-safely; show it.
+  // (One app process on a phone, so this is not expected to happen; it keeps the screen in step if it ever does.)
+  useEffect(() => {
+    if (phase.kind !== 'ready' || phase.demo) return;
+    return phase.store.onWorkspaceEvent((e) => {
+      if (e.type === 'invalidated') lock();
+    });
+  }, [phase, lock]);
 
   // Lock after leaving the app for longer than the grace period; hide content in the app switcher.
   useEffect(() => {

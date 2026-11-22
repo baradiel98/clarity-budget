@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { StorageAdapter } from '@clarity/data';
+import { canonicalJSON, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceChange, type WorkspaceIdentity } from '@clarity/data';
 import type { EncryptedRow, VaultMeta } from '@clarity/security';
 import { toBase64 } from '@clarity/security';
 
@@ -26,30 +26,102 @@ export const DB_NAME = 'clarity';
 /** IndexedDB storage. Every write is one Dexie transaction, so it is atomic. */
 export class DexieAdapter implements StorageAdapter {
   private db: ClarityDB;
+  /**
+   * Phase 9I: set when another tab deletes (or upgrades) this database. Dexie's own handler closes the connection but
+   * reopens it on the next call, which would silently recreate an empty database; this adapter instead refuses every
+   * later call. A new session makes a new adapter.
+   */
+  private gone: WorkspaceChange | null = null;
   constructor(private name = DB_NAME) {
-    this.db = new ClarityDB(name);
+    this.db = this.connect();
+  }
+
+  private connect(): ClarityDB {
+    const db = new ClarityDB(this.name);
+    db.on('versionchange', (ev) => {
+      this.gone = ev.newVersion ? 'changed' : 'deleted';
+      db.close({ disableAutoOpen: true });
+    });
+    return db;
+  }
+
+  /** Phase 9I: true once another tab deleted or upgraded the database (this adapter is then unusable). */
+  get closedByOtherTab(): boolean {
+    return this.gone !== null;
+  }
+
+  private check(): void {
+    if (this.gone) throw new WorkspaceChangedError(this.gone);
   }
 
   async loadVaultMeta(): Promise<VaultMeta | null> {
+    this.check();
     const r = await this.db.meta.get('vault');
     return (r?.value as VaultMeta | undefined) ?? null;
   }
 
   async saveVaultMeta(meta: VaultMeta): Promise<void> {
+    this.check();
     await this.db.meta.put({ key: 'vault', value: meta });
   }
 
+  async loadGeneration(): Promise<string | null> {
+    this.check();
+    return ((await this.db.meta.get('generation'))?.value as string | undefined) ?? null;
+  }
+
+  async createWorkspace(meta: VaultMeta, generation: string): Promise<void> {
+    this.check();
+    await this.db.transaction('rw', this.db.meta, async () => {
+      if (await this.db.meta.get('vault')) throw new Error('A workspace already exists on this device.');
+      await this.db.meta.delete('revision');
+      await this.db.meta.put({ key: 'generation', value: generation });
+      await this.db.meta.put({ key: 'vault', value: meta });
+    });
+  }
+
+  async ensureGeneration(meta: VaultMeta, fresh: string): Promise<string> {
+    this.check();
+    return this.db.transaction('rw', this.db.meta, async () => {
+      const stored = ((await this.db.meta.get('vault'))?.value as VaultMeta | undefined) ?? null;
+      if (!stored || canonicalJSON(stored) !== canonicalJSON(meta)) throw new WorkspaceChangedError(stored ? 'changed' : 'deleted');
+      const gen = ((await this.db.meta.get('generation'))?.value as string | undefined) ?? null;
+      if (gen) return gen;
+      await this.db.meta.put({ key: 'generation', value: fresh });
+      return fresh;
+    });
+  }
+
+  /** Phase 9I: the workspace check, inside the caller's read-write transaction (throws → the transaction aborts). */
+  private async assertWorkspace(expected: WorkspaceIdentity): Promise<void> {
+    const stored = ((await this.db.meta.get('vault'))?.value as VaultMeta | undefined) ?? null;
+    const gen = ((await this.db.meta.get('generation'))?.value as string | undefined) ?? null;
+    const change = workspaceChange(stored, gen, expected);
+    if (change) throw new WorkspaceChangedError(change);
+  }
+
+  async saveVaultMetaIf(expected: WorkspaceIdentity, next: VaultMeta): Promise<void> {
+    this.check();
+    await this.db.transaction('rw', this.db.meta, async () => {
+      await this.assertWorkspace(expected);
+      await this.db.meta.put({ key: 'vault', value: next });
+    });
+  }
+
   async loadRows(): Promise<EncryptedRow[]> {
+    this.check();
     return this.db.rows.toArray();
   }
 
   async writeRows(rows: EncryptedRow[]): Promise<void> {
+    this.check();
     await this.db.transaction('rw', this.db.rows, async () => {
       await this.db.rows.bulkPut(rows);
     });
   }
 
   async loadRevision(): Promise<string | null> {
+    this.check();
     return ((await this.db.meta.get('revision'))?.value as string | undefined) ?? null;
   }
 
@@ -58,8 +130,10 @@ export class DexieAdapter implements StorageAdapter {
    * runs read-write transactions on the same stores one at a time, also across tabs, so two tabs can't both pass the
    * check with the same revision.
    */
-  async writeRowsIfRevision(rows: EncryptedRow[], expected: string | null, next: string): Promise<boolean> {
+  async writeRowsIfRevision(rows: EncryptedRow[], expected: string | null, next: string, workspace: WorkspaceIdentity): Promise<boolean> {
+    this.check();
     return this.db.transaction('rw', this.db.rows, this.db.meta, async () => {
+      await this.assertWorkspace(workspace); // Phase 9I: same workspace, same generation, same key slots
       const current = ((await this.db.meta.get('revision'))?.value as string | undefined) ?? null;
       if (current !== expected) return false;
       if (rows.length) await this.db.rows.bulkPut(rows);
@@ -68,9 +142,11 @@ export class DexieAdapter implements StorageAdapter {
     });
   }
 
-  async replaceAll(meta: VaultMeta, rows: EncryptedRow[]): Promise<void> {
+  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string): Promise<void> {
+    this.check();
     await this.db.transaction('rw', this.db.rows, this.db.meta, async () => {
       await this.db.meta.delete('revision');
+      await this.db.meta.put({ key: 'generation', value: generation });
       await this.db.rows.clear();
       await this.db.rows.bulkPut(rows);
       await this.db.meta.put({ key: 'vault', value: meta });
@@ -79,6 +155,7 @@ export class DexieAdapter implements StorageAdapter {
 
   /** Crypto-shred: overwrite the wrapped keys with random bytes, then delete the database. */
   async wipe(): Promise<void> {
+    this.check();
     const meta = await this.loadVaultMeta();
     if (meta) {
       const junk = toBase64(crypto.getRandomValues(new Uint8Array(48)));
@@ -87,10 +164,11 @@ export class DexieAdapter implements StorageAdapter {
     }
     this.db.close();
     await Dexie.delete(this.name);
-    this.db = new ClarityDB(this.name);
+    this.db = this.connect();
   }
 
   async getDeviceId(): Promise<string> {
+    this.check();
     const r = await this.db.meta.get('device');
     if (r) return r.value as string;
     const id = `web_${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')}`;

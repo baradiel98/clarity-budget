@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import type { StorageAdapter } from '@clarity/data';
+import { canonicalJSON, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceIdentity } from '@clarity/data';
 import { toBase64, type EncryptedRow, type VaultMeta } from '@clarity/security';
 import * as ExpoCrypto from 'expo-crypto';
 
@@ -50,6 +50,51 @@ export class SQLiteAdapter implements StorageAdapter {
     await db.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'vault', JSON.stringify(meta));
   }
 
+  async loadGeneration(): Promise<string | null> {
+    const db = await this.open();
+    return (await db.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'generation'))?.value ?? null;
+  }
+
+  /** Phase 9I: start a new workspace in one transaction; refused if a vault record exists. */
+  async createWorkspace(meta: VaultMeta, generation: string): Promise<void> {
+    const db = await this.open();
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      if (await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'vault')) throw new Error('A workspace already exists on this device.');
+      await txn.runAsync("DELETE FROM meta WHERE key = 'revision'");
+      await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'generation', generation);
+      await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'vault', JSON.stringify(meta));
+    });
+  }
+
+  async ensureGeneration(meta: VaultMeta, fresh: string): Promise<string> {
+    const db = await this.open();
+    let gen = fresh;
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      const v = await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'vault');
+      if (!v || canonicalJSON(JSON.parse(v.value)) !== canonicalJSON(meta)) throw new WorkspaceChangedError(v ? 'changed' : 'deleted');
+      const g = await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'generation');
+      if (g) gen = g.value;
+      else await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'generation', fresh);
+    });
+    return gen;
+  }
+
+  /** Phase 9I: the workspace check inside the caller's exclusive transaction (throws → it rolls back). */
+  private async assertWorkspace(txn: SQLite.SQLiteDatabase, expected: WorkspaceIdentity): Promise<void> {
+    const v = await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'vault');
+    const g = await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'generation');
+    const change = workspaceChange(v ? (JSON.parse(v.value) as VaultMeta) : null, g?.value ?? null, expected);
+    if (change) throw new WorkspaceChangedError(change);
+  }
+
+  async saveVaultMetaIf(expected: WorkspaceIdentity, next: VaultMeta): Promise<void> {
+    const db = await this.open();
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      await this.assertWorkspace(txn, expected);
+      await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'vault', JSON.stringify(next));
+    });
+  }
+
   async loadRows(): Promise<EncryptedRow[]> {
     const db = await this.open();
     const rows = await db.getAllAsync<RowRecord>('SELECT * FROM rows');
@@ -75,10 +120,11 @@ export class SQLiteAdapter implements StorageAdapter {
   }
 
   /** Phase 4A.5.14: compare-and-write inside one exclusive transaction (see StorageAdapter.writeRowsIfRevision). */
-  async writeRowsIfRevision(rows: EncryptedRow[], expected: string | null, next: string): Promise<boolean> {
+  async writeRowsIfRevision(rows: EncryptedRow[], expected: string | null, next: string, workspace: WorkspaceIdentity): Promise<boolean> {
     const db = await this.open();
     let ok = false;
     await db.withExclusiveTransactionAsync(async (txn) => {
+      await this.assertWorkspace(txn, workspace); // Phase 9I
       const cur = await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'revision');
       if ((cur?.value ?? null) !== expected) return;
       for (const r of rows) {
@@ -93,10 +139,11 @@ export class SQLiteAdapter implements StorageAdapter {
     return ok;
   }
 
-  async replaceAll(meta: VaultMeta, rows: EncryptedRow[]): Promise<void> {
+  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string): Promise<void> {
     const db = await this.open();
     await db.withExclusiveTransactionAsync(async (txn) => {
       await txn.runAsync("DELETE FROM meta WHERE key = 'revision'");
+      await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'generation', generation);
       await txn.runAsync('DELETE FROM rows');
       for (const r of rows) {
         await txn.runAsync(
