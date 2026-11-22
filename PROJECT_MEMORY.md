@@ -55,7 +55,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified]** Web app is complete for Phase 1. Unit, end-to-end (Chromium) and network-audit tests pass.
 - **[Verified]** The mobile app type-checks, passes its Jest tests and bundles for iOS and Android. It has **not** been run on a device.
 - **[Decision]** Mobile split editing is deferred to the web app; mobile preserves splits when editing.
-- **[Decision]** Mobile background auto-lock is capped at 5 minutes.
+- **[Decision]** Mobile background auto-lock is capped at 5 minutes. (Phase 9E: the foreground idle lock uses the Auto-lock setting uncapped.)
 - **[Verified]** One React version (19.3.0) is pinned via root `overrides`. Expo SDK 58 requires it, and two copies break hooks.
 
 ## Web redesign (2026-11-13)
@@ -1139,3 +1139,11 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified]** Full runs after the final change: shared 1,278 passed (1 skipped); mobile 208 passed; web Playwright 344 passed, 10 skipped, 1 failed (the known F1 dark focus-ring test, untouched); lint, typechecks, web build and mobile bundle export pass.
 - **[Needs a device]** Which decimal key the iOS/Android `decimal-pad` shows in a comma locale, and how pasted text arrives, can't be verified here; the parser accepts either key.
 
+## Phase 9E (2026-11-22): mobile foreground idle lock (audit M4)
+- **[Verified root cause]** Mobile only locked on return from the background (`shouldLockOnResume`); while the app stayed open nothing timed inactivity, so an unattended open phone stayed unlocked indefinitely. The web already had an idle timer.
+- **[Verified implementation]** `apps/mobile/src/state/activity.ts` (last-input time, guard, pure `idleTimeoutMs` / `idleRemainingMs` / `idleExpired`); `session.tsx`: root `View` capture handlers (touch start/move) mark input, one `setTimeout` per unlocked non-demo session while active, re-timed on setting change, cleared on background/lock/unmount; the resume check also locks when foreground idle time has run out; input after the timeout locks and is held back. `Field.tsx` `Input` marks typing. `WorkspaceStore.whenSettled()` (packages/data) lets the idle lock wait for a save already under way. Preferences wording changed to the web's label, "Lock automatically after", with a hint naming both rules.
+- **[Decision]** Returning to the app is not input (time away counts as idle). Timeout = the Auto-lock minutes exactly (setting validated 1–240; invalid values fall back to 1 minute). Demo: no idle lock (unchanged behaviour, matches web). No new dependency, no native module.
+- **[Verified]** `apps/mobile/test/idle-lock.test.tsx` (18 tests on the real SessionProvider and encrypted store, Jest fake timers): exact timeout, reset by touch/typing, non-input changes, setting change, single timer and cleanup, late input after sleep, unlock starts fresh, background/return (existing 5-minute and setting rules, idle-plus-away, iOS inactive), repeated events lock once, key and data cleared, saved rows unchanged, in-flight save waited for, passphrase, recovery-key and biometric unlocks, demo. Mutation checks: removing the timer, the save wait, the resume idle check or the touch guard each fails at least one test.
+- **[Lesson]** RNTL 14: `render`, `unmount` and `fireEvent` are async; await them. An un-awaited `act()` left later renders unflushed and made following tests read a stale tree.
+- **[Pre-existing risk, not fixed (out of scope)]** The manual lock and the return-from-background lock call `store.lock()` without waiting for a save in progress; a lock landing mid-save could zero the key between record encryptions. The idle lock waits (`whenSettled`); the same wait could be applied to the other paths later.
+- **[Needs a device]** Touch capture inside native modals, sheets and scroll views; VoiceOver/TalkBack activations; screen-off/wake AppState sequences.

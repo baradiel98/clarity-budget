@@ -26,7 +26,7 @@ export default function Preferences() {
           <Field label="Appearance">
             <Segmented label="Theme" value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
           </Field>
-          <Field label="Lock after leaving the app for" hint="On this phone the app always locks after 5 minutes in the background, even if a longer time is chosen.">
+          <Field label="Lock automatically after" hint="Locks after this long with no touch or typing while Clarity is open. After you leave the app it always locks within 5 minutes, even if a longer time is chosen.">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {[1, 5, 15].map((m) => <Chip key={m} label={`${m} min`} on={data.settings.autoLockMinutes === m} onPress={() => void run((ctx) => updateSettings(ctx, { autoLockMinutes: m }))} />)}
             </View>

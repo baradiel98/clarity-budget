@@ -174,6 +174,14 @@ export class WorkspaceStore {
     return this.locked;
   }
 
+  /**
+   * Phase 9E: resolves once every change already queued has finished (saved or failed). Lets an automatic lock wait for
+   * a save that is under way instead of clearing the key in the middle of it. Never rejects.
+   */
+  whenSettled(): Promise<void> {
+    return this.queue.then(() => undefined, () => undefined);
+  }
+
   // ─── reading ───
 
   get data(): WorkspaceData {

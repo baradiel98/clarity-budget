@@ -79,8 +79,16 @@ On mobile, everyday unlock uses biometrics, so the KDF runs only:
 | Records | IndexedDB (Dexie), ciphertext only | expo-sqlite table, ciphertext only |
 | Key slots | IndexedDB (wrapped keys) | SQLite (wrapped keys) |
 | Biometric unlock | not in Phase 1 (WebAuthn PRF support is uneven) | MK copy in Keychain/Keystore via `expo-secure-store` with `requireAuthentication`; falls back to the passphrase if biometrics change or fail |
-| Auto-lock | after inactivity (default 15 min) and when the tab is hidden for that long | when the app goes to the background (configurable grace period); content hidden in the app switcher |
+| Auto-lock | after inactivity (default 15 min) and when the tab is hidden for that long | after the Auto-lock time with no touch or typing while the app is open (Phase 9E), and on return from the background after the Auto-lock time or 5 minutes, whichever is shorter; content hidden in the app switcher |
 | Persistence | `navigator.storage.persist()` requested; result shown in the Privacy Center | app sandbox |
+
+### Mobile foreground idle lock (Phase 9E, audit M4)
+- **Input:** a touch starting or moving anywhere in the app (one capture-phase handler on the root view in `SessionProvider`, which never takes the touch) and text typed into the shared `Input` (covers hardware keyboards). Rendering, data changes, automatic saves, the daily date tick and lifecycle events are not input. Returning to the app is not input either: time away counts as idle.
+- **Timeout:** exactly the Auto-lock setting (1–240 minutes; the phone offers 1, 5 or 15). The 5-minute cap applies only to time in the background. There is no "never" option. Off in the sample-data demo, as before (and as on the web).
+- **One timer** per unlocked session while the app is active (`src/state/activity.ts`, `session.tsx`); re-timed when the setting changes, stopped on background, lock and unmount. The unlock starts a fresh period: input made before it never counts.
+- **Late input:** if the timeout has already passed when input arrives (timers held back while the phone slept), the app locks and the touch is held back instead of reopening the session. The return-to-app check includes foreground idle time and locks in the same update that removes the app-switcher cover.
+- **Uses the existing lock:** `WorkspaceStore.lock()` (key zeroed, decrypted data dropped) and the session `lock()` (capture drafts and session-only state cleared, lock screen shown). It first waits for a save already in progress (`whenSettled()`), so a key is never cleared during a write. Unlock methods, encryption and key handling are unchanged.
+- **Needs a device:** whether every touch reaches the root capture handler inside native modals, sheets and scroll views; VoiceOver/TalkBack activations (which may not produce touches; a screen-reader user may be locked while navigating without activating); the exact AppState sequence for screen-off and wake on each OS.
 
 ### Insight state (Phase 6F)
 Dismissed and reviewed insights are rows of the logical table `insightStates`, encrypted like every other row. The row id is random (`ins_` + 16 base-36 characters); the finding's key (which can contain a payee name), its fingerprint and the transactions it rests on are only inside the ciphertext, never in the storage index or the backup file's plain JSON. Added without a schema version change: an older app skips the table and keeps its rows (verified by tests). The financial engine never reads it.

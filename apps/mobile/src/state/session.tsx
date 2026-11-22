@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, View, type AppStateStatus } from 'react-native';
 import * as ExpoCrypto from 'expo-crypto';
 import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, WorkspaceStore, type Ctx, type Op } from '@clarity/data';
 import { localISODate, TABLES, type ISODate, type WorkspaceData } from '@clarity/shared';
 import { biometricSupport, disableBiometric, enableBiometric, isBiometricEnabled, readBiometricKey, type BiometricSupport } from '../platform/biometrics';
 import { provider } from '../platform/crypto';
 import { SQLiteAdapter } from '../platform/sqliteAdapter';
+import { userActivity, idleExpired, idleRemainingMs } from './activity';
 import { captureStore } from './capture';
 
 type Phase = { kind: 'loading' } | { kind: 'welcome' } | { kind: 'locked' } | { kind: 'ready'; store: WorkspaceStore; demo: boolean };
@@ -41,6 +42,7 @@ export function shouldLockOnResume(backgroundedAt: number | null, now: number, a
   return now - backgroundedAt >= Math.min(autoLockMinutes * 60_000, MAX_BACKGROUND_MS);
 }
 const adapter = new SQLiteAdapter();
+const onInput = () => !userActivity.mark();
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
@@ -82,7 +84,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (s === 'background') backgroundedAt.current = Date.now();
       if (s === 'active') {
         setToday(localISODate(new Date()));
-        if (p.kind === 'ready' && !p.demo && shouldLockOnResume(backgroundedAt.current, Date.now(), p.store.data.settings.autoLockMinutes)) lock();
+        const now = Date.now();
+        const minutes = p.kind === 'ready' ? p.store.data.settings.autoLockMinutes : 0;
+        // Phase 9E: returning is not input; time away counts as idle, so the foreground timeout is checked here too
+        // (in the same update that removes the app-switcher cover, so nothing is shown before the lock)
+        if (p.kind === 'ready' && !p.demo && (shouldLockOnResume(backgroundedAt.current, now, minutes) || idleExpired(userActivity.lastAt, now, minutes))) lock();
         backgroundedAt.current = null;
       }
     });
@@ -92,6 +98,57 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       clearInterval(tick);
     };
   }, [lock]);
+
+  // Phase 9E (audit M4): lock after the Auto-lock time with no touch or typing while the app stays open. Off in the
+  // demo (sample data, like the web and the background lock). One timer per unlocked session and foreground spell.
+  const idleStore = phase.kind === 'ready' && !phase.demo ? phase.store : null;
+  const idleLock = useCallback(async (store: WorkspaceStore) => {
+    await store.whenSettled(); // a save already under way finishes first; the key is never cleared mid-write
+    const p = phaseRef.current;
+    if (p.kind !== 'ready' || p.store !== store) return; // already locked, or a different session by now
+    store.lock(); // at once, so nothing queued after this point can run
+    lock();
+  }, [lock]);
+  useEffect(() => {
+    if (idleStore) userActivity.reset(); // the unlock itself starts the idle period; earlier input never counts
+  }, [idleStore]);
+  useEffect(() => {
+    if (!idleStore || !appActive) return; // background: the resume check above decides
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let done = false;
+    const minutes = () => idleStore.data.settings.autoLockMinutes;
+    const expire = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      void idleLock(idleStore);
+    };
+    const arm = () => {
+      clearTimeout(timer);
+      if (done) return;
+      const left = idleRemainingMs(userActivity.lastAt, Date.now(), minutes());
+      if (left <= 0) return expire();
+      timer = setTimeout(arm, left); // on firing, re-checks: input since then pushes it back
+    };
+    // input after the timeout (e.g. timers held back while the phone slept) locks instead of keeping the app open
+    userActivity.setGuard((now) => {
+      if (!done && idleRemainingMs(userActivity.lastAt, now, minutes()) <= 0) expire();
+      return done;
+    });
+    let armedFor = minutes();
+    const unsubscribe = idleStore.subscribe(() => {
+      if (idleStore.isLocked || minutes() === armedFor) return;
+      armedFor = minutes(); // the Auto-lock time changed while open: re-time from the last input
+      arm();
+    });
+    arm();
+    return () => {
+      done = true;
+      clearTimeout(timer);
+      unsubscribe();
+      userActivity.setGuard(null);
+    };
+  }, [idleStore, appActive, idleLock]);
 
   const ready = (store: WorkspaceStore) => setPhase({ kind: 'ready', store, demo: false });
 
@@ -177,7 +234,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }),
     [phase, today, appActive, pendingRecoveryKey, introActive, bio, lock],
   );
-  return <SessionCtx.Provider value={session}>{children}</SessionCtx.Provider>;
+  return (
+    <SessionCtx.Provider value={session}>
+      {/* Phase 9E: every touch passes through here first (capture phase) and counts as input; this never takes the
+          touch, unless the session has already timed out, when the touch is held back and the app locks */}
+      <View style={{ flex: 1 }} testID="activity-root" onStartShouldSetResponderCapture={onInput} onMoveShouldSetResponderCapture={onInput}>
+        {children}
+      </View>
+    </SessionCtx.Provider>
+  );
 }
 
 export function useSession(): Session {
