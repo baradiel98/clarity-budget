@@ -62,6 +62,13 @@ export class WorkspaceStore {
   private undoStack: UndoEntry[] = [];
   private queue: Promise<unknown> = Promise.resolve();
   private locked = false;
+  /**
+   * Phase 9F: set the moment a save-safe lock is requested (`lockWhenSettled`). From then on no new write or key
+   * operation may start; the one already running finishes, then the key is cleared. `active` counts running operations.
+   */
+  private closing = false;
+  private closingDone: Promise<void> | null = null;
+  private active = 0;
   /** Phase 4A.5.14: the storage revision this copy of the data corresponds to (see StorageAdapter.writeRowsIfRevision). */
   private revision: string | null = null;
   /** Phase 8B: set by the static constructors only (see UnlockMethod). */
@@ -166,7 +173,7 @@ export class WorkspaceStore {
    * The master key is already in memory while unlocked; this does not create new key material.
    */
   copyMasterKey(): Uint8Array {
-    this.assertUnlocked();
+    this.assertOpen();
     return this.mk.slice();
   }
 
@@ -180,6 +187,33 @@ export class WorkspaceStore {
    */
   whenSettled(): Promise<void> {
     return this.queue.then(() => undefined, () => undefined);
+  }
+
+  /**
+   * Phase 9F: lock without ever clearing the key during a write.
+   *  - No write or key operation is running: locks at once (synchronously), exactly like `lock()`.
+   *  - One is running: no new one may start from this moment (they fail with "Locked", nothing written); the running one
+   *    finishes, whether it succeeds or fails, and the key is cleared straight after.
+   * Calling it again while waiting returns the same promise. Never rejects.
+   */
+  lockWhenSettled(): Promise<void> {
+    if (this.locked) return Promise.resolve();
+    if (this.closingDone) return this.closingDone;
+    this.closing = true;
+    if (this.active === 0) {
+      this.lock();
+      return Promise.resolve();
+    }
+    // queued operations that had not started fail fast (closing); the lock runs once the running one has settled
+    const done = this.queue.then(() => this.lock(), () => this.lock());
+    this.queue = done.catch(() => undefined);
+    this.closingDone = done;
+    return done;
+  }
+
+  /** True from a save-safe lock request until the key is cleared (the UI keeps the workspace covered meanwhile). */
+  get isClosing(): boolean {
+    return this.closing && !this.locked;
   }
 
   // ─── reading ───
@@ -203,7 +237,7 @@ export class WorkspaceStore {
 
   /** The raw master key (mobile stores a copy in the Keychain/Keystore for biometric unlock). */
   exportMasterKey(): Uint8Array {
-    this.assertUnlocked();
+    this.assertOpen();
     return Uint8Array.from(this.mk);
   }
 
@@ -220,36 +254,54 @@ export class WorkspaceStore {
 
   /** Encrypt and persist ops atomically, then update memory. Serialized so writes never interleave. */
   apply(ops: Op[], opts: { undoLabel?: string; now?: number } = {}): Promise<void> {
+    return this.serialize(() => this.applyNow(ops, opts));
+  }
+
+  private async applyNow(ops: Op[], opts: { undoLabel?: string; now?: number }): Promise<void> {
+    if (ops.length === 0) return;
+    const now = opts.now ?? Date.now();
+    const before = this._data;
+    const after = applyOps(before, ops);
+    const rows: EncryptedRow[] = [];
+    const seen = new Set<string>();
+    for (let i = ops.length - 1; i >= 0; i--) {
+      const op = ops[i]!;
+      const id = op.t === 'put' ? op.value.id : op.id;
+      const key = `${op.table}/${id}`;
+      if (seen.has(key)) continue; // last op for a row wins
+      seen.add(key);
+      rows.push(op.t === 'put' ? await this.encrypt(op.table, id, op.value, now) : tombstone(op.table, id, this.meta.keyVersion, now, this.deviceId));
+    }
+    // Phase 4A.5.14: only if no other tab/window has written since this copy was loaded; otherwise nothing is
+    // written, the latest data is loaded, and the caller is told (the change was decided against old data)
+    const next = this.newRevision();
+    if (!(await this.adapter.writeRowsIfRevision(rows, this.revision, next))) { // throws → memory unchanged
+      await this.reloadNow();
+      throw new StaleDataError();
+    }
+    this.revision = next;
+    this._data = after;
+    if (opts.undoLabel) {
+      this.undoStack.push({ label: opts.undoLabel, ops: inverseOps(before, ops) });
+      if (this.undoStack.length > 20) this.undoStack.shift();
+    }
+    this.emit();
+  }
+
+  /**
+   * Phase 9F: run one write or key operation after those already queued, never two at once. It starts only if the store
+   * is unlocked and no lock has been requested; while it runs it is counted, so a save-safe lock waits for it.
+   */
+  private serialize<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.locked || this.closing) return Promise.reject(new Error('Locked')); // refused at once, not after the queue
     const run = async () => {
-      this.assertUnlocked();
-      if (ops.length === 0) return;
-      const now = opts.now ?? Date.now();
-      const before = this._data;
-      const after = applyOps(before, ops);
-      const rows: EncryptedRow[] = [];
-      const seen = new Set<string>();
-      for (let i = ops.length - 1; i >= 0; i--) {
-        const op = ops[i]!;
-        const id = op.t === 'put' ? op.value.id : op.id;
-        const key = `${op.table}/${id}`;
-        if (seen.has(key)) continue; // last op for a row wins
-        seen.add(key);
-        rows.push(op.t === 'put' ? await this.encrypt(op.table, id, op.value, now) : tombstone(op.table, id, this.meta.keyVersion, now, this.deviceId));
+      this.assertOpen();
+      this.active++;
+      try {
+        return await fn();
+      } finally {
+        this.active--;
       }
-      // Phase 4A.5.14: only if no other tab/window has written since this copy was loaded; otherwise nothing is
-      // written, the latest data is loaded, and the caller is told (the change was decided against old data)
-      const next = this.newRevision();
-      if (!(await this.adapter.writeRowsIfRevision(rows, this.revision, next))) { // throws → memory unchanged
-        await this.reloadNow();
-        throw new StaleDataError();
-      }
-      this.revision = next;
-      this._data = after;
-      if (opts.undoLabel) {
-        this.undoStack.push({ label: opts.undoLabel, ops: inverseOps(before, ops) });
-        if (this.undoStack.length > 20) this.undoStack.shift();
-      }
-      this.emit();
     };
     const p = this.queue.then(run, run);
     this.queue = p.catch(() => undefined);
@@ -269,12 +321,15 @@ export class WorkspaceStore {
 
   // ─── keys ───
 
-  async changePassphrase(current: string, next: string, now = Date.now()): Promise<void> {
-    this.assertUnlocked();
-    await unlockWithPassphrase(this.provider, this.meta, current); // re-verify
-    const meta = await changePassphrase(this.provider, this.meta, this.mk, next, now);
-    await this.adapter.saveVaultMeta(meta);
-    this.meta = meta;
+  // Phase 9F: the key operations below use the master key across awaits, so they run in the write queue like `apply`
+  // (a save-safe lock waits for them; none starts once a lock is requested).
+  changePassphrase(current: string, next: string, now = Date.now()): Promise<void> {
+    return this.serialize(async () => {
+      await unlockWithPassphrase(this.provider, this.meta, current); // re-verify
+      const meta = await changePassphrase(this.provider, this.meta, this.mk, next, now);
+      await this.adapter.saveVaultMeta(meta);
+      this.meta = meta;
+    });
   }
 
   /**
@@ -295,8 +350,11 @@ export class WorkspaceStore {
    *    the recovery slot is kept. One write of the vault meta (one row): before it the old passphrase works, after it
    *    only the new one does; if it fails, nothing changed.
    */
-  async resetPassphraseWithRecoveryKey(recoveryKey: string, next: string, now = Date.now()): Promise<void> {
-    this.assertUnlocked();
+  resetPassphraseWithRecoveryKey(recoveryKey: string, next: string, now = Date.now()): Promise<void> {
+    return this.serialize(() => this.resetPassphraseNow(recoveryKey, next, now));
+  }
+
+  private async resetPassphraseNow(recoveryKey: string, next: string, now: number): Promise<void> {
     if (this.unlockMethod !== 'recovery_key') throw new RecoveryResetNotAllowedError();
     const policy = checkPassphrase(next);
     if (!policy.ok) throw new PassphrasePolicyError(policy.message);
@@ -323,18 +381,21 @@ export class WorkspaceStore {
     }
   }
 
-  async regenerateRecoveryKey(now = Date.now()): Promise<string> {
-    this.assertUnlocked();
-    const r = await regenerateRecoveryKey(this.provider, this.meta, this.mk, now);
-    await this.adapter.saveVaultMeta(r.meta);
-    this.meta = r.meta;
-    return r.recoveryKey;
+  regenerateRecoveryKey(now = Date.now()): Promise<string> {
+    return this.serialize(async () => {
+      const r = await regenerateRecoveryKey(this.provider, this.meta, this.mk, now);
+      await this.adapter.saveVaultMeta(r.meta);
+      this.meta = r.meta;
+      return r.recoveryKey;
+    });
   }
 
-  async removeRecoveryKey(now = Date.now()): Promise<void> {
-    const meta = removeRecoveryKey(this.meta, now);
-    await this.adapter.saveVaultMeta(meta);
-    this.meta = meta;
+  removeRecoveryKey(now = Date.now()): Promise<void> {
+    return this.serialize(async () => {
+      const meta = removeRecoveryKey(this.meta, now);
+      await this.adapter.saveVaultMeta(meta);
+      this.meta = meta;
+    });
   }
 
   get hasRecoveryKey(): boolean {
@@ -343,24 +404,33 @@ export class WorkspaceStore {
 
   // ─── backup ───
 
-  async exportBackup(platform: BackupFile['appPlatform'], now = Date.now()): Promise<string> {
-    this.assertUnlocked();
-    const rows = await this.adapter.loadRows();
-    const text = serializeBackup(makeBackup(this.meta, rows, SCHEMA_VERSION, now, platform));
-    await this.apply([{ t: 'put', table: 'settings', value: { ...this._data.settings, lastBackupAt: now, txSinceBackup: 0, updatedAt: now } }], { now });
-    return text;
+  exportBackup(platform: BackupFile['appPlatform'], now = Date.now()): Promise<string> {
+    // one queued operation: reading the rows and recording the backup date (an inner `apply` here would wait on itself)
+    return this.serialize(async () => {
+      const rows = await this.adapter.loadRows();
+      const text = serializeBackup(makeBackup(this.meta, rows, SCHEMA_VERSION, now, platform));
+      await this.applyNow([{ t: 'put', table: 'settings', value: { ...this._data.settings, lastBackupAt: now, txSinceBackup: 0, updatedAt: now } }], { now });
+      return text;
+    });
   }
 
+  /** Phase 9F: waits for a write already running (none may start once the wipe begins), then deletes and locks. */
   async wipe(): Promise<void> {
-    await this.adapter.wipe();
+    const wasClosing = this.closing;
+    this.closing = true;
+    await this.whenSettled();
+    try {
+      await this.adapter.wipe();
+    } catch (e) {
+      this.closing = wasClosing; // nothing deleted: the store stays as it was
+      throw e;
+    }
     this.lock();
   }
 
   /** Phase 4A.5.14: load the latest data from storage (e.g. after another tab changed it). Clears the undo history. */
   reload(): Promise<void> {
-    const p = this.queue.then(() => this.reloadNow(), () => this.reloadNow());
-    this.queue = p.catch(() => undefined);
-    return p;
+    return this.serialize(() => this.reloadNow());
   }
 
   // ─── internals ───
@@ -381,6 +451,11 @@ export class WorkspaceStore {
 
   private assertUnlocked() {
     if (this.locked) throw new Error('Locked');
+  }
+
+  /** Phase 9F: unlocked and no lock requested (for starting an operation or handing out the key). */
+  private assertOpen() {
+    if (this.locked || this.closing) throw new Error('Locked');
   }
 
   private emit() {

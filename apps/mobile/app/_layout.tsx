@@ -87,13 +87,14 @@ function Unlocked() {
 /** Status bar, toasts, and the privacy overlay that hides content in the app switcher. */
 function Chrome({ children }: { children: React.ReactNode }) {
   const { c, scheme } = useTheme();
-  const { appActive } = useSession();
+  const { appActive, locking } = useSession();
   return (
     <ToastProvider>
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         {children}
-        {!appActive && (
+        {/* Phase 9F: also while a lock waits for a save to finish (the cover takes every touch) */}
+        {(!appActive || locking) && (
           <View style={{ position: 'absolute', inset: 0, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Image source={require('../assets/splash-icon.png')} style={{ width: 72, height: 72 }} />
           </View>

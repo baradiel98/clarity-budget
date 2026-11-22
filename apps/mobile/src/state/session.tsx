@@ -15,6 +15,8 @@ interface Session {
   phase: Phase;
   today: ISODate;
   appActive: boolean;
+  /** Phase 9F: a lock is waiting for a save in progress; the workspace stays covered until it finishes. */
+  locking: boolean;
   pendingRecoveryKey: string | null;
   clearPendingRecoveryKey(): void;
   introActive: boolean;
@@ -48,6 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [today, setToday] = useState(() => localISODate(new Date()));
   const [appActive, setAppActive] = useState(true);
+  const [locking, setLocking] = useState(false);
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
   const [introActive, setIntroActive] = useState(false);
   const [bio, setBio] = useState<BiometricSupport & { enabled: boolean }>({ available: false, label: 'biometrics', enabled: false });
@@ -67,12 +70,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
+  // Phase 9F: the one lock used by the manual lock, the idle lock and the return-from-background lock. Nothing being
+  // saved: locks at once, in the same update as before. A save running: no new change can start from this moment, the
+  // workspace is covered, and the key is cleared (and the lock screen shown) as soon as that save finishes or fails.
   const lock = useCallback(() => {
+    const p = phaseRef.current;
+    if (p.kind !== 'ready') return;
     captureStore.clear(); // drafts may describe spending: never keep them past a lock
-    setPhase((p) => {
-      if (p.kind !== 'ready') return p;
-      p.store.lock();
-      return p.demo ? { kind: 'welcome' } : { kind: 'locked' };
+    const store = p.store;
+    const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? (p.demo ? { kind: 'welcome' } : { kind: 'locked' }) : cur));
+    if (store.isClosing) return; // already waiting: one lock per save
+    const settled = store.lockWhenSettled();
+    if (store.isLocked) return show();
+    setLocking(true);
+    void settled.then(() => {
+      setLocking(false);
+      show();
     });
   }, []);
 
@@ -102,13 +115,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Phase 9E (audit M4): lock after the Auto-lock time with no touch or typing while the app stays open. Off in the
   // demo (sample data, like the web and the background lock). One timer per unlocked session and foreground spell.
   const idleStore = phase.kind === 'ready' && !phase.demo ? phase.store : null;
-  const idleLock = useCallback(async (store: WorkspaceStore) => {
-    await store.whenSettled(); // a save already under way finishes first; the key is never cleared mid-write
-    const p = phaseRef.current;
-    if (p.kind !== 'ready' || p.store !== store) return; // already locked, or a different session by now
-    store.lock(); // at once, so nothing queued after this point can run
-    lock();
-  }, [lock]);
   useEffect(() => {
     if (idleStore) userActivity.reset(); // the unlock itself starts the idle period; earlier input never counts
   }, [idleStore]);
@@ -121,7 +127,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      void idleLock(idleStore);
+      lock(); // save-safe (Phase 9F): waits for a save already under way
     };
     const arm = () => {
       clearTimeout(timer);
@@ -148,7 +154,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       unsubscribe();
       userActivity.setGuard(null);
     };
-  }, [idleStore, appActive, idleLock]);
+  }, [idleStore, appActive, lock]);
 
   const ready = (store: WorkspaceStore) => setPhase({ kind: 'ready', store, demo: false });
 
@@ -157,6 +163,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       phase,
       today,
       appActive,
+      locking,
       pendingRecoveryKey,
       clearPendingRecoveryKey: () => setPendingRecoveryKey(null),
       introActive,
@@ -217,10 +224,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPhase({ kind: 'ready', store, demo: true });
       },
       exitDemo() {
-        setPhase((p) => {
-          if (p.kind === 'ready') p.store.lock();
-          return { kind: 'loading' };
-        });
+        const p = phaseRef.current;
+        if (p.kind === 'ready') void p.store.lockWhenSettled(); // sample data in memory only; never cleared mid-write
+        setPhase({ kind: 'loading' });
         void WorkspaceStore.exists(adapter).then((e) => setPhase(e ? { kind: 'locked' } : { kind: 'welcome' }));
       },
       lock,
@@ -232,7 +238,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPhase({ kind: 'welcome' });
       },
     }),
-    [phase, today, appActive, pendingRecoveryKey, introActive, bio, lock],
+    [phase, today, appActive, locking, pendingRecoveryKey, introActive, bio, lock],
   );
   return (
     <SessionCtx.Provider value={session}>
