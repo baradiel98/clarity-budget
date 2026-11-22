@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clearInsightStates, setInsightState } from '@clarity/data';
 import {
-  buildInsightsView, buildSpendingView, buildUnusualView, createSessionDismissals, detectRecurringPayments, insightResolver, recurringFingerprint,
+  buildInsightsView, spendingViewCached, buildUnusualView, createSessionDismissals, detectRecurringPayments, insightResolver, recurringFingerprint,
   type InsightMark, type InsightsInput, type InsightStateLike, type InsightsView, type RecurringDetection, type SessionDismissals, type SpendingView, type UnusualView,
 } from '@clarity/insights';
 import { useData, useRun, useSession, useStore } from './session';
@@ -118,7 +118,7 @@ export function useSpendingView(): SpendingView | null {
     const t = setTimeout(() => setReady(input), 0);
     return () => clearTimeout(t);
   }, [input]);
-  return useMemo(() => (ready ? buildSpendingView(ready, records) : null), [ready, records]);
+  return useMemo(() => (ready ? spendingViewCached(ready, records) : null), [ready, records]); // Phase 9B: shared with Ask
 }
 
 /** Phase 6E: unusual activity (packages/insights `buildUnusualView`); same loading and state pattern as above. */

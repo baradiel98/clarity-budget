@@ -3,7 +3,7 @@ import {
   accountBalance, balanceOnDate, scheduleDates, buildDailyLedger, buildDashboard, canIAfford, computeSafeToSpend, describeSchedule, ledgerDayExplanation, monthlySeries, pendingItems, postedBalance,
   monthsEnding, periodTotals, planningWindowEnd, spendingByCategory, expandOccurrences, nextIncome, INCOME_LOOKAHEAD_DAYS, type IncomeRef, type Dashboard, type EngineInput, type LedgerBasis, type UpcomingItem,
 } from '@clarity/engine';
-import { buildInsightsView, buildLowPointExplanation, buildSpendingView, buildUnusualView, type InsightStates } from '@clarity/insights';
+import { buildInsightsView, buildLowPointExplanation, spendingViewCached, buildUnusualView, type InsightStates } from '@clarity/insights';
 import { addDays, endOfMonth, formatShortDate, formatWeekdayDate, minISO, type Account, type Cents, type CurrencyCode, type ID, type ISODate, type Transaction } from '@clarity/shared';
 import { payeesOf } from './entities';
 import { evidenceOfEvent, evidenceOfLedgerEntry, evidenceOfUpcoming, uniqueEvidence } from './evidence';
@@ -668,7 +668,7 @@ function insightsAnswer(q: Extract<Query, { intent: 'insights' }>, ctx: AskConte
     return b.done(q, ctx);
   }
   if (q.kind === 'spending') {
-    const v = buildSpendingView(input, states);
+    const v = spendingViewCached(input, states); // Phase 9B: reuses the Insights screen's result for the same records
     b.headline = v.state === 'insufficient_history' ? ['There isn’t enough history yet to compare spending.'] : v.cards.length ? [`${v.cards.length} change${v.cards.length === 1 ? '' : 's'} in spending found.`] : ['No meaningful changes in spending found.'];
     for (const c of v.cards.slice(0, LIST_LIMIT)) {
       b.lines.push([{ name: c.title }, `, ${c.periodText}: `, c.direction === 'up' ? 'up ' : 'down ', b.fact(`${c.title} change`, Math.abs(c.changeCents), 'detected', 'insights.buildSpendingView', { currency: c.currency }), ' compared with the typical month', c.pct !== null ? ` (${c.pct}%)` : '', c.reviewed ? ' (reviewed).' : '.']);

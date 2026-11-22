@@ -1,4 +1,4 @@
-import { merchantKey, periodTotals, spendingByCategory } from '@clarity/engine';
+import { merchantKey } from '@clarity/engine';
 import { insightResolver, markOf, mtdBand, type InsightMark, type InsightStates } from './state';
 import { daysInMonth, formatCents, formatShortDate, monthNameLong, monthNameShort, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type Transaction } from '@clarity/shared';
 
@@ -169,9 +169,15 @@ export function compare(kind: Comparison['kind'], target: Comparison['target'], 
  * comparison. Shared with Phase 6E (unusual activity).
  */
 export function spendingAccountRecords(txs: readonly Transaction[], accountName: (id: ID) => string): AccountRecords[] {
+  // Phase 9B (audit H2): one pass, appending to each account's list (it used to copy the growing list for every
+  // transaction: quadratic per account). Same lists, same order, same accounts in the same order.
   const records = new Map<ID, ISODate[]>();
-  for (const t of txs) records.set(t.accountId, [...(records.get(t.accountId) ?? []), t.date]);
-  const spenders = new Set(txs.filter((t) => t.kind === 'expense' || t.kind === 'refund').map((t) => t.accountId));
+  const spenders = new Set<ID>();
+  for (const t of txs) {
+    const list = records.get(t.accountId);
+    if (list) list.push(t.date); else records.set(t.accountId, [t.date]);
+    if (t.kind === 'expense' || t.kind === 'refund') spenders.add(t.accountId);
+  }
   return [...records].filter(([id]) => spenders.has(id)).map(([id, dates]) => {
     const first = dates.reduce((m, d) => (d < m ? d : m), dates[0]!);
     return { id, name: accountName(id), first, firstMonth: monthOf(first), dates };
@@ -257,37 +263,59 @@ export function buildSpendingView(input: SpendingInput, states: InsightStates = 
 
       // only the included accounts' transactions, for the period and every month used
       const ids = new Set(w.accounts.map((a) => a.id));
-      const mineTx = txs.filter((t) => ids.has(t.accountId));
-      const spend = mineTx.filter((t) => t.kind === 'expense' || t.kind === 'refund');
-      // a refund counts against the payee of the purchase it refunds, when known
-      const payeeKey = (t: Transaction) => merchantKey((t.refundOfId ? byId.get(t.refundOfId)?.merchant : undefined) ?? t.merchant);
+      const spend = txs.filter((t) => ids.has(t.accountId) && (t.kind === 'expense' || t.kind === 'refund'));
+      // a refund counts against the payee of the purchase it refunds, when known. Phase 9B (audit H2): each key is
+      // worked out once per transaction (it used to be recomputed for every payee over every transaction)
+      const keyOf = new Map<Transaction, string>();
+      for (const t of spend) keyOf.set(t, merchantKey((t.refundOfId ? byId.get(t.refundOfId)?.merchant : undefined) ?? t.merchant));
+      // groups in the same order as before (first appearance in the records), so ties keep the same card
       const payees = new Map<string, string>();
-      for (const t of spend) { const k = payeeKey(t); if (k && t.kind === 'expense') payees.set(k, t.merchant); }
+      for (const t of spend) { const k = keyOf.get(t)!; if (k && t.kind === 'expense') payees.set(k, t.merchant); }
       const categories = new Set<ID | null>();
       for (const t of spend) { if (t.splits?.length) for (const s of t.splits) categories.add(s.categoryId); else categories.add(t.categoryId); }
 
-      type Group = { kind: SpendingGroupKind; key: string; label: string; title: string; amount: (from: ISODate, to: ISODate) => Cents; evidence: (from: ISODate, to: ISODate) => SpendingEvidence[]; link: { category?: string; q?: string } };
+      // Phase 9B (audit H2): every amount in ONE pass. The periods compared (the target, then each earlier month used)
+      // never overlap, so each transaction falls in at most one; it adds −amount to the total, to its category (split
+      // parts to theirs) and to its payee for that period: exactly what periodTotals / spendingByCategory add up (expenses
+      // and refunds only; integer cents, so the order of additions can't change a sum). Used to be one scan of every
+      // transaction per group and period.
+      const periods: Period[] = [w.target, ...w.used];
+      const periodIndex = (d: ISODate) => { for (let i = 0; i < periods.length; i++) if (d >= periods[i]!.from && d <= periods[i]!.to) return i; return -1; };
+      const totalSums = periods.map(() => 0);
+      const catSums = new Map<ID | null, number[]>();
+      const paySums = new Map<string, number[]>();
+      const inTarget: Transaction[] = [];
+      const add = <K,>(m: Map<K, number[]>, k: K, i: number, c: Cents) => { let a = m.get(k); if (!a) { a = periods.map(() => 0); m.set(k, a); } a[i]! += c; };
+      for (const t of spend) {
+        const i = periodIndex(t.date);
+        if (i < 0) continue;
+        if (i === 0) inTarget.push(t);
+        const c = -t.amountCents;
+        totalSums[i]! += c;
+        if (t.splits?.length) for (const s of t.splits) add(catSums, s.categoryId, i, -s.amountCents);
+        else add(catSums, t.categoryId, i, c);
+        add(paySums, keyOf.get(t)!, i, c);
+      }
+      const zeros = periods.map(() => 0);
+
+      type Group = { kind: SpendingGroupKind; key: string; label: string; title: string; sums: readonly number[]; evidence: () => SpendingEvidence[]; link: { category?: string; q?: string } };
       const ev = (t: Transaction, cents: Cents): SpendingEvidence => ({ transactionId: t.id, date: t.date, dateText: formatShortDate(t.date), label: t.merchant || (t.kind === 'refund' ? 'Refund' : 'Purchase'), amountText: formatCents(-cents, cur, { sign: 'always' }), accountName: accountName(t.accountId) });
-      const inRange = (t: Transaction, from: ISODate, to: ISODate) => t.date >= from && t.date <= to;
       const byDate = (a: SpendingEvidence, b: SpendingEvidence) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.transactionId < b.transactionId ? -1 : 1);
       const groups: Group[] = [
-        { kind: 'total', key: 'all', label: 'All spending', title: cur === input.baseCurrency ? 'All recorded spending' : `All recorded spending in ${cur}`, amount: (f, t) => periodTotals(mineTx, f, t).spendingCents, evidence: (f, to) => spend.filter((t) => inRange(t, f, to)).map((t) => ev(t, -t.amountCents)).sort(byDate), link: {} },
+        { kind: 'total', key: 'all', label: 'All spending', title: cur === input.baseCurrency ? 'All recorded spending' : `All recorded spending in ${cur}`, sums: totalSums, evidence: () => inTarget.map((t) => ev(t, -t.amountCents)).sort(byDate), link: {} },
         ...[...categories].map((id): Group => ({
           kind: 'category', key: id ?? 'none', label: 'Category', title: id === null ? 'Uncategorized' : catName.get(id) ?? 'Unknown category',
-          amount: (f, t) => spendingByCategory(mineTx, f, t).get(id) ?? 0,
-          evidence: (f, to) => spend.filter((t) => inRange(t, f, to)).flatMap((t) => (t.splits?.length ? t.splits.filter((s) => s.categoryId === id).map((s) => ev(t, -s.amountCents)) : t.categoryId === id ? [ev(t, -t.amountCents)] : [])).sort(byDate),
+          sums: catSums.get(id) ?? zeros,
+          evidence: () => inTarget.flatMap((t) => (t.splits?.length ? t.splits.filter((s) => s.categoryId === id).map((s) => ev(t, -s.amountCents)) : t.categoryId === id ? [ev(t, -t.amountCents)] : [])).sort(byDate),
           link: { category: id ?? '__none' },
         })),
-        ...[...payees].map(([k, name]): Group => {
-          const mine = spend.filter((t) => payeeKey(t) === k);
-          return { kind: 'merchant', key: k, label: 'Payee', title: name, amount: (f, t) => periodTotals(mine, f, t).spendingCents, evidence: (f, to) => mine.filter((t) => inRange(t, f, to)).map((t) => ev(t, -t.amountCents)).sort(byDate), link: { q: name } };
-        }),
+        ...[...payees].map(([k, name]): Group => ({ kind: 'merchant', key: k, label: 'Payee', title: name, sums: paySums.get(k) ?? zeros, evidence: () => inTarget.filter((t) => keyOf.get(t) === k).map((t) => ev(t, -t.amountCents)).sort(byDate), link: { q: name } })),
       ];
 
       for (const g of groups) {
-        const currentCents = g.amount(w.target.from, w.target.to);
+        const currentCents = g.sums[0]!;
         // a category or payee absent in a month counts as $0 there only because every included account has records in it
-        const past = w.used.map((h) => g.amount(h.from, h.to));
+        const past = g.sums.slice(1);
         // refunds larger than purchases leave a negative amount: nothing meaningful to compare
         if (currentCents < 0 || past.some((p) => p < 0)) continue;
         const median = medianCents(past);
@@ -301,7 +329,7 @@ export function buildSpendingView(input: SpendingInput, states: InsightStates = 
         const what = g.kind === 'total' ? 'All recorded spending' : g.kind === 'merchant' ? `Recorded spending with ${g.title}` : g.key === 'none' ? 'Uncategorized recorded spending' : `Recorded spending in ${g.title}`;
         const changeText = `${formatCents(change, cur, { sign: 'always' })}${pct === null ? '' : ` (${dir === 'up' ? '+' : '−'}${pct}%)`}`;
         const key = `spending:${cur}:${w.kind === 'month' ? 'month' : 'mtd'}:${w.target.month}:${g.kind}:${g.key}`;
-        const evidence = g.evidence(w.target.from, w.target.to);
+        const evidence = g.evidence();
         const { hidden: _h, ...mark } = markOf(resolve, key, w.kind === 'month' ? dir : `${dir}|${mtdBand(change, median)}`, evidence.map((e) => e.transactionId), w.target.month);
         found.push({
           ...mark,
@@ -348,4 +376,23 @@ export function buildSpendingView(input: SpendingInput, states: InsightStates = 
     checked,
     monthsWithRecords,
   };
+}
+
+/**
+ * Phase 9B (audit H2): the same view, computed once per set of records. Keyed on the IDENTITY of the records arrays
+ * (a saved change always makes new arrays, so a cached view can never outlive the records it was made from, and two
+ * workspaces never share an entry), plus today, the base currency, the dismissal/acknowledgement states object and the
+ * rules. Used by the Insights screens and Ask, so a question asked after opening Insights reuses that result. At most a
+ * few entries per records array; entries go with their arrays (WeakMap).
+ */
+type CacheEntry = { input: SpendingInput; states: InsightStates; rules: SpendingRules; view: SpendingView };
+const viewCache = new WeakMap<readonly Transaction[], CacheEntry[]>();
+const CACHE_PER_RECORDS = 4;
+export function spendingViewCached(input: SpendingInput, states: InsightStates = new Set(), rules: SpendingRules = SPENDING_RULES): SpendingView {
+  const list = viewCache.get(input.transactions) ?? [];
+  const hit = list.find((e) => e.input.accounts === input.accounts && e.input.categories === input.categories && e.input.today === input.today && e.input.baseCurrency === input.baseCurrency && e.states === states && e.rules === rules);
+  if (hit) return hit.view;
+  const view = buildSpendingView(input, states, rules);
+  viewCache.set(input.transactions, [{ input, states, rules, view }, ...list].slice(0, CACHE_PER_RECORDS));
+  return view;
 }

@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "lint": "eslint packages apps/web/src apps/web/e2e",
     "bench:kdf": "node --experimental-strip-types scripts/kdf-benchmark.ts",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build -w @clarity/web"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build -w @clarity/web",
+    "bench:insights": "vitest run --config vitest.bench.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
