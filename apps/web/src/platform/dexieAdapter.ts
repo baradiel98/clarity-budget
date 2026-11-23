@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { canonicalJSON, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceChange, type WorkspaceIdentity } from '@clarity/data';
+import { canonicalJSON, WorkspaceChangedError, wipeMismatch, workspaceChange, type StorageAdapter, type WipeExpectation, type WorkspaceChange, type WorkspaceIdentity } from '@clarity/data';
 import type { EncryptedRow, VaultMeta } from '@clarity/security';
 import { toBase64 } from '@clarity/security';
 
@@ -72,8 +72,11 @@ export class DexieAdapter implements StorageAdapter {
 
   async createWorkspace(meta: VaultMeta, generation: string): Promise<void> {
     this.check();
-    await this.db.transaction('rw', this.db.meta, async () => {
+    await this.db.transaction('rw', this.db.rows, this.db.meta, async () => {
       if (await this.db.meta.get('vault')) throw new Error('A workspace already exists on this device.');
+      // Phase 9K: records (and a generation) left by an interrupted delete of an older version: with no vault record they
+      // can never be decrypted, and would make the new workspace fail to open
+      await this.db.rows.clear();
       await this.db.meta.delete('revision');
       await this.db.meta.put({ key: 'generation', value: generation });
       await this.db.meta.put({ key: 'vault', value: meta });
@@ -153,18 +156,25 @@ export class DexieAdapter implements StorageAdapter {
     });
   }
 
-  /** Crypto-shred: overwrite the wrapped keys with random bytes, then delete the database. */
-  async wipe(): Promise<void> {
+  /**
+   * Phase 9K: conditional delete in ONE read-write transaction over both stores: check the stored vault id and generation;
+   * if they match, overwrite the wrapped keys, then remove the vault record, generation, revision and every record. If
+   * not (another tab restored, deleted or recreated the workspace), throw and change nothing (the transaction aborts).
+   * There is deliberately no Dexie.delete() afterwards: deleting the database can't be made conditional, so a workspace
+   * restored or created by another tab in between would be lost (Phase 9J). The emptied database stays.
+   */
+  async wipeIf(expected: WipeExpectation): Promise<void> {
     this.check();
-    const meta = await this.loadVaultMeta();
-    if (meta) {
+    await this.db.transaction('rw', this.db.rows, this.db.meta, async () => {
+      const meta = ((await this.db.meta.get('vault'))?.value as VaultMeta | undefined) ?? null;
+      const gen = ((await this.db.meta.get('generation'))?.value as string | undefined) ?? null;
+      const change = wipeMismatch(meta, gen, expected);
+      if (change) throw new WorkspaceChangedError(change);
       const junk = toBase64(crypto.getRandomValues(new Uint8Array(48)));
-      await this.db.meta.put({ key: 'vault', value: { ...meta, slots: meta.slots.map((s) => ({ ...s, wrappedKey: junk, salt: junk, iv: junk })) } });
-      await this.db.meta.delete('vault');
-    }
-    this.db.close();
-    await Dexie.delete(this.name);
-    this.db = this.connect();
+      await this.db.meta.put({ key: 'vault', value: { ...meta!, slots: meta!.slots.map((s) => ({ ...s, wrappedKey: junk, salt: junk, iv: junk })) } });
+      await this.db.meta.clear(); // vault record, generation, revision and device id
+      await this.db.rows.clear();
+    });
   }
 
   async getDeviceId(): Promise<string> {

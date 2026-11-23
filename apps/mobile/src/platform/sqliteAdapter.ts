@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { canonicalJSON, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceIdentity } from '@clarity/data';
+import { canonicalJSON, WorkspaceChangedError, wipeMismatch, workspaceChange, type StorageAdapter, type WipeExpectation, type WorkspaceIdentity } from '@clarity/data';
 import { toBase64, type EncryptedRow, type VaultMeta } from '@clarity/security';
 import * as ExpoCrypto from 'expo-crypto';
 
@@ -60,6 +60,7 @@ export class SQLiteAdapter implements StorageAdapter {
     const db = await this.open();
     await db.withExclusiveTransactionAsync(async (txn) => {
       if (await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'vault')) throw new Error('A workspace already exists on this device.');
+      await txn.runAsync('DELETE FROM rows'); // Phase 9K: records left by an interrupted older delete (undecryptable)
       await txn.runAsync("DELETE FROM meta WHERE key = 'revision'");
       await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'generation', generation);
       await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'vault', JSON.stringify(meta));
@@ -155,15 +156,26 @@ export class SQLiteAdapter implements StorageAdapter {
     });
   }
 
-  /** Crypto-shred: overwrite wrapped keys with random bytes, then delete the database file. */
-  async wipe(): Promise<void> {
+  /**
+   * Phase 9K: conditional delete in ONE exclusive transaction: check the stored vault id and generation; if they match,
+   * overwrite the wrapped keys and remove every meta and record row (the logical deletion, all or nothing). Otherwise
+   * change nothing and throw. Only after that commit is the database file removed: on a phone one app process owns the
+   * file, so nothing can create a workspace in between (unlike browser tabs). If the app stops before the file is
+   * removed, an empty database remains, which reads as "no workspace".
+   */
+  async wipeIf(expected: WipeExpectation): Promise<void> {
     const db = await this.open();
-    const meta = await this.loadVaultMeta();
-    if (meta) {
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      const v = await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'vault');
+      const g = await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'generation');
+      const meta = v ? (JSON.parse(v.value) as VaultMeta) : null;
+      const change = wipeMismatch(meta, g?.value ?? null, expected);
+      if (change) throw new WorkspaceChangedError(change);
       const junk = toBase64(ExpoCrypto.getRandomBytes(48));
-      await this.saveVaultMeta({ ...meta, slots: meta.slots.map((s) => ({ ...s, wrappedKey: junk, salt: junk, iv: junk })) });
-    }
-    await db.execAsync('DELETE FROM meta; DELETE FROM rows;');
+      await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'vault', JSON.stringify({ ...meta!, slots: meta!.slots.map((s) => ({ ...s, wrappedKey: junk, salt: junk, iv: junk })) }));
+      await txn.runAsync('DELETE FROM meta');
+      await txn.runAsync('DELETE FROM rows');
+    });
     await db.closeAsync();
     this.db = null;
     await SQLite.deleteDatabaseAsync(this.name);

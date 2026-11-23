@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, View, type AppStateStatus } from 'react-native';
 import * as ExpoCrypto from 'expo-crypto';
-import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, WorkspaceStore, type Ctx, type Op } from '@clarity/data';
+import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation } from '@clarity/data';
 import { localISODate, TABLES, type ISODate, type WorkspaceData } from '@clarity/shared';
 import { biometricSupport, disableBiometric, enableBiometric, isBiometricEnabled, readBiometricKey, type BiometricSupport } from '../platform/biometrics';
 import { provider } from '../platform/crypto';
@@ -9,7 +9,8 @@ import { SQLiteAdapter } from '../platform/sqliteAdapter';
 import { userActivity, idleExpired, idleRemainingMs } from './activity';
 import { captureStore } from './capture';
 
-type Phase = { kind: 'loading' } | { kind: 'welcome' } | { kind: 'locked' } | { kind: 'ready'; store: WorkspaceStore; demo: boolean };
+/** Phase 9K: `locked` remembers which workspace the lock screen shows, so its erase only ever deletes that one. */
+type Phase = { kind: 'loading' } | { kind: 'welcome' } | { kind: 'locked'; workspace: WipeExpectation } | { kind: 'ready'; store: WorkspaceStore; demo: boolean };
 
 interface Session {
   phase: Phase;
@@ -30,7 +31,8 @@ interface Session {
   startDemo(): Promise<void>;
   exitDemo(): void;
   lock(): void;
-  wipe(): Promise<void>;
+  /** Phase 9K: 'changed' = refused, nothing erased: the data on this device was changed elsewhere (screen refreshed). */
+  wipe(): Promise<'deleted' | 'changed'>;
 }
 
 const SessionCtx = createContext<Session | null>(null);
@@ -62,13 +64,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void (async () => {
-      const [exists, support, enabled] = await Promise.all([
-        WorkspaceStore.exists(adapter).catch(() => false),
+      const [workspace, support, enabled] = await Promise.all([
+        storedWipeExpectation(adapter).catch(() => null),
         biometricSupport().catch(() => ({ available: false, label: 'biometrics' })),
         isBiometricEnabled().catch(() => false),
       ]);
       setBio({ ...support, enabled: enabled && support.available });
-      setPhase(exists ? { kind: 'locked' } : { kind: 'welcome' });
+      setPhase(workspace ? { kind: 'locked', workspace } : { kind: 'welcome' });
     })();
   }, []);
 
@@ -80,7 +82,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (p.kind !== 'ready') return;
     captureStore.clear(); // drafts may describe spending: never keep them past a lock
     const store = p.store;
-    const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? (p.demo ? { kind: 'welcome' } : { kind: 'locked' }) : cur));
+    const { vaultId, generation } = store.workspaceRef; // the workspace the lock screen will stand for
+    const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', workspace: { vaultId, generation } }) : cur));
     if (pendingLock.current === store) return; // already waiting: one lock per save
     pendingLock.current = store;
     const settled = store.lockWhenSettled();
@@ -243,15 +246,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const p = phaseRef.current;
         if (p.kind === 'ready') void p.store.lockWhenSettled(); // sample data in memory only; never cleared mid-write
         setPhase({ kind: 'loading' });
-        void WorkspaceStore.exists(adapter).then((e) => setPhase(e ? { kind: 'locked' } : { kind: 'welcome' }));
+        void storedWipeExpectation(adapter).catch(() => null).then((w) => setPhase(w ? { kind: 'locked', workspace: w } : { kind: 'welcome' }));
       },
       lock,
       async wipe() {
+        // Phase 9K: only the workspace this session holds, or the one its lock screen shows; never "whatever is there"
+        try {
+          if (phase.kind === 'ready') await phase.store.wipe();
+          else if (phase.kind === 'locked') await adapter.wipeIf(phase.workspace);
+          else return 'changed';
+        } catch (e) {
+          if (!(e instanceof WorkspaceChangedError)) throw e;
+          const w = await storedWipeExpectation(adapter).catch(() => null); // show what is on the device now
+          setPhase(w ? { kind: 'locked', workspace: w } : { kind: 'welcome' });
+          return 'changed';
+        }
         await disableBiometric();
-        if (phase.kind === 'ready') await phase.store.wipe();
-        else await adapter.wipe();
         setBio((b) => ({ ...b, enabled: false }));
         setPhase({ kind: 'welcome' });
+        return 'deleted';
       },
     }),
     [phase, today, appActive, locking, pendingRecoveryKey, introActive, bio, lock],

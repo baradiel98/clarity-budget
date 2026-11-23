@@ -200,8 +200,14 @@ test.describe('security and storage', () => {
     await page.getByLabel('Type DELETE to confirm').fill('DELETE');
     await page.getByRole('button', { name: 'Delete permanently' }).click();
     await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
-    const dbs = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
-    expect(dbs).not.toContain('clarity');
+    // Phase 9K: the delete is one conditional transaction that removes everything (key slots, vault record, generation,
+    // revision, all records); the emptied database is kept on purpose (deleting the database can't be made conditional)
+    const left = await page.evaluate(() => new Promise<{ meta: unknown[]; rows: number }>((res) => {
+      const r = indexedDB.open('clarity');
+      r.onsuccess = () => { const db = r.result; const t = db.transaction(['meta', 'rows']); const k = t.objectStore('meta').getAllKeys(); const c = t.objectStore('rows').count(); t.oncomplete = () => { res({ meta: k.result, rows: c.result }); db.close(); }; };
+    }));
+    expect(left.meta.filter((k) => k !== 'device')).toEqual([]); // the device id may be recreated when the app reopens storage
+    expect(left.rows).toBe(0);
   });
 });
 

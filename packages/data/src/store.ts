@@ -89,6 +89,8 @@ export class WorkspaceStore {
   /** Phase 9I: set once this store finds the workspace changed elsewhere (then it locks itself, save-safe). */
   private staleChange: WorkspaceChange | null = null;
   private workspaceListeners = new Set<(e: WorkspaceEvent) => void>();
+  /** Phase 9K: a delete in progress (repeated requests share it). */
+  private wiping: Promise<void> | null = null;
   /** Phase 4A.5.14: the storage revision this copy of the data corresponds to (see StorageAdapter.writeRowsIfRevision). */
   private revision: string | null = null;
   /** Phase 8B: set by the static constructors only (see UnlockMethod). */
@@ -438,25 +440,30 @@ export class WorkspaceStore {
     });
   }
 
-  /** Phase 9F: waits for a write already running (none may start once the wipe begins), then deletes and locks. */
-  async wipe(): Promise<void> {
-    const wasClosing = this.closing;
-    this.closing = true;
-    await this.whenSettled();
-    try {
-      // Phase 9I: a stale tab must not delete a workspace it no longer holds (one restored or created elsewhere)
-      const change = await this.storedChange();
-      if (change) {
-        this.closing = wasClosing;
-        this.invalidate(change);
-        throw new WorkspaceChangedError(change);
+  /**
+   * Phase 9F: waits for a write already running (none may start once the wipe begins), then deletes and locks.
+   * Phase 9K: the delete is conditional, in one storage transaction: only if storage still holds this store's workspace
+   * (vault id and generation). Otherwise nothing is changed, WorkspaceChangedError is thrown and the store invalidates
+   * itself (save-safe lock), so a stale tab can never delete a workspace restored or created elsewhere. Repeated calls
+   * while one is running share it.
+   */
+  wipe(): Promise<void> {
+    if (this.wiping) return this.wiping;
+    const run = async () => {
+      const wasClosing = this.closing;
+      this.closing = true;
+      await this.whenSettled();
+      try {
+        await this.adapter.wipeIf({ vaultId: this.meta.vaultId, generation: this.generation });
+      } catch (e) {
+        this.closing = wasClosing; // nothing deleted: the store stays as it was
+        if (e instanceof WorkspaceChangedError) this.invalidate(e.change);
+        throw e;
       }
-      await this.adapter.wipe();
-    } catch (e) {
-      this.closing = wasClosing; // nothing deleted: the store stays as it was
-      throw e;
-    }
-    this.lock();
+      this.lock();
+    };
+    this.wiping = run().finally(() => { this.wiping = null; });
+    return this.wiping;
   }
 
   /** Phase 4A.5.14: load the latest data from storage (e.g. after another tab changed it). Clears the undo history. */

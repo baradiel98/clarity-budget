@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WorkspaceRef } from '@clarity/data';
+import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation, type WorkspaceRef } from '@clarity/data';
 import { localISODate, TABLES, type ISODate, type WorkspaceData } from '@clarity/shared';
 import { hasRecoveryKey, WrongSecretError } from '@clarity/security';
 import type { DexieAdapter } from '../platform/dexieAdapter';
@@ -13,11 +13,12 @@ type Phase =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'welcome' }
-  | { kind: 'locked'; reason?: LockReason }
+  /** Phase 9K: `workspace` is the one this lock screen stands for; its erase deletes only that workspace. */
+  | { kind: 'locked'; reason?: LockReason; workspace: WipeExpectation }
   | { kind: 'ready'; store: WorkspaceStore; demo: boolean };
 
 /** Why the lock screen is showing (shapes its message). */
-export type LockReason = 'manual' | 'idle' | 'expired' | 'suspended' | 'forgotten' | 'elsewhere';
+export type LockReason = 'manual' | 'idle' | 'expired' | 'suspended' | 'forgotten' | 'elsewhere' | 'erase-refused';
 
 /** Test mode: dev server and the separate test site only (compiled out of production). */
 export const TEST_MODE: boolean = __CLARITY_TEST_MODE__;
@@ -52,7 +53,8 @@ interface Session {
   startDemo(): Promise<void>;
   exitDemo(): void;
   lock(reason?: 'manual' | 'idle' | 'elsewhere'): void;
-  wipe(): Promise<void>;
+  /** Phase 9K: 'changed' = refused, nothing erased: the data on this device was changed in another tab (screen refreshed). */
+  wipe(): Promise<'deleted' | 'changed'>;
 }
 
 const SessionCtx = createContext<Session | null>(null);
@@ -68,6 +70,8 @@ async function getAdapter(): Promise<DexieAdapter> {
 
 /** Phase 9I: shown when this tab's workspace was deleted or replaced in another tab and none is left to unlock. */
 export const DELETED_ELSEWHERE = 'Clarity was deleted or replaced in another tab or window, so this tab was closed.';
+/** Phase 9K: an erase was refused because the data it was meant for had already been deleted in another tab. */
+export const ERASE_ALREADY_DELETED = 'Nothing was erased here: the data on this device had already been deleted in another tab or window.';
 
 /**
  * Phase 9I: best-effort messages between tabs of this browser about key-slot changes, restore and Delete data. They only
@@ -173,6 +177,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const adapter = await getAdapter();
     const meta = await adapter.loadVaultMeta();
     if (!meta) return TEST_MODE ? { kind: 'ready', store: await seedSampleVault(adapter), demo: false } : { kind: 'welcome' };
+    // Phase 9K: the workspace this lock screen stands for (a consistent vault id + generation pair)
+    const workspace: WipeExpectation = (await storedWipeExpectation(adapter)) ?? { vaultId: meta.vaultId, generation: null };
     const t = await unlockWithDevice(meta.vaultId);
     if (t.status === 'ok') {
       try {
@@ -182,7 +188,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch {
         t.masterKey.fill(0);
         await forgetDevice();
-        return { kind: 'locked', reason: 'forgotten' };
+        return { kind: 'locked', reason: 'forgotten', workspace };
       }
     }
     if (TEST_MODE) {
@@ -193,7 +199,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     }
     setTrust(t.status === 'suspended' ? t.info : null);
-    return { kind: 'locked', ...(t.status === 'expired' ? { reason: 'expired' as const } : t.status === 'suspended' ? { reason: 'suspended' as const } : {}) };
+    return { kind: 'locked', workspace, ...(t.status === 'expired' ? { reason: 'expired' as const } : t.status === 'suspended' ? { reason: 'suspended' as const } : {}) };
   }, []);
 
   // Phase 9G: the one lock for the Lock button, the idle check (interval and tab visibility change) and leaving the demo.
@@ -209,17 +215,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const store = p.store;
     if (pendingLock.current === store) return; // already waiting: one lock per operation
     const mine = (cur: Phase) => cur.kind === 'ready' && cur.store === store;
+    const { vaultId, generation } = store.workspaceRef; // Phase 9K: the workspace the lock screen will stand for
     const show = () => {
-      if (reason !== 'elsewhere' || p.demo) return setPhase((cur) => (mine(cur) ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', reason }) : cur));
+      if (reason !== 'elsewhere' || p.demo) return setPhase((cur) => (mine(cur) ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', reason, workspace: { vaultId, generation } }) : cur));
       // Phase 9I: changed elsewhere. If the other tab deleted the database, this tab's connection is closed for good:
       // start again with a new one, and show the lock screen only if a workspace is still there to unlock.
       if (adapterInstance?.closedByOtherTab) adapterInstance = null;
       void getAdapter()
-        .then((a) => WorkspaceStore.exists(a))
-        .catch(() => false)
-        .then((exists) => {
-          if (!exists) setNotice(DELETED_ELSEWHERE);
-          setPhase((cur) => (mine(cur) ? (exists ? { kind: 'locked', reason: 'elsewhere' } : { kind: 'welcome' }) : cur));
+        .then((a) => storedWipeExpectation(a))
+        .catch(() => null)
+        .then((now) => {
+          if (!now) setNotice(DELETED_ELSEWHERE);
+          setPhase((cur) => (mine(cur) ? (now ? { kind: 'locked', reason: 'elsewhere', workspace: now } : { kind: 'welcome' }) : cur));
         });
     };
     pendingLock.current = store;
@@ -317,7 +324,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const adapter = await getAdapter();
         // Phase 9G: waits for an operation in progress, then deletes and clears the key
         if (phase.kind === 'ready') await phase.store.wipe();
-        else await adapter.wipe();
+        else {
+          const w = await storedWipeExpectation(adapter); // test mode only: reset whatever test data is there now
+          if (w) await adapter.wipeIf(w);
+        }
         await forgetDevice();
         setTrust(null);
         setPhase({ kind: 'ready', store: await seedSampleVault(adapter), demo: false });
@@ -391,13 +401,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       lock,
       async wipe() {
-        const deleted = await storedRef(await getAdapter()); // Phase 9I: told to other tabs once deleted
-        if (phase.kind === 'ready') await phase.store.wipe();
-        else await (await getAdapter()).wipe();
+        const adapter = await getAdapter();
+        const deleted = await storedRef(adapter); // Phase 9I: told to other tabs once deleted
+        // Phase 9K: delete only the workspace this tab holds, or the one its lock screen stands for, in one transaction
+        try {
+          if (phase.kind === 'ready') await phase.store.wipe();
+          else if (phase.kind === 'locked') await adapter.wipeIf(phase.workspace);
+          else return 'changed';
+        } catch (e) {
+          if (!(e instanceof WorkspaceChangedError)) throw e;
+          if (phase.kind === 'ready') return 'changed'; // the store invalidated itself: the usual "changed elsewhere" lock follows
+          // the lock screen was out of date: nothing was erased; show what is on this device now
+          if (adapterInstance?.closedByOtherTab) adapterInstance = null;
+          const now = await storedWipeExpectation(await getAdapter()).catch(() => null);
+          if (now) setPhase({ kind: 'locked', reason: 'erase-refused', workspace: now });
+          else {
+            setNotice(ERASE_ALREADY_DELETED);
+            setPhase({ kind: 'welcome' });
+          }
+          return 'changed';
+        }
         post('deleted', deleted);
         await forgetDevice();
         setTrust(null);
         setPhase({ kind: 'welcome' });
+        return 'deleted';
       },
     }),
     [phase, locking, notice, trust, today, lock, startup, pendingRecoveryKey, introActive, post],

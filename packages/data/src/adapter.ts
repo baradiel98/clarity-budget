@@ -12,6 +12,36 @@ export interface WorkspaceIdentity {
   generation: string;
 }
 
+/**
+ * Phase 9K: which workspace a delete is meant for: the vault id and generation the deleting store (or lock screen) loaded.
+ * `generation: null` is a workspace stored before Phase 9I that was never unlocked since.
+ */
+export interface WipeExpectation {
+  vaultId: string;
+  generation: string | null;
+}
+
+/** Phase 9K: compare what is stored with what a delete expects. Returns null when the delete may go ahead. */
+export function wipeMismatch(stored: VaultMeta | null, storedGeneration: string | null, expected: WipeExpectation): WorkspaceChange | null {
+  if (!stored) return 'deleted';
+  return stored.vaultId === expected.vaultId && storedGeneration === expected.generation ? null : 'replaced';
+}
+
+/**
+ * Phase 9K: the identity of the workspace stored right now, for a screen that shows it without unlocking (the lock
+ * screen), so that its erase can later be made conditional on it. Null when there is no workspace.
+ */
+export async function storedWipeExpectation(adapter: Pick<StorageAdapter, 'loadVaultMeta' | 'loadGeneration'>): Promise<WipeExpectation | null> {
+  // read the generation before and after the vault record: every create, restore and delete changes it, so equal reads
+  // mean the record belongs to that generation (no restore or re-create committed in between); otherwise read again
+  for (;;) {
+    const before = await adapter.loadGeneration();
+    const meta = await adapter.loadVaultMeta();
+    const after = await adapter.loadGeneration();
+    if (before === after) return meta ? { vaultId: meta.vaultId, generation: after } : null;
+  }
+}
+
 /** Why a guarded write was refused: the workspace was deleted, replaced (restore or new workspace), or its key slots changed. */
 export type WorkspaceChange = 'deleted' | 'replaced' | 'changed';
 
@@ -71,7 +101,8 @@ export interface StorageAdapter {
   loadGeneration(): Promise<string | null>;
   /**
    * Phase 9I: start a new workspace: in ONE transaction, refuse if a vault record exists; otherwise store the vault
-   * record and `generation` and clear any revision.
+   * record and `generation` and clear any revision. Phase 9K: in the same transaction, also remove encrypted records and
+   * a generation left by an interrupted delete of an older version (with no vault record they can never be decrypted).
    */
   createWorkspace(meta: VaultMeta, generation: string): Promise<void>;
   /**
@@ -104,8 +135,13 @@ export interface StorageAdapter {
   writeRowsIfRevision(rows: EncryptedRow[], expected: string | null, next: string, workspace: WorkspaceIdentity): Promise<boolean>;
   /** Atomically replace vault metadata and all rows (backup restore), with a new workspace `generation` (Phase 9I). */
   replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string): Promise<void>;
-  /** Crypto-shred (destroy key slots first) and then delete all data. */
-  wipe(): Promise<void>;
+  /**
+   * Phase 9K: delete the workspace only if it is still `expected`. In ONE transaction: if the stored vault id and
+   * generation match, destroy the key slots and remove the vault record, generation, revision and every encrypted record;
+   * otherwise change nothing and throw WorkspaceChangedError. This commit IS the deletion (logical deletion); a platform
+   * may afterwards remove files only where nothing else can create a workspace in between (see docs/security.md).
+   */
+  wipeIf(expected: WipeExpectation): Promise<void>;
   getDeviceId(): Promise<string>;
 }
 
@@ -142,6 +178,7 @@ export class MemoryAdapter implements StorageAdapter {
   }
   async createWorkspace(meta: VaultMeta, generation: string) {
     if (this.meta) throw new Error('A workspace already exists on this device.');
+    this.rows.clear(); // Phase 9K: records left by an interrupted older delete (no vault record: undecryptable)
     this.revision = null;
     this.generation = generation;
     await this.saveVaultMeta(meta);
@@ -170,7 +207,9 @@ export class MemoryAdapter implements StorageAdapter {
     this.meta = structuredCloneJSON(meta);
     this.rows = new Map(rows.map((r) => [`${r.table}/${r.id}`, structuredCloneJSON(r)]));
   }
-  async wipe() {
+  async wipeIf(expected: WipeExpectation) {
+    const change = wipeMismatch(this.meta, this.generation, expected);
+    if (change) throw new WorkspaceChangedError(change);
     this.meta = null;
     this.revision = null;
     this.generation = null;

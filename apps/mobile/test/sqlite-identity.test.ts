@@ -51,3 +51,62 @@ describe('SQLiteAdapter workspace identity', () => {
     expect(await disk.loadGeneration()).toMatch(/^[0-9a-f]{32}$/);
   });
 });
+
+describe('SQLiteAdapter conditional delete (Phase 9K)', () => {
+  beforeEach(() => dbs.clear());
+  const PASS = 'correct horse battery';
+
+  it('a mismatched identity is refused in the exclusive transaction: nothing changes, the file stays', async () => {
+    const disk = new SQLiteAdapter('d1.db');
+    const { store } = await WorkspaceStore.create(disk, web, PASS, { withRecoveryKey: false, now: NOW });
+    await store.apply(onboard(store.ctx(NOW, TODAY), { checkingBalanceCents: 50_000 }));
+    const db = dbs.get('d1.db')!;
+    const before = JSON.stringify([[...db.meta], [...db.rows]]);
+    const meta = (await disk.loadVaultMeta())!;
+    await expect(disk.wipeIf({ vaultId: meta.vaultId, generation: 'not-it' })).rejects.toBeInstanceOf(WorkspaceChangedError);
+    expect(JSON.stringify([[...db.meta], [...db.rows]])).toBe(before);
+    expect(dbs.has('d1.db')).toBe(true);
+    await expect(WorkspaceStore.unlock(disk, web, { passphrase: PASS })).resolves.toBeTruthy();
+  });
+
+  it('a write failing inside the delete transaction rolls everything back (no partial delete)', async () => {
+    const disk = new SQLiteAdapter('d2.db');
+    const { store } = await WorkspaceStore.create(disk, web, PASS, { withRecoveryKey: false, now: NOW });
+    await store.apply(onboard(store.ctx(NOW, TODAY), { checkingBalanceCents: 50_000 }));
+    const db = dbs.get('d2.db')!;
+    const before = JSON.stringify([[...db.meta], [...db.rows]]);
+    db.failAfter = 0; // the first write inside the transaction (the key-slot overwrite) fails
+    await expect(store.wipe()).rejects.toThrow('disk full');
+    db.failAfter = null;
+    expect(JSON.stringify([[...db.meta], [...db.rows]])).toBe(before);
+    expect(store.isLocked).toBe(false);
+    await expect(WorkspaceStore.unlock(disk, web, { passphrase: PASS })).resolves.toBeTruthy();
+  });
+
+  it('a normal delete removes the workspace and the file; onboarding a new workspace afterwards works', async () => {
+    const disk = new SQLiteAdapter('d3.db');
+    const { store } = await WorkspaceStore.create(disk, web, PASS, { withRecoveryKey: false, now: NOW });
+    await store.apply(onboard(store.ctx(NOW, TODAY), { checkingBalanceCents: 50_000 }));
+    await store.wipe();
+    expect(dbs.has('d3.db')).toBe(false);
+    expect(await WorkspaceStore.exists(disk)).toBe(false);
+    const { store: n } = await WorkspaceStore.create(disk, web, 'a brand new passphrase', { withRecoveryKey: false, now: NOW });
+    await n.apply(onboard(n.ctx(NOW, TODAY), { checkingBalanceCents: 31_400 }));
+    const again = await WorkspaceStore.unlock(disk, web, { passphrase: 'a brand new passphrase' });
+    expect(again.data.accounts.map((a) => a.openingBalanceCents)).toEqual([31_400]);
+  });
+
+  it('records left by an interrupted older delete (no vault record) are cleared at create; the new workspace opens and saves', async () => {
+    const disk = new SQLiteAdapter('d4.db');
+    const { store } = await WorkspaceStore.create(disk, web, PASS, { withRecoveryKey: false, now: NOW });
+    await store.apply(onboard(store.ctx(NOW, TODAY), { checkingBalanceCents: 50_000 }));
+    const db = dbs.get('d4.db')!;
+    db.meta.delete('vault'); // what the old two-statement delete could leave if the app was stopped in between
+    expect(db.rows.size).toBeGreaterThan(0);
+    const { store: n } = await WorkspaceStore.create(disk, web, 'a brand new passphrase', { withRecoveryKey: false, now: NOW });
+    await n.apply(onboard(n.ctx(NOW, TODAY), { checkingBalanceCents: 31_400 }));
+    const again = await WorkspaceStore.unlock(disk, web, { passphrase: 'a brand new passphrase' });
+    expect(again.data.accounts.map((a) => a.openingBalanceCents)).toEqual([31_400]);
+    await again.apply(updateSettings(again.ctx(NOW, TODAY), { minReserveCents: 7 }));
+  });
+});

@@ -42,6 +42,11 @@ export function LockScreen() {
     return () => { live = false; };
   }, [session]);
 
+  // Phase 9K: an erase refused because the data changed in another tab: back to the main view, where the reason shows
+  useEffect(() => {
+    if (reason === 'erase-refused') setView('passphrase');
+  }, [session.phase, reason]);
+
   const go = (v: View) => {
     setView(v);
     setSecret('');
@@ -246,7 +251,7 @@ export function DeleteEverything({ onClose, onDone, title = 'Delete all data on 
       }
     >
       <div className="stack">
-        <p className="t-callout" style={{ margin: 0 }}>This destroys the encryption keys stored on this device and then deletes the database. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.</p>
+        <p className="t-callout" style={{ margin: 0 }}>This destroys the encryption keys stored on this device and then deletes all of its data from this browser. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.</p>
         <Field label="Type DELETE to confirm">{(id) => <input id={id} className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}</Field>
       </div>
     </Dialog>
@@ -260,4 +265,5 @@ const REASON: Record<LockReason, string> = {
   expired: 'Your remembered access on this device has ended. Enter your passphrase to continue.',
   forgotten: 'This device is no longer remembered. Enter your passphrase to continue.',
   elsewhere: 'Clarity was changed in another tab or window (its passphrase, recovery key or data), so this tab was locked. Unlock again to continue.',
+  'erase-refused': 'Nothing was erased: the data on this device was changed in another tab or window (restored, deleted or replaced) after this screen opened. This is what is on the device now.',
 };

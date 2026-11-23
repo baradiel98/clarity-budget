@@ -21,6 +21,8 @@ export class FakeDb {
   async runAsync(sql: string, ...params: unknown[]) {
     if (this.failAfter !== null && ++this.writes > this.failAfter) throw new Error('disk full');
     if (/INTO meta/.test(sql)) this.meta.set(params[0] as string, params[1] as string);
+    else if (/DELETE FROM meta WHERE key = '(\w+)'/.test(sql)) this.meta.delete(/DELETE FROM meta WHERE key = '(\w+)'/.exec(sql)![1]!);
+    else if (/DELETE FROM meta/.test(sql)) this.meta.clear();
     else if (/DELETE FROM rows/.test(sql)) this.rows.clear();
     else if (/INTO rows/.test(sql)) {
       const [table_name, id, key_version, iv, ct, updated_at, device_id, deleted] = params;

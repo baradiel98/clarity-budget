@@ -73,7 +73,7 @@ export function LockScreen() {
   );
 }
 
-export function confirmWipe(wipe: () => Promise<void>) {
+export function confirmWipe(wipe: () => Promise<unknown>) {
   Alert.alert('Delete all data on this phone?', 'This destroys the encryption keys on this phone and then deletes the database. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete permanently', style: 'destructive', onPress: () => void wipe() },

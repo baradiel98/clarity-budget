@@ -34,7 +34,7 @@ const QA: [string, string][] = [
   ],
   [
     'How do I permanently delete everything?',
-    'Settings → Privacy & data → Delete all data. Clarity first destroys the encryption keys stored on this device and then deletes the database, so what remains cannot be decrypted by anyone. Backup files you saved elsewhere are not affected; delete them yourself.',
+    'Settings → Privacy & data → Delete all data. Clarity first destroys the encryption keys stored on this device and then deletes all of its data from this browser, so what remains cannot be decrypted by anyone. Backup files you saved elsewhere are not affected; delete them yourself.',
   ],
 ];
 
