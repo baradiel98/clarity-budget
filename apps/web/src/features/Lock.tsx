@@ -237,6 +237,22 @@ export function DeleteEverything({ onClose, onDone, title = 'Delete all data on 
   const session = useSession();
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Phase 9M (audit L1): a delete that fails for another reason than a workspace change (which session.wipe handles and
+  // explains) changed nothing; say so and let the person try again. Never retried automatically.
+  const erase = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await session.wipe();
+    } catch (e) {
+      setBusy(false);
+      const reason = (e instanceof Error ? e.message.split('\n')[0]!.trim().replace(/[.\s]+$/, '') : '') || 'the data on this device could not be changed';
+      setError(`Nothing was deleted: ${reason}. Your data is unchanged. Try again; if it keeps failing, reload Clarity and try once more.`);
+      return;
+    }
+    onDone();
+  };
   return (
     <Dialog
       title={title}
@@ -244,7 +260,7 @@ export function DeleteEverything({ onClose, onDone, title = 'Delete all data on 
       footer={
         <>
           <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn btn-danger" disabled={typed !== 'DELETE' || busy} onClick={async () => { setBusy(true); await session.wipe(); onDone(); }}>
+          <button className="btn btn-danger" disabled={typed !== 'DELETE' || busy} aria-busy={busy} onClick={() => void erase()}>
             Delete permanently
           </button>
         </>
@@ -253,6 +269,7 @@ export function DeleteEverything({ onClose, onDone, title = 'Delete all data on 
       <div className="stack">
         <p className="t-callout" style={{ margin: 0 }}>This destroys the encryption keys stored on this device and then deletes all of its data from this browser. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.</p>
         <Field label="Type DELETE to confirm">{(id) => <input id={id} className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}</Field>
+        {error && <p className="error-text" role="alert" data-testid="erase-error">{error}</p>}
       </div>
     </Dialog>
   );

@@ -130,13 +130,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
   const [introActive, setIntroActive] = useState(false);
   const [trust, setTrust] = useState<TrustInfo | null>(null);
-  const [locking, setLocking] = useState(false);
+  /**
+   * Phase 9M (audit M1): the store whose save-safe lock is being waited for. The waiting cover is shown only while that
+   * store is still the current workspace, so a lock of a store that has since been replaced (e.g. by this tab's own
+   * restore) can never cover the new workspace.
+   */
+  const [lockingFor, setLockingFor] = useState<WorkspaceStore | null>(null);
+  const locking = phase.kind === 'ready' && lockingFor === phase.store;
   const [notice, setNotice] = useState<string | null>(null);
   const today = useToday();
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   /** Phase 9I: the store whose save-safe lock this session is already waiting for (one lock per store). */
-  const pendingLock = useRef<WorkspaceStore | null>(null);
+  const pendingLock = useRef(new Set<WorkspaceStore>());
   const channel = useRef<BroadcastChannel | null>(null);
   const post = useCallback((kind: WorkspaceMessage['kind'], ref: WorkspaceRef | null) => {
     if (!ref) return;
@@ -213,10 +219,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const p = phaseRef.current;
     if (p.kind !== 'ready') return;
     const store = p.store;
-    if (pendingLock.current === store) return; // already waiting: one lock per operation
+    if (pendingLock.current.has(store)) return; // already waiting: one lock per operation
     const mine = (cur: Phase) => cur.kind === 'ready' && cur.store === store;
+    // Phase 9M: this store is no longer the workspace on screen (replaced, e.g. by this tab's own restore): its lock
+    // still completes (its key is cleared), but it must not cover, replace or explain anything about the current one
+    const stillCurrent = () => mine(phaseRef.current);
+    const done = () => setLockingFor((cur) => (cur === store ? null : cur));
     const { vaultId, generation } = store.workspaceRef; // Phase 9K: the workspace the lock screen will stand for
     const show = () => {
+      if (!stillCurrent()) return done();
       if (reason !== 'elsewhere' || p.demo) return setPhase((cur) => (mine(cur) ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', reason, workspace: { vaultId, generation } }) : cur));
       // Phase 9I: changed elsewhere. If the other tab deleted the database, this tab's connection is closed for good:
       // start again with a new one, and show the lock screen only if a workspace is still there to unlock.
@@ -225,27 +236,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         .then((a) => storedWipeExpectation(a))
         .catch(() => null)
         .then((now) => {
+          if (!stillCurrent()) return done(); // replaced while checking: leave the current workspace alone
           if (!now) setNotice(DELETED_ELSEWHERE);
           setPhase((cur) => (mine(cur) ? (now ? { kind: 'locked', reason: 'elsewhere', workspace: now } : { kind: 'welcome' }) : cur));
         });
     };
-    pendingLock.current = store;
+    pendingLock.current.add(store);
     const settled = store.lockWhenSettled();
     if (store.isLocked) {
-      pendingLock.current = null;
-      if (reason === 'elsewhere') setLocking(true); // off the screen until the next screen is chosen
+      pendingLock.current.delete(store);
+      if (reason === 'elsewhere') setLockingFor(store); // off the screen until the next screen is chosen
       show();
       return;
     }
-    setLocking(true);
+    setLockingFor(store);
     void settled.then(() => {
-      pendingLock.current = null;
+      pendingLock.current.delete(store);
       show();
     });
   }, []);
   // the waiting screen ends when the next screen (lock screen or welcome) is set
   useEffect(() => {
-    if (phase.kind !== 'ready') setLocking(false);
+    if (phase.kind !== 'ready') setLockingFor(null);
   }, [phase]);
 
   // Phase 9I: this tab's store found its workspace changed elsewhere (a refused write, a reload, a revalidation): lock and

@@ -14,15 +14,39 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
+/**
+ * Phase 9M (audit F1): wait until the focused row's ring is actually rendered: its computed colour is not transparent
+ * and the computed ring and row background no longer change between animation frames (the row's styles transition in;
+ * measuring on the first frame read a still-transparent ring). Fails (times out) if no visible ring ever appears.
+ */
+const focusRingSettled = (page: Page) => expect.poll(() => page.evaluate(async () => {
+  const read = () => {
+    const td = document.activeElement?.querySelector('td');
+    if (!td) return null;
+    const cs = getComputedStyle(td);
+    return { shadow: cs.boxShadow, bg: cs.backgroundColor };
+  };
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+  const a = read();
+  await frame();
+  await frame();
+  const b = read();
+  const ring = (b?.shadow.match(/rgba?\([^)]*\)/)?.[0].match(/[\d.]+/g) ?? []).map(Number);
+  const visible = ring.length >= 3 && (ring[3] ?? 1) > 0;
+  return !!a && !!b && visible && a.shadow === b.shadow && a.bg === b.bg;
+}), { timeout: 5000 }).toBe(true);
 /** WCAG contrast of the focused row's ring against the row's own background (composited over the table card). */
 const ringContrast = (page: Page) => page.evaluate(() => {
   const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
   const td = document.activeElement!.querySelector('td')!;
-  const ring = parse(getComputedStyle(td).boxShadow.match(/rgba?\([^)]*\)/)![0]);
+  const ringRaw = parse(getComputedStyle(td).boxShadow.match(/rgba?\([^)]*\)/)![0]);
   let el: Element | null = td.closest('table'); let base = [255, 255, 255];
   while (el) { const c = parse(getComputedStyle(el).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0) { base = c.slice(0, 3); break; } el = el.parentElement; }
   const bg = parse(getComputedStyle(td).backgroundColor); const a = bg[3] ?? 1;
   const row = [0, 1, 2].map((i) => Math.round(bg[i]! * a + base[i]! * (1 - a)));
+  // Phase 9M: the ring as actually painted over the row (a transparent ring is invisible, not black)
+  const ra = ringRaw[3] ?? 1;
+  const ring = [0, 1, 2].map((i) => Math.round(ringRaw[i]! * ra + row[i]! * (1 - ra)));
   const lum = (c: number[]) => { const f = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!); };
   const [l1, l2] = [lum(ring), lum(row)];
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
@@ -40,7 +64,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(focused).toHaveClass(/cursor/);
     expect(await focused.evaluate((r) => r.matches(':focus-visible'))).toBe(true);
     expect(await focused.getAttribute('aria-selected')).toBeNull(); // not valid on a plain table row; the checkbox says "selected"
+    await focusRingSettled(page);
     const contrast = await ringContrast(page);
+    test.info().annotations.push({ type: 'ring-contrast', description: contrast.toFixed(2) });
     expect(contrast).toBeGreaterThanOrEqual(3);
     const name = (await focused.locator('.btn-link').innerText()).trim();
     await page.keyboard.press('e');
