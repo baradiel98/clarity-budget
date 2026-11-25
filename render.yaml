@@ -27,6 +27,15 @@ services:
       - path: /*
         name: Cross-Origin-Opener-Policy
         value: same-origin
+      # Phase 9O: the same Content Security Policy as the build's meta tag (vite.config.ts) plus frame-ancestors, which only
+      # works as a response header. Quoted because the value contains ": ". Strict-Transport-Security is left to Render,
+      # which already sends a stronger one (max-age 10 years, preload) for this host.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
   # Separate TEST site: sample data only, no passphrase prompts (CLARITY_TEST_MODE=1).
   # It has its own address and its own browser storage, so it can never see data from the real app.
@@ -53,4 +62,13 @@ services:
       - path: /*
         name: X-Frame-Options
         value: DENY
+      # Phase 9O: the same Content Security Policy as the build's meta tag (vite.config.ts) plus frame-ancestors, which only
+      # works as a response header. Quoted because the value contains ": ". Strict-Transport-Security is left to Render,
+      # which already sends a stronger one (max-age 10 years, preload) for this host.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 

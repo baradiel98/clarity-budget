@@ -22,7 +22,8 @@ function designTokens(): Plugin {
 
 /**
  * Strict Content Security Policy for production builds (dev needs inline HMR scripts).
- * 'wasm-unsafe-eval' is required by hash-wasm (Argon2id). frame-ancestors etc. are in public/_headers.
+ * 'wasm-unsafe-eval' is required by hash-wasm (Argon2id). frame-ancestors only works as a response header: it is set
+ * with this same policy in render.yaml (Render) and public/_headers (hosts that read that file).
  */
 const CSP = [
   "default-src 'self'",
