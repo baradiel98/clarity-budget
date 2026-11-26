@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CircleAlert, CircleHelp, In
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
-import { buildHomeView, catchUp, currentUpcoming, recentRow, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { buildHomeView, catchUp, currentUpcoming, recentRow, recentRowCurrency, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { DESTINATIONS, formatCents, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
 import type { AddPrefill } from '../state/nav';
@@ -236,6 +236,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             {view.recent.map((t, i) => {
               const cat = t.categoryId ? cats.get(t.categoryId) : undefined;
               const r = recentRow(t, cat?.name);
+                  const rowCur = recentRowCurrency(t, data.accounts, cur); // Phase 9P: the account's own currency, never converted
               return (
                 <ListRow
                   key={t.id}
@@ -244,7 +245,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                   icon={<IconBubble tone={r.inflow ? 'inflow' : 'neutral'}><CategoryIcon name={t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon} color={r.inflow ? c.positive : c.textSecondary} /></IconBubble>}
                   title={r.title}
                   subtitle={`${formatShortDate(t.date)} · ${r.meta}`}
-                  right={<Money cents={r.cents} currency={cur} sign={r.sign} color={r.inflow ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
+                  right={<Money cents={r.cents} currency={rowCur} sign={r.sign} color={r.inflow ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
                   onPress={() => actions.add({ editId: t.id })}
                   accessibilityLabel={`Edit ${r.title}`}
                 />

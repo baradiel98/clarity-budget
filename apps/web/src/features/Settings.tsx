@@ -93,8 +93,8 @@ export function Settings() {
               {data.categories.map((c) => (
                 <span key={c.id} className={`badge ${c.archived ? '' : 'accent'}`} style={{ height: 30, paddingRight: 4 }}>
                   <CategoryIcon name={c.icon} size={14} /> {c.name}
-                  <button className="icon-btn" style={{ width: 22, height: 22 }} aria-label={`Rename ${c.name}`} onClick={() => { const n = window.prompt('Rename category', c.name); if (n) void run((ctx) => updateCategory(ctx, c.id, { name: n })); }}><Pencil size={12} /></button>
-                  <button className="icon-btn" style={{ width: 22, height: 22 }} aria-label={c.archived ? `Restore ${c.name}` : `Archive ${c.name}`} onClick={() => void run((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={12} /> : <Archive size={12} />}</button>
+                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={`Rename ${c.name}`} onClick={() => { const n = window.prompt('Rename category', c.name); if (n) void run((ctx) => updateCategory(ctx, c.id, { name: n })); }}><Pencil size={12} /></button>
+                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={c.archived ? `Restore ${c.name}` : `Archive ${c.name}`} onClick={() => void run((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={12} /> : <Archive size={12} />}</button>
                 </span>
               ))}
             </div>

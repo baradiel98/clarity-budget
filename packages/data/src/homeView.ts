@@ -1,4 +1,4 @@
-import type { ISODate, Transaction, WorkspaceData } from '@clarity/shared';
+import type { Account, ISODate, Transaction, WorkspaceData } from '@clarity/shared';
 import { buildDashboard, type Dashboard, type Explanation } from '@clarity/engine';
 import { engineInput } from './selectors';
 
@@ -80,6 +80,16 @@ export function recentRow(t: Transaction, categoryName: string | undefined): { t
     sign: transfer ? 'never' : 'always',
     inflow: t.amountCents > 0 && !transfer,
   };
+}
+
+/**
+ * Phase 9P (audit L1): the currency a recent transaction's amount is shown in on Home (both apps): its own account's
+ * currency, the same rule as the Transactions screens. Never converted. A transaction whose account record is missing
+ * falls back to the base currency (as Transactions does); archived accounts keep their record and currency. A transfer
+ * is listed once, from the sending account, so it is shown in the sending account's currency.
+ */
+export function recentRowCurrency(t: Pick<Transaction, 'accountId'>, accounts: readonly Pick<Account, 'id' | 'currency'>[], baseCurrency: string): string {
+  return accounts.find((a) => a.id === t.accountId)?.currency ?? baseCurrency;
 }
 
 /** How many items of `Dashboard.upcomingLater` Home lists before "N more through <date>" (both apps). */

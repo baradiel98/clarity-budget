@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, Info, Lightbulb, MessageSquareText, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, balanceRows, buildHomeView, recentRow, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
+import { backupDue, balanceRows, buildHomeView, recentRow, recentRowCurrency, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
 import { addDays, DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -317,6 +317,7 @@ export function Home() {
                 {recent.map((t) => {
                   const cat = t.categoryId ? cats.get(t.categoryId) : undefined;
                   const r = recentRow(t, cat?.name);
+                  const rowCur = recentRowCurrency(t, data.accounts, cur); // Phase 9P: the account's own currency, never converted
                   return (
                     <button key={t.id} className={`list-row ${isFresh(t.id) ? 'fresh' : ''}`} onClick={() => ui.openAdd({ editId: t.id })} aria-label={`Edit ${t.merchant || t.kind}`}>
                       <span className={`cat-icon ${r.inflow ? 'inflow' : ''}`}><CategoryIcon name={t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon} /></span>
@@ -324,7 +325,7 @@ export function Home() {
                         <span className="title" style={{ display: 'block' }}>{r.title}</span>
                         <span className="meta">{formatShortDate(t.date)} · {r.meta}</span>
                       </span>
-                      <span className={`num ${r.inflow ? 'pos' : ''}`} style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} sign={r.sign} /></span>
+                      <span className={`num ${r.inflow ? 'pos' : ''}`} style={{ fontWeight: 600 }}><Money cents={r.cents} currency={rowCur} sign={r.sign} /></span>
                     </button>
                   );
                 })}
