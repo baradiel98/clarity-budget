@@ -118,7 +118,7 @@ export function Reports() {
                         <td className={`right num ${p.netCents < 0 ? 'neg' : ''}`} style={{ fontWeight: 600 }}>{p.count ? <Money cents={p.netCents} currency={cur} sign="always" /> : <span className="faint">None</span>}</td>
                       </tr>
                     ))}
-                    <tr className="group">
+                    <tr className="group total">
                       <td>Total, {span} months</td>
                       <td className="right num"><Money cents={totals.incomeCents} currency={cur} /></td>
                       <td className="right num"><Money cents={totals.spendingCents} currency={cur} /></td>

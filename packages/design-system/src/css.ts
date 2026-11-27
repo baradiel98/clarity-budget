@@ -1,4 +1,4 @@
-import { categorical, dark, light, radius, space, type ColorScheme, fontFamily, fontSize, motion, glass } from './tokens';
+import { categorical, dark, light, radius, space, type ColorScheme, fontFamily, fontSize, lineHeight, motion, glass } from './tokens';
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 const colors = (c: ColorScheme, indent: string, cats: readonly string[] = c === dark ? categorical.dark : categorical.light) =>
@@ -12,7 +12,8 @@ export function tokensCss(): string {
   const scalars = [
     ...Object.entries(space).map(([k, v]) => `  --space-${k}: ${v}px;`),
     ...Object.entries(radius).map(([k, v]) => `  --radius-${k}: ${v}px;`),
-    ...Object.entries(fontSize).map(([k, v]) => `  --fs-${k}: ${v}px;`),
+    ...Object.entries(fontSize).map(([k, v]) => `  --fs-${kebab(k)}: ${v}px;`),
+    ...Object.entries(lineHeight).map(([k, v]) => `  --lh-${kebab(k)}: ${v}px;`),
     `  --font-sans: ${fontFamily.webStack};`,
     `  --motion-fast: ${motion.fast}ms;`,
     `  --motion-base: ${motion.base}ms;`,

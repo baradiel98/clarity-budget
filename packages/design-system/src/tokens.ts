@@ -6,7 +6,8 @@
  * Principles: cool blue-tinted neutrals, navy text, one blue accent, semantic colors used sparingly,
  * glass only for floating chrome (navigation, sheets, toasts), solid surfaces for data. V1 foundation: three clearly
  * distinct text greys (about 15:1, 9:1 and 5:1 on the card surface), a six-size type scale, three radius roles, and
- * no gradients or glows on content.
+ * no gradients or glows on content. Phase 10A (readability first, see docs/design-language.md): a 13 px floor, 16 px
+ * body, greys of about 15:1, 9:1 and 6.8:1 on the card surface, cards without resting shadows.
  */
 
 export interface ColorScheme {
@@ -52,7 +53,7 @@ export const light: ColorScheme = {
   surfacePressed: '#E2E9F4',
   text: '#12263F',
   textSecondary: '#3A4A60',
-  textTertiary: '#5E6C80',
+  textTertiary: '#4E5C71', // Phase 10A: 6.8:1 on surface, 6.3:1 on bg (was #5E6C80, 4.9:1 on bg)
   border: 'rgba(18, 38, 63, 0.08)',
   borderStrong: 'rgba(18, 38, 63, 0.15)',
   accent: '#2559DB',
@@ -86,7 +87,7 @@ export const dark: ColorScheme = {
   surfacePressed: '#232D40',
   text: '#EEF3FB',
   textSecondary: '#B8C3D5',
-  textTertiary: '#8593A9',
+  textTertiary: '#9AA7BC', // Phase 10A: 7.2:1 on surface (was #8593A9, 5.6:1)
   border: 'rgba(200, 220, 255, 0.08)',
   borderStrong: 'rgba(200, 220, 255, 0.15)',
   accent: '#79A6FF',
@@ -119,23 +120,28 @@ export const fontFamily = {
 } as const;
 
 /**
- * Type sizes (px): six steps, plus `hero` for the single headline figure. Weights are 400, 500 and 600 only.
- * Financial numbers use tabular figures everywhere.
+ * Type sizes (px). Phase 10A (readability first): nothing below 13 px; body 16; secondary and explanatory text 14;
+ * section titles 18; key secondary figures 24; page titles 26; the single headline figure 48 on wide screens and 44 on
+ * phones (`heroCompact`, also the native app's hero). Weights are 400, 500 and 600 only. Financial numbers use tabular
+ * figures everywhere.
  */
-export const fontSize = { xs: 12, sm: 13, md: 15, lg: 17, xl: 22, xxl: 34, hero: 44 } as const;
+export const fontSize = { xs: 13, sm: 14, md: 16, lg: 18, xl: 24, title: 26, xxl: 34, heroCompact: 44, hero: 48 } as const;
 
-/** Text styles built only from `fontSize` (mobile variants; the web uses the same sizes as CSS variables). */
+/** Line heights paired with each size (px). */
+export const lineHeight = { xs: 18, sm: 20, md: 24, lg: 24, xl: 30, title: 32, xxl: 40, heroCompact: 48, hero: 52 } as const;
+
+/** Text styles built only from `fontSize` and `lineHeight` (native app; the web uses the same values as CSS variables). */
 export const type = {
-  hero: { size: fontSize.hero, line: 48, weight: 600, tracking: -0.9 },
-  display: { size: fontSize.xxl, line: 40, weight: 600, tracking: -0.6 },
-  title1: { size: fontSize.xl, line: 28, weight: 600, tracking: -0.3 },
-  title2: { size: fontSize.lg, line: 22, weight: 600, tracking: -0.2 },
-  headline: { size: fontSize.lg, line: 22, weight: 600, tracking: -0.1 },
-  body: { size: fontSize.md, line: 22, weight: 400, tracking: 0 },
-  callout: { size: fontSize.md, line: 21, weight: 400, tracking: 0 },
-  footnote: { size: fontSize.sm, line: 18, weight: 400, tracking: 0 },
-  caption: { size: fontSize.xs, line: 16, weight: 500, tracking: 0.1 },
-  overline: { size: fontSize.xs, line: 16, weight: 600, tracking: 0.5 },
+  hero: { size: fontSize.heroCompact, line: lineHeight.heroCompact, weight: 600, tracking: -0.9 },
+  display: { size: fontSize.xxl, line: lineHeight.xxl, weight: 600, tracking: -0.6 },
+  title1: { size: fontSize.title, line: lineHeight.title, weight: 600, tracking: -0.4 },
+  title2: { size: fontSize.lg, line: lineHeight.lg, weight: 600, tracking: -0.2 },
+  headline: { size: fontSize.md, line: lineHeight.md, weight: 600, tracking: -0.1 },
+  body: { size: fontSize.md, line: lineHeight.md, weight: 400, tracking: 0 },
+  callout: { size: fontSize.md, line: lineHeight.md, weight: 400, tracking: 0 },
+  footnote: { size: fontSize.sm, line: lineHeight.sm, weight: 400, tracking: 0 },
+  caption: { size: fontSize.xs, line: lineHeight.xs, weight: 500, tracking: 0.1 },
+  overline: { size: fontSize.xs, line: lineHeight.xs, weight: 600, tracking: 0.4 },
 } as const;
 
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3: 32, x4: 40, x5: 48, x6: 64 } as const;
@@ -154,7 +160,7 @@ export const radius = { control: 6, card: 10, dialog: 14, badge: 999 } as const;
  * Exits are quicker than entrances. Everything collapses to instant with reduced motion.
  */
 export const motion = {
-  instant: 80, // press feedback
+  instant: 80, // press feedback (applied on :active, so a tap answers at once)
   fast: 140, // hover, focus, small state changes, exits
   base: 220, // things appearing: menus, tooltips, values changing
   slow: 320, // dialogs, sheets, pages
@@ -186,5 +192,5 @@ export const categorical = {
   dark: ['#79A6FF', '#F472B6', '#2DD4BF', '#A78BFA', '#FB923C', '#4ADE80', '#38BDF8', '#FB7185'],
 } as const;
 
-export const tokens = { light, dark, fontFamily, type, space, radius, motion, glass, layout } as const;
+export const tokens = { light, dark, fontFamily, fontSize, lineHeight, type, space, radius, motion, glass, layout } as const;
 export type Tokens = typeof tokens;

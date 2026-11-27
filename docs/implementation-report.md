@@ -1133,3 +1133,18 @@ Checkpoint: `sample-ids-checkpoint-before` (587e02b). Sample data only (`package
   - the hostname (see §7);
   - syncing the Blueprint to create the separate test site (`clarity-budget-test`).
 - Apple Developer Program and Google Play accounts, export-compliance answers (the app uses standard encryption), and store privacy labels ("Data not collected" is accurate for this architecture).
+
+## Phase 10A (2026-11-27): visual foundation — readability, identity, motion
+
+Design rules: `docs/design-language.md`. Summary of what changed (no financial logic, data, storage or navigation
+behaviour changed; no new dependency):
+
+- **Type:** 13 px floor (was 12), body 16/24 (was 15/22), secondary 14/20, section titles 18/24, key figures 24/30,
+  page titles 26/32, hero 48/52 (44/48 on phones and native). Measured on 13 screens at 390 and 1440 px: text under
+  13 px went from 12–74 % of characters per screen to 0 %; no horizontal overflow at 375–1440 px.
+- **Colour:** tertiary grey #4E5C71 / #9AA7BC (≥ 5.5:1 on every background, both themes).
+- **Components:** cards without resting shadows, 24 px rhythm, readable figure labels, 56 px rows, table totals,
+  Budget phone rows led by the amount left.
+- **Motion:** values animate only when they change; quicker page change (220 ms) and stagger (≤ 135 ms); 80 ms press
+  feedback; natural-height disclosures; reduced motion instant.
+- **Tests:** `packages/design-system/test/tokens.test.ts` (+4), `apps/web/e2e/phase10a.spec.ts` (10).

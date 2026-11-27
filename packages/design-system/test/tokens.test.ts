@@ -1,13 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { categorical, contrastRatio, dark, light } from '../src';
+import { categorical, contrastRatio, dark, fontSize, light, lineHeight, type } from '../src';
 
 describe.each([['light', light], ['dark', dark]] as const)('%s scheme contrast (WCAG AA)', (_n, c) => {
   const surfaces = [c.bg, c.surface, c.surfaceMuted];
   it.each(['text', 'textSecondary', 'textTertiary', 'accent', 'positive', 'warning', 'negative'] as const)('%s ≥ 4.5:1 on every surface', (key) => {
     for (const s of surfaces) expect(contrastRatio(c[key], s)).toBeGreaterThanOrEqual(4.5);
   });
+  it('Phase 10A: secondary greys stay clearly readable on every background, including pressed rows (≥ 5.5:1)', () => {
+    for (const s of [c.bg, c.bgElevated, c.surface, c.surfaceMuted, c.surfacePressed]) {
+      expect(contrastRatio(c.textSecondary, s)).toBeGreaterThanOrEqual(5.5);
+      expect(contrastRatio(c.textTertiary, s)).toBeGreaterThanOrEqual(5.5);
+    }
+    // the three text greys stay distinct steps (primary > secondary > tertiary on the card surface)
+    expect(contrastRatio(c.text, c.surface)).toBeGreaterThan(contrastRatio(c.textSecondary, c.surface));
+    expect(contrastRatio(c.textSecondary, c.surface)).toBeGreaterThan(contrastRatio(c.textTertiary, c.surface));
+  });
   it('accent button text ≥ 4.5:1', () => {
     expect(contrastRatio(c.accentText, c.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('Phase 10A type scale', () => {
+  it('nothing below 13 px; body 16; secondary 14; section titles 18; key figures 24; page titles 26; hero 48 / 44', () => {
+    expect(Math.min(...Object.values(fontSize))).toBe(13);
+    expect(fontSize).toMatchObject({ xs: 13, sm: 14, md: 16, lg: 18, xl: 24, title: 26, heroCompact: 44, hero: 48 });
+    expect(lineHeight).toMatchObject({ xs: 18, sm: 20, md: 24, lg: 24, title: 32, heroCompact: 48, hero: 52 });
+    for (const k of Object.keys(fontSize) as (keyof typeof fontSize)[]) expect(lineHeight[k]).toBeGreaterThanOrEqual(fontSize[k]);
+  });
+  it('native text styles use the same scale (hero 44/48 on phones)', () => {
+    expect(type.hero).toMatchObject({ size: 44, line: 48 });
+    expect(type.body).toMatchObject({ size: 16, line: 24 });
+    expect(type.footnote).toMatchObject({ size: 14, line: 20 });
+    expect(type.caption.size).toBe(13);
+    expect(new Set(Object.values(type).map((t) => t.weight))).toEqual(new Set([400, 500, 600].filter((w) => Object.values(type).some((t) => t.weight === w))));
+    for (const t of Object.values(type)) expect([400, 500, 600]).toContain(t.weight);
   });
 });
 
