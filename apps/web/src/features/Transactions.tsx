@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ReceiptText, Search, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deleteTransactions, queryTransactions, transferSettlement, type Op } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
@@ -13,6 +13,8 @@ import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
+import { Dialog } from '../ui/Dialog';
+import { PageHero } from '../ui/PageHero';
 
 type Period = 'this' | 'last' | '90' | 'year' | 'all' | 'custom';
 type Sort = { key: 'date' | 'merchant' | 'amount'; dir: 1 | -1 };
@@ -44,6 +46,9 @@ export function Transactions() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [cursor, setCursor] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
+  // Phase 10C (phones): filters in a sheet, row checkboxes only in select mode
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const tableRef = useRef<HTMLTableElement>(null);
 
   const range = useMemo((): [string, string] => {
@@ -149,56 +154,88 @@ export function Transactions() {
   let lastMonth = '';
   const allChecked = visible.length > 0 && visible.every((r) => selected.has(r.id));
 
+  const activeFilters = (period !== 'this' ? 1 : 0) + (accountId ? 1 : 0) + (categoryId ? 1 : 0) + (type !== 'all' ? 1 : 0);
+  const filterControls = (
+    <>
+      <select className="select" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Period">
+        <option value="this">This month</option>
+        <option value="last">Last month</option>
+        <option value="90">Last 90 days</option>
+        <option value="year">This year</option>
+        <option value="all">All time</option>
+        <option value="custom">Custom range</option>
+      </select>
+      {period === 'custom' && (
+        <>
+          <input className="input date-input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
+          <input className="input date-input" type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
+        </>
+      )}
+      <select className="select" value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label="Account">
+        <option value="">All accounts</option>
+        {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+      </select>
+      <select className="select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Category">
+        <option value="">All categories</option>
+        <option value="__none">Uncategorized</option>
+        {data.categories.filter((c) => !c.archived || c.id === categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <select className="select" value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label="Type">
+        <option value="all">All types</option>
+        <option value="expense">Spending</option>
+        <option value="income">Income</option>
+        <option value="transfer">Transfers</option>
+      </select>
+    </>
+  );
+
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>{TERMS.tabs.transactions}</h1>
-          <div className="sub muted t-callout">{rows.length} {rows.length === 1 ? 'transaction' : 'transactions'}{period === 'this' ? ` in ${formatMonthYear(today)}` : ''}</div>
+      {/* Phase 10C: the title, the period's totals and the actions on the brand surface; the ledger below */}
+      <PageHero
+        title={TERMS.tabs.transactions}
+        actions={
+          <>
+            {linked && <button className="btn btn-on-brand" onClick={() => navigate('/transactions')}>Clear filters</button>}
+            <button className="btn btn-on-brand" onClick={() => navigate('/capture')} data-testid="tx-capture"><Sparkles size={15} /> Capture</button>
+            <button className="btn btn-on-brand" onClick={() => navigate('/import')}><Upload size={15} /> {TERMS.importStatement}</button>
+            <button className="btn btn-on-brand solid hide-mobile" onClick={() => ui.openAdd()}>{TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
+          </>
+        }
+      >
+        <div className="tx-totals" data-testid="tx-totals">
+          <div className="hero-figures">
+            <div><div className="k">Spending</div><div className="v lead num"><Money cents={totals.spendingCents} currency={totalsCur} /></div></div>
+            <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} /></div></div>
+            <div><div className="k">Net</div><div className={`v num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></div></div>
+            {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}
+          </div>
+          <p className="hero-sub" data-testid="tx-scope">
+            {recordedRows.length} recorded transaction{recordedRows.length === 1 ? '' : 's'} · {periodLabel}{filtered ? ' · filtered' : ''}
+            {plannedRows.length > 0 ? ` · ${plannedRows.length} planned not included` : ''}
+            {totalsCur !== cur ? ` · in ${totalsCur}` : ''}
+          </p>
+          {currencyNote && <p className="hero-sub" role="note" data-testid="tx-currency-note">{currencyNote}</p>}
         </div>
-        <div className="page-actions">
-          {linked && <button className="btn btn-ghost" onClick={() => navigate('/transactions')}>Clear filters</button>}
-          <button className="btn btn-secondary" onClick={() => navigate('/capture')} data-testid="tx-capture"><Sparkles size={15} /> Capture</button>
-          <button className="btn btn-secondary" onClick={() => navigate('/import')}><Upload size={15} /> {TERMS.importStatement}</button>
-          <button className="btn btn-primary hide-mobile" onClick={() => ui.openAdd()}>{TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
-        </div>
-      </div>
+      </PageHero>
 
       <div className="toolbar" role="search">
         <div className="search">
           <Search size={16} />
-          <input id="tx-search" className="input" placeholder="Search merchants, notes, categories" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search transactions" />
+          <input id="tx-search" className="input" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search transactions" />
         </div>
-        <select className="select" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Period">
-          <option value="this">This month</option>
-          <option value="last">Last month</option>
-          <option value="90">Last 90 days</option>
-          <option value="year">This year</option>
-          <option value="all">All time</option>
-          <option value="custom">Custom range</option>
-        </select>
-        {period === 'custom' && (
+        {narrow ? (
           <>
-            <input className="input" style={{ width: 156, flex: 'none' }} type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" />
-            <input className="input" style={{ width: 156, flex: 'none' }} type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" />
+            <button className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} data-testid="tx-filters"><SlidersHorizontal size={16} /> Filters{activeFilters > 0 && <span className="count-badge">{activeFilters}</span>}</button>
+            <button className="btn btn-secondary" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); if (selecting) setSelected(new Set()); }} data-testid="tx-select"><ListChecks size={16} /> {selecting ? 'Done' : 'Select'}</button>
           </>
-        )}
-        <select className="select" value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label="Account">
-          <option value="">All accounts</option>
-          {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
-        <select className="select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Category">
-          <option value="">All categories</option>
-          <option value="__none">Uncategorized</option>
-          {data.categories.filter((c) => !c.archived || c.id === categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <select className="select" value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label="Type">
-          <option value="all">All types</option>
-          <option value="expense">Spending</option>
-          <option value="income">Income</option>
-          <option value="transfer">Transfers</option>
-        </select>
+        ) : filterControls}
       </div>
+      {narrow && filtersOpen && (
+        <Dialog title="Filters" onClose={() => setFiltersOpen(false)} footer={<button className="btn btn-primary" onClick={() => setFiltersOpen(false)}>Show {rows.length} {rows.length === 1 ? 'transaction' : 'transactions'}</button>}>
+          <div className="filter-sheet">{filterControls}</div>
+        </Dialog>
+      )}
 
       {selected.size > 0 && (
         <div className="banner bulk" role="region" aria-label="Bulk actions">
@@ -211,18 +248,6 @@ export function Transactions() {
       )}
 
       <div className="card flush">
-        <div className="totals" data-testid="tx-totals">
-          <div className="scope" data-testid="tx-scope">
-            Totals for {recordedRows.length} recorded transaction{recordedRows.length === 1 ? '' : 's'} · {periodLabel}{filtered ? ' · filtered' : ''}
-            {plannedRows.length > 0 ? ` · ${plannedRows.length} planned not included` : ''}
-            {totalsCur !== cur ? ` · in ${totalsCur}` : ''}
-          </div>
-          <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} /></div></div>
-          <div><div className="k">Spending</div><div className="v num"><Money cents={totals.spendingCents} currency={totalsCur} /></div></div>
-          <div><div className="k">Net</div><div className={`v num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></div></div>
-          {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}
-          {currencyNote && <div className="currency-note" role="note" data-testid="tx-currency-note">{currencyNote}</div>}
-        </div>
         {rows.length === 0 ? (
           <div className="empty">
             <div className="ico"><ReceiptText size={24} /></div>
@@ -237,10 +262,10 @@ export function Transactions() {
           <div className={narrow ? 'tx-list-wrap' : 'table-wrap'}>
             {narrow ? (
               <>
-                <label className="tx-all">
+                {selecting && <label className="tx-all">
                   <input type="checkbox" checked={allChecked} onChange={() => setSelected(allChecked ? new Set() : new Set(visible.map((r) => r.id)))} />
                   Select all shown
-                </label>
+                </label>}
                 <ul className="tx-list" data-testid="tx-list">
                   {visible.flatMap((t) => {
                     const out = [];
@@ -345,14 +370,17 @@ export function Transactions() {
    * The account is in the row's accessible description and in the edit sheet it opens.
    */
   function item(t: Transaction) {
-    const { acct, name, catName, inflow } = describe(t);
+    const { acct, name, catName, inflow, icon } = describe(t);
     const amount = <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />;
     return (
-      <li key={t.id} data-row={t.id} className={['tx-item', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
-        <label className="tx-check">
-          <input type="checkbox" aria-label={`Select ${name}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
-        </label>
+      <li key={t.id} data-row={t.id} className={['tx-item', selecting ? 'selecting' : '', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
+        {selecting && (
+          <label className="tx-check">
+            <input type="checkbox" aria-label={`Select ${name}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
+          </label>
+        )}
         <button className="tx-main" onClick={() => ui.openAdd({ editId: t.id })} aria-describedby={`acct-${t.id}`}>
+          <span className={`cat-icon sm tx-ico ${inflow ? 'inflow' : ''}`} aria-hidden><CategoryIcon name={icon} size={15} /></span>
           <span className="tx-l1">
             <span className="tx-n">{name}</span>
             <span className={`tx-amt num ${inflow ? 'pos' : ''}`}>{amount}</span>

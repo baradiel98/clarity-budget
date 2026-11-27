@@ -125,6 +125,37 @@ Accounts and Upcoming sit beside it. Tablets: Safe to Spend beside Accounts, the
 - Selection: a short accent bar grows in beside the current sidebar item (140 ms); the current tab's icon sits on a
   soft accent. *More* is marked current while one of its pages is open.
 
+## Phase 10C: visual-first direction (brand surface, fewer words)
+
+**Direction.** Numbers, bars and short labels carry the information; sentences appear only where a figure needs a
+qualification. A confident brand blue frames the app; content stays on light surfaces.
+
+**Brand surface** (tokens `brand`, `onBrand`, `onBrandMuted`, `onBrandNegative`; light #1E47B5, dark #17337A):
+- the desktop sidebar (white text; the current item on a lighter blue with a white marker; *Add Transaction* is a
+  white button);
+- the **screen header** (`PageHero`, `.hero-band`): the screen's title, its controls and its one headline figure.
+  Full-bleed on phones, a panel at the top of the content on wider screens.
+- On the blue, figures are white. Income, spending and over-budget keep their meaning through labels and signs, and
+  the over-budget fill uses `onBrandNegative`. Green and red text are not used on blue (not readable).
+- Contrast (tests): white on brand 8.0:1 (light) and 10.5:1 (dark); muted text 5.7:1 and 7.3:1.
+
+**Figure sizes on a screen header**: the headline figure is 34/40 (Safe to Spend alone uses the 48 px hero);
+companions 24/30.
+
+**Words.** Removed when a figure or control already says it; never removed when it qualifies a figure (estimates,
+pending, planned, currency, not included). Long rules move behind a disclosure ("How spending is counted").
+
+**Budget**: header = Left to spend (or Over budget), spent of budgeted, a progress bar with a labelled *Today* mark,
+the status. Cards: *Budgets* (only budgeted categories), *Not budgeted* (every category with spending, with its total),
+then the categories with no budget and no spending collapsed into one disclosure. Budget amounts are quiet filled
+fields that look like values until hovered or focused.
+
+**Transactions**: header = the period's Spending (headline), Income and Net, plus one scope line ("11 recorded
+transactions · November 2026", with filtered / planned / currency qualifiers when they apply). Phones: search, *Filters*
+(a sheet with period, account, category and type; a count when any are set) and *Select* (checkboxes appear only in
+select mode) share one row; rows show the category icon, payee, date · category, status badges and the amount.
+Desktop keeps the sortable table with the filters inline.
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Planning summary-first, Insights findings-first, Reports chart axis and palette, mobile

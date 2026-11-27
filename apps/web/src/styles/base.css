@@ -65,10 +65,8 @@ p + p { margin-top: 10px; }
   display: flex;
   flex-direction: column;
   padding: 18px 12px 14px;
-  background: var(--c-glass-fill);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border-right: 1px solid var(--c-border);
+  background: var(--c-brand); /* Phase 10C: the brand surface; navigation clearly apart from the content */
+  color: var(--c-on-brand);
   z-index: 10;
   overflow-y: auto; /* Phase 8F: a short window scrolls the sidebar instead of clipping its last items */
 }
@@ -102,6 +100,22 @@ p + p { margin-top: 10px; }
 .nav-item[aria-current='page']::before { transform: scaleY(1); }
 .more-list .nav-item::before { display: none; }
 .nav-item[aria-current='page'] svg { color: var(--c-accent); }
+/* Phase 10C: items on the brand sidebar */
+.sidebar .brand { color: var(--c-on-brand); }
+.sidebar .nav-label { color: var(--c-on-brand-muted); }
+.sidebar .nav-item { color: var(--c-on-brand-muted); }
+.sidebar .nav-item:hover { background: rgba(255, 255, 255, 0.10); color: var(--c-on-brand); }
+.sidebar .nav-item[aria-current='page'] { background: rgba(255, 255, 255, 0.16); color: var(--c-on-brand); box-shadow: none; }
+.sidebar .nav-item[aria-current='page'] svg { color: var(--c-on-brand); }
+.sidebar .nav-item::before { background: var(--c-on-brand); }
+.sidebar .nav-item kbd { background: transparent; border-color: rgba(255, 255, 255, 0.35); color: var(--c-on-brand-muted); }
+.sidebar :focus-visible { outline-color: var(--c-on-brand); }
+.sidebar .privacy-chip { color: var(--c-on-brand-muted); }
+.sidebar .privacy-chip svg { color: currentColor; }
+.sidebar .privacy-chip:hover { color: var(--c-on-brand); background: rgba(255, 255, 255, 0.10); }
+.sidebar .sidebar-add { background: var(--c-on-brand); color: var(--c-brand); box-shadow: none; }
+.sidebar .sidebar-add:hover:not(:disabled) { filter: none; background: var(--c-on-brand-muted); }
+.sidebar .sidebar-add kbd { border-color: currentColor; color: inherit; }
 .nav-item kbd { margin-left: auto; opacity: 0; transition: opacity var(--motion-fast); }
 .sidebar:hover .nav-item kbd, .nav-item:focus-visible kbd { opacity: 1; }
 .sidebar-add { margin: 0 0 16px; } /* Phase 10B: the main action first */
@@ -1332,3 +1346,74 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 /* Phase 9D: how a typed amount was read ("Read as $12.50"), or why it can't be (red) */
 .amount-note { display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--c-text-secondary); }
 .amount-note.neg { color: var(--c-negative); }
+
+/* ───────── Phase 10C: screen header on the brand surface ─────────
+   A screen's title, its controls and its one headline figure sit on the brand blue; the content below stays on light
+   surfaces. Phones: full-bleed under the top edge. Wider: a panel at the top of the content. Figures on it are white;
+   income/spending keep their meaning through labels and signs (green and red are not readable on blue). */
+.hero-band { position: relative; background: var(--c-brand); color: var(--c-on-brand); border-radius: var(--radius-dialog); padding: 24px 28px 26px; margin-bottom: var(--space-xxl); }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+.hero-band h1 { font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; letter-spacing: -0.5px; margin: 0; }
+.hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hero-band .muted, .hero-band .hero-sub { color: var(--c-on-brand-muted); }
+.hero-sub { font-size: var(--fs-sm); line-height: var(--lh-sm); margin: 6px 0 0; }
+.hero-band .pos, .hero-band .neg { color: var(--c-on-brand); }
+.hero-band :focus-visible { outline-color: var(--c-on-brand); }
+.hero-band .icon-btn { color: var(--c-on-brand); }
+.hero-band .icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.hero-band .icon-btn:disabled { opacity: 0.4; }
+.btn-on-brand { background: rgba(255, 255, 255, 0.12); color: var(--c-on-brand); border-color: rgba(255, 255, 255, 0.28); }
+.btn-on-brand:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+.btn-on-brand.solid { background: var(--c-on-brand); color: var(--c-brand); border-color: transparent; }
+.btn-on-brand.solid:hover:not(:disabled) { background: var(--c-on-brand-muted); }
+.btn-on-brand kbd { background: transparent; border-color: currentColor; color: inherit; }
+/* the screen's headline figure: 34/40 (Safe to Spend alone uses the 48 px hero) */
+.hero-figure { margin-top: 18px; }
+.hero-figure .k { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-on-brand-muted); }
+.hero-figure .v { font-size: var(--fs-xxl); line-height: var(--lh-xxl); font-weight: 600; letter-spacing: -0.8px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.hero-figures { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-top: 18px; }
+.hero-figures .k { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-on-brand-muted); }
+.hero-figures .v { font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: 600; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; }
+.hero-figures .v.lead { font-size: var(--fs-xxl); line-height: var(--lh-xxl); letter-spacing: -0.8px; }
+.hero-meter { position: relative; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); margin: 8px 0 26px; overflow: visible; }
+.hero-meter > span { display: block; height: 100%; border-radius: 4px; background: var(--c-on-brand); transform-origin: left; animation: grow-x var(--motion-chart) var(--ease-out); }
+.hero-meter.over > span { background: var(--c-on-brand-negative); }
+.hero-meter > i { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--c-on-brand); margin-left: -1px; }
+.hero-meter > i > em { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-on-brand-muted); white-space: nowrap; }
+.hero-meter-legend { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-on-brand-muted); }
+.hero-meter-legend b { color: var(--c-on-brand); font-weight: 600; }
+.hero-band .callout { background: rgba(255, 255, 255, 0.12); color: var(--c-on-brand); }
+@media (max-width: 900px) {
+  /* phones and small tablets: full-bleed from the top edge (the page's own side padding is 16 px) */
+  .hero-band { margin: -20px -16px var(--space-xxl); border-radius: 0 0 var(--radius-dialog) var(--radius-dialog); padding: 20px 16px 24px; }
+}
+.hero-band .month-nav .label { color: var(--c-on-brand); }
+.hero-month[data-dir='next'] { animation: month-next var(--motion-base) var(--ease-out); }
+.hero-month[data-dir='prev'] { animation: month-prev var(--motion-base) var(--ease-out); }
+/* Phase 10C, Budget: categories with no budget and no spending are one quiet disclosure */
+.budget-idle { margin-top: 4px; border-top: 1px solid var(--c-border); }
+.budget-idle > summary { cursor: pointer; padding: 14px 0 6px; font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--c-text-secondary); width: fit-content; min-height: 24px; }
+.budget-idle > summary:hover { color: var(--c-text); }
+.budget-idle .budget-row:first-of-type { border-top: 0; }
+.inline-more { margin-top: 6px; }
+.inline-more > summary { cursor: pointer; font-weight: 500; color: var(--c-accent); width: fit-content; min-height: 24px; line-height: 24px; }
+.inline-more > p { margin: 6px 0 0; }
+.card-head .faint.num { font-size: var(--fs-sm); }
+
+/* Phase 10C, Transactions */
+.tx-item:not(.selecting) { grid-template-columns: minmax(0, 1fr); }
+.tx-item:not(.selecting) .tx-main { padding-left: 14px; }
+.tx-main { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+.tx-main > .tx-ico { grid-row: 1 / span 2; align-self: center; }
+.tx-main > .tx-l1, .tx-main > .tx-l2 { grid-column: 2; }
+.toolbar .date-input { width: 156px; flex: none; }
+.count-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--c-accent); color: var(--c-accent-text); font-size: var(--fs-xs); font-weight: 600; }
+.filter-sheet { display: grid; gap: 12px; }
+.filter-sheet .select, .filter-sheet .input { width: 100%; }
+@media (max-width: 760px) {
+  .toolbar { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .toolbar .search { flex: 1 1 auto; min-width: 0; }
+  .toolbar > .btn { flex: none; height: 44px; padding: 0 12px; }
+}
+.hero-band .tx-totals .hero-figures { margin-top: 16px; }
+@media (max-width: 760px) { .hero-band .tx-totals .hero-figures { gap: 12px 32px; } .hero-band .tx-totals .hero-figures > :first-child { flex-basis: 100%; } }

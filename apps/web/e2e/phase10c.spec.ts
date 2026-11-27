@@ -1,0 +1,151 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Phase 10C in Chromium (production build, sample data, Fri, Nov 13, 2026): the brand surface, Budget and
+ * Transactions in the visual-first direction. Presentation only: the figures are the engine's; the hand-checked values
+ * below confirm they are shown unchanged.
+ *   Budget: budgeted $960.00, spent in budgeted categories $239.25 → left $960.00 − $239.25 = $720.75.
+ *           Not budgeted: Health $18.99 + Rent & mortgage $1,450.00 + Subscriptions $15.49 = $1,484.48.
+ *   Transactions (November): income $1,860.00, spending $1,723.73 → net $1,860.00 − $1,723.73 = +$136.27.
+ */
+const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
+async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light', height = 900) {
+  await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+  await page.setViewportSize({ width, height });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
+}
+const bg = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test.describe('brand surface', () => {
+  test('the desktop sidebar and the screen header use the brand blue in both themes; text on it is light', async ({ page }) => {
+    await sample(page, 1440, 'light');
+    expect(await bg(page, '.sidebar')).toBe('rgb(30, 71, 181)'); // #1E47B5
+    await go(page, '/budget');
+    expect(await bg(page, '.hero-band')).toBe('rgb(30, 71, 181)');
+    expect(await page.locator('.hero-band h1').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => bg(page, '.hero-band')).toBe('rgb(23, 51, 122)'); // #17337A
+    expect(await bg(page, '.sidebar')).toBe('rgb(23, 51, 122)');
+    // the current page in the sidebar is marked, and focus is visible on the blue
+    await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
+    await page.locator('.sidebar .nav-main .nav-item').first().focus();
+    await page.keyboard.press('Shift+Tab'); // keyboard focus, so :focus-visible applies
+    await expect(page.locator('.sidebar-add')).toBeFocused();
+    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(238, 243, 251)']);
+  });
+});
+
+test.describe('Budget', () => {
+  test('one headline: what is left, with spent of budgeted and a Today mark; no paragraphs', async ({ page }) => {
+    await sample(page);
+    await go(page, '/budget');
+    const hero = page.locator('.hero-band');
+    await expect(hero.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+    await expect(page.getByTestId('budget-left')).toHaveText('$720.75');
+    await expect(page.getByTestId('budget-spent')).toHaveText('$239.25');
+    await expect(page.getByTestId('budget-total')).toHaveText('$960.00');
+    await expect(hero.getByText('Left to spend')).toBeVisible();
+    await expect(page.getByTestId('budget-today')).toHaveAttribute('style', /left: 43%/);
+    await expect(page.getByTestId('budget-status')).toHaveText('Every budgeted category is within its amount');
+    // the long sentences are gone from the screen (the meter's meaning is in its label and accessible name)
+    await expect(page.locator('main')).not.toContainText('A monthly amount for each category');
+    await expect(page.locator('main')).not.toContainText('The small mark shows');
+    await expect(page.getByRole('img', { name: '25% of the budget spent, 43% of the month gone' })).toBeVisible();
+  });
+
+  test('budgeted categories first; spending without a budget is always listed; quiet categories collapse', async ({ page }) => {
+    await sample(page, 390, 'light', 844);
+    await go(page, '/budget');
+    const budgets = page.getByRole('region', { name: 'Budgets' });
+    await expect(budgets.locator('.budget-row:not(.head) .name button')).toHaveText(['Groceries', 'Dining out', 'Coffee', 'Transport', 'Fuel', 'Shopping', 'Entertainment']);
+    const notBudgeted = page.getByRole('region', { name: 'Not budgeted' });
+    await expect(notBudgeted.locator(':scope > .budget-row .name button')).toHaveText(['Health', 'Rent & mortgage', 'Subscriptions']);
+    await expect(notBudgeted.locator('.card-head')).toContainText('$1,484.48 spent');
+    const idle = page.getByTestId('budget-idle');
+    await expect(idle).not.toHaveAttribute('open', '');
+    const n = Number((await idle.locator('summary').textContent())!.match(/^(\d+)/)![1]);
+    expect(n).toBeGreaterThan(5);
+    await expect(idle.locator('.budget-row')).toHaveCount(n);
+    expect(await noSideways(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('editing stays one tap away: setting a budget on a collapsed category moves it to Budgets and updates the total', async ({ page }) => {
+    await sample(page);
+    await go(page, '/budget');
+    await page.getByTestId('budget-idle').locator('summary').click();
+    const gifts = page.getByRole('textbox', { name: 'Monthly budget for Gifts' });
+    await gifts.fill('25');
+    await gifts.press('Enter');
+    await expect(page.getByTestId('budget-total')).toHaveText('$985.00'); // $960.00 + $25.00
+    await expect(page.getByTestId('budget-left')).toHaveText('$745.75'); // $985.00 − $239.25
+    await expect(page.getByRole('region', { name: 'Budgets' }).getByRole('button', { name: 'Gifts: view transactions' })).toBeVisible();
+  });
+});
+
+test.describe('Transactions', () => {
+  test('the period totals lead, on the brand surface; the scope in one short line', async ({ page }) => {
+    await sample(page);
+    await go(page, '/transactions');
+    const totals = page.getByTestId('tx-totals');
+    await expect(totals).toContainText('Spending$1,723.73');
+    await expect(totals).toContainText('Income$1,860.00');
+    await expect(totals).toContainText('Net+$136.27');
+    await expect(page.getByTestId('tx-scope')).toHaveText('11 recorded transactions · November 2026');
+    expect(await totals.locator('.v.lead').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(34);
+  });
+
+  test('phones: search, Filters and Select share one row; filters open in a sheet; checkboxes only when selecting', async ({ page }) => {
+    for (const w of [375, 390, 430]) {
+      await sample(page, w, 'light', 844);
+      await go(page, '/transactions');
+      const [search, filters, select] = [page.getByLabel('Search transactions'), page.getByTestId('tx-filters'), page.getByTestId('tx-select')];
+      const ys = await Promise.all([search, filters, select].map(async (l) => Math.round((await l.boundingBox())!.y + (await l.boundingBox())!.height / 2)));
+      expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2);
+      await expect(page.getByLabel('Period')).toHaveCount(0); // not taking space on the screen
+      await expect(page.getByTestId('tx-list').getByRole('checkbox')).toHaveCount(0);
+      expect(await noSideways(page)).toBeLessThanOrEqual(0);
+    }
+    await filtersFlow(page);
+  });
+});
+
+async function filtersFlow(page: Page) {
+  await page.getByTestId('tx-filters').click();
+  const sheet = page.getByRole('dialog', { name: 'Filters' });
+  for (const l of ['Period', 'Account', 'Category', 'Type']) await expect(sheet.getByLabel(l, { exact: true })).toBeVisible();
+  await sheet.getByLabel('Account', { exact: true }).selectOption({ label: 'Visa Card' });
+  await sheet.getByRole('button', { name: /^Show \d+ transactions?$/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId('tx-filters')).toContainText('Filters1');
+  await expect(page.getByTestId('tx-scope')).toContainText('filtered');
+  for (const t of await page.getByTestId('tx-list').locator('.tx-item').all()) await expect(t.locator('.tx-main')).toHaveAccessibleDescription(/Account: Visa Card/);
+  // select mode: checkboxes appear, bulk actions work, Done clears the selection
+  await page.getByTestId('tx-select').click();
+  await expect(page.getByTestId('tx-select')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('tx-list').getByRole('checkbox', { name: 'Select Whole Foods' }).check();
+  await expect(page.getByRole('region', { name: 'Bulk actions' })).toContainText('1 selected');
+  await page.getByTestId('tx-select').click();
+  await expect(page.getByRole('region', { name: 'Bulk actions' })).toHaveCount(0);
+  await expect(page.getByTestId('tx-list').getByRole('checkbox')).toHaveCount(0);
+}
+
+test('both themes, Budget and Transactions: no sideways scroll at 375–1440 px; no text under 13 px on the blue', async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const scheme of ['light', 'dark'] as const) {
+    await sample(page, 1440, scheme);
+    for (const w of [375, 390, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      for (const path of ['/budget', '/transactions']) {
+        await go(page, path);
+        await expect(page.locator('.hero-band h1')).toBeVisible();
+        expect(await noSideways(page), `${scheme} ${w}px ${path}`).toBeLessThanOrEqual(0);
+        const tiny = await page.locator('.hero-band *').evaluateAll((els) => els.filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).length);
+        expect(tiny, `${scheme} ${w}px ${path}`).toBe(0);
+      }
+    }
+  }
+});

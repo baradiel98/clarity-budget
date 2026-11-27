@@ -85,13 +85,13 @@ test('transactions: totals say what they cover; planned items are listed but not
   await page.getByTestId('merchant').fill('Bakery');
   await page.getByTestId('save-tx').click();
   await page.getByRole('link', { name: /^Transactions/ }).first().click();
-  await expect(page.getByTestId('tx-scope')).toHaveText('Totals for 1 recorded transaction · September 2026 · 1 planned not included');
+  await expect(page.getByTestId('tx-scope')).toHaveText('1 recorded transaction · September 2026 · 1 planned not included'); // Phase 10C: shorter, same qualifiers
   await expect(page.getByTestId('tx-totals')).toContainText('$25.00');
   await expect(page.getByTestId('tx-planned')).toContainText('−$100.00');
   await expect(page.locator('tr.planned')).toContainText('Concert tickets');
   await expect(page.locator('tr.planned')).toContainText('Planned');
   await page.getByLabel('Search transactions').fill('bak');
-  await expect(page.getByTestId('tx-scope')).toHaveText('Totals for 1 recorded transaction · September 2026 · filtered');
+  await expect(page.getByTestId('tx-scope')).toHaveText('1 recorded transaction · September 2026 · filtered');
   await expect(page.getByTestId('tx-planned')).toHaveCount(0);
 });
 

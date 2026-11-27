@@ -9,6 +9,7 @@ import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
+import { PageHero } from '../ui/PageHero';
 
 /** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
 export function Budget() {
@@ -26,77 +27,85 @@ export function Budget() {
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
   const open = (categoryId: string) => navigate(`/transactions?category=${categoryId}&from=${from}&to=${to}`);
 
+  // Phase 10C: budgeted categories first; then the ones with spending but no budget (never hidden); categories with
+  // neither are collapsed. Same rows and figures as before, organised by what needs attention.
+  const allRows = groups.flatMap(([, rows]) => rows);
+  const budgeted = allRows.filter((r) => r.budgetCents !== null);
+  const unbudgeted = allRows.filter((r) => r.budgetCents === null && (r.spentCents !== 0 || !!view.plannedByCategory.get(r.categoryId)));
+  const idleRows = allRows.filter((r) => r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId));
+
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>{BUDGET_UI.title}</h1>
-          <div className="sub muted t-callout">{BUDGET_UI.intro}</div>
+      <PageHero
+        title={BUDGET_UI.title}
+        actions={
+          <div className="month-nav" role="group" aria-label="Month">
+            <button className="icon-btn" aria-label="Previous month" onClick={() => go(-1)}><ChevronLeft size={18} /></button>
+            <span className="label" aria-live="polite">{formatMonthYear(from)}</span>
+            <button className="icon-btn" aria-label="Next month" disabled={month >= thisMonth} onClick={() => go(1)}><ChevronRight size={18} /></button>
+          </div>
+        }
+      >
+        <div className="hero-month" key={month} data-dir={dir ?? undefined} aria-label="Budget summary" role="group">
+          <div className="hero-figure">
+            <div className="k">{b.remainingCents < 0 ? 'Over budget' : 'Left to spend'}</div>
+            <div className="v money" data-testid="budget-left"><Money cents={Math.abs(b.remainingCents)} currency={cur} animate /></div>
+          </div>
+          <div className="hero-meter-legend">
+            <span><b className="money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} animate /></b> spent</span>
+            <span>of <b className="money" data-testid="budget-total"><Money cents={b.budgetedCents} currency={cur} animate /></b></span>
+          </div>
+          <div className={`hero-meter ${b.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={anyBudget ? `${totalPct}% of the budget spent${isCurrent ? `, ${monthPct}% of the month gone` : ''}` : 'No budget set'}>
+            <span style={{ width: `${totalPct}%` }} />
+            {isCurrent && anyBudget && <i style={{ left: `${monthPct}%` }} data-testid="budget-today"><em aria-hidden>Today</em></i>}
+          </div>
+          <p className="hero-sub" data-testid="budget-status">{view.status}</p>
         </div>
-        <div className="month-nav" role="group" aria-label="Month">
-          <button className="icon-btn" aria-label="Previous month" onClick={() => go(-1)}><ChevronLeft size={18} /></button>
-          <span className="label" aria-live="polite">{formatMonthYear(from)}</span>
-          <button className="icon-btn" aria-label="Next month" disabled={month >= thisMonth} onClick={() => go(1)}><ChevronRight size={18} /></button>
-        </div>
-      </div>
+      </PageHero>
 
       <div className="stack month-body" key={month} data-dir={dir ?? undefined}>
         {currencyNote && <div className="callout" role="note" data-testid="currency-note">{currencyNote}</div>}
-        <section className="card" aria-label="Budget summary">
-          <div className="summary">
-            <div>
-              <div className="k">{b.remainingCents < 0 ? 'Over budget' : 'Left to spend'}</div>
-              <div className={`v money ${b.remainingCents < 0 ? 'neg' : ''}`} data-testid="budget-left"><Money cents={Math.abs(b.remainingCents)} currency={cur} animate /></div>
-              <div className="s">{view.status}</div>
-            </div>
-            <div>
-              <div className="k">Budgeted</div>
-              <div className="v money" data-testid="budget-total"><Money cents={b.budgetedCents} currency={cur} animate /></div>
-              <div className="s">per month</div>
-            </div>
-            <div>
-              <div className="k">Spent</div>
-              <div className="v money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} animate /></div>
-              <div className="s">{b.spentUnbudgetedCents > 0 ? <>plus <Money cents={b.spentUnbudgetedCents} currency={cur} /> not budgeted</> : 'in budgeted categories'}</div>
-            </div>
+        {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
+        {view.plannedCents !== 0 && (
+          <div className="callout" role="note">
+            <span data-testid="budget-planned">{BUDGET_UI.plannedTotal(formatCents(view.plannedCents, cur))}</span>
+            <details className="inline-more"><summary>How spending is counted</summary><p>{BUDGET_UI.plannedRule}</p></details>
           </div>
-          {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
-          {view.plannedCents !== 0 && <p className="hint" data-testid="budget-planned" style={{ marginTop: 10 }}>{BUDGET_UI.plannedTotal(formatCents(view.plannedCents, cur))} {BUDGET_UI.plannedRule}</p>}
-          <div className={`meter lg ${b.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={anyBudget ? `${totalPct}% of the budget spent${isCurrent ? `, ${monthPct}% of the month gone` : ''}` : 'No budget set'}>
-            <span style={{ width: `${totalPct}%` }} />
-            {isCurrent && anyBudget && <i style={{ left: `${monthPct}%` }} />}
-          </div>
-          {isCurrent && anyBudget && <p className="hint" style={{ marginTop: 8 }}>{BUDGET_UI.monthMark(monthPct)}</p>}
+        )}
+
+        <section className="card" aria-labelledby="h-budgeted">
+          <div className="card-head"><h2 className="card-title" id="h-budgeted">Budgets</h2><span className="faint num">{budgeted.length}</span></div>
+          {!anyBudget ? (
+            <p className="t-callout muted" data-testid="budget-empty"><PieChart size={16} style={{ verticalAlign: -3, marginRight: 6 }} aria-hidden />No budgets yet. Set an amount for any category below.</p>
+          ) : (
+            <>
+              <div className="budget-row head" aria-hidden>
+                <span>Category</span><span>Progress</span><span className="right">Spent</span><span className="right">Budget</span><span className="right">Left</span>
+              </div>
+              {budgeted.map((r) => <Row key={r.categoryId} r={r} />)}
+            </>
+          )}
         </section>
 
-        <section className="card" aria-label="Categories">
-          {!anyBudget && (
-            <div className="callout" style={{ marginBottom: 8 }}>
-              <PieChart size={14} style={{ verticalAlign: -2, marginRight: 6 }} />
-              Type an amount in the Budget column for any category. Leave it empty for categories you don't want to track.
-            </div>
-          )}
-          <div className="budget-row head" aria-hidden>
-            <span>Category</span><span>Progress</span><span className="right">Spent</span><span className="right">Budget</span><span className="right">Left</span>
-          </div>
-          {groups.map(([group, rows]) => (
-            <div key={group} role="group" aria-label={group}>
-              <div className="budget-group">{group}</div>
-              {rows.map((r) => <Row key={r.categoryId} r={r} />)}
-            </div>
-          ))}
+        <section className="card" aria-labelledby="h-unbudgeted">
+          <div className="card-head"><h2 className="card-title" id="h-unbudgeted">Not budgeted</h2>{b.spentUnbudgetedCents > 0 && <span className="num muted"><Money cents={b.spentUnbudgetedCents} currency={cur} /> spent</span>}</div>
+          {unbudgeted.map((r) => <Row key={r.categoryId} r={r} />)}
           {b.uncategorizedCents > 0 && (
-            <div>
-              <div className="budget-group">Uncategorized</div>
-              <div className="budget-row">
-                <span className="name"><span className="cat-icon sm"><CategoryIcon name="tag" size={15} /></span><button onClick={() => open('__none')}>{BUDGET_UI.uncategorized}</button></span>
-                <span className="col-meter" />
-                <span className="right num col-spent"><Money cents={b.uncategorizedCents} currency={cur} /></span>
-                <span />
-                <span className="right col-left faint">Not budgeted</span>
-              </div>
+            <div className="budget-row">
+              <span className="name"><span className="cat-icon sm"><CategoryIcon name="tag" size={15} /></span><button onClick={() => open('__none')}>{BUDGET_UI.uncategorized}</button></span>
+              <span className="col-meter" />
+              <span className="right num col-spent"><Money cents={b.uncategorizedCents} currency={cur} /></span>
+              <span />
+              <span className="right col-left faint">{BUDGET_UI.notBudgeted}</span>
             </div>
           )}
+          {idleRows.length > 0 && (
+            <details className="budget-idle" data-testid="budget-idle">
+              <summary>{idleRows.length} categor{idleRows.length === 1 ? 'y' : 'ies'} with no spending</summary>
+              {idleRows.map((r) => <Row key={r.categoryId} r={r} />)}
+            </details>
+          )}
+          {unbudgeted.length === 0 && b.uncategorizedCents === 0 && idleRows.length === 0 && <p className="t-callout muted">Every category has a budget.</p>}
         </section>
       </div>
     </div>

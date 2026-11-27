@@ -67,8 +67,8 @@ test.describe('Phase 10A type foundation', () => {
     expect(await px(page, '.card-title', 'lineHeight')).toBe(24);
     expect(await px(page, '.list-row .meta')).toBe(14);
     await go(page, '/transactions');
-    expect(await px(page, '.page-head h1')).toBe(26);
-    expect(await px(page, '.page-head h1', 'lineHeight')).toBe(32);
+    expect(await px(page, 'main h1')).toBe(26); // Phase 10C: Transactions' title is in its brand header
+    expect(await px(page, 'main h1', 'lineHeight')).toBe(32);
     expect(await px(page, 'table.data th')).toBe(13);
     await page.setViewportSize({ width: 390, height: 844 });
     await go(page, '/');

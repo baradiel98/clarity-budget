@@ -112,6 +112,9 @@ test.describe('2. Transactions on phones', () => {
       await expect(page.getByRole('dialog').getByLabel('Account')).toHaveValue(/.+/);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
+      // Phase 10C: checkboxes appear in select mode (no permanent column on phones)
+      await expect(list.getByRole('checkbox')).toHaveCount(0);
+      await page.getByTestId('tx-select').click();
       // selection: comfortable hit areas, bulk bar appears and fits
       const hit = await hitArea(page, '.tx-check', 1);
       expect(hit.w).toBeGreaterThanOrEqual(40);

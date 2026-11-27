@@ -72,7 +72,7 @@ test.describe('budget and reports', () => {
 
   test('budget: set, overspend, edit, clear, drill into transactions', async ({ page }) => {
     await page.keyboard.press('3');
-    await expect(page.getByRole('heading', { name: 'Budget' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Budget', exact: true })).toBeVisible(); // Phase 10C: the cards are titled Budgets / Not budgeted
     const row = page.getByTestId('budget-cat_groceries');
     await expect(row).toContainText('Not budgeted');
     const input = row.getByRole('textbox');

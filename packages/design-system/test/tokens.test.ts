@@ -15,6 +15,11 @@ describe.each([['light', light], ['dark', dark]] as const)('%s scheme contrast (
     expect(contrastRatio(c.text, c.surface)).toBeGreaterThan(contrastRatio(c.textSecondary, c.surface));
     expect(contrastRatio(c.textSecondary, c.surface)).toBeGreaterThan(contrastRatio(c.textTertiary, c.surface));
   });
+  it('Phase 10C: text on the brand surface (sidebar, screen headers) ≥ 4.5:1; the "over" fill ≥ 3:1', () => {
+    expect(contrastRatio(c.onBrand, c.brand)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(c.onBrandMuted, c.brand)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.onBrandNegative, c.brand)).toBeGreaterThanOrEqual(3);
+  });
   it('accent button text ≥ 4.5:1', () => {
     expect(contrastRatio(c.accentText, c.accent)).toBeGreaterThanOrEqual(4.5);
   });

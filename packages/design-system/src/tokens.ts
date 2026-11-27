@@ -24,6 +24,12 @@ export interface ColorScheme {
   accent: string;
   accentText: string; // text on accent fill
   accentSoft: string;
+  /** Phase 10C: the brand surface (desktop sidebar, screen headers) and the text on it. */
+  brand: string;
+  onBrand: string;
+  onBrandMuted: string;
+  /** Fills on the brand surface that mean "over" or "short" (bars, icons; large figures only). */
+  onBrandNegative: string;
   positive: string;
   positiveSoft: string;
   warning: string;
@@ -59,6 +65,10 @@ export const light: ColorScheme = {
   accent: '#2559DB',
   accentText: '#FFFFFF',
   accentSoft: 'rgba(37, 89, 219, 0.08)',
+  brand: '#1E47B5', // white 8.0:1; onBrandMuted 5.7:1
+  onBrand: '#FFFFFF',
+  onBrandMuted: '#D2DAF0',
+  onBrandNegative: '#FFA39A', // 4.2:1 on brand: fills and large figures only
   positive: '#0E7A45',
   positiveSoft: 'rgba(14, 160, 90, 0.10)',
   warning: '#B04A07',
@@ -93,6 +103,10 @@ export const dark: ColorScheme = {
   accent: '#79A6FF',
   accentText: '#06173A',
   accentSoft: 'rgba(121, 166, 255, 0.13)',
+  brand: '#17337A', // text 10.5:1; onBrandMuted 7.3:1
+  onBrand: '#EEF3FB',
+  onBrandMuted: '#C3CDE1',
+  onBrandNegative: '#FFA39A', // 6.1:1 on brand
   positive: '#4FD394',
   positiveSoft: 'rgba(79, 211, 148, 0.12)',
   warning: '#F6B35C',
