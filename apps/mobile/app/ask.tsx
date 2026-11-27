@@ -257,7 +257,7 @@ function Figures({ facts, stale }: { facts: readonly Fact[]; stale: boolean }) {
             <T variant="footnote" num style={{ fontFamily: FONT.semibold, textDecorationLine: stale ? 'line-through' : 'none' }} testID="ask-fact-amount">{formatCents(f.cents, f.currency)}</T>
             <T variant="caption" color="textTertiary" testID="ask-fact-currency">{f.currency}</T>
             <BasisBadge basis={f.basis} />
-            <T variant="caption" color="textTertiary" style={{ marginLeft: 'auto' }} testID="ask-fact-date">{f.date ? formatShortDate(f.date) : '—'}</T>
+            <T variant="caption" color="textTertiary" style={{ marginLeft: 'auto' }} testID="ask-fact-date">{f.date ? formatShortDate(f.date) : 'No date'}</T>
           </View>
         </View>
       ))}

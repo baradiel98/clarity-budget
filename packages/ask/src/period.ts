@@ -58,9 +58,9 @@ export function rangePeriod(from: ISODate, to: ISODate): Period {
   if (from === to) return dayPeriod(from);
   const sameYear = y(from) === y(to);
   if (sameYear && from === startOfMonth(from) && to === endOfMonth(from)) return monthPeriod(y(from), m(from));
-  if (sameYear && m(from) === m(to)) return { from, to, label: `${formatShortDate(from)}–${Number(to.slice(8, 10))}, ${y(to)}` };
-  if (sameYear) return { from, to, label: `${formatShortDate(from)} – ${formatShortDate(to)}, ${y(to)}` };
-  return { from, to, label: `${formatShortDate(from)}, ${y(from)} – ${formatShortDate(to)}, ${y(to)}` };
+  if (sameYear && m(from) === m(to)) return { from, to, label: `${formatShortDate(from)}-${Number(to.slice(8, 10))}, ${y(to)}` };
+  if (sameYear) return { from, to, label: `${formatShortDate(from)} to ${formatShortDate(to)}, ${y(to)}` };
+  return { from, to, label: `${formatShortDate(from)}, ${y(from)} to ${formatShortDate(to)}, ${y(to)}` };
 }
 
 /** Monday of the week containing `d`. */

@@ -63,7 +63,7 @@ describe('Insights (mobile)', () => {
     expect(within(gym).getByTestId('insight-count')).toHaveTextContent('4', { exact: false });
     const lunch = card(ui, 'Lunch Club');
     expect(within(lunch).getByText('Possible')).toBeTruthy();
-    expect(within(lunch).getByTestId('insight-amount')).toHaveTextContent('$12.00–$15.50, typically $13.00', { exact: false });
+    expect(within(lunch).getByTestId('insight-amount')).toHaveTextContent('$12.00 to $15.50, typically $13.00', { exact: false });
     expect(within(card(ui, 'Mobile Carrier')).getByTestId('insight-scheduled')).toHaveTextContent('May already be in your schedule as “Phone”. Check Planning before adding anything.', { exact: false });
     expect(ui.getByTestId('insights-already-scheduled')).toHaveTextContent('4 other repeated payees are not listed', { exact: false });
     expect(ui.getByTestId('insights-intro')).toHaveTextContent('Clarity looks only at what you have recorded or imported', { exact: false });

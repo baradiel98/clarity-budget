@@ -114,7 +114,7 @@ describe('A card balance that cannot be calculated is named, and "Can I afford t
     expect(sts(i)).toBe(100000); // never converted, so not subtracted
     expect(warns(i).find((w) => w.id === 'card-unreliable:ec')!.title).toBe("Euro card's balance isn't included in Safe to Spend");
     const r = canIAfford(i, { amountCents: 1000, accountId: 'chk', date: TODAY });
-    expect(r.headline).toBe('Yes, through Dec 31 — not counting Euro card');
+    expect(r.headline).toBe('Yes, through Dec 31, not counting Euro card');
     expect(r.notes.join(' ')).toContain("Euro card (it's in EUR, and Clarity doesn't convert currencies)");
   });
   it('a card with a scheduled refund of unknown amount is named', () => {

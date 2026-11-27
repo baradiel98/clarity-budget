@@ -60,11 +60,11 @@ test.describe('Home hierarchy', () => {
     }
   });
 
-  test('desktop: Safe to Spend and What happens next are one panel; Accounts then Upcoming beside it', async ({ page }) => {
+  test('desktop: What happens next follows Safe to Spend at the card gap; Accounts then Upcoming beside it', async ({ page }) => {
     for (const w of [1081, 1440]) {
       await sample(page, w);
       const [sts, next, acc, up] = [await box(page, '.overview > .sts'), await box(page, '.overview > .outlook'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .upcoming-card')];
-      expect(Math.abs(next.y - (sts.y + sts.height))).toBeLessThan(1); // no gap: the forecast continues the panel
+      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // Phase 10D: Safe to Spend is its own statement; the forecast follows at the gap
       expect(Math.abs(next.x - sts.x)).toBeLessThan(1);
       expect(Math.abs(next.width - sts.width)).toBeLessThan(1);
       expect(acc.x).toBeGreaterThan(sts.x + sts.width - 1);

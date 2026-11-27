@@ -88,7 +88,7 @@ export interface SpendingCard extends InsightMark {
   groupLabel: string;
   title: string;
   direction: 'up' | 'down';
-  /** e.g. "October 2026" or "Nov 1–13, 2026". */
+  /** e.g. "October 2026" or "Nov 1-13, 2026". */
   periodText: string;
   amountText: string;
   medianText: string;
@@ -228,7 +228,7 @@ export function buildSpendingView(input: SpendingInput, states: InsightStates = 
     const results = [
       compare('month', lastMonthTarget(current), lookBack(last, (x) => dayOf(x, 31)), accounts, rules),
       ...(elapsed >= rules.minElapsedDays && elapsed < lastDay(current)
-        ? [compare('month_to_date', { month: current, from: `${current}-01`, to: input.today, label: `${monthNameShort(ym(current).m)} 1–${elapsed}, ${ym(current).y}` }, lookBack(current, (x) => dayOf(x, elapsed)), accounts, rules)]
+        ? [compare('month_to_date', { month: current, from: `${current}-01`, to: input.today, label: `${monthNameShort(ym(current).m)} 1-${elapsed}, ${ym(current).y}` }, lookBack(current, (x) => dayOf(x, elapsed)), accounts, rules)]
         : []),
     ];
 
@@ -314,7 +314,7 @@ export function buildSpendingView(input: SpendingInput, states: InsightStates = 
           periodText: w.target.label,
           amountText: money(currentCents), medianText: money(median), changeText, pct,
           sentence: `${what} in ${w.target.label} was ${money(currentCents)}, ${money(Math.abs(change))} ${pct === null ? '' : `(${pct}%) `}${dir === 'up' ? 'more' : 'less'} than the ${historyText}: ${money(median)}.`,
-          history: w.used.map((h, i) => ({ label: w.kind === 'month' ? monthShort(h.month) : `${monthNameShort(ym(h.month).m)} 1–${Number(h.to.slice(8, 10))}, ${ym(h.month).y}`, amountText: money(past[i]!) })),
+          history: w.used.map((h, i) => ({ label: w.kind === 'month' ? monthShort(h.month) : `${monthNameShort(ym(h.month).m)} 1-${Number(h.to.slice(8, 10))}, ${ym(h.month).y}`, amountText: money(past[i]!) })),
           historyText,
           accountsText,
           ...(skippedText ? { skippedText } : {}),

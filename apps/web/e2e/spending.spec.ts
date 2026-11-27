@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 6D: spending changes on the Insights screen, through the real UI in Chromium (production build). Sample data,
- * Fri, Nov 13, 2026: October and Nov 1–13 are compared and nothing passes both thresholds (25% and $50). Importing one
+ * Fri, Nov 13, 2026: October and Nov 1-13 are compared and nothing passes both thresholds (25% and $50). Importing one
  * $300.00 purchase on Oct 10 from a payee never seen before creates a change (median $0 → $300.00).
  * (Exact amounts, refunds, splits, transfers and currencies are covered by the shared and mobile tests.)
  */
@@ -34,7 +34,7 @@ test('sample data: compared, no large change; what was compared is stated; repea
   await expect(s.getByTestId('spending-none')).toContainText('No large changes in recorded spending');
   await expect(s.getByTestId('spending-none')).toContainText('Nothing in your recorded transactions changed by both 25% and $50.00 or more from its usual (median) level.');
   await expect(s.getByTestId('spending-none')).toContainText('October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Everyday Checking.');
-  await expect(s.getByTestId('spending-none')).toContainText('Nov 1–13, 2026 compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only.');
+  await expect(s.getByTestId('spending-none')).toContainText('Nov 1-13, 2026 compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only.');
   await expect(s.getByTestId('spending-intro')).toContainText('it can’t tell a quiet month from one that wasn’t recorded');
   await expect(page.getByTestId('insights-none')).toContainText('No repeated payments found'); // Phase 6B section intact
   await expect(s.getByTestId('spending-intro')).toContainText('transfers and card payments are never spending');

@@ -183,7 +183,7 @@ describe('Forecast disclosure (Phase 4A.2)', () => {
     expect(s.dependableIncome).toBe(false);
     expect(s.caption).toBe('No regular income is scheduled, so this only covers bills through Dec 31.');
     expect(s.nextAfterHorizon).toMatchObject({ label: 'Rent', date: '2027-01-01', cents: -140000 });
-    expect(s.nextAfterNote).toBe('Next after Dec 31: Rent $1,400.00 on Jan 1 — not included.');
+    expect(s.nextAfterNote).toBe('Next after Dec 31: Rent $1,400.00 on Jan 1, not included.');
   });
 
   it('with a fixed paycheck, the caption states the paycheck assumption', () => {
@@ -203,7 +203,7 @@ describe('Forecast disclosure (Phase 4A.2)', () => {
     const r = canIAfford(noIncome, { amountCents: 60000, date: TODAY, accountId: 'chk' });
     expect(r.verdict).toBe('yes');
     expect(r.headline).toBe('Yes, through Dec 31');
-    expect(r.scope).toBe('Checked against everything scheduled through Dec 31. No regular income is scheduled, so nothing after that is covered. Next after Dec 31: Rent $1,400.00 on Jan 1 — not included.');
+    expect(r.scope).toBe('Checked against everything scheduled through Dec 31. No regular income is scheduled, so nothing after that is covered. Next after Dec 31: Rent $1,400.00 on Jan 1, not included.');
   });
 
   it('"Lowest balance this month" names what the figure covers', async () => {

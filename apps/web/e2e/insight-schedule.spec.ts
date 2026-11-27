@@ -26,7 +26,7 @@ async function sample(page: Page, width = 1440) {
 const card = (page: Page) => page.getByTestId('insight').filter({ hasText: 'Bookshop' });
 
 test('the shared proposal for the sample Bookshop payments: a varying amount (an estimate), monthly, next after the latest payment', () => {
-  // hand-checked against Insights: $24.50–$31.80, typically $28.92; latest payment Nov 10. The older payments were from
+  // hand-checked against Insights: $24.50 to $31.80, typically $28.92; latest payment Nov 10. The older payments were from
   // Everyday Checking and the latest from the Visa Card, so no account is guessed: the user chooses.
   expect(bookshop).toMatchObject({ name: 'Bookshop', kind: 'bill', accountId: null, amount: { type: 'variable', cents: 2892 }, freq: 'monthly', nextDate: '2026-12-10' });
   expect(bookshop.notes).toContain('The payments came from more than one account: choose the one it is paid from.');

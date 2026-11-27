@@ -84,7 +84,7 @@ export function Transactions() {
   const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, rows, totalsCur, '0000-01-01', '9999-12-31', 'income_spending'), totalsCur), [data.accounts, rows, totalsCur]);
   const rowCur = (t: Transaction) => accounts.get(t.accountId)?.currency ?? cur;
   const filtered = !!q.trim() || !!accountId || !!categoryId || type !== 'all';
-  const periodLabel = period === 'this' ? formatMonthYear(today) : period === 'last' ? formatMonthYear(startOfMonth(addDays(startOfMonth(today), -1))) : period === '90' ? 'last 90 days' : period === 'year' ? today.slice(0, 4) : period === 'all' ? 'all time' : `${range[0] === '0000-01-01' ? 'start' : formatShortDate(range[0])} – ${range[1] === '9999-12-31' ? 'end' : formatShortDate(range[1])}`;
+  const periodLabel = period === 'this' ? formatMonthYear(today) : period === 'last' ? formatMonthYear(startOfMonth(addDays(startOfMonth(today), -1))) : period === '90' ? 'last 90 days' : period === 'year' ? today.slice(0, 4) : period === 'all' ? 'all time' : `${range[0] === '0000-01-01' ? 'start' : formatShortDate(range[0])} to ${range[1] === '9999-12-31' ? 'end' : formatShortDate(range[1])}`;
   const visible = rows.slice(0, limit);
 
   const remove = async (ids: string[]) => {
@@ -196,10 +196,10 @@ export function Transactions() {
         title={TERMS.tabs.transactions}
         actions={
           <>
-            {linked && <button className="btn btn-on-brand" onClick={() => navigate('/transactions')}>Clear filters</button>}
-            <button className="btn btn-on-brand" onClick={() => navigate('/capture')} data-testid="tx-capture"><Sparkles size={15} /> Capture</button>
-            <button className="btn btn-on-brand" onClick={() => navigate('/import')}><Upload size={15} /> {TERMS.importStatement}</button>
-            <button className="btn btn-on-brand solid hide-mobile" onClick={() => ui.openAdd()}>{TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
+            {linked && <button className="btn btn-secondary" onClick={() => navigate('/transactions')}>Clear filters</button>}
+            <button className="btn btn-secondary" onClick={() => navigate('/capture')} data-testid="tx-capture"><Sparkles size={15} /> Capture</button>
+            <button className="btn btn-secondary" onClick={() => navigate('/import')}><Upload size={15} /> {TERMS.importStatement}</button>
+            <button className="btn btn-primary hide-mobile" onClick={() => ui.openAdd()}>{TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           </>
         }
       >

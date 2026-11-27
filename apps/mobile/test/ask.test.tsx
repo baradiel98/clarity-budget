@@ -96,7 +96,7 @@ describe('Ask on mobile: the same answers as the web screen', () => {
       expect(within(facts[i]!).getByTestId('ask-fact-amount')).toHaveTextContent(formatCents(f.cents, f.currency));
       expect(within(facts[i]!).getByTestId('ask-fact-currency')).toHaveTextContent('USD');
       expect(within(facts[i]!).getByTestId('ask-basis')).toHaveTextContent(BASIS_LABEL[f.basis]);
-      expect(within(facts[i]!).getByTestId('ask-fact-date')).toHaveTextContent(f.date ? formatShortDate(f.date) : '—');
+      expect(within(facts[i]!).getByTestId('ask-fact-date')).toHaveTextContent(f.date ? formatShortDate(f.date) : 'No date');
     });
     expect(within(facts[0]!).getByTestId('ask-basis')).toHaveTextContent('Projection');
     expect(announce).toHaveBeenLastCalledWith(`Answer: Safe to Spend is ${X.safeToSpend} through Dec 31.`);

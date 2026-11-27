@@ -11,9 +11,9 @@
   --space-x4: 40px;
   --space-x5: 48px;
   --space-x6: 64px;
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-dialog: 14px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-dialog: 20px;
   --radius-badge: 999px;
   --fs-xs: 13px;
   --fs-sm: 14px;
@@ -33,7 +33,7 @@
   --lh-xxl: 40px;
   --lh-hero-compact: 48px;
   --lh-hero: 52px;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Manrope Variable', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --motion-fast: 140ms;
   --motion-base: 220ms;
   --motion-slow: 320ms;
@@ -45,16 +45,16 @@
   --motion-stagger: 45ms;
   --glass-blur: 24px;
   --glass-saturate: 1.8;
-  --c-bg: #F2F6FC;
-  --c-bg-elevated: #F8FAFE;
+  --c-bg: #EDF0F4;
+  --c-bg-elevated: #F5F7FA;
   --c-surface: #FFFFFF;
-  --c-surface-muted: #EEF3FA;
+  --c-surface-muted: #F1F4F8;
   --c-surface-pressed: #E2E9F4;
   --c-text: #12263F;
   --c-text-secondary: #3A4A60;
   --c-text-tertiary: #4E5C71;
-  --c-border: rgba(18, 38, 63, 0.08);
-  --c-border-strong: rgba(18, 38, 63, 0.15);
+  --c-border: rgba(16, 28, 48, 0.07);
+  --c-border-strong: rgba(16, 28, 48, 0.14);
   --c-accent: #2559DB;
   --c-accent-text: #FFFFFF;
   --c-accent-soft: rgba(37, 89, 219, 0.08);
@@ -92,10 +92,10 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --c-bg: #0A0F19;
-    --c-bg-elevated: #0E1420;
-    --c-surface: #131A27;
-    --c-surface-muted: #1A2232;
+    --c-bg: #0A0D13;
+    --c-bg-elevated: #11161F;
+    --c-surface: #141922;
+    --c-surface-muted: #1C2330;
     --c-surface-pressed: #232D40;
     --c-text: #EEF3FB;
     --c-text-secondary: #B8C3D5;
@@ -139,10 +139,10 @@
   }
 }
 :root[data-theme='dark'] {
-  --c-bg: #0A0F19;
-  --c-bg-elevated: #0E1420;
-  --c-surface: #131A27;
-  --c-surface-muted: #1A2232;
+  --c-bg: #0A0D13;
+  --c-bg-elevated: #11161F;
+  --c-surface: #141922;
+  --c-surface-muted: #1C2330;
   --c-surface-pressed: #232D40;
   --c-text: #EEF3FB;
   --c-text-secondary: #B8C3D5;

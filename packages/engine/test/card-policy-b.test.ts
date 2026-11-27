@@ -77,7 +77,7 @@ describe('Phase 4A.5.1 scenarios ($500 checking, Visa owes $400)', () => {
     const i = input({ today: TODAY, accounts: [chk(50000), A('ec', 'Euro card', 'credit_card', -40000, { currency: 'EUR' })] });
     expect(sts(i)).toBe(50000);
     expect(warns(i).some((w) => w.id === 'card-unreliable:ec')).toBe(true);
-    expect(canIAfford(i, { amountCents: 1000, accountId: 'chk', date: TODAY }).headline).toBe('Yes, through Dec 31 — not counting Euro card');
+    expect(canIAfford(i, { amountCents: 1000, accountId: 'chk', date: TODAY }).headline).toBe('Yes, through Dec 31, not counting Euro card');
   });
   it('13. paycheck and full payment the same day (Dec 4), checking $100 → −$300 (payments before same-day income)', () => {
     expect(sts(base([pay('2026-12-04', 100000), fullPay('visa', '2026-12-04')], [chk(10000), visa(40000)]))).toBe(-30000);

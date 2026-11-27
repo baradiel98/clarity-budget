@@ -1,4 +1,4 @@
-@import '@fontsource-variable/inter';
+@import './fonts.css'; /* Phase 10D: the brand typeface */
 
 /* ─────────────────────────────────────────────────────────────
    Clarity design system (web). Colors, spacing, radii and motion
@@ -20,6 +20,7 @@ body {
   color: var(--c-text);
   font-family: var(--font-sans);
   font-size: var(--fs-md);
+  font-weight: 500; /* Phase 10D: Manrope's regular is light; 500 reads as body text */
   line-height: 1.5; /* Phase 10A: a ratio, so 16 → 24, 14 → 21, 13 → 19.5 for inherited text */
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
@@ -65,8 +66,8 @@ p + p { margin-top: 10px; }
   display: flex;
   flex-direction: column;
   padding: 18px 12px 14px;
-  background: var(--c-brand); /* Phase 10C: the brand surface; navigation clearly apart from the content */
-  color: var(--c-on-brand);
+  background: var(--c-surface); /* Phase 10D: white; the content's statement panel carries the brand blue */
+  border-right: 1px solid var(--c-border);
   z-index: 10;
   overflow-y: auto; /* Phase 8F: a short window scrolls the sidebar instead of clipping its last items */
 }
@@ -100,22 +101,13 @@ p + p { margin-top: 10px; }
 .nav-item[aria-current='page']::before { transform: scaleY(1); }
 .more-list .nav-item::before { display: none; }
 .nav-item[aria-current='page'] svg { color: var(--c-accent); }
-/* Phase 10C: items on the brand sidebar */
-.sidebar .brand { color: var(--c-on-brand); }
-.sidebar .nav-label { color: var(--c-on-brand-muted); }
-.sidebar .nav-item { color: var(--c-on-brand-muted); }
-.sidebar .nav-item:hover { background: rgba(255, 255, 255, 0.10); color: var(--c-on-brand); }
-.sidebar .nav-item[aria-current='page'] { background: rgba(255, 255, 255, 0.16); color: var(--c-on-brand); box-shadow: none; }
-.sidebar .nav-item[aria-current='page'] svg { color: var(--c-on-brand); }
-.sidebar .nav-item::before { background: var(--c-on-brand); }
-.sidebar .nav-item kbd { background: transparent; border-color: rgba(255, 255, 255, 0.35); color: var(--c-on-brand-muted); }
-.sidebar :focus-visible { outline-color: var(--c-on-brand); }
-.sidebar .privacy-chip { color: var(--c-on-brand-muted); }
-.sidebar .privacy-chip svg { color: currentColor; }
-.sidebar .privacy-chip:hover { color: var(--c-on-brand); background: rgba(255, 255, 255, 0.10); }
-.sidebar .sidebar-add { background: var(--c-on-brand); color: var(--c-brand); box-shadow: none; }
-.sidebar .sidebar-add:hover:not(:disabled) { filter: none; background: var(--c-on-brand-muted); }
-.sidebar .sidebar-add kbd { border-color: currentColor; color: inherit; }
+/* Phase 10D (direction B): a white sidebar; blue marks only where you are and the main action */
+.sidebar .nav-label { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-tertiary); }
+.sidebar .nav-item[aria-current='page'] { background: var(--c-accent-soft); color: var(--c-accent); font-weight: 700; box-shadow: none; }
+.sidebar .nav-item[aria-current='page'] svg { color: var(--c-accent); }
+.sidebar .nav-item::before { background: var(--c-accent); }
+.sidebar .privacy-chip svg { color: var(--c-text-tertiary); }
+.sidebar .sidebar-add { box-shadow: none; }
 .nav-item kbd { margin-left: auto; opacity: 0; transition: opacity var(--motion-fast); }
 .sidebar:hover .nav-item kbd, .nav-item:focus-visible kbd { opacity: 1; }
 .sidebar-add { margin: 0 0 16px; } /* Phase 10B: the main action first */
@@ -200,7 +192,7 @@ p + p { margin-top: 10px; }
 @media (max-width: 349px) { .tab .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } .tab { min-width: 44px; } }
 
 /* ───────── surfaces ───────── */
-.card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-card); padding: 24px; } /* Phase 10A: a hairline instead of border + shadow; shadows are for floating layers only */
+.card { background: var(--c-surface); border: 0; border-radius: var(--radius-card); padding: 24px; } /* Phase 10D: a white group on the neutral ground; no outline, no shadow */ /* Phase 10A: a hairline instead of border + shadow; shadows are for floating layers only */
 .card.flush { padding: 0; overflow: hidden; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-bottom: 16px; flex-wrap: wrap; }
 .card-title { font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: 600; letter-spacing: -0.2px; }
@@ -564,11 +556,7 @@ tr.fresh > td:first-child { animation-name: fresh; }
 .overview > .balance-card { grid-area: bal; }
 .overview > .outlook { grid-area: fore; align-self: stretch; }
 .overview > .upcoming-card { grid-area: up; align-self: stretch; }
-@media (min-width: 1081px) {
-  /* the forecast continues the Safe to Spend panel: no gap, one outline, a hairline between the two parts */
-  .overview > .sts { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 28px; }
-  .overview > .outlook { margin-top: calc(-1 * var(--space-xxl)); border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 28px; }
-}
+/* Phase 10D: Safe to Spend is its own blue statement; the forecast is a separate white group below it */
 @media (max-width: 1080px) { .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'sts bal' 'fore fore' 'up up'; } .overview > .balance-card { align-self: stretch; } }
 @media (max-width: 767px) { .overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'sts' 'bal' 'fore' 'up'; } }
 .sts .t-hero { margin: 6px 0 8px; }
@@ -617,7 +605,7 @@ tr.fresh > td:first-child { animation-name: fresh; }
 .up-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'icon main amount action'; align-items: center; }
 .up-icon { grid-area: icon; }
 .up-main { grid-area: main; min-width: 0; }
-.up-row .title { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 20px; }
+.up-row .title { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: var(--lh-md); } /* Phase 10D: the body line height (Manrope's line box is taller than 20 px) */
 .up-amount { grid-area: amount; font-weight: 600; white-space: nowrap; text-align: right; }
 .up-action { grid-area: action; }
 @media (max-width: 560px) {
@@ -1347,28 +1335,39 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .amount-note { display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--c-text-secondary); }
 .amount-note.neg { color: var(--c-negative); }
 
-/* ───────── Phase 10C: screen header on the brand surface ─────────
+/* ───────── Phase 10C/10D: the statement panel ─────────
+   Phase 10D (direction B): each screen's one headline figure sits on a single brand-blue panel (Home's Safe to Spend,
+   Budget's Left to spend, Transactions' period totals). The screen title and controls stay on the neutral page head.
+   Earlier (10C) notes follow.
    A screen's title, its controls and its one headline figure sit on the brand blue; the content below stays on light
    surfaces. Phones: full-bleed under the top edge. Wider: a panel at the top of the content. Figures on it are white;
    income/spending keep their meaning through labels and signs (green and red are not readable on blue). */
-.hero-band { position: relative; background: var(--c-brand); color: var(--c-on-brand); border-radius: var(--radius-dialog); padding: 24px 28px 26px; margin-bottom: var(--space-xxl); }
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
-.hero-band h1 { font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; letter-spacing: -0.5px; margin: 0; }
+.statement { position: relative; background: var(--c-brand); color: var(--c-on-brand); border-radius: var(--radius-dialog); padding: 24px 28px 26px; margin-bottom: var(--space-xxl); }
+.card.statement { background: var(--c-brand); color: var(--c-on-brand); }
+.statement .btn-secondary { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); color: var(--c-on-brand); }
+.statement .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+.statement .btn-link { color: var(--c-on-brand); text-decoration: underline; text-underline-offset: 3px; }
+.statement .overline, .statement #h-sts, .statement .sts-context, .statement .sts-note, .statement .sub, .statement .hint { color: var(--c-on-brand-muted); }
+.statement .sts-context .warn { color: var(--c-on-brand); }
+.statement .sts-low { border-color: rgba(255, 255, 255, 0.2); }
+.statement .sts-low .num, .statement .sts-low .sub { color: inherit; }
+.statement .t-hero.short { color: var(--c-on-brand-negative); }
+.statement .t-hero { font-weight: 700; letter-spacing: -0.04em; }
 .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.hero-band .muted, .hero-band .hero-sub { color: var(--c-on-brand-muted); }
+.statement .muted, .statement .hero-sub { color: var(--c-on-brand-muted); }
 .hero-sub { font-size: var(--fs-sm); line-height: var(--lh-sm); margin: 6px 0 0; }
-.hero-band .pos, .hero-band .neg { color: var(--c-on-brand); }
-.hero-band :focus-visible { outline-color: var(--c-on-brand); }
-.hero-band .icon-btn { color: var(--c-on-brand); }
-.hero-band .icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
-.hero-band .icon-btn:disabled { opacity: 0.4; }
+.statement .pos, .statement .neg { color: var(--c-on-brand); }
+.statement :focus-visible { outline-color: var(--c-on-brand); }
+.statement .icon-btn { color: var(--c-on-brand); }
+.statement .icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.statement .icon-btn:disabled { opacity: 0.4; }
 .btn-on-brand { background: rgba(255, 255, 255, 0.12); color: var(--c-on-brand); border-color: rgba(255, 255, 255, 0.28); }
 .btn-on-brand:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
 .btn-on-brand.solid { background: var(--c-on-brand); color: var(--c-brand); border-color: transparent; }
 .btn-on-brand.solid:hover:not(:disabled) { background: var(--c-on-brand-muted); }
 .btn-on-brand kbd { background: transparent; border-color: currentColor; color: inherit; }
 /* the screen's headline figure: 34/40 (Safe to Spend alone uses the 48 px hero) */
-.hero-figure { margin-top: 18px; }
+.hero-figure { margin-top: 0; }
 .hero-figure .k { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-on-brand-muted); }
 .hero-figure .v { font-size: var(--fs-xxl); line-height: var(--lh-xxl); font-weight: 600; letter-spacing: -0.8px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .hero-figures { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-top: 18px; }
@@ -1382,12 +1381,9 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .hero-meter > i > em { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-on-brand-muted); white-space: nowrap; }
 .hero-meter-legend { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-on-brand-muted); }
 .hero-meter-legend b { color: var(--c-on-brand); font-weight: 600; }
-.hero-band .callout { background: rgba(255, 255, 255, 0.12); color: var(--c-on-brand); }
-@media (max-width: 900px) {
-  /* phones and small tablets: full-bleed from the top edge (the page's own side padding is 16 px) */
-  .hero-band { margin: -20px -16px var(--space-xxl); border-radius: 0 0 var(--radius-dialog) var(--radius-dialog); padding: 20px 16px 24px; }
-}
-.hero-band .month-nav .label { color: var(--c-on-brand); }
+.statement .callout { background: rgba(255, 255, 255, 0.12); color: var(--c-on-brand); }
+@media (max-width: 900px) { .statement { padding: 20px 20px 22px; } }
+.statement .month-nav .label { color: var(--c-on-brand); }
 .hero-month[data-dir='next'] { animation: month-next var(--motion-base) var(--ease-out); }
 .hero-month[data-dir='prev'] { animation: month-prev var(--motion-base) var(--ease-out); }
 /* Phase 10C, Budget: categories with no budget and no spending are one quiet disclosure */
@@ -1415,5 +1411,27 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
   .toolbar .search { flex: 1 1 auto; min-width: 0; }
   .toolbar > .btn { flex: none; height: 44px; padding: 0 12px; }
 }
-.hero-band .tx-totals .hero-figures { margin-top: 16px; }
-@media (max-width: 760px) { .hero-band .tx-totals .hero-figures { gap: 12px 32px; } .hero-band .tx-totals .hero-figures > :first-child { flex-basis: 100%; } }
+.statement .tx-totals .hero-figures { margin-top: 0; }
+@media (max-width: 760px) { .statement .tx-totals .hero-figures { gap: 12px 32px; } .statement .tx-totals .hero-figures > :first-child { flex-basis: 100%; } }
+
+/* ───────── Phase 10D (direction B): lists, status words, figures ───────── */
+/* icons are plain glyphs in the category colour, never sitting on a tinted tile */
+.cat-icon { background: transparent !important; box-shadow: none !important; }
+/* list rows: dividers inset past the glyph, not full-width hairlines */
+.list-row { border-top: 0; position: relative; }
+.list-row + .list-row::before, button.list-row + button.list-row::before { content: ''; position: absolute; top: 0; left: 48px; right: 0; height: 1px; background: var(--c-border); pointer-events: none; }
+.list-row:not(:has(.cat-icon)) + .list-row::before { left: 0; }
+/* status words: plain coloured text, not chips */
+.badge { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; height: auto; font-weight: 600; color: var(--c-text-secondary); border-radius: 0; }
+.badge.warn, .badge.est { color: var(--c-warning); }
+.badge.pos { color: var(--c-positive); }
+.badge.neg { color: var(--c-negative); }
+.badge.accent { color: var(--c-accent); }
+/* figures and titles: Manrope at weight 700, tight tracking */
+.page-head h1 { font-weight: 700; letter-spacing: -0.03em; }
+.card-title { font-weight: 700; letter-spacing: -0.02em; }
+.fig .v, .summary .v, .hero-figure .v, .hero-figures .v, .metric, .t-hero, .t-display { font-weight: 700; letter-spacing: -0.035em; }
+.statement .hero-figure .v, .statement .hero-figures .v.lead { letter-spacing: -0.04em; }
+.overview > .statement { margin-bottom: 0; } /* inside the Home grid the gap does the spacing */
+.statement .sts-low, .statement .sts-low > span { color: var(--c-on-brand); }
+.statement .sts-low .sub { color: var(--c-on-brand-muted); }

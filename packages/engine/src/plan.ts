@@ -276,7 +276,7 @@ function cardLines(low: LowPoint, input: EngineInput, horizonEnd: ISODate, nextA
     if (r.coveredCents > 0 && r.uncoveredCents === 0) {
       lines.push({ kind: 'info', label: `${name(r.accountId)}: ${formatCents(r.coveredCents, cur)} owed`, note: r.paymentDate && r.paymentDate > horizonEnd
         ? `covered by the payment you planned for ${formatShortDate(r.paymentDate)} (a date you entered, not a statement due date); that is after the forecast ends, so it is set aside on ${formatShortDate(horizonEnd)}`
-        : `covered by the payment you planned for ${r.paymentDate ? formatShortDate(r.paymentDate) : '—'} (a date you entered, not a statement due date); counted on that day` });
+        : `covered by the payment you planned for ${r.paymentDate ? formatShortDate(r.paymentDate) : '(no date)'} (a date you entered, not a statement due date); counted on that day` });
     }
     if (r.pendingCreditCents > 0) {
       lines.push({ kind: 'info', label: `${name(r.accountId)}: ${formatCents(r.pendingCreditCents, cur)} pending refund, deposit or incoming transfer`, note: "not counted until it posts; it is included in what's owed above" });
@@ -435,7 +435,7 @@ export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly 
   const caption = dependableIncome
     ? `Covers what's scheduled through ${H}, if your paychecks arrive as scheduled.`
     : `No regular income is scheduled, so this only covers bills through ${H}.`;
-  const nextAfterNote = nextAfter ? `Next after ${H}: ${nextAfter.label} ${nextAfter.estimated ? '≈' : ''}${formatCents(-nextAfter.cents, cur)} on ${formatShortDate(nextAfter.date)} — not included.` : null;
+  const nextAfterNote = nextAfter ? `Next after ${H}: ${nextAfter.label} ${nextAfter.estimated ? '≈' : ''}${formatCents(-nextAfter.cents, cur)} on ${formatShortDate(nextAfter.date)}, not included.` : null;
   const horizonText = h.reason === 'next_income' ? `your first known paycheck after this month (${formatShortDate(h.end)})` : `the end of next month (${formatShortDate(h.end)})`;
   const summary =
     cents >= 0
@@ -594,13 +594,13 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
   const verdict: AffordResult['verdict'] = combined === 'no' ? 'no' : requiredMove ? 'move_first' : combined;
   const headline =
     verdict === 'yes' ? `Yes, through ${H}`
-      : verdict === 'tight' ? `Tight — it dips into your reserve before ${H}`
+      : verdict === 'tight' ? `Tight: it dips into your reserve before ${H}`
         : verdict === 'move_first' ? `Only if you move ${formatCents(requiredMove!.cents, cur)} into ${name} by ${formatShortDate(requiredMove!.by)}`
           : 'Not without coming up short';
   // Phase 4A.5: never an unqualified answer when a card's balance couldn't be included.
   const unreliable = before.unreliableCards;
   if (unreliable.length) notes.push(`Not included because the balance can't be calculated: ${unreliable.map((u) => `${u.name} (${u.reason})`).join('; ')}.`);
-  const qualified = unreliable.length && verdict !== 'no' ? `${headline} — not counting ${unreliable.map((u) => u.name).join(', ')}` : headline;
+  const qualified = unreliable.length && verdict !== 'no' ? `${headline}, not counting ${unreliable.map((u) => u.name).join(', ')}` : headline;
   return { verdict, headline: qualified, scope, before, after, shortfallCents: after.cents < 0 ? -after.cents : 0, requiredMove, notes };
 }
 

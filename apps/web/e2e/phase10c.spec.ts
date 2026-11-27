@@ -21,21 +21,25 @@ const bg = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) =
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe('brand surface', () => {
-  test('the desktop sidebar and the screen header use the brand blue in both themes; text on it is light', async ({ page }) => {
+  // Phase 10D (direction B): the blue is one statement panel per screen; the sidebar is white with blue for the current page
+  test('each screen’s headline figure sits on the brand-blue statement in both themes; the sidebar is white', async ({ page }) => {
     await sample(page, 1440, 'light');
-    expect(await bg(page, '.sidebar')).toBe('rgb(30, 71, 181)'); // #1E47B5
+    expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
+    expect(await bg(page, '.overview > .sts')).toBe('rgb(30, 71, 181)'); // #1E47B5: Safe to Spend
     await go(page, '/budget');
-    expect(await bg(page, '.hero-band')).toBe('rgb(30, 71, 181)');
-    expect(await page.locator('.hero-band h1').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    expect(await bg(page, '.statement')).toBe('rgb(30, 71, 181)');
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => bg(page, '.hero-band')).toBe('rgb(23, 51, 122)'); // #17337A
-    expect(await bg(page, '.sidebar')).toBe('rgb(23, 51, 122)');
-    // the current page in the sidebar is marked, and focus is visible on the blue
+    await expect.poll(() => bg(page, '.statement')).toBe('rgb(23, 51, 122)'); // #17337A
+    expect(await bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // #141922
+    // the current page is marked in the accent; focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
+    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(121, 166, 255)'); // dark accent #79A6FF
     await page.locator('.sidebar .nav-main .nav-item').first().focus();
     await page.keyboard.press('Shift+Tab'); // keyboard focus, so :focus-visible applies
     await expect(page.locator('.sidebar-add')).toBeFocused();
-    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(238, 243, 251)']);
+    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(143, 181, 255)']); // dark focus #8FB5FF
   });
 });
 
@@ -43,8 +47,8 @@ test.describe('Budget', () => {
   test('one headline: what is left, with spent of budgeted and a Today mark; no paragraphs', async ({ page }) => {
     await sample(page);
     await go(page, '/budget');
-    const hero = page.locator('.hero-band');
-    await expect(hero.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+    const hero = page.locator('.statement');
+    await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
     await expect(page.getByTestId('budget-left')).toHaveText('$720.75');
     await expect(page.getByTestId('budget-spent')).toHaveText('$239.25');
     await expect(page.getByTestId('budget-total')).toHaveText('$960.00');
@@ -141,9 +145,9 @@ test('both themes, Budget and Transactions: no sideways scroll at 375–1440 px;
       await page.setViewportSize({ width: w, height: 900 });
       for (const path of ['/budget', '/transactions']) {
         await go(page, path);
-        await expect(page.locator('.hero-band h1')).toBeVisible();
+        await expect(page.locator('main h1')).toBeVisible();
         expect(await noSideways(page), `${scheme} ${w}px ${path}`).toBeLessThanOrEqual(0);
-        const tiny = await page.locator('.hero-band *').evaluateAll((els) => els.filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).length);
+        const tiny = await page.locator('.statement *').evaluateAll((els) => els.filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).length);
         expect(tiny, `${scheme} ${w}px ${path}`).toBe(0);
       }
     }

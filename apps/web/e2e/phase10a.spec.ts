@@ -75,7 +75,7 @@ test.describe('Phase 10A type foundation', () => {
     expect(await px(page, '[data-testid="safe-to-spend"]')).toBe(44);
     // weights: 400, 500 and 600 only, across the whole Home screen
     const weights = await page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].map((e) => getComputedStyle(e).fontWeight))].sort());
-    for (const w of weights) expect(['400', '500', '600']).toContain(w);
+    for (const w of weights) expect(['500', '600', '700']).toContain(w); // Phase 10D, Manrope: body 500, emphasis 600, figures and titles 700
   });
 
   test('secondary greys: #4E5C71 in light, #9AA7BC in dark', async ({ page }) => {

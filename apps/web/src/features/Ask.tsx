@@ -253,7 +253,7 @@ function Figures({ facts }: { facts: readonly Fact[] }) {
                 <td>{f.label}</td>
                 <td className="right num"><Money cents={f.cents} currency={f.currency} /> <span className="ask-cur">{f.currency}</span></td>
                 <td><BasisBadge basis={f.basis} /></td>
-                <td className="nowrap">{f.date ? formatShortDate(f.date) : '—'}</td>
+                <td className="nowrap">{f.date ? formatShortDate(f.date) : 'No date'}</td>
               </tr>
             ))}
           </tbody>

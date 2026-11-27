@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 
 /**
- * Phase 10C: a screen's header on the brand surface: its title, its controls and its one headline figure (children).
- * Replaces `.page-head` on screens redesigned in the new direction; the page's only <h1>.
+ * A screen's head and its one headline figure (Phase 10D, direction B): the title and controls on the neutral page
+ * head; the figure (children) on the single brand-blue statement panel below. The page's only <h1>.
  */
 export function PageHero({ title, actions, children, label }: { title: string; actions?: ReactNode; children?: ReactNode; label?: string }) {
   return (
-    <header className="hero-band" aria-label={label}>
-      <div className="hero-top">
+    <>
+      <div className="page-head">
         <h1>{title}</h1>
-        {actions && <div className="hero-actions">{actions}</div>}
+        {actions && <div className="page-actions">{actions}</div>}
       </div>
-      {children}
-    </header>
+      {children && <section className="statement" aria-label={label ?? `${title} summary`}>{children}</section>}
+    </>
   );
 }

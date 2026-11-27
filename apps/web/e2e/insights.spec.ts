@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
  * Phase 6B: the Insights screen through the real UI in Chromium (production build). Sample data (Fri, Nov 13, 2026) has
  * no repeated payment of its own; a statement import adds two:
  *   City Gym   $45.00 on Aug 3, Sep 3, Oct 3, Nov 3  → monthly, 4 payments: Likely, $45.00
- *   Lunch Club $12.00, $15.50, $13.00 on Oct 23, 30, Nov 6 → weekly, 3 payments: Possible, $12.00–$15.50, typically $13.00
+ *   Lunch Club $12.00, $15.50, $13.00 on Oct 23, 30, Nov 6 → weekly, 3 payments: Possible, $12.00 to $15.50, typically $13.00
  * (A non-base-currency account can't be created in the web app's UI; currency separation is covered by the shared
  * and mobile tests.)
  */
@@ -67,7 +67,7 @@ test('Likely and Possible, the facts, why and the supporting payments; open one;
   await expect(gym.getByTestId('insight-count')).toHaveText('4');
   const lunch = insight(page, /Lunch Club/i);
   await expect(lunch.getByTestId('insight-confidence')).toHaveText('Possible');
-  await expect(lunch.getByTestId('insight-amount')).toHaveText('$12.00–$15.50, typically $13.00');
+  await expect(lunch.getByTestId('insight-amount')).toHaveText('$12.00 to $15.50, typically $13.00');
   await expect(lunch.getByTestId('insight-frequency')).toHaveText('Every week');
   await expect(page.locator('main')).not.toContainText(/subscription|\bbills?\b/i);
 

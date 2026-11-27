@@ -110,7 +110,7 @@ test.describe('tablet layouts', () => {
       const [sts, bal, up, next] = [await box(page, '.overview > .sts'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .upcoming-card'), await box(page, '.overview > .outlook')];
       expect(Math.round(up.y - (bal.y + bal.height))).toBe(24); // Phase 10B: Upcoming follows Accounts at the card gap
       expect(Math.abs(bal.y - sts.y)).toBeLessThan(1);
-      expect(Math.abs(next.y - (sts.y + sts.height))).toBeLessThan(1); // What happens next continues the Safe to Spend panel
+      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // Phase 10D: What happens next follows the Safe to Spend statement at the gap
       expect(bal.x).toBeGreaterThan(sts.x + sts.width - 1); // still beside Safe to Spend
       await noSideways(page, w);
     });

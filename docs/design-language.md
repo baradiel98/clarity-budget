@@ -156,6 +156,29 @@ transactions · November 2026", with filtered / planned / currency qualifiers wh
 select mode) share one row; rows show the category icon, payee, date · category, status badges and the amount.
 Desktop keeps the sortable table with the filters inline.
 
+## Phase 10D: direction B, "Statement" (current)
+
+Chosen by the owner from two working prototypes (A "Ink", monochrome; B "Statement"). It **supersedes the Phase 10C
+blue sidebar and full-width blue header band**; the 10C rules above stay for history.
+
+- **Typeface:** Manrope (variable, self-hosted from `@fontsource-variable/manrope`; `styles/fonts.css` declares the Latin,
+  Latin Extended, Cyrillic, Greek and Vietnamese faces; the 2.5 KB Cyrillic Extended face is left out because the build
+  would inline it as a `data:` URL, which the CSP blocks). Weights on the web: body 500, emphasis 600, figures and titles
+  700, tight tracking on figures. The native app keeps its system face.
+- **Ground and groups:** a soft neutral ground (`bg` #EDF0F4 / #0A0D13) with white groups (`surface` #FFFFFF /
+  #141922) that have no outline and no shadow. Shadows stay on floating layers only.
+- **Shape:** controls 10, groups 16, dialogs, sheets and the statement 20.
+- **The statement:** each screen's one headline figure sits on a single brand-blue panel: Safe to Spend on Home, Left
+  to spend on Budget, the period's totals on Transactions. Titles and controls stay on the neutral page head
+  (`PageHero` renders both). Text on the statement is white or the muted on-brand tint; buttons are translucent white;
+  shortfalls use `onBrandNegative`.
+- **Sidebar:** white; the current page in the accent on a soft accent tint; *Add Transaction* is the solid accent button.
+- **Lists:** icons are plain glyphs (no tinted tiles); dividers are inset past the glyph.
+- **Status words:** plain coloured text (Pending, Estimated, Refund, Planned), not chips.
+- **Copy:** no em dashes or en dashes in visible text. Clause breaks use a comma or a colon; ranges use a hyphen
+  ("Nov 1-13") or "to" ("Oct 1 to Nov 13"). Input parsers still accept dashes typed by people.
+- **Charts:** label widths and line boxes are measured in the page's own font (no per-font constants).
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Planning summary-first, Insights findings-first, Reports chart axis and palette, mobile

@@ -167,7 +167,7 @@ describe('F2: a cash advance is borrowed money; it never raises Safe to Spend', 
     const i = base([fullBalance('pay', 'chk', 'card', '2027-01-15')]);
     const s = computeSafeToSpend(i);
     expect(s.cents).toBe(-90000);
-    expect(s.nextAfterNote).toBe('Next after Dec 31: Card payment ≈$1,000.00 on Jan 15 — not included.');
+    expect(s.nextAfterNote).toBe('Next after Dec 31: Card payment ≈$1,000.00 on Jan 15, not included.');
     reconcile(i);
   });
 

@@ -95,7 +95,7 @@ function card(p: RecurringPattern, input: InsightsInput, mark: InsightMark): Ins
   const cur = p.currency;
   const money = (c: number) => formatCents(c, cur);
   const a = p.amount;
-  const amountText = a.minCents === a.maxCents ? money(a.medianCents) : `${money(a.minCents)}–${money(a.maxCents)}, typically ${money(a.medianCents)}`;
+  const amountText = a.minCents === a.maxCents ? money(a.medianCents) : `${money(a.minCents)} to ${money(a.maxCents)}, typically ${money(a.medianCents)}`;
   const last = p.occurrences[p.occurrences.length - 1]!;
   const name = (id: ID) => input.accounts.find((x) => x.id === id)?.name ?? 'Account';
   const gaps = p.intervalsDays.join(', ');

@@ -52,16 +52,16 @@ export interface ColorScheme {
 }
 
 export const light: ColorScheme = {
-  bg: '#F2F6FC',
-  bgElevated: '#F8FAFE',
+  bg: '#EDF0F4', // Phase 10D: a soft neutral ground; white groups sit on it without borders
+  bgElevated: '#F5F7FA',
   surface: '#FFFFFF',
-  surfaceMuted: '#EEF3FA',
+  surfaceMuted: '#F1F4F8',
   surfacePressed: '#E2E9F4',
   text: '#12263F',
   textSecondary: '#3A4A60',
   textTertiary: '#4E5C71', // Phase 10A: 6.8:1 on surface, 6.3:1 on bg (was #5E6C80, 4.9:1 on bg)
-  border: 'rgba(18, 38, 63, 0.08)',
-  borderStrong: 'rgba(18, 38, 63, 0.15)',
+  border: 'rgba(16, 28, 48, 0.07)',
+  borderStrong: 'rgba(16, 28, 48, 0.14)',
   accent: '#2559DB',
   accentText: '#FFFFFF',
   accentSoft: 'rgba(37, 89, 219, 0.08)',
@@ -90,10 +90,10 @@ export const light: ColorScheme = {
 };
 
 export const dark: ColorScheme = {
-  bg: '#0A0F19',
-  bgElevated: '#0E1420',
-  surface: '#131A27',
-  surfaceMuted: '#1A2232',
+  bg: '#0A0D13',
+  bgElevated: '#11161F',
+  surface: '#141922',
+  surfaceMuted: '#1C2330',
   surfacePressed: '#232D40',
   text: '#EEF3FB',
   textSecondary: '#B8C3D5',
@@ -130,7 +130,8 @@ export const dark: ColorScheme = {
 export const fontFamily = {
   sans: 'Inter',
   /** San Francisco on Apple devices; self-hosted Inter everywhere else. */
-  webStack: "-apple-system, BlinkMacSystemFont, 'Inter Variable', 'Inter', 'Segoe UI', Roboto, sans-serif",
+  /** Phase 10D: Manrope everywhere on the web (the brand typeface); the native app keeps the system face via `sans`. */
+  webStack: "'Manrope Variable', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
 } as const;
 
 /**
@@ -161,12 +162,10 @@ export const type = {
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3: 32, x4: 40, x5: 48, x6: 64 } as const;
 
 /**
- * Radius roles: `control` 6 (buttons, inputs, segmented controls, chips), `card` 10 (cards, callouts, list tiles),
- * `dialog` 14 (dialogs, sheets, floating bars), `badge` full rounding (small status badges only).
- * `sm`/`md`/`lg`/`xl` are kept as aliases of those roles for existing code; `pill` is the badge rounding.
+ * Radius roles (Phase 10D): `control` 10 (buttons, inputs, segmented controls), `card` 16 (grouped panels, callouts),
+ * `dialog` 20 (dialogs, sheets, floating bars, the statement panel), `badge` full rounding (count badges only).
  */
-/** Four roles (V1). The size aliases sm/md/lg/xl/pill were removed in V5 once nothing used them. */
-export const radius = { control: 6, card: 10, dialog: 14, badge: 999 } as const;
+export const radius = { control: 10, card: 16, dialog: 20, badge: 999 } as const;
 
 /**
  * Motion. Short and calm: most feedback is `fast`, things that appear use `base`,

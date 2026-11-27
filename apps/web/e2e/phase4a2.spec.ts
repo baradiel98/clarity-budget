@@ -89,7 +89,7 @@ test('no regular income: the card, Can I afford this?, Planning and the overview
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$600.00');
   await expect(page.getByTestId('sts-caption')).toHaveText('No regular income is scheduled, so this only covers bills through Dec 31.');
   await expect(page.getByTestId('sts-caption')).toHaveClass(/warn/);
-  await expect(page.getByTestId('sts-next')).toHaveText('Next after Dec 31: Rent $1,400.00 on Jan 1 — not included.');
+  await expect(page.getByTestId('sts-next')).toHaveText('Next after Dec 31: Rent $1,400.00 on Jan 1, not included.');
   // Phase 4B.2: this month's low is today's $2,000 (the recorded balance) and Safe to Spend's low is the $600 itself: not repeated
   await expect(page.getByTestId('available-cash')).toHaveText('$2,000.00');
   await expect(page.getByTestId('lowest-month')).toHaveCount(0);
@@ -99,10 +99,10 @@ test('no regular income: the card, Can I afford this?, Planning and the overview
   const r = page.getByTestId('afford-result');
   await expect(r).toContainText('Yes, through Dec 31');
   await expect(r).not.toContainText('Yes, you can afford it');
-  await expect(page.getByTestId('afford-scope')).toHaveText('Checked against everything scheduled through Dec 31. No regular income is scheduled, so nothing after that is covered. Next after Dec 31: Rent $1,400.00 on Jan 1 — not included.');
+  await expect(page.getByTestId('afford-scope')).toHaveText('Checked against everything scheduled through Dec 31. No regular income is scheduled, so nothing after that is covered. Next after Dec 31: Rent $1,400.00 on Jan 1, not included.');
   await page.keyboard.press('Escape');
   await go(page, '/planning');
-  await expect(page.getByTestId('timeline-scope')).toHaveText("Shows what's scheduled through Dec 31, the end of the Safe to Spend forecast. Recurring items continue after that; see the lists. Next after Dec 31: Rent $1,400.00 on Jan 1 — not included.");
+  await expect(page.getByTestId('timeline-scope')).toHaveText("Shows what's scheduled through Dec 31, the end of the Safe to Spend forecast. Recurring items continue after that; see the lists. Next after Dec 31: Rent $1,400.00 on Jan 1, not included.");
 });
 
 test('entering the scheduled rent through Add Transaction links it to the bill: shown, and counted once', async ({ page }) => {

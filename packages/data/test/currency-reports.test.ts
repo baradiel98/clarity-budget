@@ -95,7 +95,7 @@ describe('what was left out, and the note', () => {
     expect(excludedCurrencyAccounts(data.accounts, data.transactions, 'USD', ...NOV, 'income_spending')).toEqual([{ currency: 'EUR', accountIds: ['eur_chk'] }]);
     expect(excludedCurrencyAccounts(data.accounts, data.transactions, 'USD', ...NOV, 'spending')).toEqual([{ currency: 'EUR', accountIds: ['eur_chk'] }]);
     expect(excludedCurrencyAccounts(data.accounts, data.transactions, 'EUR', ...NOV, 'income_spending')).toEqual([{ currency: 'USD', accountIds: ['usd_chk'] }]);
-    // Oct 17–31: EUR has nothing; Nov 13 only the EUR transfer: nothing left out
+    // Oct 17-31: EUR has nothing; Nov 13 only the EUR transfer: nothing left out
     expect(excludedCurrencyAccounts(data.accounts, data.transactions, 'USD', '2026-10-17', '2026-10-31', 'income_spending')).toEqual([]);
     expect(excludedCurrencyAccounts(data.accounts, data.transactions, 'USD', '2026-11-13', '2026-11-13', 'income_spending')).toEqual([]);
     // income only counts where income is part of the total

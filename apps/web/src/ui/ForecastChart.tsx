@@ -75,7 +75,7 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
     const ticks: number[] = [];
     for (let v = bottom; v <= top; v += step) ticks.push(v);
     const labels = ticks.map((v) => formatCents(v, currency, { compact: true }));
-    const gutter = Math.ceil(Math.max(...labels.map((l) => l.length), 2) * 7.2) + 10; // 12px tabular figures ≈ 7.2px each
+    const gutter = Math.ceil(Math.max(...labels.map((l) => textWidth(l, 500)), 14)) + 10; // Phase 10D: measured in the chart's own font
     return { top, bottom, ticks, labels, gutter };
   }, [points, reserve, currency]);
   const pad = { t: 16, b: 44, l: scale.gutter, r: 4 };
@@ -109,7 +109,8 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
   const lowLabel = useMemo(() => {
     if (!geo || !lowP) return null;
     const text = `Lowest ${fmt(lowP.low)}`;
-    const w = text.length * 6.9; // 12px Inter, generous
+    const w = textWidth(text, 600) + 4; // Phase 10D: measured in the chart's own font (was a fixed 6.9 px per character for Inter)
+    const fs = chartFontPx();
     const cx = geo.x(geo.lowIdx);
     const cy = geo.y(lowP.low);
     const plotBottom = H - pad.b - 4;
@@ -128,7 +129,7 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
       const x = cx + c.dx;
       const y = Math.min(cy + c.dy, plotBottom);
       const x0 = c.anchor === 'start' ? x : x - w;
-      const box = { x0, x1: x0 + w, y0: y - 12, y1: y + 3 };
+      const box = { x0, x1: x0 + w, y0: y - Math.ceil(fs * 1.1), y1: y + Math.ceil(fs * 0.4) }; // Phase 10D: the label's real line box (ascent and descent of the chart font)
       const inside = box.x0 >= pad.l && box.x1 <= width - pad.r && box.y0 >= 0 && box.y1 <= H - pad.b;
       return { x, y, anchor: c.anchor, ok: inside && !crosses(box.x0, box.x1, box.y0, box.y1), inside };
     });
@@ -269,4 +270,21 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
       </div>
     </div>
   );
+}
+
+/**
+ * Width of chart text in px, measured with the page's own typeface (the chart's labels are 13 px, `--fs-xs`) so label
+ * placement stays right whatever font is in use. Falls back to a generous estimate where canvas text is unavailable.
+ */
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+function chartFontPx(): number {
+  return typeof document === 'undefined' ? 13 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs-xs')) || 13;
+}
+function textWidth(text: string, weight: number): number {
+  if (measureCtx === undefined) measureCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * 8;
+  const root = getComputedStyle(document.documentElement);
+  const size = parseFloat(root.getPropertyValue('--fs-xs')) || 13;
+  measureCtx.font = `${weight} ${size}px ${root.getPropertyValue('--font-sans') || 'sans-serif'}`;
+  return measureCtx.measureText(text).width;
 }

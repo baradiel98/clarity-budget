@@ -35,7 +35,7 @@ describe('Insights view (shared presentation)', () => {
 
   it('a Possible weekly payment that varies: the range and the typical (median) amount', () => {
     const lunch = v.possible.find((c) => c.payee === 'Lunch Club')!;
-    expect(lunch).toMatchObject({ confidenceLabel: 'Possible', frequency: 'Every week', amountText: '$12.00–$15.50, typically $13.00', amountKind: 'Amount varies', count: 3, lastPaidText: 'Fri, Nov 6' });
+    expect(lunch).toMatchObject({ confidenceLabel: 'Possible', frequency: 'Every week', amountText: '$12.00 to $15.50, typically $13.00', amountKind: 'Amount varies', count: 3, lastPaidText: 'Fri, Nov 6' });
     expect(lunch.why).toBe('3 recorded payments to Lunch Club, about a week apart (7, 7 days between them), for amounts that vary. It is listed as Possible: only 3 payments so far.');
   });
 

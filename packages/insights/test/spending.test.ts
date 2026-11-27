@@ -55,9 +55,9 @@ describe('October (fixture): Checking and Visa, Jul–Sep (June is each account\
     ]);
     expect(v.checked).toEqual([
       'October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Checking and Visa. Skipped: Apr 2026, May 2026 and Jun 2026 (no recorded transactions in these accounts, or an account’s first month of records).',
-      'Nov 1–13, 2026 compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only. Accounts compared: Checking. Skipped: May 2026 and Jun 2026 (no recorded transactions in these accounts, or an account’s first month of records). Not included: Visa (no recorded transactions in every period compared, or its first month of records).',
+      'Nov 1-13, 2026 compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only. Accounts compared: Checking. Skipped: May 2026 and Jun 2026 (no recorded transactions in these accounts, or an account’s first month of records). Not included: Visa (no recorded transactions in every period compared, or its first month of records).',
       'October 2026 (EUR) compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Euro Account. Skipped: Apr 2026, May 2026 and Jun 2026 (no recorded transactions in these accounts, or an account’s first month of records).',
-      'Nov 1–13, 2026 (EUR) compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only. Accounts compared: Euro Account. Skipped: May 2026 and Jun 2026 (no recorded transactions in these accounts, or an account’s first month of records).',
+      'Nov 1-13, 2026 (EUR) compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only. Accounts compared: Euro Account. Skipped: May 2026 and Jun 2026 (no recorded transactions in these accounts, or an account’s first month of records).',
     ]);
   });
 
@@ -115,16 +115,16 @@ describe('October (fixture): Checking and Visa, Jul–Sep (June is each account\
   });
 });
 
-describe('this month so far (Nov 1–13)', () => {
+describe('this month so far (Nov 1-13)', () => {
   it('an increase is reported: an extra $200 of Groceries on Nov 9 → $400 vs a $200 median (Checking, Jul–Oct days 1–13)', () => {
     const d = ws();
     const extra = { ...d.transactions.find((t) => t.date === '2026-11-05')!, id: 'sp_extra', date: '2026-11-09' } as Transaction;
     const v = buildSpendingView(inputOf({ ...d, transactions: [...d.transactions, extra] }));
     const mtd = v.cards.filter((c) => c.comparison === 'month_to_date');
     expect(mtd.map((c) => [c.title, c.periodText, c.amountText, c.medianText, c.changeText, c.accountsText])).toEqual([
-      ['All recorded spending', 'Nov 1–13, 2026', '$400.00', '$200.00', '+$200.00 (+100%)', 'Accounts compared: Checking.'],
+      ['All recorded spending', 'Nov 1-13, 2026', '$400.00', '$200.00', '+$200.00 (+100%)', 'Accounts compared: Checking.'],
     ]); // Groceries and Market have the same figures: listed once
-    expect(mtd[0]!.history.map((h) => [h.label, h.amountText])).toEqual([['Jul 1–13, 2026', '$200.00'], ['Aug 1–13, 2026', '$200.00'], ['Sep 1–13, 2026', '$200.00'], ['Oct 1–13, 2026', '$200.00']]);
+    expect(mtd[0]!.history.map((h) => [h.label, h.amountText])).toEqual([['Jul 1-13, 2026', '$200.00'], ['Aug 1-13, 2026', '$200.00'], ['Sep 1-13, 2026', '$200.00'], ['Oct 1-13, 2026', '$200.00']]);
   });
   it('a decrease is never claimed for a month in progress: Market only $20.00 so far (vs $200.00) → nothing', () => {
     const d = ws();
@@ -149,12 +149,12 @@ describe('the audit cases B–F (sample data, Fri, Nov 13, 2026)', () => {
     const v = buildSpendingView(inputOf(withTx(s, (t) => t.date < '2026-11-01')));
     expect(v.cards.filter((c) => c.comparison === 'month_to_date')).toEqual([]);
     expect(v.cards.some((c) => c.direction === 'down')).toBe(false);
-    expect(v.checked[1]).toBe('Nov 1–13, 2026 not compared: no account has recorded transactions in it and in 3 of the 6 months before it (an account’s first month of records doesn’t count).');
+    expect(v.checked[1]).toBe('Nov 1-13, 2026 not compared: no account has recorded transactions in it and in 3 of the 6 months before it (an account’s first month of records doesn’t count).');
   });
   it('C. records end Sep 30: unrecorded October and November are not read as $0 — nothing is compared', () => {
     const v = buildSpendingView(inputOf(withTx(s, (t) => t.date < '2026-10-01')));
     expect([v.state, v.cards.length]).toEqual(['insufficient_history', 0]);
-    expect(v.checked.map((c) => c.split(':')[0])).toEqual(['October 2026 not compared', 'Nov 1–13, 2026 not compared']);
+    expect(v.checked.map((c) => c.split(':')[0])).toEqual(['October 2026 not compared', 'Nov 1-13, 2026 not compared']);
   });
   it('D. nothing recorded in July and August: those months are skipped, not $0 — too few left, so no false increase', () => {
     const v = buildSpendingView(inputOf(withTx(s, (t) => t.date < '2026-07-01' || t.date >= '2026-09-01')));
@@ -178,7 +178,7 @@ describe('the audit cases B–F (sample data, Fri, Nov 13, 2026)', () => {
     kept[0] = { ...kept[0]!, date: '2026-07-01' };
     const v = buildSpendingView(inputOf({ ...d, transactions: kept }));
     expect(v.checked[0]).toBe('October 2026 not compared: no account has recorded transactions in it and in 3 of the 6 months before it (an account’s first month of records doesn’t count).');
-    expect(v.checked[1]).toContain('Nov 1–13, 2026 compared with the same days in 3 earlier months with recorded transactions (Aug 2026, Sep 2026 and Oct 2026).');
+    expect(v.checked[1]).toContain('Nov 1-13, 2026 compared with the same days in 3 earlier months with recorded transactions (Aug 2026, Sep 2026 and Oct 2026).');
     expect(v.cards.some((c) => c.periodText === 'October 2026')).toBe(false);
   });
   it('F. started Aug 20, only the Aug 1 rent back-filled: August is the first month, so nothing is compared', () => {

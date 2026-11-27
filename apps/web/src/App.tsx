@@ -246,7 +246,7 @@ function Shell() {
         <Dialog title="Keyboard shortcuts" onClose={() => setHelp(false)}>
           <div className="list">
             {[
-              ['N', TERMS.addTransaction], ['C', 'Clarity Capture'], ['/', 'Search transactions'], ['1 – 6', 'Home, Transactions, Budget, Planning, Reports, Settings'],
+              ['N', TERMS.addTransaction], ['C', 'Clarity Capture'], ['/', 'Search transactions'], ['1 to 6', 'Home, Transactions, Budget, Planning, Reports, Settings'],
               ['↑ ↓', 'Move between transactions'], ['E or Enter', 'Edit selected transaction'], ['Delete', 'Delete selected transaction'],
               ['← →', 'Move along the forecast chart (when focused)'], ['Esc', 'Close dialog'], ['?', 'Show this help'],
             ].map(([k, d]) => (

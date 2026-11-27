@@ -92,7 +92,7 @@ export function Home() {
               accounts and the recorded balance they add up to), 3. what happens next (month-end, the month's low, the next
               income, the chart; on wide screens the same panel as Safe to Spend), 4. what is coming.
               A supporting figure is shown only when it isn't the very same amount and date as one already on screen (view.show). */}
-          <section className="card sts" aria-labelledby="h-sts">
+          <section className="card sts statement" aria-labelledby="h-sts">
             <h2 className="overline" id="h-sts">{TERMS.safeToSpend}</h2>
             <div className={`t-hero fit money ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
               {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} animate /></> : <Money cents={sts.cents} currency={cur} animate />}
