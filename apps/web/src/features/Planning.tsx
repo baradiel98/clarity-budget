@@ -15,6 +15,8 @@ import {
   FULL_BALANCE_COVERED,
 } from '@clarity/shared';
 import { LowPointPanel } from './LowPoint';
+import { buildLowPointExplanation, LOW_SOURCE } from '@clarity/insights';
+import { PageHero } from '../ui/PageHero';
 import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
 import { Link, useRouter } from '../lib/router';
 import { useData, useRun, useSession, useStore } from '../state/session';
@@ -111,6 +113,8 @@ export function Planning() {
   const scopeAcct = data.accounts.find((a) => a.id === scopeId);
   const ledger = useMemo(() => buildDailyLedger(engineInput(data, today), scopeId === 'cash' ? { kind: 'cash' } : { kind: 'account', accountId: scopeId }, { forecast }), [data, today, scopeId, forecast]);
   const scopeName = scopeAcct?.name ?? LEDGER_ALL_CASH;
+  // Phase 10E: the low point leads the screen (the statement); the panel below explains it. Same view, built once.
+  const low = useMemo(() => buildLowPointExplanation(ledger, scopeName), [ledger, scopeName]);
   const scopeCur = ledger.currency;
   const isCard = ledger.isCard;
   // Visual V3: each listed day's start and lowest point, straight from the ledger (the same figures Day details shows)
@@ -179,16 +183,33 @@ export function Planning() {
 
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1 className="t-title1">{TERMS.tabs.planning}</h1>
-          <div className="sub muted t-callout">Income, bills and transfers that shape your forecast.</div>
-        </div>
-        <div className="plan-actions">
-          <button className="btn btn-secondary" onClick={() => setEdit({ kind: 'bill', once: true })}><CalendarPlus size={15} /> Planned expense</button>
-          <button className="btn btn-primary" onClick={() => setEdit({ kind: 'bill' })}><Plus size={15} /> Add bill</button>
-        </div>
-      </div>
+      <PageHero
+        title={TERMS.tabs.planning}
+        label="Forecast summary"
+        actions={
+          <div className="plan-actions">
+            <button className="btn btn-secondary" onClick={() => setEdit({ kind: 'bill', once: true })}><CalendarPlus size={15} /> Planned expense</button>
+            <button className="btn btn-primary" onClick={() => setEdit({ kind: 'bill' })}><Plus size={15} /> Add bill</button>
+          </div>
+        }
+      >
+        {/* Phase 10E: the forecast's one headline figure for the scope shown below; the daily ledger's own figures */}
+        {low.state === 'card' ? null : (
+          <div className="plan-statement" data-testid="plan-statement">
+            <div className="hero-figure">
+              <div className="k">{low.state !== 'ready' ? `Balance today · ${scopeName}` : low.low!.shortfall ? `Projected below zero · ${scopeName}` : `Lowest projected balance · ${scopeName}`}</div>
+              <div className={`v money ${low.state === 'ready' && low.low!.cents < 0 ? 'short' : ''}`} data-testid="plan-low">
+                <Money cents={low.state === 'ready' ? low.low!.cents : low.startCents} currency={low.currency} animate />
+              </div>
+              {low.state === 'ready' && <div className="hero-sub" data-testid="plan-low-date">{low.low!.dateText}</div>}
+            </div>
+            <div className="hero-figures">
+              {low.state === 'ready' && <div><div className="k">Today</div><div className="v num" data-testid="plan-today"><Money cents={low.startCents} currency={low.currency} /></div></div>}
+              <div><div className="k">Through</div><div className="v">{formatShortDate(horizon)}</div></div>
+            </div>
+          </div>
+        )}
+      </PageHero>
 
       {(pastDue.count > 0 || hadPastDue.current) && (
         <section className="card catchup" id="catch-up" ref={catchUpRef} aria-labelledby="h-catch" data-testid="catch-up" style={{ marginBottom: 16 }}>
@@ -243,7 +264,6 @@ export function Planning() {
             {/* Visual V3: the what-if entry sits on the forecast it changes */}
             <Link to="/what-if" className="btn btn-secondary btn-sm" data-testid="whatif-entry" title={WHATIF_ENTRY_HINT} aria-label={`${WHATIF_TITLE} ${WHATIF_ENTRY_HINT}`}><FlaskConical size={14} aria-hidden /> {WHATIF_TITLE}</Link>
           </div>
-          <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? 'Balance shown is projected available cash at the end of each day.' : isCard ? `Amount owed on ${scopeName} at the end of each day.` : `Projected balance of ${scopeName} at the end of each day.`} {LEDGER_DAY_HINT('Select')}</p>
           {ledgerChoices.length > 1 && (
             <label className="row ledger-scope" style={{ gap: 8, marginBottom: 8 }}>
               <span className="t-footnote muted">{LEDGER_SHOW}</span>
@@ -256,13 +276,18 @@ export function Planning() {
           {isCard && <p className="hint" data-testid="ledger-card-note" style={{ marginTop: 0 }}>{LEDGER_CARD_NOTE}</p>}
           {scopeAcct && ledger.days.some((d) => d.entries.some((e) => e.coveredCents && e.basis !== 'overdrawn')) && <p className="hint" data-testid="ledger-shortfall-hint" style={{ marginTop: 0 }}>{LEDGER_SHORTFALL_HINT(scopeAcct.name)}</p>}
           <p className="hint" data-testid="timeline-scope" style={{ marginTop: 0 }}>
-              {horizon === stsScope.horizonEnd
-                ? `Shows what's scheduled through ${formatShortDate(horizon)}, the end of the Safe to Spend forecast. Recurring items continue after that; see the lists.`
-                : `Safe to Spend counts items through ${formatShortDate(stsScope.horizonEnd)}; items after that are shown here but not counted.`}
-              {stsScope.nextAfterNote && horizon === stsScope.horizonEnd ? ` ${stsScope.nextAfterNote}` : ''}
-            </p>
+            {horizon === stsScope.horizonEnd
+              ? `Shows what's scheduled through ${formatShortDate(horizon)}, the end of the Safe to Spend forecast. Recurring items continue after that; see the lists.`
+              : `Safe to Spend counts items through ${formatShortDate(stsScope.horizonEnd)}; items after that are shown here but not counted.`}
+            {stsScope.nextAfterNote && horizon === stsScope.horizonEnd ? ` ${stsScope.nextAfterNote}` : ''}
+          </p>
+          <details className="inline-more forecast-about" data-testid="forecast-about">
+            <summary>About this forecast</summary>
+            <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? 'Balance shown is projected available cash at the end of each day.' : isCard ? `Amount owed on ${scopeName} at the end of each day.` : `Projected balance of ${scopeName} at the end of each day.`} {LEDGER_DAY_HINT('Select')}</p>
+            <p className="hint">{LOW_SOURCE}</p>
+          </details>
           {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
-          <LowPointPanel ledger={ledger} scopeName={scopeName} onDayDetails={dayDetails} />
+          <LowPointPanel v={low} scopeName={scopeName} onDayDetails={dayDetails} />
           {!timeline.some((d) => d.items.length) && <div className="empty"><div>Nothing scheduled yet.</div></div>}
           {timeline.length > 0 && (
             <div className="list" data-testid="timeline">

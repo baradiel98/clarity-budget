@@ -10,8 +10,10 @@ import { useSession, useStore } from '../state/session';
 import { useToast } from '../ui/Toast';
 import { RecurringDialog } from './Planning';
 import { TERMS } from '@clarity/shared';
+import { SPENDING_TITLE, UNUSUAL_TITLE } from '@clarity/insights';
 import { useRouter } from '../lib/router';
-import { useInsightStates, useInsightsView } from '../state/insights';
+import { useInsightStates, useInsightsView, useSpendingView, useUnusualView } from '../state/insights';
+import { PageHero } from '../ui/PageHero';
 import { ChangedNote, DismissNote, ReviewedBadge, StateActions } from './InsightControls';
 import { useUi } from '../state/ui';
 import { SpendingInsights } from './SpendingInsights';
@@ -23,19 +25,39 @@ import { UnusualInsights } from './UnusualInsights';
  */
 export function Insights() {
   const view = useInsightsView();
+  const spending = useSpendingView();
+  const unusual = useUnusualView();
+  // Phase 10E: the statement counts what each section shows (dismissed findings are not counted)
+  const counts = view && spending && unusual
+    ? { repeated: view.likely.length + view.possible.length, spending: spending.cards.length, unusual: unusual.cards.length }
+    : null;
   const states = useInsightStates();
   const { navigate } = useRouter();
   const ui = useUi();
 
   return (
     <div className="insights">
-      <div className="page-head">
-        <div>
-          <h1>{INSIGHTS_TITLE}</h1>
-          <div className="sub muted t-callout" data-testid="insights-intro">{INSIGHTS_INTRO}</div>
-        </div>
-      </div>
-      <p className="hint insights-boundary" data-testid="insights-boundary">{INSIGHTS_BOUNDARY}</p>
+      <PageHero title={INSIGHTS_TITLE} label="Insights summary">
+        {counts && (
+          <div data-testid="insights-statement">
+            <div className="hero-figure">
+              <div className="k">Findings in your recorded transactions</div>
+              <div className="v num" data-testid="insights-total">{counts.repeated + counts.spending + counts.unusual || 'None'}</div>
+              <div className="hero-sub">Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.</div>
+            </div>
+            {counts.repeated + counts.spending + counts.unusual > 0 && <div className="hero-figures">
+              <div><div className="k">Repeated payments</div><div className="v num" data-testid="insights-count-repeated">{counts.repeated}</div></div>
+              <div><div className="k">{SPENDING_TITLE}</div><div className="v num" data-testid="insights-count-spending">{counts.spending}</div></div>
+              <div><div className="k">{UNUSUAL_TITLE}</div><div className="v num" data-testid="insights-count-unusual">{counts.unusual}</div></div>
+            </div>}
+          </div>
+        )}
+      </PageHero>
+      <details className="inline-more insights-about" data-testid="insights-about">
+        <summary>How Insights works</summary>
+        <p className="hint" data-testid="insights-intro">{INSIGHTS_INTRO}</p>
+        <p className="hint insights-boundary" data-testid="insights-boundary">{INSIGHTS_BOUNDARY}</p>
+      </details>
 
       {view === null ? (
         <div className="card empty" role="status" aria-busy="true" data-testid="insights-loading"><div className="t-callout">{INSIGHTS_LOADING}</div></div>

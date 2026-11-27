@@ -21,7 +21,7 @@ export function UnusualInsights() {
   return (
     <section className="card spending" aria-labelledby="un-h" data-testid="unusual" style={{ marginTop: 16 }}>
       <div className="card-head"><h2 className="card-title" id="un-h">{UNUSUAL_TITLE}{v && v.cards.length > 0 ? <span className="muted"> · {v.cards.length}</span> : null}</h2></div>
-      <p className="hint" style={{ marginTop: -6 }} data-testid="unusual-intro">{UNUSUAL_INTRO}</p>
+      <details className="inline-more section-about"><summary>How this is compared</summary><p className="hint" data-testid="unusual-intro">{UNUSUAL_INTRO}</p></details>
       {v === null ? (
         <p className="t-callout muted" role="status" aria-busy="true">{INSIGHTS_LOADING}</p>
       ) : v.state === 'insufficient_history' ? (

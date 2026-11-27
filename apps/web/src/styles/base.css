@@ -1435,3 +1435,9 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .overview > .statement { margin-bottom: 0; } /* inside the Home grid the gap does the spacing */
 .statement .sts-low, .statement .sts-low > span { color: var(--c-on-brand); }
 .statement .sts-low .sub { color: var(--c-on-brand-muted); }
+
+/* Phase 10E: Planning and Insights in direction B; secondary explanations sit in quiet disclosures */
+.insights-about { margin: 0 0 16px; }
+.section-about { margin: -4px 0 12px; }
+.forecast-about { margin: 0 0 12px; }
+.statement .hero-figure .v.short { color: var(--c-on-brand-negative); }

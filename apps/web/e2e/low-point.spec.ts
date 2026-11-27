@@ -27,7 +27,10 @@ const day = (page: Page, date: string) => page.getByTestId('tl-day').filter({ ha
 test('all spendable cash: the low, its items in date order, the same figure as the schedule and Day details; nothing changes', async ({ page }) => {
   await planning(page);
   const p = page.getByTestId('low-point');
-  await expect(p.getByTestId('low-point-headline')).toHaveText('Lowest projected balance: $2,621.42 on Tue, Dec 1');
+  // Phase 10E: the low point is Planning's statement; the panel explains what leads to it
+  await expect(page.getByTestId('plan-statement')).toContainText('Lowest projected balance · All spendable cash');
+  await expect(page.getByTestId('plan-low')).toHaveText('$2,621.42');
+  await expect(page.getByTestId('plan-low-date')).toHaveText('Tue, Dec 1');
   await expect(day(page, 'Tue, Dec 1').getByTestId('tl-day-end')).toContainText('$2,621.42'); // the schedule's own figure
   await expect(p.getByTestId('low-point-start')).toHaveText('Start of today: $2,871.23 · 6 items through Tue, Dec 1');
   // (a word joiner keeps each minus sign with its amount)
@@ -58,17 +61,20 @@ test('the scope follows Planning\'s choice: one account, then a card (nothing to
   await planning(page);
   await page.getByTestId('ledger-scope').selectOption({ label: 'Everyday Checking' });
   await expect(page.getByTestId('low-point')).toContainText('Everyday Checking');
-  await expect(page.getByTestId('low-point-headline')).toContainText('Lowest projected balance:');
+  await expect(page.getByTestId('plan-statement')).toContainText('Lowest projected balance · Everyday Checking');
+  await expect(page.getByTestId('plan-low-date')).toBeVisible();
   await page.getByTestId('ledger-scope').selectOption({ label: 'Visa Card' });
   await expect(page.getByTestId('low-point-empty')).toHaveText('A card shows what is owed, not money you have, so it has no lowest balance to explain. Choose a cash or savings account, or all spendable cash.');
-  await expect(page.getByTestId('low-point-headline')).toHaveCount(0);
+  await expect(page.getByTestId('plan-statement')).toHaveCount(0); // a card has no lowest balance: no statement
 });
 
 test('a shortfall (Sun, Jan 10, 2027): below zero, today, in the negative colour', async ({ page }) => {
   await planning(page, 1440, 'light', '2027-01-10T10:00:00');
-  const h = page.getByTestId('low-point-headline');
-  await expect(h).toHaveText('Projected to be $1,094.98 below zero on Sun, Jan 10');
-  await expect(h).toHaveClass(/neg/);
+  await expect(page.getByTestId('plan-statement')).toContainText('Projected below zero · All spendable cash');
+  const h = page.getByTestId('plan-low');
+  await expect(h).toHaveText('−$1,094.98');
+  await expect(h).toHaveClass(/short/);
+  await expect(page.getByTestId('plan-low-date')).toHaveText('Sun, Jan 10');
   await expect(page.getByTestId('low-point').getByTestId('low-point-largest').first()).toContainText('Rent, −\u2060$1,450.00 on Sun, Jan 10');
 });
 

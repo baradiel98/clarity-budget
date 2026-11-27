@@ -179,10 +179,26 @@ blue sidebar and full-width blue header band**; the 10C rules above stay for his
   ("Nov 1-13") or "to" ("Oct 1 to Nov 13"). Input parsers still accept dashes typed by people.
 - **Charts:** label widths and line boxes are measured in the page's own font (no per-font constants).
 
+## Phase 10E: Planning and Insights in direction B
+
+- **Planning:** the page head holds the title and *Planned expense* / *Add bill*. The statement is the forecast's lowest
+  projected balance for the chosen scope (34 px; "Projected below zero" and the negative tint when it is under zero),
+  its date, *Today* (the ledger's start of today) and *Through* (the forecast end). A card scope has no lowest balance,
+  so it has no statement; the panel says why. The low-point panel no longer repeats the headline; it starts with what
+  leads to it.
+  Stays visible: the scope chooser, the card and shortfall notes, and the line relating the forecast to Safe to Spend's
+  period (including "Next after …, not included"). Behind *About this forecast*: what the balance means and that the
+  explanation uses the same forecast.
+- **Insights:** the statement counts the findings each section lists (repeated payments, spending changes, unusual
+  activity; dismissed ones are not counted), with one qualification on the blue: "Based only on what you have recorded
+  or imported. A finding doesn’t mean anything is wrong." With no findings it says *None* and shows no row of zeros.
+  The screen intro and the boundary sit behind *How Insights works*; each section's method sits behind *How this is
+  compared*. Every empty-state and "not listed" line stays visible.
+
 ## Not yet done (later phases)
 
-- Screen-level layout work: Planning summary-first, Insights findings-first, Reports chart axis and palette, mobile
-  Transactions filters (see the Phase 10 audit).
+- Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the
+  direction B surfaces and type but no screen-level rework (see the Phase 10 audit).
 - The native app's Home and navigation (Phase 10B changed the web app only).
 - The native app uses the new type scale through the shared tokens; its screens were checked by unit tests and bundle
   export only, not on devices.

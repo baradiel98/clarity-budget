@@ -18,7 +18,7 @@ export function SpendingInsights() {
   return (
     <section className="card spending" aria-labelledby="sp-h" data-testid="spending" style={{ marginTop: 16 }}>
       <div className="card-head"><h2 className="card-title" id="sp-h">{SPENDING_TITLE}{v && v.cards.length > 0 ? <span className="muted"> · {v.cards.length}</span> : null}</h2></div>
-      <p className="hint" style={{ marginTop: -6 }} data-testid="spending-intro">{SPENDING_INTRO}</p>
+      <details className="inline-more section-about"><summary>How this is compared</summary><p className="hint" data-testid="spending-intro">{SPENDING_INTRO}</p></details>
       {v === null ? (
         <p className="t-callout muted" role="status" aria-busy="true" data-testid="spending-loading">{INSIGHTS_LOADING}</p>
       ) : v.state === 'insufficient_history' ? (
