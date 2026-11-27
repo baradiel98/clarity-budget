@@ -94,10 +94,41 @@ Rules:
 - **Reduced motion**: every animation and transition becomes instant (spinners keep turning slowly so progress stays
   visible).
 
+## Home (Phase 10B)
+
+One story, read in this order on every width (DOM order = reading order):
+
+1. **Safe to Spend**, the only hero figure, with its period ("through Dec 31"), its low point, what is not included,
+   *Can I afford this?* and *Why this number?*
+2. **Accounts**: each spendable account and card (cards as "owed" or "in credit"), then the *Current recorded balance*
+   they add up to (18 px, a supporting figure) and the card total owed. Accounts in another currency are named by the
+   engine's own notice ("Some accounts are not included…"); nothing is converted or added across currencies.
+3. **What happens next**: one sentence relating its period to Safe to Spend's, the projected month-end and the month's
+   lowest balance (24 px, each with *Why this number?*), the next income as a line, and the forecast chart.
+4. **Upcoming**, then Insights (when there are findings), Needs attention and Recent transactions.
+
+Wide screens (≥ 1081 px): Safe to Spend and What happens next are one panel (no gap, a hairline between the parts);
+Accounts and Upcoming sit beside it. Tablets: Safe to Spend beside Accounts, then full-width rows. Phones: one column.
+
+## Navigation (Phase 10B)
+
+| | Wide screens (sidebar) | Phones (tab bar + More) |
+|---|---|---|
+| Main action | *Add Transaction* first, under the name | the centre **+** in the tab bar |
+| Main destinations | Home, Transactions, Budget, Planning, Reports (keys 1–5) | Home, Transactions, Budget, Planning tabs; Reports first in More |
+| Tools | a labelled *Tools* group: Insights, Ask Clarity, Clarity Capture, Import Statement | in More, after Reports |
+| Settings, privacy, Lock | at the foot of the sidebar | in More, after a divider |
+
+- Routes, deep links and browser history are unchanged; the keyboard shortcuts are unchanged (1–6, N, C, /, ?).
+- Tab slots are as wide as their labels (13 px), each at least 44 × 44 px. Below 350 px the six labels no longer fit at
+  13 px, so the tabs show icons only and keep their names for assistive technology (and as tooltips).
+- Selection: a short accent bar grows in beside the current sidebar item (140 ms); the current tab's icon sits on a
+  soft accent. *More* is marked current while one of its pages is open.
+
 ## Not yet done (later phases)
 
-- Screen-level layout work: Home figure consolidation, Planning summary-first, Insights findings-first, Reports chart
-  axis and palette, mobile Transactions filters (see the Phase 10 audit).
-- Navigation structure (mobile tab bar and sidebar grouping).
+- Screen-level layout work: Planning summary-first, Insights findings-first, Reports chart axis and palette, mobile
+  Transactions filters (see the Phase 10 audit).
+- The native app's Home and navigation (Phase 10B changed the web app only).
 - The native app uses the new type scale through the shared tokens; its screens were checked by unit tests and bundle
   export only, not on devices.

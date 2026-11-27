@@ -136,7 +136,10 @@ test.describe('phone-width layout', () => {
     await noOverflow();
     await bar.getByRole('link', { name: 'Planning' }).click();
     await noOverflow();
-    for (const name of ['Budget', 'Reports', 'Import Statement', 'Settings', 'Privacy Center']) {
+    await bar.getByRole('link', { name: 'Budget' }).click(); // Phase 10B: Budget is a tab
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Budget');
+    await noOverflow();
+    for (const name of ['Reports', 'Import Statement', 'Settings', 'Privacy Center']) {
       await bar.getByRole('button', { name: 'More' }).click();
       await page.getByRole('dialog').getByRole('link', { name }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -75,7 +75,7 @@ p + p { margin-top: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; font-weight: 600; font-size: var(--fs-lg); letter-spacing: -0.2px; }
 .brand img { width: 24px; height: 24px; border-radius: 7px; }
 .nav-group { display: grid; gap: 2px; }
-.nav-label { padding: 16px 10px 6px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--c-text-tertiary); }
+.nav-label { padding: 20px 10px 6px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--c-text-tertiary); }
 
 .nav-item {
   position: relative;
@@ -96,12 +96,17 @@ p + p { margin-top: 10px; }
   transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
 }
 .nav-item:hover { background: var(--c-surface-muted); color: var(--c-text); text-decoration: none; }
-.nav-item[aria-current='page'] { background: var(--c-surface); color: var(--c-text); font-weight: 600; box-shadow: var(--c-shadow-sm), 0 0 0 1px var(--c-border); }
+.nav-item[aria-current='page'] { background: var(--c-surface); color: var(--c-text); font-weight: 600; box-shadow: 0 0 0 1px var(--c-border); }
+/* Phase 10B: the current destination is marked by a short accent bar that grows in (selection motion, 140 ms) */
+.nav-item::before { content: ''; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c-accent); transform: scaleY(0); transition: transform var(--motion-fast) var(--ease-out); }
+.nav-item[aria-current='page']::before { transform: scaleY(1); }
+.more-list .nav-item::before { display: none; }
 .nav-item[aria-current='page'] svg { color: var(--c-accent); }
 .nav-item kbd { margin-left: auto; opacity: 0; transition: opacity var(--motion-fast); }
 .sidebar:hover .nav-item kbd, .nav-item:focus-visible kbd { opacity: 1; }
-.sidebar-add { margin: 16px 0 4px; }
-.sidebar-foot { margin-top: auto; display: grid; gap: 4px; }
+.sidebar-add { margin: 0 0 16px; } /* Phase 10B: the main action first */
+.sidebar-add kbd { margin-left: auto; }
+.sidebar-foot { margin-top: auto; display: grid; gap: 4px; padding-top: 16px; }
 .privacy-chip { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: var(--radius-control); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-text-secondary); }
 .privacy-chip:hover { background: var(--c-surface-muted); text-decoration: none; }
 .privacy-chip svg { color: var(--c-accent); flex: none; }
@@ -155,7 +160,8 @@ p + p { margin-top: 10px; }
     bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 40;
     display: grid;
-    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    grid-template-columns: repeat(6, auto); /* Phase 10B: Home, Transactions, Add, Budget, Planning, More; each slot as wide as its label */
+    justify-content: space-between;
     align-items: center;
     padding: 6px;
     border-radius: var(--radius-dialog);
@@ -165,13 +171,19 @@ p + p { margin-top: 10px; }
     border: 1px solid var(--c-glass-border);
     box-shadow: var(--c-glass-shadow);
   }
-  .tab { display: grid; justify-items: center; gap: 2px; min-height: 48px; align-content: center; border: 0; background: none; color: var(--c-text-secondary); font-size: var(--fs-xs); font-weight: 500; border-radius: var(--radius-card); cursor: pointer; }
+  .tab { display: grid; justify-items: center; gap: 2px; min-height: 48px; min-width: 44px; padding: 0 2px; align-content: center; border: 0; background: none; color: var(--c-text-secondary); font-size: var(--fs-xs); font-weight: 500; border-radius: var(--radius-card); cursor: pointer; white-space: nowrap; transition: color var(--motion-fast) var(--ease); }
+  .tab svg { box-sizing: content-box; padding: 2px 10px; border-radius: 8px; transition: background var(--motion-fast) var(--ease); }
+  .tab[aria-current='page'] svg { background: var(--c-accent-soft); } /* selection: a soft accent behind the icon */
   .tab:hover { text-decoration: none; }
   .tab[aria-current='page'] { color: var(--c-accent); font-weight: 600; }
-  .tab-add { width: 52px; height: 52px; margin: 0 6px; border-radius: var(--radius-card); border: 0; background: var(--c-accent); color: var(--c-accent-text); display: grid; place-items: center; cursor: pointer; box-shadow: var(--c-shadow-md); }
+  .tab-add { width: 48px; height: 48px; margin: 0 2px; border-radius: var(--radius-card); border: 0; background: var(--c-accent); color: var(--c-accent-text); display: grid; place-items: center; cursor: pointer; box-shadow: var(--c-shadow-md); }
   .tab-add:active { transform: scale(0.95); }
   .toast-host { bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
 }
+@media (max-width: 420px) { .tabbar { left: 8px; right: 8px; } }
+/* Phase 10B: six labelled slots need about 335 px; on narrower phones the tabs show icons only (each keeps its name for
+   assistive technology and a tooltip), so no label is ever squeezed below 13 px */
+@media (max-width: 349px) { .tab .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } .tab { min-width: 44px; } }
 
 /* ───────── surfaces ───────── */
 .card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-card); padding: 24px; } /* Phase 10A: a hairline instead of border + shadow; shadows are for floating layers only */
@@ -529,25 +541,38 @@ tr.fresh > td:first-child { animation-name: fresh; }
 }
 
 /* ───────── dashboard ───────── */
-.overview { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); grid-template-areas: 'sts bal' 'sts inc' 'fore up'; gap: var(--space-lg); align-items: stretch; position: relative; isolation: isolate; }
-/* V2: Safe to Spend is the headline (left, spanning the recorded balance and next income); the forecast sits beside
-   what is coming. Tablets (768 to 1080px) keep two columns; phones get one column in the same order. */
-.overview > .sts { grid-area: sts; }
-.overview > .balance-card { grid-area: bal; align-self: start; }
-.overview > .next-income { grid-area: inc; align-self: end; } /* top and bottom of the right side line up with Safe to Spend */
-.overview > .outlook { grid-area: fore; }
-.overview > .upcoming-card { grid-area: up; }
-@media (max-width: 1080px) { .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'sts bal' 'sts inc' 'fore fore' 'up up'; } }
-@media (max-width: 767px) { .overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'sts' 'bal' 'inc' 'fore' 'up'; } }
-/* Visual V5, tablets: Safe to Spend is taller than the two cards beside it; the balance card takes up the difference (no gap) */
-@media (min-width: 768px) and (max-width: 1080px) { .overview { grid-template-rows: 1fr auto auto auto; } .overview > .balance-card { align-self: stretch; } }
-/* Desktop (same fix, three rows: 'sts bal' 'sts inc' 'fore up'): the extra height of Safe to Spend goes to the balance row, not
-   split between the two rows beside it, so the balance card meets next income at the normal gap. */
-@media (min-width: 1081px) { .overview { grid-template-rows: 1fr auto auto; } .overview > .balance-card { align-self: stretch; } }
+/* Phase 10B: one story. Safe to Spend (the only headline) and "What happens next" read as one panel on wide screens;
+   Accounts and Upcoming sit beside it. DOM order = reading order on every width: Safe to Spend, Accounts, What happens
+   next, Upcoming. Desktop: 'sts bal' / 'sts up' / 'fore up' (Upcoming follows Accounts directly; the forecast continues
+   Safe to Spend). Tablets: Safe to Spend beside Accounts, then full-width rows. Phones: one column. */
+.overview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: 'sts bal' 'sts up' 'fore up'; gap: var(--space-xxl); align-items: start; position: relative; isolation: isolate; }
+.overview > .sts { grid-area: sts; align-self: stretch; }
+.overview > .balance-card { grid-area: bal; }
+.overview > .outlook { grid-area: fore; align-self: stretch; }
+.overview > .upcoming-card { grid-area: up; align-self: stretch; }
+@media (min-width: 1081px) {
+  /* the forecast continues the Safe to Spend panel: no gap, one outline, a hairline between the two parts */
+  .overview > .sts { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 28px; }
+  .overview > .outlook { margin-top: calc(-1 * var(--space-xxl)); border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 28px; }
+}
+@media (max-width: 1080px) { .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'sts bal' 'fore fore' 'up up'; } .overview > .balance-card { align-self: stretch; } }
+@media (max-width: 767px) { .overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'sts' 'bal' 'fore' 'up'; } }
 .sts .t-hero { margin: 6px 0 8px; }
 .sts .t-hero.short { color: var(--c-negative); }
 .sts-context { margin: 0 0 4px; }
 .balance-card .bal-k { font: inherit; margin: 0; }
+/* Phase 10B: Accounts reads like a statement: the accounts, then the recorded balance they add up to (a supporting
+   figure, 18 px, so it never competes with Safe to Spend) */
+.balance-card { display: flex; flex-direction: column; }
+.bal-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--c-border-strong); }
+.fig.bal-total .k { display: block; min-height: 0; color: var(--c-text); font-weight: 600; font-size: var(--fs-md); }
+.fig.bal-total .k .bal-k { display: inline; }
+.fig.bal-total .k .why { vertical-align: -3px; margin-left: 4px; }
+.fig.bal-total .v { font-size: var(--fs-lg); line-height: var(--lh-lg); margin: 0; letter-spacing: -0.2px; text-align: right; }
+.fig.bal-total .s { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--c-text-secondary); }
+.balance-card > .card-title + .fig.bal-total { margin-top: 0; padding-top: 0; border-top: 0; } /* one account: no rows above */
+.bal-currency { margin: 12px 0 0; }
+@media (max-width: 480px) { .fig.bal-total { grid-template-columns: minmax(0, 1fr); } .fig.bal-total .v { text-align: left; } } /* phones: the amount under its label, so the label and its ? stay on one line */
 /* Long amounts: font size = the smaller of the design size and what fits the card (≈0.62em per character). */
 .card.outlook, .card.sts { container-type: inline-size; }
 .card .t-hero.fit { white-space: nowrap; font-size: min(var(--fit-max), calc(100cqi / (var(--chars) * 0.62))); line-height: 1.1; }
@@ -591,7 +616,9 @@ tr.fresh > td:first-child { animation-name: fresh; }
 .badge.est { background: transparent; box-shadow: inset 0 0 0 1px currentColor; border: 0; }
 .side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
 /* Phase 4B.2: Safe to Spend sizes to its content (it no longer holds the breakdown), so its actions sit under its text. */
-.next-income { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 16px 20px; }
+.next-income { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; margin: 8px 0 4px; border-top: 1px solid var(--c-border); border-bottom: 1px solid var(--c-border); } /* Phase 10B: a line in the forecast story, not a card */
+.outlook-head { margin-bottom: 4px; }
+.outlook-scope { margin: 0 0 16px; }
 .delta { display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--c-text-secondary); }
 .delta svg { flex: none; margin-top: 2px; }
 
@@ -827,6 +854,7 @@ tr.fresh > td:first-child { animation-name: fresh; }
 
 .more-list { display: grid; }
 .more-list .nav-item { height: 48px; font-size: var(--fs-md); }
+.more-sep { height: 1px; background: var(--c-border); margin: 6px 0; }
 
 /* ───────── boot / startup problems: never a blank screen ───────── */
 .boot { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; }
@@ -1230,9 +1258,9 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .home-actions .btn { min-height: 36px; }
 @media (max-width: 767px) { .home-actions .btn { min-height: 44px; } }
 /* Phase 8F: the accounts behind the recorded balance, on the balance card */
-.bal-rows { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--c-border); display: grid; gap: 2px; }
-.bal-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; font-size: var(--fs-md); }
-.bal-name { min-width: 0; overflow-wrap: anywhere; color: var(--c-text-secondary); }
+.bal-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.bal-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; font-size: var(--fs-md); }
+.bal-name { min-width: 0; overflow-wrap: anywhere; color: var(--c-text); }
 .bal-rows .num { white-space: nowrap; font-weight: 600; }
 .bal-pending { display: block; font-size: var(--fs-sm); color: var(--c-text-tertiary); }
 .bal-rows .bal-more { padding-top: 6px; }

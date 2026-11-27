@@ -24,7 +24,7 @@ for (const w of [1440, 390]) {
     await sample(page, w);
     const balance = page.getByTestId('available-cash');
     await expect(balance).toHaveText('$2,871.23');
-    await expect(page.getByRole('region', { name: 'Current recorded balance' })).toContainText('Across spendable accounts · $253.41 owed on cards');
+    await expect(page.getByRole('region', { name: 'Accounts' })).toContainText('Across spendable accounts · $253.41 owed on cards'); // Phase 10B: section named Accounts
     // sizes (V2): Safe to Spend is clearly the largest; the recorded balance and month-end are supporting figures
     const size = (id: string) => page.getByTestId(id).evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
     const [b, s, m] = [await size('available-cash'), await size('safe-to-spend'), await size('month-end')];
@@ -32,7 +32,11 @@ for (const w of [1440, 390]) {
     expect(s).toBeGreaterThanOrEqual(1.5 * m);
     // order: on phones Safe to Spend comes first, then the balance, then the forecast; with two columns they sit side by side
     if (w < 768) expect((await y(page, 'safe-to-spend')) < (await y(page, 'available-cash')) && (await y(page, 'available-cash')) < (await y(page, 'month-end'))).toBe(true);
-    else expect(Math.abs((await y(page, 'available-cash')) - (await y(page, 'safe-to-spend')))).toBeLessThan(60); // side by side
+    else { // Phase 10B: side by side: the Accounts card (which closes with the recorded balance) starts level with Safe to Spend
+      const [sts, acc] = await page.evaluate(() => ['.overview > .sts', '.overview > .balance-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
+      expect(Math.abs(sts!.y - acc!.y)).toBeLessThan(1);
+      expect(acc!.x).toBeGreaterThan(sts!.x + sts!.w - 1);
+    }
     // the two lows, named by their spans; repeats hidden
     await expect(page.getByTestId('lowest-month')).toContainText('Lowest balance this month');
     await expect(page.getByTestId('lowest-month')).toContainText('$2,779.83Nov 18 · through Nov 30');

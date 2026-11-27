@@ -62,7 +62,7 @@ test.describe('Phase 10A type foundation', () => {
     expect(await px(page, 'body', 'lineHeight')).toBe(24);
     expect(await px(page, '[data-testid="safe-to-spend"]')).toBe(48);
     expect(await px(page, '#h-sts')).toBe(14); // the "Safe to Spend" label: read, not decoration
-    expect(await px(page, '[data-testid="available-cash"]')).toBe(24);
+    expect(await px(page, '[data-testid="month-end"]')).toBe(24); // Phase 10B: key figures are the forecast pair; the recorded balance is 18 px (phase10b.spec.ts)
     expect(await px(page, '.card-title')).toBe(18);
     expect(await px(page, '.card-title', 'lineHeight')).toBe(24);
     expect(await px(page, '.list-row .meta')).toBe(14);

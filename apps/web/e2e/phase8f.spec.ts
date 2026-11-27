@@ -75,12 +75,12 @@ test('sidebar: Ask Clarity and Insights once each; each opens its page and is ma
   }
 });
 
-test('compact navigation (390px): More lists Ask Clarity and Insights first; each opens; More is marked current there', async ({ page }) => {
+test('compact navigation (390px): More lists Reports, then the tools (Insights, Ask Clarity, …); each opens; More is marked current there', async ({ page }) => {
   await sample(page, 390);
   const bar = page.getByRole('navigation', { name: 'Main (compact)' });
   await bar.getByRole('button', { name: 'More' }).click();
   const dialog = page.getByRole('dialog', { name: 'More' });
-  await expect(dialog.getByRole('link')).toHaveText(['Ask Clarity', 'Insights', 'Clarity Capture', 'Budget', 'Reports', 'Import Statement', 'Settings', 'Privacy Center']);
+  await expect(dialog.getByRole('link')).toHaveText(['Reports', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 10B order
   expect(await noSideScroll(page)).toBe(true);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/8f-more-390.png` });
   await dialog.getByRole('link', { name: 'Ask Clarity' }).click();

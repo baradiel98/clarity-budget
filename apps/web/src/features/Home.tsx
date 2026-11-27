@@ -56,6 +56,7 @@ export function Home() {
   const warnings = useMemo(() => warningsBesideCatchUp(d.warnings), [d]);
   const { monthEndDeltaCents: delta, show, recent } = view;
   const accounts = useMemo(() => balanceRows(d.balances), [d.balances]);
+  const currencyNotice = useMemo(() => d.warnings.find((w) => w.id === 'currency'), [d.warnings]);
   const cats = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
   const Why = ({ ex, label }: { ex: Explanation; label: string }) => (
     <button className="why" aria-label={`${TERMS.whyThisNumber} ${label}`} title={TERMS.whyThisNumber} onClick={() => ui.explain(ex)}>
@@ -87,8 +88,9 @@ export function Home() {
 
       <div className="stack stagger">
         <div className="overview">
-          {/* V2 hierarchy: 1. what you can safely spend (Safe to Spend, the headline), 2. what you have (recorded balance)
-              and the next income, 3. where you are heading (month-end, the month's low, the chart), 4. what is coming.
+          {/* Phase 10B hierarchy: 1. what you can safely spend (Safe to Spend, the only headline), 2. what you have (the
+              accounts and the recorded balance they add up to), 3. what happens next (month-end, the month's low, the next
+              income, the chart; on wide screens the same panel as Safe to Spend), 4. what is coming.
               A supporting figure is shown only when it isn't the very same amount and date as one already on screen (view.show). */}
           <section className="card sts" aria-labelledby="h-sts">
             <h2 className="overline" id="h-sts">{TERMS.safeToSpend}</h2>
@@ -113,13 +115,9 @@ export function Home() {
             </div>
           </section>
 
-          {/* 2. What you have: a supporting figure, in the same style as month-end */}
-          <section className="card balance-card" aria-labelledby="h-bal">
-            <div className="fig">
-              <div className="k"><h2 className="bal-k" id="h-bal">{TERMS.recordedBalance}</h2> <Why ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} /></div>
-              <div className={`v money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
-              <div className="s">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
-            </div>
+          {/* 2. What you have (Phase 10B): the accounts, then the recorded balance they add up to, as one compact statement */}
+          <section className="card balance-card" aria-labelledby="h-accounts">
+            <h2 className="card-title" id="h-accounts">Accounts</h2>
             {/* Phase 8F: the accounts behind these figures (the engine's balance lines; only when there are two or more) */}
             {accounts.rows.length > 0 && (
               <ul className="bal-rows" data-testid="balance-rows" aria-label="Accounts">
@@ -137,27 +135,26 @@ export function Home() {
                 {accounts.more > 0 && <li className="bal-more"><button className="btn-link" onClick={() => navigate('/settings#accounts')}>{accounts.more} more account{accounts.more === 1 ? '' : 's'} in Settings</button></li>}
               </ul>
             )}
-          </section>
-          <section className="card next-income" aria-label="Next income">
-            <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
-            {d.nextIncome ? (
-              <>
-                <div style={{ minWidth: 0 }}>
-                  <div className="overline">Next income</div>
-                  <div className="t-callout">{d.nextIncome.name} · {formatWeekdayDate(d.nextIncome.date)}</div>
-                </div>
-                <div className="num pos" style={{ fontWeight: 600 }}><Money cents={d.nextIncome.amountCents} currency={cur} sign="always" /></div>
-              </>
-            ) : (
-              <div style={{ minWidth: 0 }}>
-                <div className="overline">Next income</div>
-                <div className="t-callout muted">None with a known amount is scheduled. <button className="btn-link" onClick={() => navigate('/planning')}>Add income</button></div>
-              </div>
-            )}
+            <div className="fig bal-total">
+              <div className="k"><h3 className="bal-k" id="h-bal">{TERMS.recordedBalance}</h3> <Why ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} /></div>
+              <div className={`v money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
+              <div className="s">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
+            </div>
+            {/* the engine's own notice: accounts in another currency are never converted or added to these totals */}
+            {currencyNotice && <p className="hint bal-currency" data-testid="home-currency-note">{currencyNotice.title}. {currencyNotice.detail}</p>}
           </section>
 
-          {/* 4. Where you are heading: month-end, the month's low and the chart */}
-          <section className="card outlook" aria-label="Where you are heading">
+          {/* 3. What happens next (Phase 10B): month-end, the month's low, the next income and the chart, read as one story
+              that continues Safe to Spend (on wide screens it is the same panel) */}
+          <section className="card outlook" aria-labelledby="h-next">
+            <div className="card-head outlook-head">
+              <h2 className="card-title" id="h-next">What happens next</h2>
+            </div>
+            <p className="hint outlook-scope" data-testid="outlook-scope">
+              {sts.horizonEnd === d.monthEnd.date
+                ? `Through ${formatShortDate(d.monthEnd.date)}, the same period Safe to Spend looks through.`
+                : `Through ${formatShortDate(d.monthEnd.date)}, the end of this month. Safe to Spend looks further, through ${formatShortDate(sts.horizonEnd)}.`}
+            </p>
             <div className="outlook-figures" data-testid="outlook-figures">
               <div className="fig">
                 <div className="k">{TERMS.projectedMonthEnd} <Why ex={d.monthEnd.explanation} label={TERMS.projectedMonthEnd} /></div>
@@ -190,6 +187,24 @@ export function Home() {
               )}
             </div>
 
+            <div className="next-income" role="group" aria-label="Next income" data-testid="next-income">
+              <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
+              {d.nextIncome ? (
+                <>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="overline">Next income</div>
+                    <div className="t-callout">{d.nextIncome.name} · {formatWeekdayDate(d.nextIncome.date)}</div>
+                  </div>
+                  <div className="num pos" style={{ fontWeight: 600 }}><Money cents={d.nextIncome.amountCents} currency={cur} sign="always" /></div>
+                </>
+              ) : (
+                <div style={{ minWidth: 0 }}>
+                  <div className="overline">Next income</div>
+                  <div className="t-callout muted">None with a known amount is scheduled. <button className="btn-link" onClick={() => navigate('/planning')}>Add income</button></div>
+                </div>
+              )}
+            </div>
+
             <div className="row between wrap chart-head">
               <span className="overline">Cash over time</span>
               <Segmented label="Chart range" value={range} onChange={setRange} options={[{ value: 'month', label: 'Month-end' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />
@@ -197,7 +212,7 @@ export function Home() {
             <ForecastChart history={history} forecast={forecast} currency={cur} reserve={data.settings.minReserveCents} monthEnd={d.monthEnd.date} />
           </section>
 
-          {/* 5. What is coming */}
+          {/* 4. What is coming */}
           <section className="card upcoming-card" aria-labelledby="h-up">
             <div className="card-head">
               <h2 className="card-title" id="h-up">{TERMS.upcoming} <span className="faint" style={{ fontWeight: 500 }}>· through {formatShortDate(d.upcomingUntil)}</span></h2>

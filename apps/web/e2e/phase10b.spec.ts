@@ -1,0 +1,280 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
+import { createWebCryptoProvider } from '@clarity/security/webcrypto';
+import type { TableName } from '@clarity/shared';
+import { buildMixedCurrencyWorkspace, MIXED_NOW, MIXED_PASSPHRASE } from '../../../packages/data/test/fixtures/mixed-currency';
+import { fresh, PASS } from './helpers';
+
+/**
+ * Phase 10B in Chromium (production build): Home's hierarchy and the navigation structure. Presentation only: every
+ * figure is the engine's own; these tests check where and how large figures appear, not how they are calculated.
+ * Sample data (Fri, Nov 13, 2026): Safe to Spend $2,421.42 through Dec 31; month-end $4,071.42 on Nov 30.
+ */
+const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
+async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light', height = 900) {
+  await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+  await page.setViewportSize({ width, height });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
+  await settled(page);
+}
+/** Entrance animations finished (they move sections by a few px for one frame even with reduced motion). */
+const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))).then(() => undefined);
+const box = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
+const fontPx = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test.describe('Home hierarchy', () => {
+  test('one headline: Safe to Spend is the only figure at hero size; forecast figures 24 px; the accounts total 18 px', async ({ page }) => {
+    await sample(page);
+    await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
+    // every money figure on Home, by size: exactly one at 44 px or more
+    const big = await page.locator('.overview .money').evaluateAll((els) => [...new Set(els.filter((e) => parseFloat(getComputedStyle(e).fontSize) >= 44).map((e) => e.textContent))]); // the hero nests two .money elements
+    expect(big).toEqual(['$2,421.42']);
+    expect(await fontPx(page, '[data-testid="month-end"]')).toBe(24);
+    expect(await fontPx(page, '[data-testid="lowest"]')).toBe(24);
+    expect(await fontPx(page, '[data-testid="available-cash"]')).toBe(18);
+    // no other figure is as large as the forecast pair inside Accounts or Upcoming
+    const supporting = await page.locator('.balance-card .money, .upcoming-card .money').evaluateAll((els) => Math.max(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))));
+    expect(supporting).toBeLessThanOrEqual(18);
+  });
+
+  test('what happens next says how its period relates to Safe to Spend, and keeps the qualifications', async ({ page }) => {
+    await sample(page);
+    await expect(page.getByRole('heading', { name: 'What happens next' })).toBeVisible();
+    await expect(page.getByTestId('outlook-scope')).toHaveText('Through Nov 30, the end of this month. Safe to Spend looks further, through Dec 31.');
+    await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
+    await expect(page.getByTestId('next-income')).toContainText('Paycheck · Thu, Nov 19');
+    await expect(page.getByTestId('next-income')).toContainText('+$1,860.00');
+    // Safe to Spend's own qualifications stay beside it
+    await expect(page.getByTestId('sts-caption')).toContainText('through Dec 31');
+    await expect(page.getByTestId('sts-next')).toContainText('not included');
+    await expect(page.getByTestId('why-sts')).toBeVisible();
+    for (const label of ['Projected month-end balance', 'Lowest balance this month', 'Current recorded balance']) {
+      await expect(page.getByRole('button', { name: `Why this number? ${label}` })).toBeVisible();
+    }
+  });
+
+  test('desktop: Safe to Spend and What happens next are one panel; Accounts then Upcoming beside it', async ({ page }) => {
+    for (const w of [1081, 1440]) {
+      await sample(page, w);
+      const [sts, next, acc, up] = [await box(page, '.overview > .sts'), await box(page, '.overview > .outlook'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .upcoming-card')];
+      expect(Math.abs(next.y - (sts.y + sts.height))).toBeLessThan(1); // no gap: the forecast continues the panel
+      expect(Math.abs(next.x - sts.x)).toBeLessThan(1);
+      expect(Math.abs(next.width - sts.width)).toBeLessThan(1);
+      expect(acc.x).toBeGreaterThan(sts.x + sts.width - 1);
+      expect(Math.abs(acc.y - sts.y)).toBeLessThan(1);
+      expect(Math.round(up.y - (acc.y + acc.height))).toBe(24); // Upcoming follows Accounts at the card gap
+      expect(await noSideways(page)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('phones and tablets: reading order Safe to Spend → Accounts → What happens next → Upcoming → Recent; separate panels', async ({ page }) => {
+    for (const w of [375, 390, 430, 768, 1024]) {
+      await sample(page, w, 'light', 844);
+      const ys = [];
+      for (const sel of ['.overview > .sts', '.overview > .balance-card', '.overview > .outlook', '.overview > .upcoming-card', '[aria-labelledby="h-recent"]']) ys.push((await box(page, sel)).y);
+      if (w >= 768) expect(ys[1]).toBeLessThan(ys[0]! + 1); // tablets: Accounts beside Safe to Spend
+      else expect(ys[1]).toBeGreaterThan(ys[0]!);
+      expect(ys[2]).toBeGreaterThan(ys[1]!);
+      expect(ys[3]).toBeGreaterThan(ys[2]!);
+      expect(ys[4]).toBeGreaterThan(ys[3]!);
+      const [sts, next] = [await box(page, '.overview > .sts'), await box(page, '.overview > .outlook')];
+      expect(next.y - (sts.y + sts.height)).toBeGreaterThan(20); // not joined below 1081 px
+      expect(await noSideways(page)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('phone first screen: the label, the whole Safe to Spend figure and its period are visible above the tab bar', async ({ page }) => {
+    await sample(page, 375, 'light', 667); // a small phone
+    const tabTop = (await box(page, '.tabbar')).y;
+    for (const sel of ['#h-sts', '[data-testid="safe-to-spend"]', '[data-testid="sts-caption"]']) {
+      const b = await box(page, sel);
+      expect(b.y + b.height).toBeLessThanOrEqual(tabTop);
+    }
+  });
+
+  test('accounts: each account, then the recorded balance they add up to; the card shown as owed', async ({ page }) => {
+    await sample(page, 390, 'light', 844);
+    const rows = page.getByTestId('balance-rows').getByRole('listitem');
+    await expect(rows).toHaveText([/Everyday Checking\s*\$2,871\.23/, /Visa Card\s*\$253\.41 owed/]);
+    await expect(page.getByTestId('available-cash')).toHaveText('$2,871.23'); // the one spendable account
+    await expect(page.locator('.bal-total .s')).toHaveText('Across spendable accounts · $253.41 owed on cards');
+    const [last, total] = [await box(page, '.bal-rows li:last-child'), await box(page, '.bal-total')];
+    expect(total.y).toBeGreaterThan(last.y + last.height - 1);
+  });
+});
+
+async function mixedBackup(): Promise<string> {
+  const data = buildMixedCurrencyWorkspace();
+  const { store } = await WorkspaceStore.create(new MemoryAdapter('mixed'), createWebCryptoProvider(globalThis.crypto), MIXED_PASSPHRASE, { withRecoveryKey: false, now: MIXED_NOW });
+  const tables: TableName[] = ['accounts', 'categories', 'transactions', 'recurring', 'exceptions', 'importBatches', 'mappingProfiles', 'insightStates'];
+  const ops: Op[] = [{ t: 'put', table: 'settings', value: data.settings }];
+  for (const t of tables) for (const value of data[t] as never[]) ops.push({ t: 'put', table: t, value } as Op);
+  await store.apply(ops, { now: MIXED_NOW });
+  const file = join(mkdtempSync(join(tmpdir(), 'clarity-10b-')), 'mixed.claritybackup');
+  writeFileSync(file, await store.exportBackup('test', MIXED_NOW));
+  return file;
+}
+
+test.describe('Home states', () => {
+  test('several currencies: Accounts says which accounts are left out; no total mixes currencies', async ({ page }) => {
+    const file = await mixedBackup();
+    await page.clock.setFixedTime(new Date('2026-11-19T10:00:00'));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Restore a backup' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Choose backup file' }).click();
+    await (await chooser).setFiles(file);
+    await page.getByLabel('Passphrase used when the backup was made').fill(MIXED_PASSPHRASE);
+    await page.getByRole('button', { name: 'Restore' }).click();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await go(page, '/');
+    await expect(page.getByTestId('home-currency-note')).toContainText('Some accounts are not included. Accounts in a currency other than USD are left out of totals.');
+    // every amount in Accounts is in the base currency (USD); euro balances are never added in
+    for (const t of await page.locator('.balance-card .money').allInnerTexts()) expect(t).not.toContain('€');
+    expect(await noSideways(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('a shortfall: Safe to Spend reads "Short by"; the forecast shows the negative low; nothing overflows on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fresh(page); // Thu, Sep 3, 2026
+    await page.getByRole('button', { name: 'Get started' }).click();
+    await page.getByLabel('Passphrase', { exact: true }).fill(PASS);
+    await page.getByLabel('Confirm passphrase').fill(PASS);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    const key = (await page.getByTestId('recovery-key').textContent())!;
+    await page.getByLabel(/type the last group/).fill(key.split('-').pop()!);
+    await page.getByRole('button', { name: "I've saved it" }).click();
+    await page.getByLabel('Current checking balance').fill('1200');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Next payday').fill('2026-09-12');
+    await page.getByLabel('Usual paycheck amount (optional)').fill('1800');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Name').fill('Rent');
+    await page.getByLabel('Amount').fill('1400');
+    await page.getByLabel('Due date').fill('2026-09-05'); // before payday: $1,200.00 − $1,400.00 = −$200.00 on Sep 5
+    await page.getByRole('button', { name: 'See my overview' }).click();
+    await page.getByTestId('go-dashboard').click();
+    await expect(page.getByTestId('safe-to-spend')).toContainText('Short by');
+    await expect(page.locator('.overview')).toContainText('−$200.00');
+    await expect(page.locator('.overview .neg').first()).toBeVisible();
+    expect(await noSideways(page)).toBeLessThanOrEqual(0);
+    // empty recent activity: a clear next step, not a blank card
+    await expect(page.getByText('Nothing recorded yet. Add a purchase or import a statement.')).toBeVisible();
+  });
+});
+
+test.describe('navigation', () => {
+  test('phones: Home, Transactions, Add, Budget, Planning, More; every slot a 44 px target; labels ≥ 13 px from 350 px', async ({ page }) => {
+    for (const w of [350, 375, 390, 430]) {
+      await sample(page, w, 'light', 844);
+      const bar = page.getByRole('navigation', { name: 'Main (compact)' });
+      const names = await bar.locator(':scope > *').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      expect(names).toEqual(['Home', 'Transactions', 'Add Transaction', 'Budget', 'Planning', 'More']);
+      for (const b of await bar.locator(':scope > *').all()) { const r = (await b.boundingBox())!; expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44); }
+      const labels = bar.locator('.tab-label');
+      for (const l of await labels.all()) { await expect(l).toBeVisible(); expect(await l.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13); }
+      const b = (await bar.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(w);
+    }
+  });
+
+  test('narrow phones (320 px): icon-only tabs that keep their names; nothing clipped', async ({ page }) => {
+    await sample(page, 320, 'light', 700);
+    const bar = page.getByRole('navigation', { name: 'Main (compact)' });
+    for (const name of ['Home', 'Transactions', 'Budget', 'Planning']) await expect(bar.getByRole('link', { name })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'More' })).toBeVisible();
+    const b = (await bar.boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(320);
+    await bar.getByRole('link', { name: 'Budget' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+  });
+
+  test('More (phones): Reports, Insights, Ask, Capture, Import, then Settings and Privacy; Budget is a tab, not in More', async ({ page }) => {
+    await sample(page, 390, 'light', 844);
+    const bar = page.getByRole('navigation', { name: 'Main (compact)' });
+    await bar.getByRole('button', { name: 'More' }).click();
+    const sheet = page.getByRole('dialog', { name: 'More' });
+    await expect(sheet.getByRole('link')).toHaveText(['Reports', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']);
+    await expect(sheet.getByRole('separator')).toHaveCount(1);
+    await sheet.getByRole('link', { name: 'Reports' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+    await bar.getByRole('link', { name: 'Budget' }).click();
+    await expect(bar.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
+    await expect(bar.getByRole('button', { name: 'More' })).not.toHaveAttribute('aria-current', 'page');
+  });
+
+  test('desktop: Add first; five main destinations; a labelled Tools group; Settings at the foot; keyboard order follows', async ({ page }) => {
+    await sample(page, 1440);
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(nav.locator('.nav-main').getByRole('link')).toHaveText([/Home/, /Transactions/, /Budget/, /Planning/, /Reports/]);
+    const tools = nav.getByRole('group', { name: 'Tools' });
+    await expect(tools.getByRole('link')).toHaveText([/Insights/, /Ask Clarity/, /Clarity Capture/, /Import Statement/]);
+    await expect(nav.locator('.sidebar-foot').getByRole('link').first()).toHaveText(/Settings/);
+    const [add, home] = [await box(page, '.sidebar-add'), await box(page, '.nav-main .nav-item')];
+    expect(add.y).toBeLessThan(home.y);
+    // Tab order through the sidebar matches what is seen
+    await page.locator('.sidebar-add').focus();
+    const order: string[] = [];
+    for (let i = 0; i < 11; i++) { order.push((await page.evaluate(() => (document.activeElement as HTMLElement).innerText.replace(/\s+[NC1-6]$/, '').trim()))); await page.keyboard.press('Tab'); }
+    expect(order).toEqual(['Add Transaction', 'Home', 'Transactions', 'Budget', 'Planning', 'Reports', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings']);
+    expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe('none'); // a visible focus ring
+  });
+
+  test('routes and history unchanged: back and forward move between pages; deep links open directly', async ({ page }) => {
+    await sample(page, 390, 'light', 844);
+    const bar = page.getByRole('navigation', { name: 'Main (compact)' });
+    await bar.getByRole('link', { name: 'Transactions' }).click();
+    await bar.getByRole('link', { name: 'Budget' }).click();
+    await bar.getByRole('link', { name: 'Planning' }).click();
+    await expect(page).toHaveURL(/\/planning$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/budget$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Transactions' })).toBeVisible();
+    await page.goForward();
+    await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+    for (const [path, h1] of [['/reports', 'Reports'], ['/insights', 'Insights'], ['/import', 'Import Statement'], ['/settings', 'Settings']] as const) {
+      await go(page, path);
+      await expect(page.getByRole('heading', { level: 1, name: h1 })).toBeVisible();
+    }
+  });
+
+  test('selection motion: the current-page marker grows in (140 ms); with reduced motion it is instant', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Explore sample data' }).click();
+    const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e, '::before').transitionDuration, s: getComputedStyle(e, '::before').transform }));
+    expect((await marker()).t).toBe('0.14s');
+    await expect.poll(async () => (await marker()).s).toBe('matrix(1, 0, 0, 1, 0, 0)');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect((await marker()).t).toBe('0.001s');
+  });
+
+  test('both themes, every main destination: no sideways scroll at 375–1440 px', async ({ page }) => {
+    test.setTimeout(180_000);
+    for (const scheme of ['light', 'dark'] as const) {
+      await sample(page, 1440, scheme);
+      for (const w of [375, 390, 430, 768, 1024, 1440]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        for (const path of ['/', '/transactions', '/budget', '/planning', '/reports', '/insights', '/ask', '/capture', '/import', '/settings']) {
+          await go(page, path);
+          await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+          expect(await noSideways(page), `${scheme} ${w}px ${path}`).toBeLessThanOrEqual(0);
+        }
+      }
+    }
+  });
+});

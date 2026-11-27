@@ -165,12 +165,12 @@ function Shell() {
     </Link>
   );
   const tab = (n: (typeof NAV)[number]) => (
-    <Link key={n.to} to={n.to} className="tab">
-      <n.icon size={21} strokeWidth={1.9} />
-      {n.label}
+    <Link key={n.to} to={n.to} className="tab" aria-label={n.label} title={n.label}>
+      <n.icon size={21} strokeWidth={1.9} aria-hidden />
+      <span className="tab-label">{n.label}</span>
     </Link>
   );
-  const inMore = ['/ask', '/capture', '/budget', '/reports', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
+  const inMore = ['/ask', '/capture', '/reports', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
     <UiCtx.Provider value={ui}>
@@ -187,22 +187,23 @@ function Shell() {
         </div>
       )}
       <div className={`shell ${demo || TEST_MODE ? 'with-banner' : ''}`}>
+        {/* Phase 10B: the one main action first, then the five main destinations, then the tools (a labelled group),
+            then Settings, privacy and Lock at the foot, so they never compete with the destinations. */}
         <nav className="sidebar" aria-label="Main">
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
-          <div className="nav-group">
+          <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
+          <div className="nav-group nav-main">
             {NAV.slice(0, 5).map(item)}
-            <Link to="/insights" className="nav-item"><Lightbulb size={17} strokeWidth={1.9} /> {DESTINATIONS.insights.title}</Link>
           </div>
-          <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction}</button>
-          <div className="nav-group">
+          <div className="nav-group nav-tools" role="group" aria-labelledby="nav-tools">
+            <div className="nav-label" id="nav-tools">Tools</div>
+            <Link to="/insights" className="nav-item"><Lightbulb size={17} strokeWidth={1.9} /> {DESTINATIONS.insights.title}</Link>
             <Link to="/ask" className="nav-item"><MessageSquareText size={17} strokeWidth={1.9} /> {DESTINATIONS.ask.title}</Link>
             <Link to="/capture" className="nav-item"><Sparkles size={17} strokeWidth={1.9} /> {DESTINATIONS.capture.title} <kbd aria-hidden="true">C</kbd></Link>
-          </div>
-          <div className="nav-group">
             <Link to="/import" className="nav-item"><Upload size={17} strokeWidth={1.9} /> {TERMS.importStatement}</Link>
-            {item(NAV[5]!)}
           </div>
           <div className="sidebar-foot">
+            {item(NAV[5]!)}
             <Link to="/privacy" className="privacy-chip"><ShieldCheck size={16} /> <span>Stored only on this device, encrypted</span></Link>
             {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={17} strokeWidth={1.9} /> Lock</button>}
           </div>
@@ -212,13 +213,14 @@ function Shell() {
         </main>
       </div>
 
-      {/* phone-width navigation */}
+      {/* phone-width navigation (Phase 10B): Home, Transactions, Add, Budget, Planning, More */}
       <nav className="tabbar" aria-label="Main (compact)">
         {tab(NAV[0]!)}
         {tab(NAV[1]!)}
         <button className="tab-add" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={26} strokeWidth={2.3} /></button>
+        {tab(NAV[2]!)}
         {tab(NAV[3]!)}
-        <button className="tab" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={21} strokeWidth={1.9} />{TERMS.tabs.more}</button>
+        <button className="tab" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={21} strokeWidth={1.9} aria-hidden /><span className="tab-label">{TERMS.tabs.more}</span></button>
       </nav>
 
       {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
@@ -226,13 +228,14 @@ function Shell() {
       {explain && <ExplainDialog ex={explain} currency={explain.currency ?? data.settings.baseCurrency} onClose={() => setExplain(null)} />}
       {more && (
         <Dialog title={TERMS.tabs.more} onClose={() => setMore(false)}>
+          {/* Phase 10B: Reports first (a main destination on wide screens), then the tools, then Settings, privacy and Lock */}
           <div className="more-list" onClick={() => setMore(false)}>
-            <Link to="/ask" className="nav-item"><MessageSquareText size={19} /> {DESTINATIONS.ask.title}</Link>
-            <Link to="/insights" className="nav-item"><Lightbulb size={19} /> {DESTINATIONS.insights.title}</Link>
-            <Link to="/capture" className="nav-item"><Sparkles size={19} /> {DESTINATIONS.capture.title}</Link>
-            <Link to="/budget" className="nav-item"><PieChart size={19} /> {DESTINATIONS.budget.title}</Link>
             <Link to="/reports" className="nav-item"><BarChart3 size={19} /> {DESTINATIONS.reports.title}</Link>
+            <Link to="/insights" className="nav-item"><Lightbulb size={19} /> {DESTINATIONS.insights.title}</Link>
+            <Link to="/ask" className="nav-item"><MessageSquareText size={19} /> {DESTINATIONS.ask.title}</Link>
+            <Link to="/capture" className="nav-item"><Sparkles size={19} /> {DESTINATIONS.capture.title}</Link>
             <Link to="/import" className="nav-item"><Upload size={19} /> {TERMS.importStatement}</Link>
+            <div className="more-sep" role="separator" />
             <Link to="/settings" className="nav-item"><SettingsIcon size={19} /> {TERMS.tabs.settings}</Link>
             <Link to="/privacy" className="nav-item"><ShieldCheck size={19} /> {TERMS.privacyCenter}</Link>
             {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={19} /> Lock</button>}
