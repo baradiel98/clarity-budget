@@ -27,7 +27,7 @@ test.describe('Planning', () => {
     await go(page, '/planning');
     await expect(page.locator('.page-head h1')).toHaveText('Planning'); // the title and actions stay on the neutral head
     await expect(page.locator('.page-head').getByRole('button', { name: 'Add bill' })).toBeVisible();
-    expect(await bg(page, '.statement')).toBe('rgb(30, 71, 181)'); // #1E47B5
+    expect(await bg(page, '.statement')).toBe('rgb(31, 40, 201)'); // Phase 10F #1F28C9
     const s = page.getByRole('region', { name: 'Forecast summary' });
     await expect(s.getByTestId('plan-low')).toHaveText('$2,621.42');
     await expect(s.getByTestId('plan-low-date')).toHaveText('Tue, Dec 1');
@@ -74,7 +74,7 @@ test.describe('Insights', () => {
     await go(page, '/insights');
     await expect(page.locator('.page-head h1')).toHaveText('Insights');
     const s = page.getByRole('region', { name: 'Insights summary' });
-    expect(await bg(page, '.statement')).toBe('rgb(30, 71, 181)');
+    expect(await bg(page, '.statement')).toBe('rgb(31, 40, 201)');
     await expect(s.getByTestId('insights-total')).toHaveText('None');
     await expect(s).toContainText('Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.');
     await expect(s.getByTestId('insights-count-repeated')).toHaveCount(0); // no breakdown of zeros

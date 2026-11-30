@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, Info, Lightbulb, MessageSquareText, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, CreditCard, Info, Lightbulb, MessageSquareText, Sparkles, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, balanceRows, buildHomeView, recentRow, recentRowCurrency, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
@@ -73,8 +73,9 @@ export function Home() {
         </div>
         {/* Phase 8F: Ask and Capture are clear actions here, beside the date, so Safe to Spend is the first thing on the page */}
         <div className="home-actions">
-          <button className="btn btn-secondary btn-sm" data-testid="home-ask" onClick={() => navigate('/ask')}><MessageSquareText size={15} aria-hidden /> {DESTINATIONS.ask.title}</button>
-          <button className="btn btn-secondary btn-sm" data-testid="capture-launch" onClick={() => navigate('/capture')}><Sparkles size={15} aria-hidden /> {DESTINATIONS.capture.title}</button>
+          {/* Phase 10F: round glass buttons on phones (the names stay in the button for assistive technology), labelled pills on wider screens */}
+          <button className="btn btn-glass btn-sm" data-testid="home-ask" title={DESTINATIONS.ask.title} onClick={() => navigate('/ask')}><MessageSquareText size={18} aria-hidden /> <span className="lbl">{DESTINATIONS.ask.title}</span></button>
+          <button className="btn btn-glass btn-sm" data-testid="capture-launch" title={DESTINATIONS.capture.title} onClick={() => navigate('/capture')}><Sparkles size={18} aria-hidden /> <span className="lbl">{DESTINATIONS.capture.title}</span></button>
         </div>
       </div>
 
@@ -95,7 +96,7 @@ export function Home() {
           <section className="card sts statement" aria-labelledby="h-sts">
             <h2 className="overline" id="h-sts">{TERMS.safeToSpend}</h2>
             <div className={`t-hero fit money ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
-              {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} animate /></> : <Money cents={sts.cents} currency={cur} animate />}
+              {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} animate splitCents /></> : <Money cents={sts.cents} currency={cur} animate splitCents />}
             </div>
             {/* one line of context; the low point's date is on the row below (not repeated here), the arithmetic is behind "Why this number?" */}
             <p className="t-callout muted sts-context">
@@ -116,13 +117,14 @@ export function Home() {
           </section>
 
           {/* 2. What you have (Phase 10B): the accounts, then the recorded balance they add up to, as one compact statement */}
-          <section className="card balance-card" aria-labelledby="h-accounts">
-            <h2 className="card-title" id="h-accounts">Accounts</h2>
+          <section className="group balance-card" aria-labelledby="h-accounts">
+            <div className="group-head"><h2 className="group-title" id="h-accounts">Accounts</h2></div>
             {/* Phase 8F: the accounts behind these figures (the engine's balance lines; only when there are two or more) */}
             {accounts.rows.length > 0 && (
               <ul className="bal-rows" data-testid="balance-rows" aria-label="Accounts">
                 {accounts.rows.map((r) => (
-                  <li key={r.accountId}>
+                  <li key={r.accountId} className="acct-tile">
+                    <span className={`acct-ico ${r.kind === 'card' ? 'is-card' : ''}`} aria-hidden>{r.kind === 'card' ? <CreditCard size={18} /> : <Wallet size={18} />}</span>
                     <span className="bal-name">
                       {r.name}{r.archived && <span className="faint"> · archived</span>}
                       {r.pendingCents !== 0 && <span className="bal-pending">includes <Money cents={r.pendingCents} currency={cur} sign="always" /> pending</span>}
@@ -135,7 +137,7 @@ export function Home() {
                 {accounts.more > 0 && <li className="bal-more"><button className="btn-link" onClick={() => navigate('/settings#accounts')}>{accounts.more} more account{accounts.more === 1 ? '' : 's'} in Settings</button></li>}
               </ul>
             )}
-            <div className="fig bal-total">
+            <div className="tile fig bal-total">
               <div className="k"><h3 className="bal-k" id="h-bal">{TERMS.recordedBalance}</h3> <Why ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} /></div>
               <div className={`v money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
               <div className="s">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
@@ -146,47 +148,48 @@ export function Home() {
 
           {/* 3. What happens next (Phase 10B): month-end, the month's low, the next income and the chart, read as one story
               that continues Safe to Spend (on wide screens it is the same panel) */}
-          <section className="card outlook" aria-labelledby="h-next">
-            <div className="card-head outlook-head">
-              <h2 className="card-title" id="h-next">What happens next</h2>
+          <section className="group outlook" aria-labelledby="h-next">
+            <div className="group-head outlook-head">
+              <h2 className="group-title" id="h-next">What happens next</h2>
             </div>
             <p className="hint outlook-scope" data-testid="outlook-scope">
               {sts.horizonEnd === d.monthEnd.date
                 ? `Through ${formatShortDate(d.monthEnd.date)}, the same period Safe to Spend looks through.`
                 : `Through ${formatShortDate(d.monthEnd.date)}, the end of this month. Safe to Spend looks further, through ${formatShortDate(sts.horizonEnd)}.`}
             </p>
-            <div className="outlook-figures" data-testid="outlook-figures">
-              <div className="fig">
+            <div className="outlook-figures metric-tiles" data-testid="outlook-figures">
+              <div className="fig tile">
                 <div className="k">{TERMS.projectedMonthEnd} <Why ex={d.monthEnd.explanation} label={TERMS.projectedMonthEnd} /></div>
-                <div className={`v money ${d.monthEnd.cents < 0 ? 'neg' : ''}`} data-testid="month-end"><Money cents={d.monthEnd.cents} currency={cur} animate /></div>
+                <div style={fitChars(formatCents(d.monthEnd.cents, cur))} className={`v money ${d.monthEnd.cents < 0 ? 'neg' : ''}`} data-testid="month-end"><Money cents={d.monthEnd.cents} currency={cur} animate splitCents /></div>
                 <div className="s delta">
                   {delta >= 0 ? <TrendingUp size={14} className="pos" /> : <TrendingDown size={14} className="neg" />}
                   <span><Money cents={Math.abs(delta)} currency={cur} /> {delta >= 0 ? 'more' : 'less'} than you have today, by {formatShortDate(d.monthEnd.date)}.</span>
                 </div>
               </div>
               {show.monthLow && (
-                <div className="fig" data-testid="lowest-month">
+                <div className="fig tile" data-testid="lowest-month">
                   <div className="k">{TERMS.lowestBalance} <Why ex={d.lowestThroughMonthEnd.explanation} label={TERMS.lowestBalance} /></div>
-                  <div className={`v money ${d.lowestThroughMonthEnd.cents < 0 ? 'neg' : ''}`} data-testid="lowest"><Money cents={d.lowestThroughMonthEnd.cents} currency={cur} animate /></div>
+                  <div style={fitChars(formatCents(d.lowestThroughMonthEnd.cents, cur))} className={`v money ${d.lowestThroughMonthEnd.cents < 0 ? 'neg' : ''}`} data-testid="lowest"><Money cents={d.lowestThroughMonthEnd.cents} currency={cur} animate splitCents /></div>
                   <div className="s">{LOWEST_MONTH_SUB(formatShortDate(d.lowestThroughMonthEnd.date), formatShortDate(d.monthEnd.date))}</div>
                 </div>
               )}
               {show.lowBeforeIncome && d.lowestBeforeNextIncome && (
-                <div className="fig" data-testid="lowest-before-income">
+                <div className="fig tile" data-testid="lowest-before-income">
                   <div className="k">{TERMS.lowestBeforeIncome} <Why ex={d.lowestBeforeNextIncome.explanation} label={TERMS.lowestBeforeIncome} /></div>
-                  <div className={`v money ${d.lowestBeforeNextIncome.cents < 0 ? 'neg' : ''}`}><Money cents={d.lowestBeforeNextIncome.cents} currency={cur} animate /></div>
+                  <div style={fitChars(formatCents(d.lowestBeforeNextIncome.cents, cur))} className={`v money ${d.lowestBeforeNextIncome.cents < 0 ? 'neg' : ''}`}><Money cents={d.lowestBeforeNextIncome.cents} currency={cur} animate /></div>
                   <div className="s">{formatShortDate(d.lowestBeforeNextIncome.date)} · next income {formatShortDate(d.lowestBeforeNextIncome.nextIncome.date)}</div>
                 </div>
               )}
               {show.endOfDay && (
-                <div className="fig" data-testid="end-of-day">
+                <div className="fig tile" data-testid="end-of-day">
                   <div className="k">{TERMS.endOfDay} <Why ex={d.endOfDay.explanation} label={TERMS.endOfDay} /></div>
-                  <div className={`v money ${d.endOfDay.cents < 0 ? 'neg' : ''}`}><Money cents={d.endOfDay.cents} currency={cur} animate /></div>
+                  <div style={fitChars(formatCents(d.endOfDay.cents, cur))} className={`v money ${d.endOfDay.cents < 0 ? 'neg' : ''}`}><Money cents={d.endOfDay.cents} currency={cur} animate /></div>
                   <div className="s">After what is scheduled today</div>
                 </div>
               )}
             </div>
 
+            <div className="tile outlook-chart">
             <div className="next-income" role="group" aria-label="Next income" data-testid="next-income">
               <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
               {d.nextIncome ? (
@@ -210,16 +213,17 @@ export function Home() {
               <Segmented label="Chart range" value={range} onChange={setRange} options={[{ value: 'month', label: 'Month-end' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />
             </div>
             <ForecastChart history={history} forecast={forecast} currency={cur} reserve={data.settings.minReserveCents} monthEnd={d.monthEnd.date} />
+            </div>
           </section>
 
           {/* 4. What is coming */}
-          <section className="card upcoming-card" aria-labelledby="h-up">
-            <div className="card-head">
-              <h2 className="card-title" id="h-up">{TERMS.upcoming} <span className="faint" style={{ fontWeight: 500 }}>· through {formatShortDate(d.upcomingUntil)}</span></h2>
+          <section className="group upcoming-card" aria-labelledby="h-up">
+            <div className="group-head">
+              <h2 className="group-title" id="h-up">{TERMS.upcoming} <span className="faint group-sub">· through {formatShortDate(d.upcomingUntil)}</span></h2>
               <button className="btn-link" onClick={() => navigate('/planning')}>Open Planning</button>
             </div>
             {pastDue.count > 0 && (
-              <div className="past-due" data-testid="past-due">
+              <div className="tile past-due" data-testid="past-due">
                 <div className="past-due-text">
                   <div className="title">{PAST_DUE_TITLE}</div>
                   <div className="meta" data-testid="past-due-summary">{pastDue.count === 1 ? PAST_DUE_SUMMARY(1, formatWeekdayDate(pastDue.oldest!), pastDue.groups[0]!.name) : PAST_DUE_SUMMARY(pastDue.count, formatShortDate(pastDue.oldest!))}</div>
@@ -229,7 +233,7 @@ export function Home() {
             )}
             {upcoming.length === 0 && d.upcomingLater.length === 0 ? (
               pastDue.count > 0 ? null : (
-              <div className="empty">
+              <div className="tile empty">
                 <div className="ico"><CalendarClock size={24} /></div>
                 <div className="t-headline">Nothing scheduled</div>
                 <div className="t-callout">No bills, paychecks or planned expenses through {formatShortDate(d.upcomingLaterUntil)}.</div>
@@ -240,9 +244,10 @@ export function Home() {
               <>
               <p className="hint upcoming-note">{UPCOMING_NOTE}</p>
               {upcoming.length === 0 && <p className="t-callout muted" data-testid="upcoming-none">Nothing scheduled through {formatShortDate(d.upcomingUntil)}.</p>}
-              <div className="list" data-testid="upcoming">
-                {upcoming.map((u) => (
-                  <div key={u.id} className="list-row up-row">
+              {/* Phase 10F: the next items as a tucked stack of cards; the soonest is the front card (DOM order = reading order) */}
+              <div className="list up-stack" data-testid="upcoming">
+                {upcoming.map((u, i) => (
+                  <div key={u.id} className={`list-row up-row up-card ${i === 0 ? 'front' : ''}`} style={{ zIndex: upcoming.length - i }}>
                     <div className={`cat-icon up-icon ${u.isIncome ? 'inflow' : ''}`}>{u.isIncome ? <ArrowDownLeft size={17} /> : <ArrowUpRight size={17} />}</div>
                     <div className="up-main">
                       <div className="title">{u.label}</div>
@@ -264,7 +269,7 @@ export function Home() {
                 ))}
               </div>
               {later.shown.length > 0 && (
-                <div className="up-later" data-testid="upcoming-later" aria-labelledby="h-later">
+                <div className="tile up-later" data-testid="upcoming-later" aria-labelledby="h-later">
                   <h3 className="overline" id="h-later">{UPCOMING_LATER_TITLE}</h3>
                   <ul className="up-later-list">
                     {later.shown.map((u) => (
@@ -298,8 +303,9 @@ export function Home() {
         <div className="grid home-bottom">
           {/* 5. Things that need attention (only when there are any) */}
           {warnings.length > 0 && (
-            <section className="card" aria-labelledby="h-warn" data-testid="warnings">
-              <div className="card-head"><h2 className="card-title" id="h-warn">Needs attention</h2></div>
+            <section className="group" aria-labelledby="h-warn" data-testid="warnings">
+              <div className="group-head"><h2 className="group-title" id="h-warn">Needs attention</h2></div>
+              <div className="tile">
               {warnings.slice(0, 5).map((w) => (
                 <div key={w.id} className="warning-row">
                   {w.severity === 'critical' ? <span className="attention neg warn-ico"><CircleAlert size={18} className="neg" /></span> : w.severity === 'warning' ? <span className="attention warn-ico"><AlertTriangle size={18} className="warn" /></span> : <Info size={18} className="faint" />}
@@ -310,15 +316,17 @@ export function Home() {
                 </div>
               ))}
               {warnings.length > 5 && <button className="btn-link" data-testid="more-warnings" onClick={() => navigate('/planning#warnings')}>{warnings.length - 5} more in Planning</button>}
+              </div>
             </section>
           )}
 
           {/* 6. Recent activity */}
-          <section className="card" aria-labelledby="h-recent">
-            <div className="card-head">
-              <h2 className="card-title" id="h-recent">Recent transactions</h2>
+          <section className="group" aria-labelledby="h-recent">
+            <div className="group-head">
+              <h2 className="group-title" id="h-recent">Recent transactions</h2>
               <button className="btn-link" onClick={() => navigate('/transactions')}>View all</button>
             </div>
+            <div className="tile">
             {recent.length === 0 ? (
               <div className="empty" style={{ padding: '20px 0' }}>
                 <div className="t-callout">Nothing recorded yet. Add a purchase or import a statement.</div>
@@ -346,6 +354,7 @@ export function Home() {
                 })}
               </div>
             )}
+            </div>
           </section>
         </div>
       </div>

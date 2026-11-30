@@ -56,19 +56,19 @@ test.describe('Phase 10A type foundation', () => {
     });
   }
 
-  test('type roles: body 16/24, page title 26/32, section title 18/24, figure label 14, key figure 24, hero 48 → 44 on phones', async ({ page }) => {
+  test('type roles: body 16/24, page title 34/40, section title 18/24, figure label 14, key figure 24, hero 48 → 44 on phones', async ({ page }) => {
     await sample(page, 1440);
     expect(await px(page, 'body')).toBe(16);
     expect(await px(page, 'body', 'lineHeight')).toBe(24);
     expect(await px(page, '[data-testid="safe-to-spend"]')).toBe(48);
     expect(await px(page, '#h-sts')).toBe(14); // the "Safe to Spend" label: read, not decoration
     expect(await px(page, '[data-testid="month-end"]')).toBe(24); // Phase 10B: key figures are the forecast pair; the recorded balance is 18 px (phase10b.spec.ts)
-    expect(await px(page, '.card-title')).toBe(18);
-    expect(await px(page, '.card-title', 'lineHeight')).toBe(24);
+    expect(await px(page, '.group-title')).toBe(18); // Phase 10F: Home's section titles sit above their tiles
+    expect(await px(page, '.group-title', 'lineHeight')).toBe(24);
     expect(await px(page, '.list-row .meta')).toBe(14);
     await go(page, '/transactions');
-    expect(await px(page, 'main h1')).toBe(26); // Phase 10C: Transactions' title is in its brand header
-    expect(await px(page, 'main h1', 'lineHeight')).toBe(32);
+    expect(await px(page, 'main h1')).toBe(34); // Phase 10F: iOS-style large titles
+    expect(await px(page, 'main h1', 'lineHeight')).toBe(40);
     expect(await px(page, 'table.data th')).toBe(13);
     await page.setViewportSize({ width: 390, height: 844 });
     await go(page, '/');
@@ -78,11 +78,11 @@ test.describe('Phase 10A type foundation', () => {
     for (const w of weights) expect(['500', '600', '700']).toContain(w); // Phase 10D, Manrope: body 500, emphasis 600, figures and titles 700
   });
 
-  test('secondary greys: #4E5C71 in light, #9AA7BC in dark', async ({ page }) => {
+  test('secondary greys: #565A64 in light, #A8ABB5 in dark (Phase 10F neutrals)', async ({ page }) => {
     await sample(page, 1440, 'light');
-    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(78, 92, 113)');
+    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(86, 90, 100)');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(154, 167, 188)');
+    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(168, 171, 181)');
   });
 
   test('Budget on a phone: what is left leads the row; the editable amount does not outweigh it', async ({ page }) => {

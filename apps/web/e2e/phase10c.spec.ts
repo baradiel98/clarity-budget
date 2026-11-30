@@ -25,21 +25,21 @@ test.describe('brand surface', () => {
   test('each screen’s headline figure sits on the brand-blue statement in both themes; the sidebar is white', async ({ page }) => {
     await sample(page, 1440, 'light');
     expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
-    expect(await bg(page, '.overview > .sts')).toBe('rgb(30, 71, 181)'); // #1E47B5: Safe to Spend
+    expect(await bg(page, '.overview > .sts')).toBe('rgb(31, 40, 201)'); // Phase 10F #1F28C9: Safe to Spend
     await go(page, '/budget');
-    expect(await bg(page, '.statement')).toBe('rgb(30, 71, 181)');
+    expect(await bg(page, '.statement')).toBe('rgb(31, 40, 201)');
     expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => bg(page, '.statement')).toBe('rgb(23, 51, 122)'); // #17337A
-    expect(await bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // #141922
-    // the current page is marked in the accent; focus is visible
+    await expect.poll(() => bg(page, '.statement')).toBe('rgb(42, 51, 199)'); // Phase 10F dark #2A33C7
+    expect(await bg(page, '.sidebar')).toBe('rgb(26, 26, 31)'); // Phase 10F dark surface #1A1A1F
+    // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
-    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(121, 166, 255)'); // dark accent #79A6FF
+    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(26, 26, 31)'); // on-ink in dark = surface #1A1A1F
     await page.locator('.sidebar .nav-main .nav-item').first().focus();
     await page.keyboard.press('Shift+Tab'); // keyboard focus, so :focus-visible applies
     await expect(page.locator('.sidebar-add')).toBeFocused();
-    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(143, 181, 255)']); // dark focus #8FB5FF
+    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(169, 177, 255)']); // Phase 10F dark focus #A9B1FF
   });
 });
 

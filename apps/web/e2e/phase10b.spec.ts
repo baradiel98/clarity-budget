@@ -250,15 +250,16 @@ test.describe('navigation', () => {
     }
   });
 
-  test('selection motion: the current-page marker grows in (140 ms); with reduced motion it is instant', async ({ page }) => {
+  // Phase 10F: the current page is an ink pill (no side marker); the fill changes in 140 ms, instantly with reduced motion
+  test('selection motion: the current page fills in (140 ms); with reduced motion it is instant', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
-    const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e, '::before').transitionDuration, s: getComputedStyle(e, '::before').transform }));
+    const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));
     expect((await marker()).t).toBe('0.14s');
-    await expect.poll(async () => (await marker()).s).toBe('matrix(1, 0, 0, 1, 0, 0)');
+    await expect.poll(async () => (await marker()).s).toBe('rgb(17, 18, 22)'); // ink #111216
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
   });

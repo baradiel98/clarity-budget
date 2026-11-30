@@ -205,7 +205,7 @@ export function Transactions() {
       >
         <div className="tx-totals" data-testid="tx-totals">
           <div className="hero-figures">
-            <div><div className="k">Spending</div><div className="v lead num"><Money cents={totals.spendingCents} currency={totalsCur} /></div></div>
+            <div><div className="k">Spending</div><div className="v lead num"><Money cents={totals.spendingCents} currency={totalsCur} splitCents /></div></div>
             <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} /></div></div>
             <div><div className="k">Net</div><div className={`v num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></div></div>
             {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}

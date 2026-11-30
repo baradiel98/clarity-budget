@@ -1441,3 +1441,160 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .section-about { margin: -4px 0 12px; }
 .forecast-about { margin: 0 0 12px; }
 .statement .hero-figure .v.short { color: var(--c-on-brand-negative); }
+
+/* ═════════ Phase 10F, "Tiles and Glass" (supersedes the 10D look; see docs/design-language.md) ═════════
+   Content sits on white tiles (radius 24, no outline, no shadow) on a neutral grey ground. Section titles sit above
+   their tiles, not inside them. Buttons are pills; the main action is ink (near-black), the accent is an electric blue
+   used for links, selection and the one statement per screen.
+   Navigation, controls that float over content, sheets, dialogs and toasts use a glass material.
+   Honest note: Apple's Liquid Glass is a native material on Apple platforms; there is no web version. This is a web
+   approximation (backdrop blur and saturation, a specular top edge, an inner hairline), with a solid fallback when the
+   system asks for reduced transparency or more contrast, or when the browser has no backdrop-filter. */
+:root {
+  --glass-blur: 22px;
+  --glass-saturate: 190%;
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  --glass-solid: var(--c-surface);
+  --ink: var(--c-text);
+  --on-ink: var(--c-surface);
+  --tile-tint: #DCE3FF; /* the soft blue of a front card */
+  --tabbar-fill: rgba(255, 255, 255, 0.9);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07); --tile-tint: #262A4D; --tabbar-fill: rgba(30, 30, 36, 0.9); } }
+:root[data-theme='dark'] { --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07); --tile-tint: #262A4D; --tabbar-fill: rgba(30, 30, 36, 0.9); }
+
+/* the material */
+.glass, .tabbar, .dialog, .toast, .segmented, .btn-glass, .update-banner {
+  background: var(--c-glass-fill) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 0 !important;
+  box-shadow: var(--glass-edge), var(--c-glass-shadow) !important;
+}
+.segmented, .btn-glass { box-shadow: var(--glass-edge), 0 1px 2px rgba(17, 18, 40, 0.06) !important; }
+/* dialogs and sheets hold forms and figures: a denser glass so text stays crisp */
+.dialog { background: color-mix(in srgb, var(--c-surface) 88%, transparent) !important; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .tabbar, .dialog, .toast, .segmented, .btn-glass, .update-banner { background: var(--glass-solid) !important; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass, .tabbar, .dialog, .toast, .segmented, .btn-glass, .update-banner { background: var(--glass-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px var(--c-border-strong), var(--c-glass-shadow) !important; }
+}
+
+/* type: iOS-style large titles; figures at 600 with tight tracking; cents smaller and lighter on headline figures */
+.page-head h1 { font-size: var(--fs-xxl); line-height: var(--lh-xxl); font-weight: 700; letter-spacing: -0.035em; }
+@media (max-width: 900px) { .page-head h1 { font-size: var(--fs-xxl); line-height: var(--lh-xxl); } }
+.fig .v, .summary .v, .hero-figure .v, .hero-figures .v, .metric, .t-hero, .t-display { font-weight: 600; letter-spacing: -0.03em; }
+.statement .t-hero { font-weight: 600; letter-spacing: -0.035em; }
+.money .cents { font-size: max(13px, 0.62em); letter-spacing: 0; opacity: 0.72; margin-left: 1px; }
+.card-title, .group-title { font-weight: 700; letter-spacing: -0.02em; }
+
+/* shape: pills for every button, 14 for inputs, 24 for tiles, 28 for sheets and the statement */
+.btn, .btn-sm, .icon-btn, .tab-add, .sidebar-add, .segmented, .segmented button, .seg-thumb { border-radius: 999px !important; }
+.input, .select, .textarea { border-radius: var(--radius-control); }
+.card, .tile { border-radius: var(--radius-card); }
+.statement, .card.statement { border-radius: var(--radius-dialog); }
+.btn-primary { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.btn-primary:hover:not(:disabled) { filter: none; background: color-mix(in srgb, var(--ink) 86%, var(--c-accent)); }
+.btn-secondary { background: var(--c-surface); border-color: var(--c-border-strong); }
+.btn-primary kbd { border-color: color-mix(in srgb, var(--on-ink) 40%, transparent); color: var(--on-ink); }
+.btn-glass { color: var(--c-text); }
+.btn-glass:hover:not(:disabled) { background: color-mix(in srgb, var(--c-surface) 80%, transparent) !important; }
+.segmented { padding: 4px; }
+.seg-thumb { top: 4px; bottom: 4px; background: var(--c-surface); box-shadow: 0 1px 3px rgba(17, 18, 40, 0.12), 0 0 0 0.5px rgba(17, 18, 40, 0.06); }
+.statement .btn-secondary { border-radius: 999px; }
+
+/* tiles and groups: a group is a title row above one or more tiles */
+.tile { background: var(--c-surface); border-radius: var(--radius-card); padding: 20px; }
+.group { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; min-height: 28px; }
+.group-title { margin: 0; font-size: var(--fs-lg); line-height: var(--lh-lg); }
+.group-sub { font-weight: 500; font-size: var(--fs-sm); }
+.group-head .btn-link { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-secondary); }
+.group-head .btn-link:hover { color: var(--c-text); }
+.group > .hint { margin: -4px 4px 0; }
+@media (max-width: 900px) { .tile { padding: 18px; } }
+
+/* sidebar (wide screens): a floating glass panel */
+@media (min-width: 901px) {
+  .shell { grid-template-columns: 232px minmax(0, 1fr); } /* the panel floats inside the same 232 px column (content width unchanged) */
+  .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; border-right: 0; border-radius: var(--radius-dialog); }
+  .shell.with-banner .sidebar { top: 56px; height: calc(100vh - 68px); }
+  .sidebar .nav-item { border-radius: 999px; height: 40px; padding: 0 14px; }
+  .sidebar .nav-item::before { display: none; }
+  .sidebar .nav-item[aria-current='page'] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+  .sidebar .nav-item[aria-current='page'] svg { color: var(--on-ink); }
+  .sidebar .nav-item:hover:not([aria-current='page']) { background: color-mix(in srgb, var(--c-text) 6%, transparent); }
+  .sidebar .sidebar-add { height: 44px; }
+}
+
+/* phone tab bar: a floating glass capsule; the add button is an ink circle */
+@media (max-width: 900px) {
+  .tabbar { border-radius: 999px; padding: 6px 8px; background: var(--tabbar-fill) !important; } /* Phase 3C finding 9: the labels stay readable over content, so the bar keeps a 90 % fill under the blur */
+  .tab { border-radius: 999px; }
+  .tab svg { padding: 3px 12px; border-radius: 999px; }
+  .tab[aria-current='page'] { color: var(--c-text); }
+  .tab[aria-current='page'] svg { background: color-mix(in srgb, var(--c-text) 9%, transparent); }
+  .tab-add { border-radius: 999px; background: var(--ink); color: var(--on-ink); box-shadow: 0 6px 18px rgba(17, 18, 40, 0.25); }
+}
+
+/* the statement: one electric-blue panel per screen */
+.statement { padding: 26px 28px 26px; }
+@media (max-width: 900px) { .statement { padding: 22px 22px 22px; } }
+
+/* ── Home ── */
+.home-actions { display: flex; gap: 8px; }
+.home-actions .btn-glass { height: 40px; padding: 0 16px; gap: 8px; font-weight: 600; }
+@media (max-width: 600px) {
+  .page-head:has(.home-actions) { flex-wrap: nowrap; align-items: flex-start; }
+  .home-actions .btn-glass { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .home-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}
+.overview > .outlook { display: flex; flex-direction: column; }
+.overview > .outlook > .outlook-chart { flex: 1 1 auto; display: flex; flex-direction: column; }
+.overview > .outlook .chart-box { flex: 1 1 auto; }
+@media (min-width: 1081px) { .overview > .outlook .chart-area { min-height: 320px; } }
+/* tablets: Accounts fills the height beside Safe to Spend; the account tiles take the extra room */
+.balance-card .bal-rows { flex: 1 1 auto; align-content: stretch; }
+/* Accounts: one small tile per account (icon square, name, balance), then the recorded balance tile */
+.balance-card .bal-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.balance-card .bal-rows > li.acct-tile { display: grid; grid-template-rows: auto 1fr auto; gap: 4px; align-content: start; background: var(--c-surface); border-radius: var(--radius-card); padding: 16px 16px 18px; min-height: 132px; border: 0; }
+.balance-card .bal-rows > li.acct-tile::before { display: none; }
+.acct-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tile-tint); color: var(--c-accent); margin-bottom: 12px; }
+.acct-ico.is-card { background: var(--c-brand); color: var(--c-on-brand); }
+.acct-tile .bal-name { font-weight: 600; color: var(--c-text); font-size: var(--fs-md); line-height: var(--lh-md); }
+.acct-tile > .num { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-text-secondary); font-weight: 500; text-align: left; }
+.acct-tile .bal-pending { display: block; font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-text-tertiary); font-weight: 500; }
+.balance-card .bal-rows > li.bal-more { display: flex; align-items: center; padding: 0 8px; background: none; }
+.balance-card .tile.bal-total { margin-top: 0; padding: 18px 20px; border-top: 0; }
+.balance-card .bal-currency { margin: 0 4px; }
+/* What happens next: two metric tiles side by side, then the next income and the chart on one tile */
+.metric-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.metric-tiles > .tile { padding: 18px 18px 20px; position: relative; }
+.metric-tiles .fig .k { padding-right: 32px; align-items: flex-start; line-height: var(--lh-sm); min-height: 40px; }
+.metric-tiles .fig .k .why { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: var(--c-surface-muted); }
+.metric-tiles .fig .v { font-size: var(--fs-xl); line-height: var(--lh-xl); margin-top: 10px; }
+.metric-tiles .fig .s { margin-top: 6px; font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.metric-tiles .delta { font-size: var(--fs-sm); line-height: var(--lh-sm); }
+@media (max-width: 359px) { .metric-tiles { grid-template-columns: minmax(0, 1fr); } }
+.outlook-chart .next-income { margin-top: 0; padding-top: 0; border-top: 0; }
+.outlook .outlook-scope { margin: -4px 4px 0; }
+.outlook .outlook-head { margin-bottom: 0; }
+/* Upcoming: a tucked stack of cards. Each card slides 18 px under the one before; the soonest is the front card */
+.up-stack { display: grid; gap: 0; }
+.up-stack > .up-card { position: relative; background: var(--c-surface); border-radius: var(--radius-card); padding: 34px 18px 16px; margin-top: -18px; box-shadow: 0 -1px 0 var(--c-border), 0 -8px 20px rgba(17, 18, 40, 0.05); }
+.up-stack > .up-card:first-child { margin-top: 0; padding-top: 18px; box-shadow: none; }
+.up-stack > .up-card::before { display: none; }
+.up-stack > .up-card.front { background: var(--tile-tint); }
+.up-stack > .up-card.front .up-amount { font-size: var(--fs-lg); line-height: var(--lh-lg); letter-spacing: -0.02em; } /* a supporting figure: never as large as the forecast pair */
+.up-stack > .up-card.front .up-action { background: var(--ink); color: var(--on-ink); border-color: transparent; }
+.upcoming-card .upcoming-note { margin: -4px 4px 0; }
+.upcoming-card .up-later { margin-top: 0; padding-top: 16px; border-top: 0; }
+.upcoming-card .tile.empty { padding: 28px 20px; }
+.upcoming-card .tile.past-due { padding: 16px 18px; }
+/* Recent and Needs attention: list tiles under their titles */
+.home-bottom > .group > .tile { padding: 8px 18px; }
+.home-bottom > .group > .tile .empty { padding: 16px 0; }
+/* long amounts shrink to fit their tile (≈0.6em per character) instead of overflowing; normal amounts stay 24 px */
+.metric-tiles > .tile { container-type: inline-size; }
+.metric-tiles .fig .v { white-space: nowrap; font-size: min(var(--fs-xl), calc(100cqi / (var(--chars, 8) * 0.6))); }

@@ -49,7 +49,7 @@ export function Budget() {
         <div className="hero-month" key={month} data-dir={dir ?? undefined} aria-label="Budget summary" role="group">
           <div className="hero-figure">
             <div className="k">{b.remainingCents < 0 ? 'Over budget' : 'Left to spend'}</div>
-            <div className="v money" data-testid="budget-left"><Money cents={Math.abs(b.remainingCents)} currency={cur} animate /></div>
+            <div className="v money" data-testid="budget-left"><Money cents={Math.abs(b.remainingCents)} currency={cur} animate splitCents /></div>
           </div>
           <div className="hero-meter-legend">
             <span><b className="money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} animate /></b> spent</span>

@@ -199,7 +199,7 @@ export function Planning() {
             <div className="hero-figure">
               <div className="k">{low.state !== 'ready' ? `Balance today · ${scopeName}` : low.low!.shortfall ? `Projected below zero · ${scopeName}` : `Lowest projected balance · ${scopeName}`}</div>
               <div className={`v money ${low.state === 'ready' && low.low!.cents < 0 ? 'short' : ''}`} data-testid="plan-low">
-                <Money cents={low.state === 'ready' ? low.low!.cents : low.startCents} currency={low.currency} animate />
+                <Money cents={low.state === 'ready' ? low.low!.cents : low.startCents} currency={low.currency} animate splitCents />
               </div>
               {low.state === 'ready' && <div className="hero-sub" data-testid="plan-low-date">{low.low!.dateText}</div>}
             </div>

@@ -195,10 +195,44 @@ blue sidebar and full-width blue header band**; the 10C rules above stay for his
   The screen intro and the boundary sit behind *How Insights works*; each section's method sits behind *How this is
   compared*. Every empty-state and "not listed" line stays visible.
 
+## Phase 10F: "Tiles and Glass" (current)
+
+Taken from the owner's two reference shots (a bills and finance mobile concept) and Apple's Liquid Glass. It
+**supersedes the Phase 10D colours, radii and Home layout**; the 10D statement rule (one blue headline panel per
+screen) and every copy rule stay.
+
+- **Ground and tiles:** a neutral grey ground (`bg` #EEEEF1 / #0B0B0E) with white tiles (`surface` #FFFFFF / #1A1A1F),
+  radius 24, no outline, no shadow. Neutrals are neutral (no navy tint); text is near-black #111216.
+- **Section titles sit above their tiles** (`.group` > `.group-head` > `.tile`), with the section's link ("View all",
+  "Open Planning") on the right, as in the references. Home uses this for Accounts, What happens next, Upcoming,
+  Needs attention and Recent transactions.
+- **Shape:** every button is a pill; inputs 14; tiles 24; sheets, dialogs and the statement 28.
+- **Colour:** one electric blue (`brand` #1F28C9 / #2A33C7, `accent` #2633D9 / #9AA3FF) for the statement, links and
+  selection. The main action is **ink** (near-black; in dark, the light text colour): *Add Transaction*, the phone
+  **+**, *Add bill*, the current sidebar item and the front card's action.
+- **Type:** iOS-style large titles (34/40, weight 700). Figures at weight 600. Headline figures show the **cents
+  smaller and lighter** ("$2,421" + ".42", never below 13 px); the text stays one string for screen readers and tests.
+- **Home:** Safe to Spend statement; Accounts as small tiles (an icon square, the name, the balance) and a recorded
+  balance tile; What happens next as two metric tiles (each with its *Why this number?* in the corner) and one tile
+  with the next income and the chart; Upcoming as a **tucked stack**: each card slides 18 px under the one before,
+  the soonest is the front card (soft blue, ink action). Every status word and estimate mark stays on the cards.
+- **Glass (navigation layer only):** the phone tab bar (a floating capsule), the round Ask and Capture buttons on
+  phones, segmented controls, dialogs and sheets, toasts and the update banner. Content (tiles, the statement, lists,
+  figures) is never glass. This is a **web approximation** of Apple's Liquid Glass (blur 22 px, saturation 190 %, a
+  specular top edge and an inner hairline); Apple's material exists only on Apple platforms.
+  - The tab bar keeps a 90 % fill under the blur (Phase 3C finding 9: its 13 px labels must stay readable over content).
+  - Dialogs use a denser glass (88 %) so forms stay crisp.
+  - Solid fallback when the system asks for more contrast or reduced transparency, or the browser lacks
+    `backdrop-filter`.
+- **Long amounts** in the metric tiles shrink to fit their tile (about 0.6 em per character) instead of overflowing.
+- **Not taken from the references** (they would invent features or remove qualifications): savings targets,
+  streaks and fire emoji, "You are on Top of your Finances" style claims, card freeze, Add Money, merchant avatars.
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the
   direction B surfaces and type but no screen-level rework (see the Phase 10 audit).
-- The native app's Home and navigation (Phase 10B changed the web app only).
+- The native app's Home and navigation (Phase 10B changed the web app only). Native Liquid Glass (iOS 26) would need
+  the `expo-glass-effect` package (a new dependency, not approved yet) and device testing.
 - The native app uses the new type scale through the shared tokens; its screens were checked by unit tests and bundle
   export only, not on devices.
