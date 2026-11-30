@@ -18,14 +18,12 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
 }
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test('fonts: text in Schibsted Grotesk; numbers in the Apple system face with Inter as the fallback', async ({ page }) => {
+test('fonts (Phase 10H, owner): Inter for text and numbers on every device', async ({ page }) => {
   await sample(page);
-  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Schibsted Grotesk Variable"/);
-  const num = await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).fontFamily);
-  expect(num).toMatch(/^-apple-system, BlinkMacSystemFont/);
-  expect(num).toContain('"Inter Variable"');
-  // the faces actually load (no CSP block): loading each returns its face
-  expect(await page.evaluate(async () => [(await document.fonts.load('16px "Schibsted Grotesk Variable"', 'Ab1')).length, (await document.fonts.load('16px "Inter Variable"', '1234')).length])).toEqual([1, 1]);
+  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Inter Variable"/);
+  expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Inter Variable"/);
+  // the face actually loads (no CSP block)
+  expect(await page.evaluate(async () => (await document.fonts.load('16px "Inter Variable"', 'Ab1234')).length)).toBe(1);
 });
 
 test('Add Transaction: Today is chosen; Tomorrow fills in the next day; the date field still takes any date', async ({ page }) => {
@@ -49,21 +47,19 @@ test('Add Transaction: Today is chosen; Tomorrow fills in the next day; the date
   expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
 });
 
-test('lists: iOS-style icon squares in the category colour with a white glyph', async ({ page }) => {
+test('lists (Phase 10H): category icons are plain glyphs in the secondary grey; income glyphs green', async ({ page }) => {
   await sample(page, 390);
   const recent = page.getByTestId('recent');
   const groceries = recent.getByRole('button', { name: 'Edit Whole Foods' }).locator('.cat-icon');
-  expect(await groceries.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(['rgb(27, 175, 122)', 'rgb(255, 255, 255)']);
-  const coffee = recent.getByRole('button', { name: 'Edit Blue Bottle Coffee' }).locator('.cat-icon');
-  expect(await coffee.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(237, 161, 0)');
+  expect(await groceries.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(['rgba(0, 0, 0, 0)', 'rgb(87, 87, 93)']); // #57575D
 });
 
-test('Settings on phones: the sections are one grouped list with icon squares; each opens its section', async ({ page }) => {
+test('Settings on phones: the sections are one grouped list (no icon squares, Phase 10H); each opens its section', async ({ page }) => {
   await sample(page, 390);
   await go(page, '/settings');
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
   await expect(nav.getByRole('link')).toHaveText(['Accounts', 'Categories', 'Preferences', 'Security', 'Backup & export', 'Import history', 'Privacy & data']);
-  await expect(nav.locator('.sq')).toHaveCount(7);
+  for (const sq of await nav.locator('.sq').all()) await expect(sq).toBeHidden();
   const xs = await nav.getByRole('link').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
   expect(new Set(xs).size).toBe(1); // one column
   await nav.getByRole('link', { name: 'Backup & export' }).click();

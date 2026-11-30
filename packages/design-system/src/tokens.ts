@@ -52,37 +52,37 @@ export interface ColorScheme {
 }
 
 export const light: ColorScheme = {
-  bg: '#F2F5FA',
-  bgElevated: '#F7F9FC',
+  bg: '#F2F2F7',
+  bgElevated: '#F7F7FA',
   surface: '#FFFFFF',
-  surfaceMuted: '#EEF2F7',
-  surfacePressed: '#E3E9F1',
-  text: '#17243A',
-  textSecondary: '#34445B',
-  textTertiary: '#4A5A70',
-  border: 'rgba(23, 36, 58, 0.08)',
-  borderStrong: 'rgba(23, 36, 58, 0.16)',
-  accent: '#2F57D9',
+  surfaceMuted: '#EFEFF4',
+  surfacePressed: '#E5E5EA',
+  text: '#000000',
+  textSecondary: '#3C3C43',
+  textTertiary: '#57575D',
+  border: 'rgba(60, 60, 67, 0.18)',
+  borderStrong: 'rgba(60, 60, 67, 0.29)',
+  accent: '#0066D6',
   accentText: '#FFFFFF',
-  accentSoft: 'rgba(53, 95, 229, 0.10)',
+  accentSoft: 'rgba(0, 122, 255, 0.10)',
   brand: '#1F28C9',
   onBrand: '#FFFFFF',
   onBrandMuted: '#D5D8F7',
   onBrandNegative: '#FFB0A8',
-  positive: '#0E7A45',
+  positive: '#1E7A35',
   positiveSoft: 'rgba(14, 160, 90, 0.10)',
-  warning: '#B04A07',
+  warning: '#C93400',
   warningSoft: 'rgba(234, 120, 20, 0.12)',
-  negative: '#CC2A22',
+  negative: '#D70015',
   negativeSoft: 'rgba(225, 45, 35, 0.08)',
-  focus: '#355FE5',
-  glassFill: 'rgba(255, 255, 255, 0.62)',
-  glassBorder: 'rgba(255, 255, 255, 0.6)',
-  glassShadow: '0 10px 30px rgba(23, 36, 58, 0.10)',
+  focus: '#007AFF',
+  glassFill: 'rgba(255, 255, 255, 0.72)',
+  glassBorder: 'rgba(255, 255, 255, 0.8)',
+  glassShadow: '0 8px 30px rgba(0, 0, 0, 0.12)',
   overlay: 'rgba(15, 23, 38, 0.32)',
-  chartLine: '#355FE5',
-  chartFill: 'rgba(53, 95, 229, 0.14)',
-  chartGrid: 'rgba(23, 36, 58, 0.08)',
+  chartLine: '#007AFF',
+  chartFill: 'rgba(0, 122, 255, 0.16)',
+  chartGrid: 'rgba(60, 60, 67, 0.12)',
   chartNeutral: '#A2A5B0',
   chartPositive: '#1FAF62',
   shadowSm: '0 1px 2px rgba(18, 38, 63, 0.04), 0 2px 10px rgba(40, 90, 180, 0.04)',
@@ -90,37 +90,37 @@ export const light: ColorScheme = {
 };
 
 export const dark: ColorScheme = {
-  bg: '#0F1726',
-  bgElevated: '#131C2D',
-  surface: '#1A2638',
-  surfaceMuted: '#22304A',
-  surfacePressed: '#2A3850',
-  text: '#E6ECF5',
-  textSecondary: '#C9D2DF',
-  textTertiary: '#A9B6C8',
-  border: 'rgba(255, 255, 255, 0.08)',
-  borderStrong: 'rgba(255, 255, 255, 0.16)',
-  accent: '#8EA6F2',
-  accentText: '#0B1530',
-  accentSoft: 'rgba(101, 133, 234, 0.16)',
+  bg: '#000000',
+  bgElevated: '#0D0D0F',
+  surface: '#1C1C1E',
+  surfaceMuted: '#2C2C2E',
+  surfacePressed: '#3A3A3C',
+  text: '#FFFFFF',
+  textSecondary: '#EBEBF5',
+  textTertiary: '#B8B8BD',
+  border: 'rgba(84, 84, 88, 0.55)',
+  borderStrong: 'rgba(84, 84, 88, 0.8)',
+  accent: '#74B1FF',
+  accentText: '#00122E',
+  accentSoft: 'rgba(10, 132, 255, 0.18)',
   brand: '#2A33C7',
   onBrand: '#F3F3F6',
   onBrandMuted: '#D2D5F5',
   onBrandNegative: '#FFB0A8',
-  positive: '#4FD394',
+  positive: '#30D158',
   positiveSoft: 'rgba(79, 211, 148, 0.12)',
-  warning: '#F6B35C',
+  warning: '#FF9F0A',
   warningSoft: 'rgba(246, 179, 92, 0.13)',
-  negative: '#FF8A80',
+  negative: '#FF6961',
   negativeSoft: 'rgba(255, 138, 128, 0.12)',
-  focus: '#9CB2F5',
-  glassFill: 'rgba(26, 38, 56, 0.62)',
-  glassBorder: 'rgba(255, 255, 255, 0.10)',
-  glassShadow: '0 10px 30px rgba(0, 0, 0, 0.35)',
+  focus: '#74B1FF',
+  glassFill: 'rgba(44, 44, 46, 0.72)',
+  glassBorder: 'rgba(255, 255, 255, 0.14)',
+  glassShadow: '0 8px 30px rgba(0, 0, 0, 0.5)',
   overlay: 'rgba(0, 0, 0, 0.55)',
-  chartLine: '#6585EA',
-  chartFill: 'rgba(101, 133, 234, 0.18)',
-  chartGrid: 'rgba(255, 255, 255, 0.08)',
+  chartLine: '#0A84FF',
+  chartFill: 'rgba(10, 132, 255, 0.2)',
+  chartGrid: 'rgba(84, 84, 88, 0.5)',
   chartNeutral: '#6E717C',
   chartPositive: '#4FD394',
   shadowSm: '0 1px 2px rgba(0, 0, 0, 0.3)',
@@ -131,8 +131,8 @@ export const fontFamily = {
   sans: 'Inter',
   /** San Francisco on Apple devices; self-hosted Inter everywhere else. */
   /** Phase 10D: Manrope everywhere on the web (the brand typeface); the native app keeps the system face via `sans`. */
-  /** Phase 10G: Schibsted Grotesk (the owner's Moonsight typeface); supersedes Manrope. */
-  webStack: "'Schibsted Grotesk Variable', 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  /** Phase 10H (owner's choice): Inter everywhere, text and numbers, on every device (supersedes Schibsted Grotesk). */
+  webStack: "'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
 } as const;
 
 /**
@@ -163,13 +163,14 @@ export const type = {
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3: 32, x4: 40, x5: 48, x6: 64 } as const;
 
 /**
+ * Phase 10H (native iOS): controls 12, grouped lists 22, sheets 28; buttons and the tab bar are capsules.
  * Phase 10G (Moonsight look): controls 12, cards 20, sheets 28; chips and the tab bar are pills.
  * Phase 10F ("Tiles and Glass"): inputs 14, tiles 24, sheets, dialogs and the statement 28; every button is a pill
  * (`badge`, full rounding). Supersedes the Phase 10D roles below.
  * Radius roles (Phase 10D): `control` 10 (buttons, inputs, segmented controls), `card` 16 (grouped panels, callouts),
  * `dialog` 20 (dialogs, sheets, floating bars, the statement panel), `badge` full rounding (count badges only).
  */
-export const radius = { control: 12, card: 20, dialog: 28, badge: 999 } as const;
+export const radius = { control: 12, card: 22, dialog: 28, badge: 999 } as const;
 
 /**
  * Motion. Short and calm: most feedback is `fast`, things that appear use `base`,

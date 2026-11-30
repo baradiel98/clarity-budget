@@ -31,9 +31,10 @@ for (const w of [1440, 390]) {
     expect(s).toBeGreaterThanOrEqual(1.5 * b);
     expect(s).toBeGreaterThanOrEqual(1.5 * m);
     // order: on phones Safe to Spend comes first, then the balance, then the forecast; with two columns they sit side by side
-    if (w < 768) expect((await y(page, 'safe-to-spend')) < (await y(page, 'available-cash')) && (await y(page, 'available-cash')) < (await y(page, 'month-end'))).toBe(true);
-    else { // Phase 10B: side by side: the Accounts card (which closes with the recorded balance) starts level with Safe to Spend
-      const [sts, acc] = await page.evaluate(() => ['.overview > .sts', '.overview > .balance-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
+    // Phase 10H: one column below 1081 px: Safe to Spend, the forecast (month-end), then Accounts (recorded balance)
+    if (w < 1081) expect((await y(page, 'safe-to-spend')) < (await y(page, 'month-end')) && (await y(page, 'month-end')) < (await y(page, 'available-cash'))).toBe(true);
+    else { // two columns: Upcoming starts level with Safe to Spend
+      const [sts, acc] = await page.evaluate(() => ['.overview > .sts', '.overview > .upcoming-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
       expect(Math.abs(sts!.y - acc!.y)).toBeLessThan(1);
       expect(acc!.x).toBeGreaterThan(sts!.x + sts!.w - 1);
     }

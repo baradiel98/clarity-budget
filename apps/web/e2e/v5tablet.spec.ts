@@ -67,11 +67,10 @@ test.describe('tablet layouts', () => {
       await sample(page, w);
       for (const path of ['/', '/planning', '/transactions', '/budget', '/reports', '/settings', '/what-if']) { await go(page, path); await page.waitForTimeout(200); await noSideways(page, w); }
       await go(page, '/');
-      // Phase 10B: next income is part of What happens next; Accounts fills the height beside Safe to Spend (no gap)
+      // Phase 10H: one column below 1081 px, each part at the 24 px gap: Safe to Spend, What happens next, Upcoming, Accounts
       await page.waitForTimeout(200);
-      const [sts0, bal] = await page.evaluate(() => ['.overview > .sts', '.overview > .balance-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { y: r.y, height: r.height }; })) as [{ y: number; height: number }, { y: number; height: number }]; // one measurement
-      expect(Math.abs((bal.y + bal.height) - (sts0.y + sts0.height))).toBeLessThan(1);
-      expect(Math.abs(bal.y - sts0.y)).toBeLessThan(1);
+      const parts = await page.evaluate(() => ['.overview > .sts', '.overview > .outlook', '.overview > .upcoming-card', '.overview > .balance-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, height: r.height }; })); // one measurement
+      for (let i = 1; i < parts.length; i++) { expect(Math.round(parts[i]!.y - (parts[i - 1]!.y + parts[i - 1]!.height))).toBe(24); expect(Math.abs(parts[i]!.x - parts[0]!.x)).toBeLessThan(1); }
       await go(page, '/planning');
       const income = await box(page, 'section[aria-labelledby="g-income"]');
       const bills = await box(page, 'section[aria-labelledby="g-bills"]');
@@ -104,14 +103,14 @@ test.describe('tablet layouts', () => {
   });
 
   for (const w of [1081, 1280, 1440]) {
-    test(`${w}px desktop Home: Accounts lines up with Safe to Spend; Upcoming follows at the normal gap; the forecast continues the panel`, async ({ page }) => {
+    test(`${w}px desktop Home (Phase 10H): Upcoming lines up with Safe to Spend; Accounts follows at the normal gap; the forecast follows Safe to Spend`, async ({ page }) => {
       await sample(page, w);
       await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished))); // figures settle (fit-to-width) before measuring
       const [sts, bal, up, next] = [await box(page, '.overview > .sts'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .upcoming-card'), await box(page, '.overview > .outlook')];
-      expect(Math.round(up.y - (bal.y + bal.height))).toBe(24); // Phase 10B: Upcoming follows Accounts at the card gap
-      expect(Math.abs(bal.y - sts.y)).toBeLessThan(1);
-      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // Phase 10D: What happens next follows the Safe to Spend statement at the gap
-      expect(bal.x).toBeGreaterThan(sts.x + sts.width - 1); // still beside Safe to Spend
+      expect(Math.round(bal.y - (up.y + up.height))).toBe(24); // Accounts follows Upcoming at the card gap
+      expect(Math.abs(up.y - sts.y)).toBeLessThan(1);
+      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // What happens next follows Safe to Spend at the gap
+      expect(up.x).toBeGreaterThan(sts.x + sts.width - 1); // beside Safe to Spend
       await noSideways(page, w);
     });
   }

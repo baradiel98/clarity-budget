@@ -60,27 +60,28 @@ test.describe('Home hierarchy', () => {
     }
   });
 
-  test('desktop: What happens next follows Safe to Spend at the card gap; Accounts then Upcoming beside it', async ({ page }) => {
+  // Phase 10H (owner-approved prototype): Upcoming beside Safe to Spend, then Accounts and the budget below it
+  test('desktop: What happens next follows Safe to Spend at the card gap; Upcoming, then Accounts beside it', async ({ page }) => {
     for (const w of [1081, 1440]) {
       await sample(page, w);
       const [sts, next, acc, up] = [await box(page, '.overview > .sts'), await box(page, '.overview > .outlook'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .upcoming-card')];
-      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // Phase 10D: Safe to Spend is its own statement; the forecast follows at the gap
+      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // the forecast follows Safe to Spend at the gap
       expect(Math.abs(next.x - sts.x)).toBeLessThan(1);
       expect(Math.abs(next.width - sts.width)).toBeLessThan(1);
-      expect(acc.x).toBeGreaterThan(sts.x + sts.width - 1);
-      expect(Math.abs(acc.y - sts.y)).toBeLessThan(1);
-      expect(Math.round(up.y - (acc.y + acc.height))).toBe(24); // Upcoming follows Accounts at the card gap
+      expect(up.x).toBeGreaterThan(sts.x + sts.width - 1);
+      expect(Math.abs(up.y - sts.y)).toBeLessThan(1);
+      expect(Math.round(acc.y - (up.y + up.height))).toBe(24); // Accounts follows Upcoming at the card gap
+      expect(Math.abs(acc.x - up.x)).toBeLessThan(1);
       expect(await noSideways(page)).toBeLessThanOrEqual(0);
     }
   });
 
-  test('phones and tablets: reading order Safe to Spend → Accounts → What happens next → Upcoming → Recent; separate panels', async ({ page }) => {
+  test('phones and tablets: reading order Safe to Spend → What happens next → Upcoming → Accounts → Budget → Recent; separate panels', async ({ page }) => {
     for (const w of [375, 390, 430, 768, 1024]) {
       await sample(page, w, 'light', 844);
       const ys = [];
-      for (const sel of ['.overview > .sts', '.overview > .balance-card', '.overview > .outlook', '.overview > .upcoming-card', '[aria-labelledby="h-recent"]']) ys.push((await box(page, sel)).y);
-      if (w >= 768) expect(ys[1]).toBeLessThan(ys[0]! + 1); // tablets: Accounts beside Safe to Spend
-      else expect(ys[1]).toBeGreaterThan(ys[0]!);
+      for (const sel of ['.overview > .sts', '.overview > .outlook', '.overview > .upcoming-card', '.overview > .balance-card', '[aria-labelledby="h-recent"]']) ys.push((await box(page, sel)).y);
+      expect(ys[1]).toBeGreaterThan(ys[0]!); // Phase 10H: one column below 1081 px
       expect(ys[2]).toBeGreaterThan(ys[1]!);
       expect(ys[3]).toBeGreaterThan(ys[2]!);
       expect(ys[4]).toBeGreaterThan(ys[3]!);
@@ -264,7 +265,7 @@ test.describe('navigation', () => {
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));
     expect((await marker()).t).toBe('0.14s');
-    await expect.poll(async () => (await marker()).s).toBe('rgba(53, 95, 229, 0.1)'); // Phase 10G: the current page on a soft blue (accentSoft)
+    await expect.poll(async () => (await marker()).s).toBe('rgba(0, 122, 255, 0.1)'); // Phase 10H: the current page on a soft system blue (accentSoft)
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
   });

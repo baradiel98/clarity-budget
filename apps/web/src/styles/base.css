@@ -1615,7 +1615,7 @@ body { font-weight: 400; font-feature-settings: normal; }
 /* tabular figures widen this face's commas and points; amounts use its default figures (as Moonsight does) */
 /* Owner (Phase 10G): numbers in Apple's system face (SF Pro on iPhone, iPad and Mac), Inter elsewhere; with these faces
    tabular figures keep columns aligned without widening the separators. */
-:root { --font-num: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Segoe UI', Roboto, sans-serif; }
+:root { --font-num: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } /* Phase 10H: Inter for numbers too (owner) */
 .money, .num, .tnum, .fig .v, .t-hero, .chart-box text, .fc-low-caption, .amount-input, .up-later-date, .hero-figure .v, .hero-figures .v, input.amount-input { font-family: var(--font-num); font-variant-numeric: tabular-nums !important; font-feature-settings: 'tnum' !important; }
 .t-hero, .statement .t-hero, .statement .hero-figure .v, .statement .hero-figures .v.lead { font-weight: 700 !important; letter-spacing: -0.035em !important; }
 .fig .v, .hero-figures .v { font-weight: 700 !important; letter-spacing: -0.02em !important; }
@@ -1780,3 +1780,83 @@ body { font-weight: 400; font-feature-settings: normal; }
   .statement .hero-figure .v:is([style*="--chars: 13"], [style*="--chars: 14"], [style*="--chars: 15"], [style*="--chars: 16"], [style*="--chars: 17"], [style*="--chars: 18"]),
   .statement .hero-figures .v.lead:is([style*="--chars: 13"], [style*="--chars: 14"], [style*="--chars: 15"], [style*="--chars: 16"], [style*="--chars: 17"], [style*="--chars: 18"]) { font-size: 32px; }
 }
+
+/* ═════════ Phase 10H: native iOS look (owner-approved prototype), Inter throughout (supersedes the 10G look) ═════════
+   Flat white grouped lists on the iOS grey; small uppercase section headers; values right-aligned; no icon squares;
+   capsule buttons; glass circles for the top actions, the tab bar and the add button. Rules: docs/design-language.md. */
+:root { --card-edge: none; }
+.card, .tile, .balance-card .bal-rows, .up-stack, .home-bottom > .group > .tile { box-shadow: none !important; }
+.card, .tile, .balance-card .bal-rows, .up-stack { border-radius: var(--radius-card); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --card-edge: none; } }
+
+/* type: iOS large titles; headers like grouped-list headers */
+.page-head h1 { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.025em; }
+@media (max-width: 900px) { .page-head h1 { font-size: 34px; line-height: 41px; } }
+.card-title, .group-title { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-text-tertiary); }
+.t-hero, .statement .t-hero, .statement .hero-figure .v, .statement .hero-figures .v.lead { font-weight: 600 !important; letter-spacing: -0.035em !important; }
+.fig .v, .hero-figures .v { font-weight: 600 !important; }
+.money .cents { color: var(--c-text-tertiary); }
+
+/* buttons: capsules; the primary is the system blue */
+.btn, .btn-sm, .sidebar-add { border-radius: 999px !important; }
+.icon-btn { border-radius: 999px !important; }
+
+/* icons: plain glyphs in the secondary grey (no coloured squares) */
+.cat-icon, .cat-icon.inflow, .up-icon:not(.inflow) { background: transparent !important; color: var(--c-text-tertiary) !important; }
+.cat-icon.inflow { color: var(--c-positive) !important; }
+.cat-icon[class] { background: transparent !important; }
+.cat-icon:has(svg[data-cat]) { background: transparent !important; }
+.settings-nav .sq { display: none; }
+.settings-nav .nav-item { grid-template-columns: minmax(0, 1fr) 16px; }
+
+/* phones: no solid bar; Ask, Capture and More are glass circles at the top right */
+@media (max-width: 900px) {
+  .appbar { background: transparent; box-shadow: none; justify-content: flex-end; pointer-events: none; padding-top: calc(env(safe-area-inset-top) + 6px); margin-bottom: 4px; }
+  .appbar > * { pointer-events: auto; }
+  .wordmark { display: none; } /* the top bar holds only the glass action buttons (Home is a tab) */
+  .ibtn { border-radius: 50%; background: var(--c-glass-fill); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.8), 0 2px 10px rgba(0, 0, 0, 0.08); }
+  .tabbar { border-radius: 32px; }
+  .tab[aria-current='page'] { color: var(--c-accent); background: color-mix(in srgb, var(--c-text) 8%, transparent); box-shadow: none; }
+  .fab.tab-add { color: var(--c-text); background: var(--c-glass-fill); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.8), 0 8px 30px rgba(0, 0, 0, 0.12); }
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .ibtn, :root:not([data-theme='light']) .fab.tab-add { box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.18), 0 8px 30px rgba(0, 0, 0, 0.5); } }
+
+/* Home: Safe to Spend, then what happens next, what is coming, the accounts and the budget */
+.overview { grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: 'sts up' 'fore up' 'fore bal' 'fore bud'; }
+.overview > .budget-glance { grid-area: bud; }
+.overview > .outlook, .overview > .upcoming-card, .overview > .balance-card, .overview > .budget-glance { align-self: start; }
+@media (max-width: 1080px) { .overview { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'sts' 'fore' 'up' 'bal' 'bud'; } }
+.sts .sts-low { display: flex; width: auto; max-width: none; margin: 10px 0 2px; padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: var(--fs-md); line-height: var(--lh-md); justify-content: flex-start; gap: 8px; }
+.sts .sts-low::before { display: none; }
+/* the month's figures: one grouped box split in two */
+.metric-tiles { background: var(--c-surface); border-radius: var(--radius-card); gap: 0; }
+.metric-tiles > .tile { background: transparent; border-radius: 0; }
+.metric-tiles > .tile + .tile { border-left: 1px solid var(--c-border); }
+.metric-tiles .fig .k .why { background: transparent; }
+/* accounts: name left, balance right */
+.balance-card .bal-rows > li.acct-tile { grid-template-columns: minmax(0, 1fr) auto; }
+.acct-tile > .num { font-weight: 500; }
+/* upcoming: a calendar date, the name and status, the amount with its action under it */
+.up-stack > .up-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'date main amount' 'date main action'; column-gap: 12px; row-gap: 2px; align-items: center; }
+.up-date { grid-area: date; text-align: center; line-height: 1.1; align-self: center; }
+.up-date b { display: block; font-size: 20px; font-weight: 600; color: var(--c-text); font-family: var(--font-num); }
+.up-date span { font-size: 13px; color: var(--c-text-tertiary); text-transform: uppercase; }
+.up-stack .up-main { grid-area: main; }
+.up-stack .up-amount { grid-area: amount; align-self: end; font-weight: 500; }
+.up-stack .up-action { grid-area: action; justify-self: end; align-self: start; height: 36px; min-height: 36px; padding: 0 2px; border: 0 !important; background: none !important; color: var(--c-accent) !important; font-weight: 500; }
+.up-stack > .up-card.front .up-action { background: none !important; color: var(--c-accent) !important; }
+.up-wd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } /* the date is in the calendar block; kept for screen readers */
+@media (max-width: 560px) { .up-stack > .up-card { grid-template-areas: 'date main amount' 'date main action'; } }
+/* this month's budget */
+.budget-glance .tile { padding: 14px 16px; }
+.bg-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
+.bg-top b { font-weight: 600; }
+.budget-glance .bg-meter { background: var(--c-surface-pressed); margin: 12px 0 6px; }
+.budget-glance .bg-meter > span { background: var(--c-accent); }
+.budget-glance .bg-meter.over > span { background: var(--c-negative); }
+.budget-glance .bg-meter > i { background: var(--c-text); }
+.bg-bot { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: var(--c-text-tertiary); }
+/* the Capture box is also a card: keep its focus ring (the flat-card rule above must not remove it) */
+.capture-input:focus-within { box-shadow: 0 0 0 3px var(--c-accent-soft), 0 10px 32px color-mix(in srgb, var(--c-accent) 10%, transparent) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --tabbar-fill: rgba(28, 28, 30, 0.9); } }
+:root[data-theme='dark'] { --tabbar-fill: rgba(28, 28, 30, 0.9); }

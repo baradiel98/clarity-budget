@@ -1,6 +1,6 @@
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, CircleAlert, CircleHelp, CreditCard, Info, Lightbulb, MessageSquareText, Sparkles, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, CalendarClock, CircleAlert, CircleHelp, Info, Lightbulb, MessageSquareText, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, balanceRows, buildHomeView, recentRow, recentRowCurrency, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
+import { backupDue, balanceRows, buildBudgetView, buildHomeView, recentRow, recentRowCurrency, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
 import { addDays, DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -39,6 +39,7 @@ export function Home() {
   const [range, setRange] = useState<Range>('month');
   const backup = demo ? { due: false, reason: null } : backupDue(data, Date.now());
   const sts = d.safeToSpend;
+  const budget = useMemo(() => buildBudgetView(data, today, today.slice(0, 7)), [data, today]);
 
   const forecast = useMemo(
     () =>
@@ -116,37 +117,7 @@ export function Home() {
             </div>
           </section>
 
-          {/* 2. What you have (Phase 10B): the accounts, then the recorded balance they add up to, as one compact statement */}
-          <section className="group balance-card" aria-labelledby="h-accounts">
-            <div className="group-head"><h2 className="group-title" id="h-accounts">Accounts</h2></div>
-            {/* Phase 8F: the accounts behind these figures (the engine's balance lines; only when there are two or more) */}
-            {accounts.rows.length > 0 && (
-              <ul className="bal-rows" data-testid="balance-rows" aria-label="Accounts">
-                {accounts.rows.map((r) => (
-                  <li key={r.accountId} className="acct-tile">
-                    <span className={`acct-ico ${r.kind === 'card' ? 'is-card' : ''}`} aria-hidden>{r.kind === 'card' ? <CreditCard size={18} /> : <Wallet size={18} />}</span>
-                    <span className="bal-name">
-                      {r.name}{r.archived && <span className="faint"> · archived</span>}
-                      {r.pendingCents !== 0 && <span className="bal-pending">includes <Money cents={r.pendingCents} currency={cur} sign="always" /> pending</span>}
-                    </span>
-                    <span className={`num ${r.kind === 'cash' && r.cents < 0 ? 'neg' : ''}`}>
-                      {r.kind === 'card' ? (r.cents >= 0 ? <><Money cents={r.cents} currency={cur} /> <span className="faint">owed</span></> : <><Money cents={-r.cents} currency={cur} /> <span className="faint">in credit</span></>) : <Money cents={r.cents} currency={cur} />}
-                    </span>
-                  </li>
-                ))}
-                {accounts.more > 0 && <li className="bal-more"><button className="btn-link" onClick={() => navigate('/settings#accounts')}>{accounts.more} more account{accounts.more === 1 ? '' : 's'} in Settings</button></li>}
-              </ul>
-            )}
-            <div className="tile fig bal-total">
-              <div className="k"><h3 className="bal-k" id="h-bal">{TERMS.recordedBalance}</h3> <Why ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} /></div>
-              <div className={`v money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
-              <div className="s">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
-            </div>
-            {/* the engine's own notice: accounts in another currency are never converted or added to these totals */}
-            {currencyNotice && <p className="hint bal-currency" data-testid="home-currency-note">{currencyNotice.title}. {currencyNotice.detail}</p>}
-          </section>
-
-          {/* 3. What happens next (Phase 10B): month-end, the month's low, the next income and the chart, read as one story
+          {/* 2. What happens next (Phase 10H order: right after Safe to Spend) (Phase 10B): month-end, the month's low, the next income and the chart, read as one story
               that continues Safe to Spend (on wide screens it is the same panel) */}
           <section className="group outlook" aria-labelledby="h-next">
             <div className="group-head outlook-head">
@@ -216,7 +187,7 @@ export function Home() {
             </div>
           </section>
 
-          {/* 4. What is coming */}
+          {/* 3. What is coming */}
           <section className="group upcoming-card" aria-labelledby="h-up">
             <div className="group-head">
               <h2 className="group-title" id="h-up">{TERMS.upcoming} <span className="faint group-sub">· through {formatShortDate(d.upcomingUntil)}</span></h2>
@@ -248,10 +219,10 @@ export function Home() {
               <div className="list up-stack" data-testid="upcoming">
                 {upcoming.map((u, i) => (
                   <div key={u.id} className={`list-row up-row up-card ${i === 0 ? 'front' : ''}`} style={{ zIndex: upcoming.length - i }}>
-                    <div className={`cat-icon up-icon ${u.isIncome ? 'inflow' : ''}`}>{u.isIncome ? <ArrowDownLeft size={17} /> : <ArrowUpRight size={17} />}</div>
+                    <div className="up-date" aria-hidden><b>{Number(u.date.slice(8, 10))}</b><span>{formatShortDate(u.date).split(' ')[0]}</span></div>
                     <div className="up-main">
                       <div className="title">{u.label}</div>
-                      <div className="meta">{formatWeekdayDate(u.date)} {statusBadge(u)}{!u.affectsCash && <span>Charged to a card, not from cash</span>}{u.coveredByEarlierPayment && <span data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span>}</div>
+                      <div className="meta"><span className="up-wd">{formatWeekdayDate(u.date)}</span> {statusBadge(u)}{!u.affectsCash && <span>Charged to a card, not from cash</span>}{u.coveredByEarlierPayment && <span data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span>}</div>
                     </div>
                     <span className={`up-amount num ${u.cents > 0 ? 'pos' : ''}`}>
                       {u.status === 'unknown' ? <span className="faint">Not set</span> : <>{u.status === 'estimated' && <span className="approx" aria-label="about">≈</span>}<Money cents={u.cents} currency={u.currency ?? cur} sign="always" /></>}
@@ -289,6 +260,52 @@ export function Home() {
               </>
             )}
           </section>
+          {/* 4. What you have (Phase 10B): the accounts, then the recorded balance they add up to, as one compact statement */}
+          <section className="group balance-card" aria-labelledby="h-accounts">
+            <div className="group-head"><h2 className="group-title" id="h-accounts">Accounts</h2></div>
+            {/* Phase 8F: the accounts behind these figures (the engine's balance lines; only when there are two or more) */}
+            {accounts.rows.length > 0 && (
+              <ul className="bal-rows" data-testid="balance-rows" aria-label="Accounts">
+                {accounts.rows.map((r) => (
+                  <li key={r.accountId} className="acct-tile">
+                    <span className="bal-name">
+                      {r.name}{r.archived && <span className="faint"> · archived</span>}
+                      {r.pendingCents !== 0 && <span className="bal-pending">includes <Money cents={r.pendingCents} currency={cur} sign="always" /> pending</span>}
+                    </span>
+                    <span className={`num ${r.kind === 'cash' && r.cents < 0 ? 'neg' : ''}`}>
+                      {r.kind === 'card' ? (r.cents >= 0 ? <><Money cents={r.cents} currency={cur} /> <span className="faint">owed</span></> : <><Money cents={-r.cents} currency={cur} /> <span className="faint">in credit</span></>) : <Money cents={r.cents} currency={cur} />}
+                    </span>
+                  </li>
+                ))}
+                {accounts.more > 0 && <li className="bal-more"><button className="btn-link" onClick={() => navigate('/settings#accounts')}>{accounts.more} more account{accounts.more === 1 ? '' : 's'} in Settings</button></li>}
+              </ul>
+            )}
+            <div className="tile fig bal-total">
+              <div className="k"><h3 className="bal-k" id="h-bal">{TERMS.recordedBalance}</h3> <Why ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} /></div>
+              <div className={`v money ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></div>
+              <div className="s">{d.balances.cardOwedCents > 0 ? <>Across spendable accounts · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : 'Across spendable accounts'}</div>
+            </div>
+            {/* the engine's own notice: accounts in another currency are never converted or added to these totals */}
+            {currencyNotice && <p className="hint bal-currency" data-testid="home-currency-note">{currencyNotice.title}. {currencyNotice.detail}</p>}
+          </section>
+
+          {/* Phase 10H: this month's budget at a glance (the Budget screen's own figures, buildBudgetView); only when a budget is set */}
+          {budget.anyBudget && (
+            <section className="group budget-glance" aria-labelledby="h-budget" data-testid="home-budget">
+              <div className="group-head">
+                <h2 className="group-title" id="h-budget">Budget <span className="faint group-sub">· {formatMonthYear(today)}</span></h2>
+                <button className="btn-link" onClick={() => navigate('/budget')}>Open Budget</button>
+              </div>
+              <div className="tile">
+                <div className="bg-top"><span>{budget.summary.remainingCents < 0 ? 'Over budget' : 'Left to spend'}</span><b className="money" data-testid="home-budget-left"><Money cents={Math.abs(budget.summary.remainingCents)} currency={cur} /></b></div>
+                <div className={`hero-meter bg-meter ${budget.summary.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone`}>
+                  <span style={{ width: `${budget.totalPct}%` }} />
+                  <i style={{ left: `${budget.monthPct}%` }} />
+                </div>
+                <div className="bg-bot"><span><Money cents={budget.summary.spentBudgetedCents} currency={cur} /> spent of <Money cents={budget.summary.budgetedCents} currency={cur} /></span><span>Today</span></div>
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Phase 6B / 8F: one concise entry, only when Insights lists something (no empty card, no count of nothing) */}

@@ -50,16 +50,16 @@ test('Home: section titles sit above their lists; accounts and Upcoming are list
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour: 12 px controls, 20 px cards, headlines on the page; the main action is the accent blue', async ({ page }) => {
+test('shape and colour (Phase 10H): capsule buttons, 22 px grouped lists, headlines on the page; the main action is the system blue', async ({ page }) => {
   await sample(page);
-  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('12px');
-  expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(47, 87, 217)');
-  expect(await css(page, '.balance-card .tile', 'border-radius')).toBe('20px');
+  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('999px');
+  expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(0, 102, 214)'); // #0066D6
+  expect(await css(page, '.balance-card .tile', 'border-radius')).toBe('22px');
   expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgba(0, 0, 0, 0)');
   await go(page, '/budget');
   expect(await css(page, '.statement', 'background-color')).toBe('rgba(0, 0, 0, 0)');
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
-  expect(await css(page, '.page-head h1', 'font-size')).toBe('28px');
+  expect(await css(page, '.page-head h1', 'font-size')).toBe('34px');
 });
 
 test('glass: the phone tab bar and dialogs are blurred glass; more contrast makes them solid', async ({ page }) => {
@@ -77,9 +77,9 @@ test('glass: the phone tab bar and dialogs are blurred glass; more contrast make
 
 test('dark mode: the same structure; the tab bar stays 90 % opaque', async ({ page }) => {
   await sample(page, 390, 'dark');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(26, 38, 56, 0.9)');
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(28, 28, 30, 0.9)'); // Phase 10H: iOS dark grey
   expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgba(0, 0, 0, 0)');
-  expect(await css(page, '.balance-card .tile', 'background-color')).toBe('rgb(26, 38, 56)'); // #1A2638
+  expect(await css(page, '.balance-card .tile', 'background-color')).toBe('rgb(28, 28, 30)'); // Phase 10H #1C1C1E
 });
 
 test('phones: Ask Clarity, Clarity Capture and More are 44 px buttons in the top bar; wide screens keep the labelled buttons', async ({ page }) => {

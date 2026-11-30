@@ -29,19 +29,19 @@ test.describe('brand surface', () => {
     expect(await bg(page, '.overview > .sts')).toBe('rgba(0, 0, 0, 0)');
     await go(page, '/budget');
     expect(await bg(page, '.statement')).toBe('rgba(0, 0, 0, 0)');
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(23, 36, 58)'); // text #17243A
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(0, 0, 0)'); // Phase 10H text #000000
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(230, 236, 245)'); // dark text #E6ECF5
+    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)'); // Phase 10H dark text #FFFFFF
     expect(await bg(page, '.statement')).toBe('rgba(0, 0, 0, 0)');
-    expect(await bg(page, '.sidebar')).toBe('rgb(26, 38, 56)'); // Phase 10G dark surface #1A2638
+    expect(await bg(page, '.sidebar')).toBe('rgb(28, 28, 30)'); // Phase 10H dark surface #1C1C1E
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
-    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(142, 166, 242)'); // Phase 10G dark accent #8EA6F2
+    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(116, 177, 255)'); // Phase 10H dark accent #74B1FF
     await page.locator('.sidebar .nav-main .nav-item').first().focus();
     await page.keyboard.press('Shift+Tab'); // keyboard focus, so :focus-visible applies
     await expect(page.locator('.sidebar-add')).toBeFocused();
-    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(156, 178, 245)']); // Phase 10G dark focus #9CB2F5
+    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(116, 177, 255)']); // Phase 10H dark focus #74B1FF
   });
 });
 

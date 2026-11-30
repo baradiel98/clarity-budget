@@ -228,7 +228,7 @@ screen) and every copy rule stay.
 - **Not taken from the references** (they would invent features or remove qualifications): savings targets,
   streaks and fire emoji, "You are on Top of your Finances" style claims, card freeze, Add Money, merchant avatars.
 
-## Phase 10G: the owner's Moonsight look with iOS conventions (current)
+## Phase 10G: the owner's Moonsight look with iOS conventions (superseded by 10H)
 
 The owner's own app, Moonsight, is the reference (its stylesheet's values were used directly). It **supersedes the
 10F look**; every copy rule and qualification rule stays.
@@ -250,6 +250,28 @@ The owner's own app, Moonsight, is the reference (its stylesheet's values were u
 - **Add Transaction:** Today and Tomorrow buttons, then the date field itself (any date).
 - **Settings:** the sections are one grouped list with icon squares and chevrons on phones.
 - **Controls:** 12 px corners; the primary action is the accent blue.
+
+## Phase 10H: native iOS look (current)
+
+From the owner-approved prototype ("looks better") and the owner's choice of font (option 6 of six free faces).
+Supersedes the 10G look; the 10G phone structure (top actions, four tabs plus the add button) and every copy and
+qualification rule stay.
+
+- **Type:** **Inter** for all text and numbers on every device (SIL Open Font License; Schibsted Grotesk removed).
+  Large titles 34/41 weight 700; section headers 13 px uppercase in the secondary grey; headline figures weight 600.
+- **Colour (iOS):** ground #F2F2F7 / #000000, groups #FFFFFF / #1C1C1E, text #000000 / #FFFFFF, secondary text
+  #57575D / #B8B8BD (darker than iOS's own greys so they keep 5.5:1), system blue #0066D6 / #74B1FF (darkened /
+  lightened from #007AFF / #0A84FF to pass 4.5:1 as text), green #1E7A35 / #30D158, orange #C93400 / #FF9F0A.
+- **Surfaces:** flat grouped lists (radius 22, no outline, no shadow); values right-aligned; no icon squares
+  (category icons are plain grey glyphs; income glyphs green); Settings sections without icons.
+- **Buttons:** capsules; the primary is the system blue. Phones: Ask, Capture and More are 44 px glass circles at the
+  top right (no wordmark; Home is a tab); the add button is a glass circle beside the four-tab glass capsule.
+- **Home order:** Safe to Spend (with its low point and caveats), What happens next (the month's figures in one split
+  box, next income, the chart), Upcoming, Accounts, **this month's budget** (new on Home: left to spend, spent of
+  budgeted, a Today mark; only when a budget is set), then Needs attention and Recent. Wide screens: Safe to Spend and
+  the forecast on the left; Upcoming, Accounts and the budget on the right.
+- **Upcoming rows:** a calendar date block ("18 NOV"; the full date stays for screen readers), the name and status, the
+  amount with Mark paid or Record under it.
 
 ## Not yet done (later phases)
 
