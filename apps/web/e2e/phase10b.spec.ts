@@ -76,16 +76,13 @@ test.describe('Home hierarchy', () => {
     }
   });
 
-  test('phones and tablets: reading order Safe to Spend → What happens next → Upcoming → Accounts → Budget → Recent; separate panels', async ({ page }) => {
+  test('phones and tablets: reading order Safe to Spend → Upcoming → Accounts → Budget → What happens next → Recent; separate panels', async ({ page }) => {
     for (const w of [375, 390, 430, 768, 1024]) {
       await sample(page, w, 'light', 844);
       const ys = [];
-      for (const sel of ['.overview > .sts', '.overview > .outlook', '.overview > .upcoming-card', '.overview > .balance-card', '[aria-labelledby="h-recent"]']) ys.push((await box(page, sel)).y);
-      expect(ys[1]).toBeGreaterThan(ys[0]!); // Phase 10H: one column below 1081 px
-      expect(ys[2]).toBeGreaterThan(ys[1]!);
-      expect(ys[3]).toBeGreaterThan(ys[2]!);
-      expect(ys[4]).toBeGreaterThan(ys[3]!);
-      const [sts, next] = [await box(page, '.overview > .sts'), await box(page, '.overview > .outlook')];
+      for (const sel of ['.overview > .sts', '.overview > .upcoming-card', '.overview > .balance-card', '.overview > .budget-glance', '.overview > .outlook', '[aria-labelledby="h-recent"]']) ys.push((await box(page, sel)).y);
+      for (let i = 1; i < ys.length; i++) expect(ys[i], `${w} #${i}`).toBeGreaterThan(ys[i - 1]!); // Phase 10I: one column below 1081 px, in this order
+      const [sts, next] = [await box(page, '.overview > .sts'), await box(page, '.overview > .upcoming-card')];
       expect(next.y - (sts.y + sts.height)).toBeGreaterThan(20); // not joined below 1081 px
       expect(await noSideways(page)).toBeLessThanOrEqual(0);
     }
@@ -178,7 +175,7 @@ test.describe('navigation', () => {
     for (const w of [370, 375, 390, 430]) {
       await sample(page, w, 'light', 844);
       const bar = page.getByRole('navigation', { name: 'Main (compact)' });
-      const slots = bar.locator('.tabbar > *, :scope > .fab');
+      const slots = bar.locator('.tabbar .tab, :scope > .fab'); // Phase 10I: the bar also holds the decorative lens
       const names = await slots.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
       expect(names).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Add Transaction']);
       await expect(page.getByRole('button', { name: 'More' })).toBeVisible(); // in the top bar
@@ -265,7 +262,7 @@ test.describe('navigation', () => {
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));
     expect((await marker()).t).toBe('0.14s');
-    await expect.poll(async () => (await marker()).s).toBe('rgba(0, 122, 255, 0.1)'); // Phase 10H: the current page on a soft system blue (accentSoft)
+    await expect.poll(async () => (await marker()).s).toBe('rgba(29, 99, 216, 0.11)'); // Phase 10I: the current page on the soft blue (accentSoft)
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
   });

@@ -56,7 +56,7 @@ test.describe('Phase 10A type foundation', () => {
     });
   }
 
-  test('type roles (Phase 10H): body 16/24, page title 34/41, section title 13/18 small caps, figure label 14, headline 64 wide, 13.5 vw (max 58) on phones', async ({ page }) => {
+  test('type roles (Phase 10H): body 16/24, page title 34/41, section title 13/18 small caps, figure label 14, headline 64 wide, 13.5 vw (max 50, Phase 10I card) on phones', async ({ page }) => {
     await sample(page, 1440);
     expect(await px(page, 'body')).toBe(16);
     expect(await px(page, 'body', 'lineHeight')).toBe(24);
@@ -73,17 +73,17 @@ test.describe('Phase 10A type foundation', () => {
     expect(await px(page, 'table.data th')).toBe(13);
     await page.setViewportSize({ width: 390, height: 844 });
     await go(page, '/');
-    expect(await px(page, '[data-testid="safe-to-spend"]')).toBeCloseTo(52.65, 1); // 13.5 vw of 390 px (under the 58 px cap)
+    expect(await px(page, '[data-testid="safe-to-spend"]')).toBe(50); // Phase 10I: 13.5 vw of 390 px is 52.65, capped at 50 px inside the padded card
     // weights: 400, 500 and 600 only, across the whole Home screen
     const weights = await page.evaluate(() => [...new Set([...document.querySelectorAll('body *')].map((e) => getComputedStyle(e).fontWeight))].sort());
     for (const w of weights) expect(['400', '500', '600', '700', '800']).toContain(w); // Phase 10G, Schibsted Grotesk: body 400, labels 500, emphasis 600, figures 700, titles and headlines 800
   });
 
-  test('secondary greys: #57575D in light, #B8B8BD in dark (Phase 10H, iOS greys at ≥ 5.5:1)', async ({ page }) => {
+  test('secondary greys: #4F596A in light, #A3AEBF in dark (Phase 10I runway palette, ≥ 5.5:1)', async ({ page }) => {
     await sample(page, 1440, 'light');
-    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(87, 87, 93)');
+    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(79, 89, 106)');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(184, 184, 189)');
+    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(163, 174, 191)');
   });
 
   test('Budget on a phone: what is left leads the row; the editable amount does not outweigh it', async ({ page }) => {

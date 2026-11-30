@@ -10,9 +10,10 @@ import { useRouter } from '../lib/router';
 import { useData, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
 import { ForecastChart } from '../ui/ForecastChart';
-import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
+import { Runway } from '../ui/Runway';
+import { categoryColors } from '../ui/categoryColor';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -59,6 +60,7 @@ export function Home() {
   const accounts = useMemo(() => balanceRows(d.balances), [d.balances]);
   const currencyNotice = useMemo(() => d.warnings.find((w) => w.id === 'currency'), [d.warnings]);
   const cats = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
+  const colors = useMemo(() => categoryColors(data.categories), [data.categories]); // Phase 10I: a category dot instead of an icon
   const Why = ({ ex, label }: { ex: Explanation; label: string }) => (
     <button className="why" aria-label={`${TERMS.whyThisNumber} ${label}`} title={TERMS.whyThisNumber} onClick={() => ui.explain(ex)}>
       <CircleHelp size={15} />
@@ -103,6 +105,8 @@ export function Home() {
             <p className="t-callout muted sts-context">
               {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : <span className={sts.dependableIncome ? undefined : 'warn'} data-testid="sts-caption">{sts.caption}</span>}
             </p>
+            {/* Phase 10I: the runway from today to the end of Safe to Spend's period */}
+            <Runway today={today} end={sts.horizonEnd} items={[...d.upcoming, ...d.upcomingLater]} low={sts.lowPoint} currency={cur} />
             {show.stsLow && (
               <div className="sts-low" data-testid="sts-low">
                 <span>{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} <span className="sub">· {formatShortDate(sts.lowPoint.date)}</span></span>
@@ -114,76 +118,6 @@ export function Home() {
             <div className="sts-actions">
               <button className="btn btn-secondary" onClick={() => ui.openAfford()}>{TERMS.canIAfford}</button>
               <button className="btn-link" data-testid="why-sts" onClick={() => ui.explain(view.stsExplanation)}>{TERMS.whyThisNumber}</button>
-            </div>
-          </section>
-
-          {/* 2. What happens next (Phase 10H order: right after Safe to Spend) (Phase 10B): month-end, the month's low, the next income and the chart, read as one story
-              that continues Safe to Spend (on wide screens it is the same panel) */}
-          <section className="group outlook" aria-labelledby="h-next">
-            <div className="group-head outlook-head">
-              <h2 className="group-title" id="h-next">What happens next</h2>
-            </div>
-            <p className="hint outlook-scope" data-testid="outlook-scope">
-              {sts.horizonEnd === d.monthEnd.date
-                ? `Through ${formatShortDate(d.monthEnd.date)}, the same period Safe to Spend looks through.`
-                : `Through ${formatShortDate(d.monthEnd.date)}, the end of this month. Safe to Spend looks further, through ${formatShortDate(sts.horizonEnd)}.`}
-            </p>
-            <div className="outlook-figures metric-tiles" data-testid="outlook-figures">
-              <div className="fig tile">
-                <div className="k">{TERMS.projectedMonthEnd} <Why ex={d.monthEnd.explanation} label={TERMS.projectedMonthEnd} /></div>
-                <div style={fitChars(formatCents(d.monthEnd.cents, cur))} className={`v money ${d.monthEnd.cents < 0 ? 'neg' : ''}`} data-testid="month-end"><Money cents={d.monthEnd.cents} currency={cur} animate splitCents /></div>
-                <div className="s delta">
-                  {delta >= 0 ? <TrendingUp size={14} className="pos" /> : <TrendingDown size={14} className="neg" />}
-                  <span><Money cents={Math.abs(delta)} currency={cur} /> {delta >= 0 ? 'more' : 'less'} than you have today, by {formatShortDate(d.monthEnd.date)}.</span>
-                </div>
-              </div>
-              {show.monthLow && (
-                <div className="fig tile" data-testid="lowest-month">
-                  <div className="k">{TERMS.lowestBalance} <Why ex={d.lowestThroughMonthEnd.explanation} label={TERMS.lowestBalance} /></div>
-                  <div style={fitChars(formatCents(d.lowestThroughMonthEnd.cents, cur))} className={`v money ${d.lowestThroughMonthEnd.cents < 0 ? 'neg' : ''}`} data-testid="lowest"><Money cents={d.lowestThroughMonthEnd.cents} currency={cur} animate splitCents /></div>
-                  <div className="s">{LOWEST_MONTH_SUB(formatShortDate(d.lowestThroughMonthEnd.date), formatShortDate(d.monthEnd.date))}</div>
-                </div>
-              )}
-              {show.lowBeforeIncome && d.lowestBeforeNextIncome && (
-                <div className="fig tile" data-testid="lowest-before-income">
-                  <div className="k">{TERMS.lowestBeforeIncome} <Why ex={d.lowestBeforeNextIncome.explanation} label={TERMS.lowestBeforeIncome} /></div>
-                  <div style={fitChars(formatCents(d.lowestBeforeNextIncome.cents, cur))} className={`v money ${d.lowestBeforeNextIncome.cents < 0 ? 'neg' : ''}`}><Money cents={d.lowestBeforeNextIncome.cents} currency={cur} animate /></div>
-                  <div className="s">{formatShortDate(d.lowestBeforeNextIncome.date)} · next income {formatShortDate(d.lowestBeforeNextIncome.nextIncome.date)}</div>
-                </div>
-              )}
-              {show.endOfDay && (
-                <div className="fig tile" data-testid="end-of-day">
-                  <div className="k">{TERMS.endOfDay} <Why ex={d.endOfDay.explanation} label={TERMS.endOfDay} /></div>
-                  <div style={fitChars(formatCents(d.endOfDay.cents, cur))} className={`v money ${d.endOfDay.cents < 0 ? 'neg' : ''}`}><Money cents={d.endOfDay.cents} currency={cur} animate /></div>
-                  <div className="s">After what is scheduled today</div>
-                </div>
-              )}
-            </div>
-
-            <div className="tile outlook-chart">
-            <div className="next-income" role="group" aria-label="Next income" data-testid="next-income">
-              <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
-              {d.nextIncome ? (
-                <>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="overline">Next income</div>
-                    <div className="t-callout">{d.nextIncome.name} · {formatWeekdayDate(d.nextIncome.date)}</div>
-                  </div>
-                  <div className="num pos" style={{ fontWeight: 600 }}><Money cents={d.nextIncome.amountCents} currency={cur} sign="always" /></div>
-                </>
-              ) : (
-                <div style={{ minWidth: 0 }}>
-                  <div className="overline">Next income</div>
-                  <div className="t-callout muted">None with a known amount is scheduled. <button className="btn-link" onClick={() => navigate('/planning')}>Add income</button></div>
-                </div>
-              )}
-            </div>
-
-            <div className="row between wrap chart-head">
-              <span className="overline">Cash over time</span>
-              <Segmented label="Chart range" value={range} onChange={setRange} options={[{ value: 'month', label: 'Month-end' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />
-            </div>
-            <ForecastChart history={history} forecast={forecast} currency={cur} reserve={data.settings.minReserveCents} monthEnd={d.monthEnd.date} />
             </div>
           </section>
 
@@ -306,6 +240,76 @@ export function Home() {
               </div>
             </section>
           )}
+          {/* 5. What happens next (Phase 10I: after the budget; the runway now leads) (Phase 10B): month-end, the month's low, the next income and the chart, read as one story
+              that continues Safe to Spend (on wide screens it is the same panel) */}
+          <section className="group outlook" aria-labelledby="h-next">
+            <div className="group-head outlook-head">
+              <h2 className="group-title" id="h-next">What happens next</h2>
+            </div>
+            <p className="hint outlook-scope" data-testid="outlook-scope">
+              {sts.horizonEnd === d.monthEnd.date
+                ? `Through ${formatShortDate(d.monthEnd.date)}, the same period Safe to Spend looks through.`
+                : `Through ${formatShortDate(d.monthEnd.date)}, the end of this month. Safe to Spend looks further, through ${formatShortDate(sts.horizonEnd)}.`}
+            </p>
+            <div className="outlook-figures metric-tiles" data-testid="outlook-figures">
+              <div className="fig tile">
+                <div className="k">{TERMS.projectedMonthEnd} <Why ex={d.monthEnd.explanation} label={TERMS.projectedMonthEnd} /></div>
+                <div style={fitChars(formatCents(d.monthEnd.cents, cur))} className={`v money ${d.monthEnd.cents < 0 ? 'neg' : ''}`} data-testid="month-end"><Money cents={d.monthEnd.cents} currency={cur} animate splitCents /></div>
+                <div className="s delta">
+                  {delta >= 0 ? <TrendingUp size={14} className="pos" /> : <TrendingDown size={14} className="neg" />}
+                  <span><Money cents={Math.abs(delta)} currency={cur} /> {delta >= 0 ? 'more' : 'less'} than you have today, by {formatShortDate(d.monthEnd.date)}.</span>
+                </div>
+              </div>
+              {show.monthLow && (
+                <div className="fig tile" data-testid="lowest-month">
+                  <div className="k">{TERMS.lowestBalance} <Why ex={d.lowestThroughMonthEnd.explanation} label={TERMS.lowestBalance} /></div>
+                  <div style={fitChars(formatCents(d.lowestThroughMonthEnd.cents, cur))} className={`v money ${d.lowestThroughMonthEnd.cents < 0 ? 'neg' : ''}`} data-testid="lowest"><Money cents={d.lowestThroughMonthEnd.cents} currency={cur} animate splitCents /></div>
+                  <div className="s">{LOWEST_MONTH_SUB(formatShortDate(d.lowestThroughMonthEnd.date), formatShortDate(d.monthEnd.date))}</div>
+                </div>
+              )}
+              {show.lowBeforeIncome && d.lowestBeforeNextIncome && (
+                <div className="fig tile" data-testid="lowest-before-income">
+                  <div className="k">{TERMS.lowestBeforeIncome} <Why ex={d.lowestBeforeNextIncome.explanation} label={TERMS.lowestBeforeIncome} /></div>
+                  <div style={fitChars(formatCents(d.lowestBeforeNextIncome.cents, cur))} className={`v money ${d.lowestBeforeNextIncome.cents < 0 ? 'neg' : ''}`}><Money cents={d.lowestBeforeNextIncome.cents} currency={cur} animate /></div>
+                  <div className="s">{formatShortDate(d.lowestBeforeNextIncome.date)} · next income {formatShortDate(d.lowestBeforeNextIncome.nextIncome.date)}</div>
+                </div>
+              )}
+              {show.endOfDay && (
+                <div className="fig tile" data-testid="end-of-day">
+                  <div className="k">{TERMS.endOfDay} <Why ex={d.endOfDay.explanation} label={TERMS.endOfDay} /></div>
+                  <div style={fitChars(formatCents(d.endOfDay.cents, cur))} className={`v money ${d.endOfDay.cents < 0 ? 'neg' : ''}`}><Money cents={d.endOfDay.cents} currency={cur} animate /></div>
+                  <div className="s">After what is scheduled today</div>
+                </div>
+              )}
+            </div>
+
+            <div className="tile outlook-chart">
+            <div className="next-income" role="group" aria-label="Next income" data-testid="next-income">
+              <div className={`cat-icon ${d.nextIncome ? 'inflow' : ''}`}><ArrowDownLeft size={17} /></div>
+              {d.nextIncome ? (
+                <>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="overline">Next income</div>
+                    <div className="t-callout">{d.nextIncome.name} · {formatWeekdayDate(d.nextIncome.date)}</div>
+                  </div>
+                  <div className="num pos" style={{ fontWeight: 600 }}><Money cents={d.nextIncome.amountCents} currency={cur} sign="always" /></div>
+                </>
+              ) : (
+                <div style={{ minWidth: 0 }}>
+                  <div className="overline">Next income</div>
+                  <div className="t-callout muted">None with a known amount is scheduled. <button className="btn-link" onClick={() => navigate('/planning')}>Add income</button></div>
+                </div>
+              )}
+            </div>
+
+            <div className="row between wrap chart-head">
+              <span className="overline">Cash over time</span>
+              <Segmented label="Chart range" value={range} onChange={setRange} options={[{ value: 'month', label: 'Month-end' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />
+            </div>
+            <ForecastChart history={history} forecast={forecast} currency={cur} reserve={data.settings.minReserveCents} monthEnd={d.monthEnd.date} />
+            </div>
+          </section>
+
         </div>
 
         {/* Phase 6B / 8F: one concise entry, only when Insights lists something (no empty card, no count of nothing) */}
@@ -360,10 +364,9 @@ export function Home() {
                   const rowCur = recentRowCurrency(t, data.accounts, cur); // Phase 9P: the account's own currency, never converted
                   return (
                     <button key={t.id} className={`list-row ${isFresh(t.id) ? 'fresh' : ''}`} onClick={() => ui.openAdd({ editId: t.id })} aria-label={`Edit ${t.merchant || t.kind}`}>
-                      <span className={`cat-icon ${r.inflow ? 'inflow' : ''}`}><CategoryIcon name={t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon} /></span>
                       <span style={{ minWidth: 0 }}>
                         <span className="title" style={{ display: 'block' }}>{r.title}</span>
-                        <span className="meta">{formatShortDate(t.date)} · {r.meta}</span>
+                        <span className="meta">{t.categoryId && colors.get(t.categoryId) && <i className="cdot" aria-hidden style={{ background: colors.get(t.categoryId) }} />}{formatShortDate(t.date)} · {r.meta}</span>
                       </span>
                       <span className={`num ${r.inflow ? 'pos' : ''}`} style={{ fontWeight: 600 }}><Money cents={r.cents} currency={rowCur} sign={r.sign} /></span>
                     </button>

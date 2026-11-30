@@ -204,13 +204,17 @@ export function Transactions() {
           </>
         }
       >
-        <div className="tx-totals" data-testid="tx-totals">
-          <div className="hero-figures">
-            <div><div className="k">Spending</div><div className="v lead num" style={fitChars(formatCents(totals.spendingCents, totalsCur))}><Money cents={totals.spendingCents} currency={totalsCur} splitCents /></div></div>
-            <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} /></div></div>
-            <div><div className="k">Net</div><div className={`v num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></div></div>
-            {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}
+        <div className="tx-totals tx-sum" data-testid="tx-totals">
+          {/* Phase 10I: income against spending as one split bar, then the net (same figures as before) */}
+          <div className="sum-pair">
+            <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} splitCents /></div></div>
+            <div className="right"><div className="k">Spending</div><div className="v lead num" style={fitChars(formatCents(totals.spendingCents, totalsCur))}><Money cents={totals.spendingCents} currency={totalsCur} splitCents /></div></div>
           </div>
+          {(totals.incomeCents > 0 || totals.spendingCents > 0) && (
+            <div className="split" aria-hidden><span className="a" style={{ flexGrow: Math.max(0, totals.incomeCents) }} /><span className="b" style={{ flexGrow: Math.max(0, totals.spendingCents) }} /></div>
+          )}
+          <div className="sum-net"><span className="k">Net</span><b className={`num ${totals.netCents < 0 ? 'neg' : 'pos'}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></b></div>
+          {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}
           <p className="hero-sub" data-testid="tx-scope">
             {recordedRows.length} recorded transaction{recordedRows.length === 1 ? '' : 's'} · {periodLabel}{filtered ? ' · filtered' : ''}
             {plannedRows.length > 0 ? ` · ${plannedRows.length} planned not included` : ''}

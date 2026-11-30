@@ -47,11 +47,11 @@ test('Add Transaction: Today is chosen; Tomorrow fills in the next day; the date
   expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
 });
 
-test('lists (Phase 10H): category icons are plain glyphs in the secondary grey; income glyphs green', async ({ page }) => {
+test('lists (Phase 10H, 10I): category icons in Transactions are plain glyphs in the secondary grey (Recent on Home uses dots, phase10i)', async ({ page }) => {
   await sample(page, 390);
-  const recent = page.getByTestId('recent');
-  const groceries = recent.getByRole('button', { name: 'Edit Whole Foods' }).locator('.cat-icon');
-  expect(await groceries.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(['rgba(0, 0, 0, 0)', 'rgb(87, 87, 93)']); // #57575D
+  await go(page, '/transactions');
+  const groceries = page.locator('main').getByRole('button', { name: /Whole Foods/ }).first().locator('.cat-icon');
+  expect(await groceries.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(['rgba(0, 0, 0, 0)', 'rgb(79, 89, 106)']); // Phase 10I #4F596A
 });
 
 test('Settings on phones: the sections are one grouped list (no icon squares, Phase 10H); each opens its section', async ({ page }) => {
@@ -66,7 +66,7 @@ test('Settings on phones: the sections are one grouped list (no icon squares, Ph
   await expect(page.locator('#backup')).toBeInViewport();
 });
 
-test('headlines fit narrow phones (13.5 vw, at most 58 px) with no sideways scroll on the statement screens', async ({ page }) => {
+test('headlines fit narrow phones (13.5 vw, at most 50 px in the Phase 10I card) with no sideways scroll on the statement screens', async ({ page }) => {
   for (const w of [320, 375, 390]) {
     await sample(page, w);
     for (const path of ['/', '/transactions', '/budget', '/planning', '/insights']) {
@@ -79,11 +79,11 @@ test('headlines fit narrow phones (13.5 vw, at most 58 px) with no sideways scro
       expect(cut, `${w}px ${path}`).toEqual([]);
     }
     await go(page, '/budget');
-    expect(await page.getByTestId('budget-left').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeCloseTo(Math.min(58, w * 0.135), 1);
+    expect(await page.getByTestId('budget-left').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeCloseTo(Math.min(50, w * 0.135), 1);
   }
 });
 
-test('a seven-figure amount (Spending $1,236,291.62) is shown whole at 320 px: the long-amount size steps in', async ({ page }) => {
+test('a seven-figure amount (Spending $1,236,291.62) is shown whole at 320 px, inside its card (Phase 10I: the pair wraps when it must)', async ({ page }) => {
   await sample(page, 1280);
   await page.keyboard.press('n');
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
@@ -96,7 +96,10 @@ test('a seven-figure amount (Spending $1,236,291.62) is shown whole at 320 px: t
   const lead = page.locator('.statement .v.lead');
   await expect(lead).toHaveText('$1,236,291.62'); // November's sample spending $1,723.73 + $1,234,567.89
   await page.waitForTimeout(150);
-  expect(await lead.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(32); // 13 characters → 32 px
+  expect(await lead.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(22); // Phase 10I: the summary figures are 22 px at every length
   expect(await lead.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  const [l, card] = [(await lead.boundingBox())!, (await page.locator('.statement').first().boundingBox())!];
+  expect(l.x).toBeGreaterThanOrEqual(card.x);
+  expect(l.x + l.width).toBeLessThanOrEqual(card.x + card.width);
   expect(await noSideways(page)).toBeLessThanOrEqual(0);
 });

@@ -251,7 +251,7 @@ The owner's own app, Moonsight, is the reference (its stylesheet's values were u
 - **Settings:** the sections are one grouped list with icon squares and chevrons on phones.
 - **Controls:** 12 px corners; the primary action is the accent blue.
 
-## Phase 10H: native iOS look (current)
+## Phase 10H: native iOS look (superseded by 10I)
 
 From the owner-approved prototype ("looks better") and the owner's choice of font (option 6 of six free faces).
 Supersedes the 10G look; the 10G phone structure (top actions, four tabs plus the add button) and every copy and
@@ -272,6 +272,35 @@ qualification rule stay.
   the forecast on the left; Upcoming, Accounts and the budget on the right.
 - **Upcoming rows:** a calendar date block ("18 NOV"; the full date stays for screen readers), the name and status, the
   amount with Mark paid or Record under it.
+
+## Phase 10I: the "runway" direction and the glass tab bar (current)
+
+From the owner-approved prototype ("That looks a lot better"), chosen after the owner rejected looking too much like
+Copilot (no centred title in a coloured band, no pill tabs in the header, no raised $ sign, no uppercase tinted category
+pills, no TOTAL SPENT / INCOME / NET strip). Supersedes the 10H look; Inter, the phone structure and every copy and
+qualification rule stay.
+
+- **Ground:** a soft blue wash at the top of each page fading into #F3F5F9 (dark: #14213A into #0C1018).
+- **Page head:** the date above a left-aligned title (30/36 on phones); the title stays the h1.
+- **Cards:** white, radius 22, a soft shadow (none in dark mode). Headline panels (Safe to Spend, Budget, Transactions
+  and the other statements) are cards again.
+- **Colour:** text #0F1B2D / #EEF2F8; secondary greys #3A4558, #4F596A / #C7CFDB, #A3AEBF; blue #1A5BC8 / #6EA4FF;
+  green #127842 / #45CC8A; orange #A94E0A / #F0A24C; red #C4314B / #FF7A8A. Contrast tests unchanged.
+- **The runway (signature visual):** Safe to Spend's period as a line from today to its last day; paydays are green
+  marks above it, cash bills and transfers grey marks below, the lowest point a ring (red when below zero). It draws
+  only the dashboard's own items and Safe to Spend's own low point, and is described in one sentence for screen
+  readers. The low-point line under it carries the same ring; its amount and date stay in words.
+- **Home order:** Safe to Spend (with the runway), Upcoming, Accounts, this month's budget, then What happens next,
+  Needs attention and Recent. Wide screens keep Safe to Spend and the forecast on the left.
+- **Upcoming:** soft blue calendar tiles. **Recent:** a category dot before the date instead of an icon.
+- **Transactions summary:** Income and Spending side by side, one split bar in proportion (decorative; the figures say
+  it), the Net under it.
+- **Tab bar (phones):** a liquid-glass capsule (web approximation: 86 % fill / 86 % in dark, blur and saturation, bright
+  inner edge) with a lighter glass lens on the current tab. Press and slide left or right to move the lens; letting go
+  opens that tab; tapping still works. Scrolling down slides the tabs away; scrolling up, the top or end of the page, a
+  page change or keyboard focus brings them back. **Add never hides:** a 58 px blue rounded square beside the bar.
+  Readability rule (replaces "at least 90 % opaque"): every label is at least 4.5:1 against the fill composited over
+  the background, a card, the blue and body text.
 
 ## Not yet done (later phases)
 

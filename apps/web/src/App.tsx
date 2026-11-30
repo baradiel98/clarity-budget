@@ -10,6 +10,7 @@ import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
 import { ExplainDialog } from './ui/Explain';
 import { Dialog } from './ui/Dialog';
+import { TabBar } from './ui/TabBar';
 import { AccountPreview } from './features/AccountPreview';
 import { Ask } from './features/Ask';
 import { AddTransactionDialog } from './features/AddTransaction';
@@ -222,16 +223,15 @@ function Shell() {
         </main>
       </div>
 
-      {/* phone-width navigation (Phase 10G): four tabs in a glass capsule, the add button beside it; More is in the top bar */}
-      <nav className="tabnav" aria-label="Main (compact)">
-        <div className="tabbar">
-          {tab(NAV[0]!)}
-          {tab(NAV[1]!)}
-          {tab(NAV[2]!)}
-          {tab(NAV[3]!)}
-        </div>
-        <button className="tab-add fab" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={28} strokeWidth={2.3} /></button>
-      </nav>
+      {/* phone-width navigation (Phase 10I): four tabs in a liquid-glass capsule with a draggable lens; it slides away on
+          scroll down. The add button beside it always stays. More is in the top bar. */}
+      <TabBar
+        path={path}
+        label="Main (compact)"
+        tabs={NAV.slice(0, 4).map((n) => ({ to: n.to, node: tab(n) }))}
+        onPick={navigate}
+        after={<button className="tab-add fab" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={28} strokeWidth={2.3} /></button>}
+      />
 
       {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
       {afford && <AffordDialog onClose={() => setAfford(false)} />}

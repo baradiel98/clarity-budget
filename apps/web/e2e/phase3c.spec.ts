@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tabLabelWorstContrast } from './helpers';
 
 async function sample(page: Page, width: number, height = 900, scheme: 'dark' | 'light' = 'dark') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -195,11 +196,12 @@ test('7–8. one name for the recorded balance; clear affordability label', asyn
   await expect(page.getByTestId('afford-result')).toContainText('Safe to Spend after this purchase');
 });
 
-test('9. phone tab bar is nearly opaque', async ({ page }) => {
+test('9. phone tab bar labels stay readable over anything that scrolls under the glass', async ({ page }) => {
+  // Phase 10I: the bar is see-through glass (owner request), so readability is checked as contrast, not opacity:
+  // every label against the fill composited over the background, a card, the accent and body text is at least 4.5:1.
   for (const scheme of ['dark', 'light'] as const) {
     await sample(page, 390, 844, scheme);
-    const alpha = await page.locator('.tabbar').evaluate((e) => { const c = getComputedStyle(e).backgroundColor; const m = c.match(/[\d.]+/g)!.map(Number); return c.startsWith('rgba') || c.includes('/') ? m[3] ?? 1 : 1; });
-    expect(alpha, scheme).toBeGreaterThanOrEqual(0.9);
+    expect(await tabLabelWorstContrast(page), scheme).toBeGreaterThanOrEqual(4.5);
   }
 });
 

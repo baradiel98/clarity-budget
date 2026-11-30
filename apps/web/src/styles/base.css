@@ -1860,3 +1860,128 @@ body { font-weight: 400; font-feature-settings: normal; }
 .capture-input:focus-within { box-shadow: 0 0 0 3px var(--c-accent-soft), 0 10px 32px color-mix(in srgb, var(--c-accent) 10%, transparent) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --tabbar-fill: rgba(28, 28, 30, 0.9); } }
 :root[data-theme='dark'] { --tabbar-fill: rgba(28, 28, 30, 0.9); }
+
+/* ═════════ Phase 10I: the "runway" direction (owner-approved prototype), supersedes the 10H look ═════════
+   A soft blue wash at the top of the page; the date above a left-aligned title; white cards with a soft shadow; Safe to
+   Spend's period drawn as a runway; calendar tiles for Upcoming; category dots in Recent; income vs spending as one
+   split bar; a liquid-glass tab bar (draggable lens, hides on scroll down) beside an always-visible Add button.
+   Rules: docs/design-language.md. */
+:root { --wash: #DCE7FB; --card-shadow: 0 6px 20px rgba(20, 40, 80, 0.06), 0 1px 2px rgba(20, 40, 80, 0.05);
+  --tabbar-fill: rgba(255, 255, 255, 0.86); --lens-fill: color-mix(in srgb, var(--c-accent-soft) 70%, rgba(255, 255, 255, 0.6)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --wash: #14213A; --card-shadow: none; --tabbar-fill: rgba(21, 27, 38, 0.86); --lens-fill: rgba(110, 164, 255, 0.18); } }
+:root[data-theme='dark'] { --wash: #14213A; --card-shadow: none; --tabbar-fill: rgba(21, 27, 38, 0.86); --lens-fill: rgba(110, 164, 255, 0.18); }
+body { background: linear-gradient(180deg, var(--wash) 0, var(--c-bg) 330px) no-repeat, var(--c-bg); }
+
+/* page head: the date above a left-aligned title (the heading stays first for assistive technology) */
+.page-head > div:first-child:has(> h1 + .sub) { display: flex; flex-direction: column-reverse; }
+.page-head .sub { font-size: 14px; font-weight: 500; color: var(--c-text-tertiary); margin: 0 0 2px; }
+@media (max-width: 900px) { .page-head h1 { font-size: 30px; line-height: 36px; letter-spacing: -0.02em; } }
+
+/* cards: white with a soft shadow (flat in dark mode); the headline panels are cards again */
+.card, .balance-card .bal-rows, .up-stack, .home-bottom > .group > .tile, .budget-glance .tile, .metric-tiles { box-shadow: var(--card-shadow) !important; }
+.card .tile, .card .bal-rows, .card .up-stack, .card .metric-tiles { box-shadow: none !important; }
+.card.statement, .statement { background: var(--c-surface) !important; color: var(--c-text); border-radius: var(--radius-card) !important; box-shadow: var(--card-shadow) !important; padding: 22px 24px 20px !important; }
+@media (max-width: 900px) {
+  .card.statement, .statement { padding: 18px 18px 16px !important; }
+  /* the headline now sits inside a padded card (36 px narrower): 13.5 vw, at most 50 px; long amounts step down to fit
+     252 px, the narrowest content width (11-12 characters 34 px, 13 or more 28 px) */
+  .t-hero, .statement .t-hero, .statement .hero-figure .v, .statement .hero-figures .v.lead { font-size: min(50px, 13.5vw); }
+  .t-hero.fit, .card .t-hero.fit { --fit-max: min(50px, 13.5vw); }
+  .statement .hero-figure .v[style*="--chars: 11"], .statement .hero-figure .v[style*="--chars: 12"],
+  .statement .hero-figures .v.lead[style*="--chars: 11"], .statement .hero-figures .v.lead[style*="--chars: 12"] { font-size: 34px; }
+  .statement .hero-figure .v:is([style*="--chars: 13"], [style*="--chars: 14"], [style*="--chars: 15"], [style*="--chars: 16"], [style*="--chars: 17"], [style*="--chars: 18"]),
+  .statement .hero-figures .v.lead:is([style*="--chars: 13"], [style*="--chars: 14"], [style*="--chars: 15"], [style*="--chars: 16"], [style*="--chars: 17"], [style*="--chars: 18"]) { font-size: 28px; }
+}
+.capture-input:focus-within { box-shadow: 0 0 0 3px var(--c-accent-soft), 0 6px 20px rgba(20, 40, 80, 0.06) !important; } /* not var(--card-shadow): it is `none` in dark mode, which would void the list */
+.card-title, .group-title { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+.t-hero, .statement .t-hero, .statement .hero-figure .v, .statement .hero-figures .v.lead { font-weight: 700 !important; }
+
+/* the runway */
+.runway { margin: 14px 0 4px; }
+.rw-pic { position: relative; height: 110px; }
+.rw-track { position: absolute; left: 0; right: 0; top: 52px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--c-accent) 0%, color-mix(in srgb, var(--c-accent) 30%, var(--c-surface-pressed)) 100%); }
+.rw-tick { position: absolute; width: 2px; margin-left: -1px; border-radius: 1px; }
+.rw-in { top: 28px; height: 22px; background: var(--c-positive); }
+.rw-in::after { content: ''; position: absolute; top: -6px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--c-positive); }
+.rw-out { top: 62px; height: 16px; background: var(--c-text-tertiary); opacity: 0.55; }
+.rw-low { position: absolute; top: 46px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--c-surface); border: 3px solid var(--c-text-tertiary); box-sizing: border-box; }
+.rw-low.short { border-color: var(--c-negative); }
+.rw-edge { position: absolute; bottom: 0; font-size: 13px; color: var(--c-text-tertiary); white-space: nowrap; }
+.rw-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--c-text-tertiary); margin-top: 6px; }
+.rw-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.rw-legend i.in { background: var(--c-positive); }
+.rw-legend i.out { background: var(--c-text-tertiary); opacity: 0.55; }
+/* the low-point line under the runway carries the same ring */
+.sts .sts-low::before { display: inline-block; content: ''; flex: none; width: 10px; height: 10px; margin-top: 0.45em; border-radius: 50%; border: 2.5px solid var(--c-text-tertiary); background: var(--c-surface); }
+.sts .sts-low:has(.neg)::before { border-color: var(--c-negative); }
+.sts .sts-low { align-items: flex-start; }
+
+/* Upcoming: soft calendar tiles */
+.up-stack > .up-card { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.up-date { width: 44px; border-radius: 10px; background: var(--c-accent-soft); padding: 4px 0; }
+.up-date b { font-size: 17px; font-weight: 700; }
+.up-date span { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--c-accent); }
+
+/* Recent: a category dot before the date */
+.cdot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+/* Home on one column: Safe to Spend, Upcoming, Accounts, Budget, then what happens next */
+@media (max-width: 1080px) { .overview { grid-template-areas: 'sts' 'up' 'bal' 'bud' 'fore'; } }
+
+/* Transactions: income and spending side by side, one split bar, the net under it */
+.tx-sum .sum-pair { display: flex; justify-content: space-between; gap: 12px; }
+.tx-sum .sum-pair .right { text-align: right; }
+.tx-sum .k { font-size: 14px; color: var(--c-text-tertiary); font-weight: 500; }
+.tx-sum .v { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; white-space: nowrap; }
+.tx-sum .v.pos { color: var(--c-text); }
+.tx-sum .split { display: flex; height: 10px; gap: 3px; margin: 12px 0 8px; }
+.tx-sum .split > span { border-radius: 5px; min-width: 4px; }
+.tx-sum .split .a { background: var(--c-positive); }
+.tx-sum .split .b { background: var(--c-accent); }
+.tx-sum .sum-net { font-size: 14px; color: var(--c-text-tertiary); display: flex; gap: 6px; align-items: baseline; }
+.tx-sum .sum-net b { font-weight: 700; }
+.tx-sum .sum-net b.pos { color: var(--c-positive); }
+.tx-sum .sum-net b.neg { color: var(--c-negative); }
+
+/* phones: the liquid-glass tab bar (web approximation) and the Add button */
+@media (max-width: 900px) {
+  .tabnav .tabbar { position: relative; height: 64px; border-radius: 22px; padding: 5px; grid-template-columns: repeat(4, auto); justify-content: space-between;
+    background: var(--tabbar-fill) !important; -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.04); backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 14px 34px rgba(20, 40, 80, 0.18) !important;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms; }
+  .tabnav .tabbar .tab { -webkit-user-drag: none; position: relative; z-index: 1; background: none !important; box-shadow: none !important; border-radius: 17px; padding: 0 8px; min-width: 48px; min-height: 54px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--c-text-tertiary); transition: color 160ms; }
+  .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); }
+  .tab-lens { position: absolute; top: 5px; bottom: 5px; left: 0; z-index: 0; border-radius: 17px; pointer-events: none; background: var(--lens-fill);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 2px 8px rgba(20, 40, 80, 0.12);
+    transition: transform 300ms cubic-bezier(0.2, 0.9, 0.25, 1.15), width 200ms; }
+  .tabbar.dragging .tab-lens { transition: none; scale: 1.08; }
+  .tabnav.tabs-hidden .tabbar { transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none; }
+  .tabnav .fab.tab-add { width: 58px; height: 58px; border-radius: 19px !important; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--c-accent) 75%, #fff), var(--c-accent));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 10px 24px color-mix(in srgb, var(--c-accent) 40%, transparent) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (max-width: 900px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tabnav .tabbar { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 34px rgba(0, 0, 0, 0.55) !important; }
+  :root:not([data-theme='light']) .tab-lens { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  :root:not([data-theme='light']) .tabnav .fab.tab-add { color: var(--c-accent-text); }
+}
+@media (max-width: 900px) {
+  :root[data-theme='dark'] .tabnav .tabbar { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 34px rgba(0, 0, 0, 0.55) !important; }
+  :root[data-theme='dark'] .tab-lens { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  :root[data-theme='dark'] .tabnav .fab.tab-add { color: var(--c-accent-text); }
+}
+@media (prefers-reduced-motion: reduce) { .tabnav .tabbar, .tab-lens { transition: none !important; } }
+/* reduced transparency or more contrast: the bar and the lens become solid (as every other glass surface does) */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tabnav .tabbar { background: var(--glass-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px var(--c-border-strong), var(--c-glass-shadow) !important; }
+  .tab-lens { background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent); }
+}
+/* the low-point line keeps its amount on the same line (the label wraps instead) */
+.sts .sts-low { flex-wrap: nowrap; }
+.sts .sts-low > span:first-of-type { flex: 0 1 auto; min-width: 0; }
+.sts .sts-low > .num { flex: none; white-space: nowrap; }
+@media (max-width: 389px) { .tabnav .tabbar .tab { padding: 0 5px; } }
+@media (max-width: 369px) { .tabnav .tabbar { grid-template-columns: repeat(4, 1fr); } .tabnav .tabbar .tab { padding: 0; } }
+/* a long Spending figure moves under Income rather than widening the card */
+.tx-sum .sum-pair { flex-wrap: wrap; }
+.tx-sum .sum-pair .right { margin-left: auto; }
+.sts .sts-low .sub { white-space: nowrap; } /* "Dec 1" never splits */

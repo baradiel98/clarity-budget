@@ -69,7 +69,7 @@ test.describe('tablet layouts', () => {
       await go(page, '/');
       // Phase 10H: one column below 1081 px, each part at the 24 px gap: Safe to Spend, What happens next, Upcoming, Accounts
       await page.waitForTimeout(200);
-      const parts = await page.evaluate(() => ['.overview > .sts', '.overview > .outlook', '.overview > .upcoming-card', '.overview > .balance-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, height: r.height }; })); // one measurement
+      const parts = await page.evaluate(() => ['.overview > .sts', '.overview > .upcoming-card', '.overview > .balance-card', '.overview > .budget-glance', '.overview > .outlook'] /* Phase 10I order */.map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, height: r.height }; })); // one measurement
       for (let i = 1; i < parts.length; i++) { expect(Math.round(parts[i]!.y - (parts[i - 1]!.y + parts[i - 1]!.height))).toBe(24); expect(Math.abs(parts[i]!.x - parts[0]!.x)).toBeLessThan(1); }
       await go(page, '/planning');
       const income = await box(page, 'section[aria-labelledby="g-income"]');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tabLabelWorstContrast } from './helpers';
 
 /**
  * Phase 10F checks, updated for Phase 10G (the owner's Moonsight look). The 10F "Tiles and Glass" look (pill buttons,
@@ -50,14 +51,14 @@ test('Home: section titles sit above their lists; accounts and Upcoming are list
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour (Phase 10H): capsule buttons, 22 px grouped lists, headlines on the page; the main action is the system blue', async ({ page }) => {
+test('shape and colour (Phase 10I): capsule buttons, 22 px cards, headlines in white cards; the main action is the blue', async ({ page }) => {
   await sample(page);
   expect(await css(page, '.sidebar-add', 'border-radius')).toBe('999px');
-  expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(0, 102, 214)'); // #0066D6
+  expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(26, 91, 200)'); // Phase 10I #1A5BC8
   expect(await css(page, '.balance-card .tile', 'border-radius')).toBe('22px');
-  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgb(255, 255, 255)');
   await go(page, '/budget');
-  expect(await css(page, '.statement', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await css(page, '.statement', 'background-color')).toBe('rgb(255, 255, 255)');
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
   expect(await css(page, '.page-head h1', 'font-size')).toBe('34px');
 });
@@ -65,7 +66,8 @@ test('shape and colour (Phase 10H): capsule buttons, 22 px grouped lists, headli
 test('glass: the phone tab bar and dialogs are blurred glass; more contrast makes them solid', async ({ page }) => {
   await sample(page, 390);
   expect(await css(page, '.tabbar', 'backdrop-filter')).toContain('blur(22px)');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.9)'); // labels stay readable (Phase 3C finding 9)
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.86)'); // Phase 10I glass; readability is checked as contrast (phase3c 9, phase10i)
+  expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(dlg).toBeVisible();
@@ -75,11 +77,12 @@ test('glass: the phone tab bar and dialogs are blurred glass; more contrast make
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none');
 });
 
-test('dark mode: the same structure; the tab bar stays 90 % opaque', async ({ page }) => {
+test('dark mode: the same structure; the glass tab bar keeps its labels at 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(28, 28, 30, 0.9)'); // Phase 10H: iOS dark grey
-  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgba(0, 0, 0, 0)');
-  expect(await css(page, '.balance-card .tile', 'background-color')).toBe('rgb(28, 28, 30)'); // Phase 10H #1C1C1E
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(21, 27, 38, 0.86)'); // Phase 10I: the dark card colour as glass
+  expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
+  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgb(21, 27, 38)'); // Phase 10I dark card #151B26
+  expect(await css(page, '.balance-card .tile', 'background-color')).toBe('rgb(21, 27, 38)');
 });
 
 test('phones: Ask Clarity, Clarity Capture and More are 44 px buttons in the top bar; wide screens keep the labelled buttons', async ({ page }) => {

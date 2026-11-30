@@ -41,6 +41,7 @@ test.describe('dashboard', () => {
   test('forecast chart: hover, keyboard and range', async ({ page }) => {
     const chart = page.getByTestId('forecast-chart');
     await expect(chart).toHaveAttribute('aria-label', /Projected \$4,800\.00 on Sep 30\. Lowest \$1,200\.00 on Sep 3\./);
+    await chart.scrollIntoViewIfNeeded(); // Phase 10I: the taller Safe to Spend card can push the chart below the fold
     const box = (await chart.boundingBox())!;
     await page.mouse.move(box.x + box.width - 2, box.y + 60);
     await expect(page.getByTestId('chart-tip')).toContainText('$4,800.00');

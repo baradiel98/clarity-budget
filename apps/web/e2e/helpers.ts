@@ -46,3 +46,27 @@ export async function addExpense(page: Page, amount: string, merchant: string) {
   await page.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
+
+/**
+ * Phase 10I: the phone tab bar is see-through glass, so "readable" is checked as contrast, not opacity: each tab label
+ * colour against the bar's fill composited over the app's background, a card, the accent and body text (the darkest
+ * and lightest things that scroll under it). Returns the lowest ratio found. (Blur is ignored, which only helps.)
+ */
+export async function tabLabelWorstContrast(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const parse = (c: string) => { const m = c.match(/[\d.]+/g)!.map(Number); return { r: m[0]!, g: m[1]!, b: m[2]!, a: m[3] ?? 1 }; };
+    const lum = ({ r, g, b }: { r: number; g: number; b: number }) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const over = (top: ReturnType<typeof parse>, bottom: ReturnType<typeof parse>) => ({ r: top.r * top.a + bottom.r * (1 - top.a), g: top.g * top.a + bottom.g * (1 - top.a), b: top.b * top.a + bottom.b * (1 - top.a), a: 1 });
+    const ratio = (x: ReturnType<typeof parse>, y: ReturnType<typeof parse>) => { const [l1, l2] = [lum(x), lum(y)].sort((p, q) => q - p); return (l1! + 0.05) / (l2! + 0.05); };
+    const root = getComputedStyle(document.documentElement);
+    const probe = document.createElement('i'); document.body.append(probe);
+    const resolve = (v: string) => { probe.style.color = v; return parse(getComputedStyle(probe).color); };
+    const backdrops = ['--c-bg', '--c-surface', '--c-accent', '--c-text'].map((k) => resolve(root.getPropertyValue(k).trim()));
+    probe.remove();
+    const fill = parse(getComputedStyle(document.querySelector('.tabbar')!).backgroundColor);
+    const labels = [...document.querySelectorAll('.tabbar .tab')].map((t) => parse(getComputedStyle(t).color));
+    let worst = Infinity;
+    for (const bd of backdrops) for (const l of labels) worst = Math.min(worst, ratio(l, over(fill, bd)));
+    return worst;
+  });
+}

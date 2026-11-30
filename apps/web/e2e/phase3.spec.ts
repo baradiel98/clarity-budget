@@ -172,8 +172,8 @@ test.describe('web Home shows the cross-platform sample figures (Nov 13, 2026)',
       await expect(page.locator('.outlook .delta')).toContainText(X.monthEndDelta);
       // V2 hierarchy: Safe to Spend (the headline), the recorded balance beside it (two columns) or right after it (phones), then month-end
       const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-      // Phase 10H: one column below 1081 px: Safe to Spend, the forecast (month-end), then Upcoming and Accounts (recorded balance)
-      if (w < 1081) expect((await y('safe-to-spend')) < (await y('month-end')) && (await y('month-end')) < (await y('available-cash'))).toBe(true);
+      // Phase 10I: one column below 1081 px: Safe to Spend, Upcoming, Accounts (recorded balance), the budget, then the forecast (month-end)
+      if (w < 1081) expect((await y('safe-to-spend')) < (await y('available-cash')) && (await y('available-cash')) < (await y('month-end'))).toBe(true);
       else {
         // Phase 10H: Upcoming sits beside Safe to Spend (tops aligned); Accounts follows Upcoming in that column
         const [sts, acc] = await page.evaluate(() => ['.overview > .sts', '.overview > .upcoming-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width }; })) as { x: number; y: number; width: number }[] as [{ x: number; y: number; width: number }, { x: number; y: number; width: number }]; // one measurement
