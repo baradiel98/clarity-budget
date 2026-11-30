@@ -37,6 +37,7 @@ function statusText(u: { status: Occurrence['status'] | 'scheduled_tx'; isIncome
   return <span className={`tl-status ${STATUS_TONE(u)}`} title={help} data-testid="tl-status">{label}<span className="sr-only">: {help}</span></span>;
 }
 import { WarningList } from '../ui/WarningList';
+import { fitChars } from '../ui/fit';
 
 type Group = 'income' | 'bills' | 'transfers';
 const GROUP_KINDS: Record<Group, RecurringKind[]> = { income: ['income'], bills: ['bill', 'subscription'], transfers: ['transfer', 'savings'] };
@@ -198,7 +199,7 @@ export function Planning() {
           <div className="plan-statement" data-testid="plan-statement">
             <div className="hero-figure">
               <div className="k">{low.state !== 'ready' ? `Balance today · ${scopeName}` : low.low!.shortfall ? `Projected below zero · ${scopeName}` : `Lowest projected balance · ${scopeName}`}</div>
-              <div className={`v money ${low.state === 'ready' && low.low!.cents < 0 ? 'short' : ''}`} data-testid="plan-low">
+              <div className={`v money ${low.state === 'ready' && low.low!.cents < 0 ? 'short' : ''}`} data-testid="plan-low" style={fitChars(formatCents(low.state === 'ready' ? low.low!.cents : low.startCents, low.currency))}>
                 <Money cents={low.state === 'ready' ? low.low!.cents : low.startCents} currency={low.currency} animate splitCents />
               </div>
               {low.state === 'ready' && <div className="hero-sub" data-testid="plan-low-date">{low.low!.dateText}</div>}

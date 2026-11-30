@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ListChecks, ReceiptText, Search, SlidersHorizontal,
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deleteTransactions, queryTransactions, transferSettlement, type Op } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
-import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction } from '@clarity/shared';
+import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatCents, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
 import { NARROW, useMedia } from '../lib/media';
 import { useRouter } from '../lib/router';
@@ -15,6 +15,7 @@ import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
 import { Dialog } from '../ui/Dialog';
 import { PageHero } from '../ui/PageHero';
+import { fitChars } from '../ui/fit';
 
 type Period = 'this' | 'last' | '90' | 'year' | 'all' | 'custom';
 type Sort = { key: 'date' | 'merchant' | 'amount'; dir: 1 | -1 };
@@ -205,7 +206,7 @@ export function Transactions() {
       >
         <div className="tx-totals" data-testid="tx-totals">
           <div className="hero-figures">
-            <div><div className="k">Spending</div><div className="v lead num"><Money cents={totals.spendingCents} currency={totalsCur} splitCents /></div></div>
+            <div><div className="k">Spending</div><div className="v lead num" style={fitChars(formatCents(totals.spendingCents, totalsCur))}><Money cents={totals.spendingCents} currency={totalsCur} splitCents /></div></div>
             <div><div className="k">Income</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} /></div></div>
             <div><div className="k">Net</div><div className={`v num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></div></div>
             {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">Planned, not yet happened</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}

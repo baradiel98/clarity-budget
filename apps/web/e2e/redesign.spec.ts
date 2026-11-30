@@ -140,7 +140,7 @@ test.describe('phone-width layout', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Budget');
     await noOverflow();
     for (const name of ['Reports', 'Import Statement', 'Settings', 'Privacy Center']) {
-      await bar.getByRole('button', { name: 'More' }).click();
+      await page.getByRole('button', { name: 'More' }).click(); // Phase 10G: More is in the top bar
       await page.getByRole('dialog').getByRole('link', { name }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 1 })).toContainText(name);

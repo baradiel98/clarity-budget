@@ -22,24 +22,26 @@ const noSideways = (page: Page) => page.evaluate(() => document.documentElement.
 
 test.describe('brand surface', () => {
   // Phase 10D (direction B): the blue is one statement panel per screen; the sidebar is white with blue for the current page
-  test('each screen’s headline figure sits on the brand-blue statement in both themes; the sidebar is white', async ({ page }) => {
+  test('Phase 10G: each screen’s headline sits on the page (no coloured box) in both themes; the sidebar is white', async ({ page }) => {
     await sample(page, 1440, 'light');
     expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
-    expect(await bg(page, '.overview > .sts')).toBe('rgb(31, 40, 201)'); // Phase 10F #1F28C9: Safe to Spend
+    // Phase 10G (owner, Moonsight look): the headline sits on the page, in no coloured box
+    expect(await bg(page, '.overview > .sts')).toBe('rgba(0, 0, 0, 0)');
     await go(page, '/budget');
-    expect(await bg(page, '.statement')).toBe('rgb(31, 40, 201)');
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    expect(await bg(page, '.statement')).toBe('rgba(0, 0, 0, 0)');
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(23, 36, 58)'); // text #17243A
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => bg(page, '.statement')).toBe('rgb(42, 51, 199)'); // Phase 10F dark #2A33C7
-    expect(await bg(page, '.sidebar')).toBe('rgb(26, 26, 31)'); // Phase 10F dark surface #1A1A1F
+    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(230, 236, 245)'); // dark text #E6ECF5
+    expect(await bg(page, '.statement')).toBe('rgba(0, 0, 0, 0)');
+    expect(await bg(page, '.sidebar')).toBe('rgb(26, 38, 56)'); // Phase 10G dark surface #1A2638
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
-    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(26, 26, 31)'); // on-ink in dark = surface #1A1A1F
+    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(142, 166, 242)'); // Phase 10G dark accent #8EA6F2
     await page.locator('.sidebar .nav-main .nav-item').first().focus();
     await page.keyboard.press('Shift+Tab'); // keyboard focus, so :focus-visible applies
     await expect(page.locator('.sidebar-add')).toBeFocused();
-    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(169, 177, 255)']); // Phase 10F dark focus #A9B1FF
+    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(156, 178, 245)']); // Phase 10G dark focus #9CB2F5
   });
 });
 
@@ -99,7 +101,7 @@ test.describe('Transactions', () => {
     await expect(totals).toContainText('Income$1,860.00');
     await expect(totals).toContainText('Net+$136.27');
     await expect(page.getByTestId('tx-scope')).toHaveText('11 recorded transactions · November 2026');
-    expect(await totals.locator('.v.lead').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(34);
+    expect(await totals.locator('.v.lead').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(64); // Phase 10G headline size (wide)
   });
 
   test('phones: search, Filters and Select share one row; filters open in a sheet; checkboxes only when selecting', async ({ page }) => {

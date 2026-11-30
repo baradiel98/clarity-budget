@@ -219,7 +219,7 @@ for (const scheme of ['light', 'dark'] as const) {
     }
     await go(page, '/');
     await page.setViewportSize({ width: 390, height: 900 });
-    await expect(page.getByTestId('home-ask')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ask Clarity' }).first()).toBeVisible(); // Phase 10G: on phones Ask is in the top bar
     expect(await noSideScroll(page)).toBe(true);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/7b-${scheme}-home-390.png` });
   });

@@ -30,14 +30,14 @@ const fontPx = (page: Page, sel: string) => page.locator(sel).first().evaluate((
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe('Home hierarchy', () => {
-  test('one headline: Safe to Spend is the only figure at hero size; forecast figures 24 px; the accounts total 18 px', async ({ page }) => {
+  test('one headline: Safe to Spend is the only figure at hero size; forecast figures 22 px; the accounts total 18 px', async ({ page }) => {
     await sample(page);
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
     // every money figure on Home, by size: exactly one at 44 px or more
     const big = await page.locator('.overview .money').evaluateAll((els) => [...new Set(els.filter((e) => parseFloat(getComputedStyle(e).fontSize) >= 44).map((e) => e.textContent))]); // the hero nests two .money elements
     expect(big).toEqual(['$2,421.42']);
-    expect(await fontPx(page, '[data-testid="month-end"]')).toBe(24);
-    expect(await fontPx(page, '[data-testid="lowest"]')).toBe(24);
+    expect(await fontPx(page, '[data-testid="month-end"]')).toBe(22); // Phase 10G: metric tiles 22 px
+    expect(await fontPx(page, '[data-testid="lowest"]')).toBe(22);
     expect(await fontPx(page, '[data-testid="available-cash"]')).toBe(18);
     // no other figure is as large as the forecast pair inside Accounts or Upcoming
     const supporting = await page.locator('.balance-card .money, .upcoming-card .money').evaluateAll((els) => Math.max(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))));
@@ -172,13 +172,16 @@ test.describe('Home states', () => {
 });
 
 test.describe('navigation', () => {
-  test('phones: Home, Transactions, Add, Budget, Planning, More; every slot a 44 px target; labels ≥ 13 px from 350 px', async ({ page }) => {
-    for (const w of [350, 375, 390, 430]) {
+  // Phase 10G (owner): four tabs in a capsule with Add beside it; More moved to the top bar. Labels ≥ 13 px from 370 px.
+  test('phones: Home, Transactions, Budget, Planning, then Add; every slot a 44 px target; labels ≥ 13 px from 370 px', async ({ page }) => {
+    for (const w of [370, 375, 390, 430]) {
       await sample(page, w, 'light', 844);
       const bar = page.getByRole('navigation', { name: 'Main (compact)' });
-      const names = await bar.locator(':scope > *').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-      expect(names).toEqual(['Home', 'Transactions', 'Add Transaction', 'Budget', 'Planning', 'More']);
-      for (const b of await bar.locator(':scope > *').all()) { const r = (await b.boundingBox())!; expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44); }
+      const slots = bar.locator('.tabbar > *, :scope > .fab');
+      const names = await slots.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+      expect(names).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Add Transaction']);
+      await expect(page.getByRole('button', { name: 'More' })).toBeVisible(); // in the top bar
+      for (const b of await slots.all()) { const r = (await b.boundingBox())!; expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44); }
       const labels = bar.locator('.tab-label');
       for (const l of await labels.all()) { await expect(l).toBeVisible(); expect(await l.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13); }
       const b = (await bar.boundingBox())!;
@@ -191,7 +194,8 @@ test.describe('navigation', () => {
     await sample(page, 320, 'light', 700);
     const bar = page.getByRole('navigation', { name: 'Main (compact)' });
     for (const name of ['Home', 'Transactions', 'Budget', 'Planning']) await expect(bar.getByRole('link', { name })).toBeVisible();
-    await expect(bar.getByRole('button', { name: 'More' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'Add Transaction' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'More' })).toBeVisible(); // Phase 10G: in the top bar
     const b = (await bar.boundingBox())!;
     expect(b.x + b.width).toBeLessThanOrEqual(320);
     await bar.getByRole('link', { name: 'Budget' }).click();
@@ -201,16 +205,17 @@ test.describe('navigation', () => {
   test('More (phones): Reports, Insights, Ask, Capture, Import, then Settings and Privacy; Budget is a tab, not in More', async ({ page }) => {
     await sample(page, 390, 'light', 844);
     const bar = page.getByRole('navigation', { name: 'Main (compact)' });
-    await bar.getByRole('button', { name: 'More' }).click();
+    const more = page.getByRole('button', { name: 'More' }); // Phase 10G: in the top bar
+    await more.click();
     const sheet = page.getByRole('dialog', { name: 'More' });
     await expect(sheet.getByRole('link')).toHaveText(['Reports', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']);
     await expect(sheet.getByRole('separator')).toHaveCount(1);
     await sheet.getByRole('link', { name: 'Reports' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
-    await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+    await expect(more).toHaveAttribute('aria-current', 'page');
     await bar.getByRole('link', { name: 'Budget' }).click();
     await expect(bar.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
-    await expect(bar.getByRole('button', { name: 'More' })).not.toHaveAttribute('aria-current', 'page');
+    await expect(more).not.toHaveAttribute('aria-current', 'page');
   });
 
   test('desktop: Add first; five main destinations; a labelled Tools group; Settings at the foot; keyboard order follows', async ({ page }) => {
@@ -259,7 +264,7 @@ test.describe('navigation', () => {
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));
     expect((await marker()).t).toBe('0.14s');
-    await expect.poll(async () => (await marker()).s).toBe('rgb(17, 18, 22)'); // ink #111216
+    await expect.poll(async () => (await marker()).s).toBe('rgba(53, 95, 229, 0.1)'); // Phase 10G: the current page on a soft blue (accentSoft)
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
   });

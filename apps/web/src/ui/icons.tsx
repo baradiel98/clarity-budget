@@ -15,5 +15,6 @@ export const CATEGORY_ICON_NAMES = Object.keys(MAP).filter((k) => k !== 'transfe
 
 export function CategoryIcon({ name, size = 17 }: { name: string | undefined; size?: number }) {
   const I = (name && MAP[name]) || Tag;
-  return <I size={size} strokeWidth={1.9} aria-hidden />;
+  // Phase 10G: the name lets the icon's square take the category's colour (see .cat-icon in base.css)
+  return <I size={size} strokeWidth={1.9} aria-hidden data-cat={(name && MAP[name]) ? name : 'tag'} />;
 }

@@ -1598,3 +1598,185 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 /* long amounts shrink to fit their tile (≈0.6em per character) instead of overflowing; normal amounts stay 24 px */
 .metric-tiles > .tile { container-type: inline-size; }
 .metric-tiles .fig .v { white-space: nowrap; font-size: min(var(--fs-xl), calc(100cqi / (var(--chars, 8) * 0.6))); }
+
+/* ═════════ Phase 10G: the owner's Moonsight look with iOS conventions (supersedes the 10F look) ═════════
+   Schibsted Grotesk; Moonsight's palette (tokens); headline figures sit on the page, never in a coloured box; cards are
+   white with a hairline edge (radius 20); small-caps section headers; iOS-style coloured icon squares; a solid top bar
+   and a four-tab glass bar with the add button beside it on phones. Rules: docs/design-language.md ("Phase 10G"). */
+:root {
+  --m1: #2a78d6; --m2: #eb6834; --m3: #1baf7a; --m4: #eda100; --m5: #e87ba4; --m6: #008300; --m7: #4a3aa7; --m8: #e34948; --m9: #6B7280;
+  --card-edge: inset 0 0 0 1px var(--c-border), 0 1px 2px rgba(13, 19, 32, 0.04), 0 6px 18px rgba(13, 19, 32, 0.05);
+  --tabbar-fill: rgba(255, 255, 255, 0.9);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --m1: #3987e5; --m2: #d95926; --m3: #199e70; --m4: #c98500; --m5: #d55181; --m6: #2E9E2E; --m7: #9085e9; --m8: #e66767; --m9: #8B93A1; --card-edge: inset 0 0 0 1px var(--c-border); --tabbar-fill: rgba(26, 38, 56, 0.9); } }
+:root[data-theme='dark'] { --m1: #3987e5; --m2: #d95926; --m3: #199e70; --m4: #c98500; --m5: #d55181; --m6: #2E9E2E; --m7: #9085e9; --m8: #e66767; --m9: #8B93A1; --card-edge: inset 0 0 0 1px var(--c-border); --tabbar-fill: rgba(26, 38, 56, 0.9); }
+
+body { font-weight: 400; font-feature-settings: normal; }
+/* tabular figures widen this face's commas and points; amounts use its default figures (as Moonsight does) */
+/* Owner (Phase 10G): numbers in Apple's system face (SF Pro on iPhone, iPad and Mac), Inter elsewhere; with these faces
+   tabular figures keep columns aligned without widening the separators. */
+:root { --font-num: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Segoe UI', Roboto, sans-serif; }
+.money, .num, .tnum, .fig .v, .t-hero, .chart-box text, .fc-low-caption, .amount-input, .up-later-date, .hero-figure .v, .hero-figures .v, input.amount-input { font-family: var(--font-num); font-variant-numeric: tabular-nums !important; font-feature-settings: 'tnum' !important; }
+.t-hero, .statement .t-hero, .statement .hero-figure .v, .statement .hero-figures .v.lead { font-weight: 700 !important; letter-spacing: -0.035em !important; }
+.fig .v, .hero-figures .v { font-weight: 700 !important; letter-spacing: -0.02em !important; }
+.sidebar .nav-item { white-space: nowrap; font-size: 15px; }
+
+/* type */
+.page-head h1 { font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -0.03em; }
+@media (max-width: 900px) { .page-head h1 { font-size: 28px; line-height: 34px; } }
+.card-title, .group-title { font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-tertiary); }
+.card-title .muted, .card-title .faint, .group-sub { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.fig .v, .summary .v, .hero-figures .v, .metric, .t-display { font-weight: 800; letter-spacing: -0.02em; }
+.money .cents { font-size: max(13px, 0.55em); opacity: 1; color: var(--c-text-tertiary); letter-spacing: -0.01em; margin-left: 0; }
+
+/* the headline: on the page, 58 px (64 px wide), weight 800 */
+.statement, .card.statement {
+  background: transparent !important; color: var(--c-text); padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin-bottom: 28px;
+  --c-on-brand: var(--c-text); --c-on-brand-muted: var(--c-text-secondary); --c-on-brand-negative: var(--c-negative);
+}
+.overview > .statement { margin-bottom: 0; }
+.t-hero, .statement .t-hero, .statement .hero-figure .v, .statement .hero-figures .v.lead { font-size: 64px; line-height: 1.04; font-weight: 800; letter-spacing: -0.045em; }
+.t-hero.fit, .card .t-hero.fit { --fit-max: 64px; }
+/* phones: 13.5 vw, at most 58 px. Set on the elements themselves: a page-wide variable switched by a media query left
+   the desktop size in place for a moment after a resize (Chromium). */
+@media (max-width: 900px) {
+  .t-hero, .statement .t-hero, .statement .hero-figure .v, .statement .hero-figures .v.lead { font-size: min(58px, 13.5vw); }
+  .t-hero.fit, .card .t-hero.fit { --fit-max: min(58px, 13.5vw); }
+}
+.statement .hero-figures .v { font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.statement .btn-secondary { background: var(--c-surface); border-color: var(--c-border-strong); color: var(--c-text); }
+.statement .btn-secondary:hover:not(:disabled) { background: var(--c-surface-muted); }
+.statement .btn-link { color: var(--c-accent); }
+.statement .hero-meter { background: var(--c-surface-pressed); }
+.statement .hero-meter > span { background: var(--c-accent); }
+.statement .hero-meter.over > span { background: var(--c-negative); }
+.statement .callout { background: var(--c-surface-muted); color: var(--c-text); }
+.statement .sts-low { border: 0; }
+/* Safe to Spend's low point and similar facts read as chips */
+.sts .sts-low { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: max-content; max-width: 100%; margin: 14px 0 4px; padding: 7px 14px; border-radius: 999px; background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-border); font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-text-secondary); }
+.sts .sts-low::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #E8801E; flex: none; }
+.sts .sts-low .num { font-weight: 700; color: var(--c-text); }
+.statement .sts-low, .statement .sts-low > span { color: var(--c-text-secondary); }
+.statement .sts-low .num { color: var(--c-text); }
+.sts .sts-actions { margin-top: 14px; }
+
+/* shape: controls 12, cards 20, sheets 28; chips and the tab bar are pills */
+.btn, .btn-sm, .icon-btn, .sidebar-add { border-radius: var(--radius-control) !important; }
+.segmented { border-radius: var(--radius-control) !important; padding: 3px; background: color-mix(in srgb, var(--c-text-tertiary) 12%, transparent) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important; }
+.segmented button { border-radius: 10px !important; font-weight: 500; }
+.seg-thumb { border-radius: 10px !important; top: 3px; bottom: 3px; background: var(--c-surface); box-shadow: 0 1px 3px rgba(23, 36, 58, 0.12); }
+.card, .tile { border-radius: var(--radius-card); box-shadow: var(--card-edge); }
+.btn-primary { background: var(--c-accent); color: var(--c-accent-text); }
+.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--c-accent) 88%, #000); }
+.btn-primary kbd { border-color: color-mix(in srgb, var(--c-accent-text) 45%, transparent); color: var(--c-accent-text); }
+
+/* sidebar (wide screens): a white panel; the current page on a soft blue */
+@media (min-width: 901px) {
+  .sidebar { box-shadow: var(--card-edge) !important; background: var(--c-surface) !important; }
+  .sidebar .nav-item { border-radius: var(--radius-control); }
+  .sidebar .nav-item[aria-current='page'] { background: var(--c-accent-soft); color: var(--c-accent); }
+  .sidebar .nav-item[aria-current='page'] svg { color: var(--c-accent); }
+  .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+}
+
+/* phones: a solid top bar (the name, Ask, Capture, More) and a four-tab glass bar with the add button beside it */
+.appbar, .fab.tab-add { display: none; }
+@media (max-width: 900px) {
+  .appbar { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 35; margin: -20px -16px 18px; padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: color-mix(in srgb, var(--c-bg) 94%, var(--c-text-tertiary)); box-shadow: inset 0 -1px 0 var(--c-border); }
+  .wordmark { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--c-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .wordmark:hover { color: var(--c-text); }
+  .appbar-actions { display: flex; gap: 8px; }
+  .ibtn { width: 44px; height: 44px; border-radius: var(--radius-control); display: grid; place-items: center; background: color-mix(in srgb, var(--c-text-tertiary) 13%, transparent); color: var(--c-text); border: 0; cursor: pointer; }
+  .ibtn:hover { text-decoration: none; color: var(--c-text); }
+  .ibtn[aria-current='page'] { background: var(--c-accent-soft); color: var(--c-accent); }
+  .home-actions { display: none !important; }
+  .tabbar { left: 12px; right: 88px; bottom: calc(14px + env(safe-area-inset-bottom)); height: 64px; border-radius: 32px; padding: 4px 6px; grid-template-columns: repeat(4, auto); justify-content: space-between; background: var(--tabbar-fill) !important; }
+  .tab { border-radius: 28px; min-height: 56px; padding: 0 9px; font-size: 13px; letter-spacing: -0.01em; color: var(--c-text-secondary); }
+  .tab svg { padding: 0 !important; background: none !important; }
+  .tab[aria-current='page'] { color: var(--c-text); font-weight: 600; background: var(--c-surface); box-shadow: 0 2px 10px rgba(23, 36, 58, 0.12); }
+  .fab.tab-add { display: grid; place-items: center; position: fixed; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40; width: 64px; height: 64px; margin: 0; border: 0; border-radius: 50% !important; color: #fff; background: color-mix(in srgb, #355FE5 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 26px rgba(53, 95, 229, 0.35); cursor: pointer; }
+  .fab.tab-add:active { transform: scale(0.96); }
+}
+@media (max-width: 389px) { .tab { padding: 0 6px; } .tabbar { padding: 4px; } }
+@media (max-width: 369px) { .tab .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } .tab { min-width: 48px; padding: 0; } .tabbar { grid-template-columns: repeat(4, 1fr); } }
+
+/* iOS-style icon squares: white glyph on the category's colour */
+.cat-icon { color: #fff !important; background: var(--m1) !important; border-radius: 10px; }
+.cat-icon.sm { border-radius: 8px; }
+.cat-icon:has(svg[data-cat='tag']), .cat-icon:has(svg[data-cat='circle-dashed']), .cat-icon:has(svg[data-cat='transfer']), .cat-icon:has(svg[data-cat='adjustment']), .cat-icon:has(svg[data-cat='receipt']), .cat-icon:has(svg[data-cat='repeat']) { background: var(--m9) !important; }
+.cat-icon:has(svg[data-cat='shopping-basket']), .cat-icon:has(svg[data-cat='shield']), .cat-icon:has(svg[data-cat='briefcase']), .cat-icon:has(svg[data-cat='hand-coins']) { background: var(--m3) !important; }
+.cat-icon:has(svg[data-cat='utensils']), .cat-icon:has(svg[data-cat='paw-print']) { background: var(--m2) !important; }
+.cat-icon:has(svg[data-cat='coffee']), .cat-icon:has(svg[data-cat='zap']) { background: var(--m4) !important; }
+.cat-icon:has(svg[data-cat='shopping-bag']), .cat-icon:has(svg[data-cat='sparkles']), .cat-icon:has(svg[data-cat='baby']) { background: var(--m5) !important; }
+.cat-icon:has(svg[data-cat='heart-pulse']) { background: var(--m6) !important; }
+.cat-icon:has(svg[data-cat='clapperboard']), .cat-icon:has(svg[data-cat='house']), .cat-icon:has(svg[data-cat='graduation-cap']) { background: var(--m7) !important; }
+.cat-icon:has(svg[data-cat='fuel']), .cat-icon:has(svg[data-cat='gift']) { background: var(--m8) !important; }
+.cat-icon.inflow { background: var(--m3) !important; }
+.list-row + .list-row::before, button.list-row + button.list-row::before { left: 50px; }
+
+/* Home: section headers in small caps above white lists */
+.group-head { min-height: 22px; padding: 0 4px; }
+.balance-card .bal-rows { display: block; background: var(--c-surface); border-radius: var(--radius-card); padding: 2px 16px; box-shadow: var(--card-edge); }
+.balance-card .bal-rows > li.acct-tile { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: none; gap: 0 12px; align-items: center; min-height: 0; padding: 11px 0; border-radius: 0; background: none; box-shadow: none; }
+.balance-card .bal-rows > li + li { border-top: 1px solid var(--c-border); }
+.acct-ico { width: 34px; height: 34px; border-radius: 10px; margin: 0; background: var(--m1); color: #fff; }
+.acct-ico.is-card { background: var(--m8); color: #fff; }
+.acct-tile .bal-name { font-weight: 600; }
+.acct-tile > .num { font-size: var(--fs-md); font-weight: 700; color: var(--c-text); text-align: right; }
+.metric-tiles .fig .v { font-size: min(22px, calc(100cqi / (var(--chars, 8) * 0.6))); }
+.up-stack { background: var(--c-surface); border-radius: var(--radius-card); padding: 2px 16px; box-shadow: var(--card-edge); }
+.up-stack > .up-card { background: none !important; margin-top: 0 !important; padding: 11px 0 !important; box-shadow: none !important; border-radius: 0; }
+.up-stack > .up-card + .up-card { border-top: 1px solid var(--c-border); }
+.up-stack > .up-card.front .up-amount { font-size: var(--fs-md); line-height: var(--lh-md); letter-spacing: 0; }
+.up-stack > .up-card.front .up-action { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border-strong); }
+.up-icon:not(.inflow) { background: var(--m1) !important; }
+.home-bottom > .group > .tile { box-shadow: var(--card-edge); }
+
+/* Add Transaction: Today and Tomorrow, then the date field, as one row of buttons */
+.date-chips { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+.dchip { height: 44px; border-radius: 10px; border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text); font: inherit; font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+.dchip.on, .dchip-date.on { border-color: var(--c-accent) !important; box-shadow: inset 0 0 0 1px var(--c-accent); }
+.dchip-date { height: 44px !important; border-radius: 10px; font-size: var(--fs-sm) !important; padding: 0 10px; min-width: 0; }
+
+/* Settings: sections as an iOS grouped list with icon squares */
+.settings-nav .nav-item { display: grid; grid-template-columns: 30px minmax(0, 1fr) 16px; gap: 12px; align-items: center; }
+.settings-nav .sq { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: var(--m9); }
+.settings-nav [data-section='accounts'] .sq, .settings-nav [data-section='backup'] .sq { background: var(--m1); }
+.settings-nav [data-section='categories'] .sq { background: var(--m5); }
+.settings-nav [data-section='security'] .sq { background: var(--m3); }
+.settings-nav [data-section='imports'] .sq { background: var(--m4); }
+.settings-nav [data-section='data'] .sq { background: var(--m7); }
+.settings-nav .chev { color: var(--c-text-tertiary); }
+@media (max-width: 900px) {
+  .settings-nav { display: block !important; background: var(--c-surface); border-radius: var(--radius-card); padding: 2px 14px; box-shadow: var(--card-edge); }
+  .settings-nav .nav-item { width: 100%; height: auto; min-height: 52px; justify-content: stretch; text-align: left; background: none !important; border-radius: 0; padding: 0; font-weight: 600; color: var(--c-text); }
+  .settings-nav .nav-item + .nav-item { border-top: 1px solid var(--c-border); }
+}
+/* the tab capsule and the add button share one navigation landmark (the bar positions both) */
+.tabnav { display: none; }
+@media (max-width: 900px) {
+  .tabnav { display: flex; align-items: center; gap: 12px; position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40; pointer-events: none; }
+  .tabnav > * { pointer-events: auto; }
+  .tabnav .tabbar { position: static; left: auto; right: auto; bottom: auto; flex: 1 1 auto; min-width: 0; }
+  .tabnav .fab.tab-add { position: static; flex: none; }
+}
+/* every screen's headline shrinks to fit its panel when the amount is long (--chars is set by the screen) */
+/* sized from the viewport on phones (the panel spans it); a container query here made Chromium keep desktop styles
+   after a resize */
+.statement .hero-figure .v, .statement .hero-figures .v.lead { white-space: nowrap; }
+/* long amounts step down on phones by length (fits 288 px, the narrowest content width): 11-12 characters 38 px,
+   13 or more 32 px; shorter ones keep the headline size */
+@media (max-width: 900px) {
+}
+.balance-card .bal-rows > li.acct-tile + li.acct-tile { border-top: 1px solid var(--c-border); }
+/* the headline row never widens the page: the sizes above fit settled layouts; this covers the moment after a resize
+   before Chromium recalculates them */
+.statement .hero-figures, .statement .hero-figure { max-width: 100%; overflow-x: clip; }
+/* long amounts step down on phones by length (fits 288 px, the narrowest content width): 11-12 characters 38 px,
+   13 or more 32 px; shorter ones keep the headline size. Last in the file and as specific as the size rules. */
+@media (max-width: 900px) {
+  .statement .hero-figure .v[style*="--chars: 11"], .statement .hero-figure .v[style*="--chars: 12"],
+  .statement .hero-figures .v.lead[style*="--chars: 11"], .statement .hero-figures .v.lead[style*="--chars: 12"] { font-size: 38px; }
+  .statement .hero-figure .v:is([style*="--chars: 13"], [style*="--chars: 14"], [style*="--chars: 15"], [style*="--chars: 16"], [style*="--chars: 17"], [style*="--chars: 18"]),
+  .statement .hero-figures .v.lead:is([style*="--chars: 13"], [style*="--chars: 14"], [style*="--chars: 15"], [style*="--chars: 16"], [style*="--chars: 17"], [style*="--chars: 18"]) { font-size: 32px; }
+}

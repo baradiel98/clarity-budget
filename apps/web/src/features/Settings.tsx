@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Download, KeyRound, Pencil, Plus, RefreshCw, Scale, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { accountUsage, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, PAUSE_NOTE, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
@@ -26,6 +26,8 @@ const SECTIONS = [
   ['accounts', 'Accounts'], ['categories', 'Categories'], ['preferences', 'Preferences'], ['security', 'Security'],
   ['backup', 'Backup & export'], ['imports', 'Import history'], ['data', 'Privacy & data'],
 ] as const;
+/** Phase 10G: an iOS-style icon square per section (Settings reads like a grouped list on phones). */
+const SECTION_ICON: Record<(typeof SECTIONS)[number][0], LucideIcon> = { accounts: Landmark, categories: Tags, preferences: SlidersHorizontal, security: Lock, backup: Download, imports: FileClock, data: ShieldCheck };
 
 const TYPE_LABEL: Record<AccountType, string> = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit_card: 'Credit card' };
 
@@ -55,7 +57,7 @@ export function Settings() {
       </div>
       <div className="settings-grid">
         <nav className="settings-nav" aria-label="Settings sections">
-          {SECTIONS.map(([id, label]) => <a key={id} className="nav-item" href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }}>{label}</a>)}
+          {SECTIONS.map(([id, label]) => { const I = SECTION_ICON[id]; return <a key={id} className="nav-item" data-section={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }}><span className="sq" aria-hidden><I size={17} /></span><span className="lbl">{label}</span><ChevronRight size={16} className="chev" aria-hidden /></a>; })}
         </nav>
         <div className="stack">
           <section className="card" id="accounts">

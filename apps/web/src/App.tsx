@@ -209,18 +209,28 @@ function Shell() {
           </div>
         </nav>
         <main className="main" id="main">
+          {/* Phase 10G: phones get a solid top bar (the Moonsight look): the name, then Ask, Capture and More */}
+          <header className="appbar" aria-label="Clarity">
+            <Link to="/" className="wordmark">{TERMS.appName}</Link>
+            <div className="appbar-actions">
+              <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
+              <Link to="/capture" className="ibtn" aria-label={DESTINATIONS.capture.title} title={DESTINATIONS.capture.title}><Sparkles size={19} aria-hidden /></Link>
+              <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={19} aria-hidden /></button>
+            </div>
+          </header>
           <div className="main-inner" key={path}>{page}</div>
         </main>
       </div>
 
-      {/* phone-width navigation (Phase 10B): Home, Transactions, Add, Budget, Planning, More */}
-      <nav className="tabbar" aria-label="Main (compact)">
-        {tab(NAV[0]!)}
-        {tab(NAV[1]!)}
-        <button className="tab-add" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={26} strokeWidth={2.3} /></button>
-        {tab(NAV[2]!)}
-        {tab(NAV[3]!)}
-        <button className="tab" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={21} strokeWidth={1.9} aria-hidden /><span className="tab-label">{TERMS.tabs.more}</span></button>
+      {/* phone-width navigation (Phase 10G): four tabs in a glass capsule, the add button beside it; More is in the top bar */}
+      <nav className="tabnav" aria-label="Main (compact)">
+        <div className="tabbar">
+          {tab(NAV[0]!)}
+          {tab(NAV[1]!)}
+          {tab(NAV[2]!)}
+          {tab(NAV[3]!)}
+        </div>
+        <button className="tab-add fab" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={28} strokeWidth={2.3} /></button>
       </nav>
 
       {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}

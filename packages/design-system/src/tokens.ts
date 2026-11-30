@@ -52,19 +52,19 @@ export interface ColorScheme {
 }
 
 export const light: ColorScheme = {
-  bg: '#EEEEF1',
-  bgElevated: '#F6F6F8',
+  bg: '#F2F5FA',
+  bgElevated: '#F7F9FC',
   surface: '#FFFFFF',
-  surfaceMuted: '#F3F3F6',
-  surfacePressed: '#E7E7EC',
-  text: '#111216',
-  textSecondary: '#3F424B',
-  textTertiary: '#565A64',
-  border: 'rgba(17, 18, 22, 0.07)',
-  borderStrong: 'rgba(17, 18, 22, 0.14)',
-  accent: '#2633D9',
+  surfaceMuted: '#EEF2F7',
+  surfacePressed: '#E3E9F1',
+  text: '#17243A',
+  textSecondary: '#34445B',
+  textTertiary: '#4A5A70',
+  border: 'rgba(23, 36, 58, 0.08)',
+  borderStrong: 'rgba(23, 36, 58, 0.16)',
+  accent: '#2F57D9',
   accentText: '#FFFFFF',
-  accentSoft: 'rgba(38, 51, 217, 0.08)',
+  accentSoft: 'rgba(53, 95, 229, 0.10)',
   brand: '#1F28C9',
   onBrand: '#FFFFFF',
   onBrandMuted: '#D5D8F7',
@@ -75,14 +75,14 @@ export const light: ColorScheme = {
   warningSoft: 'rgba(234, 120, 20, 0.12)',
   negative: '#CC2A22',
   negativeSoft: 'rgba(225, 45, 35, 0.08)',
-  focus: '#3B4BF0',
+  focus: '#355FE5',
   glassFill: 'rgba(255, 255, 255, 0.62)',
-  glassBorder: 'rgba(255, 255, 255, 0.75)',
-  glassShadow: '0 10px 36px rgba(17, 18, 40, 0.12), 0 1px 2px rgba(17, 18, 40, 0.06)',
-  overlay: 'rgba(14, 15, 22, 0.28)',
-  chartLine: '#2633D9',
-  chartFill: 'rgba(38, 51, 217, 0.12)',
-  chartGrid: 'rgba(17, 18, 22, 0.07)',
+  glassBorder: 'rgba(255, 255, 255, 0.6)',
+  glassShadow: '0 10px 30px rgba(23, 36, 58, 0.10)',
+  overlay: 'rgba(15, 23, 38, 0.32)',
+  chartLine: '#355FE5',
+  chartFill: 'rgba(53, 95, 229, 0.14)',
+  chartGrid: 'rgba(23, 36, 58, 0.08)',
   chartNeutral: '#A2A5B0',
   chartPositive: '#1FAF62',
   shadowSm: '0 1px 2px rgba(18, 38, 63, 0.04), 0 2px 10px rgba(40, 90, 180, 0.04)',
@@ -90,19 +90,19 @@ export const light: ColorScheme = {
 };
 
 export const dark: ColorScheme = {
-  bg: '#0B0B0E',
-  bgElevated: '#121216',
-  surface: '#1A1A1F',
-  surfaceMuted: '#232329',
-  surfacePressed: '#2C2C33',
-  text: '#F3F3F6',
-  textSecondary: '#BDBFC7',
-  textTertiary: '#A8ABB5',
-  border: 'rgba(255, 255, 255, 0.07)',
-  borderStrong: 'rgba(255, 255, 255, 0.14)',
-  accent: '#9AA3FF',
-  accentText: '#0B0C24',
-  accentSoft: 'rgba(154, 163, 255, 0.14)',
+  bg: '#0F1726',
+  bgElevated: '#131C2D',
+  surface: '#1A2638',
+  surfaceMuted: '#22304A',
+  surfacePressed: '#2A3850',
+  text: '#E6ECF5',
+  textSecondary: '#C9D2DF',
+  textTertiary: '#A9B6C8',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderStrong: 'rgba(255, 255, 255, 0.16)',
+  accent: '#8EA6F2',
+  accentText: '#0B1530',
+  accentSoft: 'rgba(101, 133, 234, 0.16)',
   brand: '#2A33C7',
   onBrand: '#F3F3F6',
   onBrandMuted: '#D2D5F5',
@@ -113,14 +113,14 @@ export const dark: ColorScheme = {
   warningSoft: 'rgba(246, 179, 92, 0.13)',
   negative: '#FF8A80',
   negativeSoft: 'rgba(255, 138, 128, 0.12)',
-  focus: '#A9B1FF',
-  glassFill: 'rgba(40, 40, 48, 0.58)',
-  glassBorder: 'rgba(255, 255, 255, 0.12)',
-  glassShadow: '0 12px 40px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.06) inset',
+  focus: '#9CB2F5',
+  glassFill: 'rgba(26, 38, 56, 0.62)',
+  glassBorder: 'rgba(255, 255, 255, 0.10)',
+  glassShadow: '0 10px 30px rgba(0, 0, 0, 0.35)',
   overlay: 'rgba(0, 0, 0, 0.55)',
-  chartLine: '#9AA3FF',
-  chartFill: 'rgba(154, 163, 255, 0.16)',
-  chartGrid: 'rgba(255, 255, 255, 0.07)',
+  chartLine: '#6585EA',
+  chartFill: 'rgba(101, 133, 234, 0.18)',
+  chartGrid: 'rgba(255, 255, 255, 0.08)',
   chartNeutral: '#6E717C',
   chartPositive: '#4FD394',
   shadowSm: '0 1px 2px rgba(0, 0, 0, 0.3)',
@@ -131,7 +131,8 @@ export const fontFamily = {
   sans: 'Inter',
   /** San Francisco on Apple devices; self-hosted Inter everywhere else. */
   /** Phase 10D: Manrope everywhere on the web (the brand typeface); the native app keeps the system face via `sans`. */
-  webStack: "'Manrope Variable', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  /** Phase 10G: Schibsted Grotesk (the owner's Moonsight typeface); supersedes Manrope. */
+  webStack: "'Schibsted Grotesk Variable', 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
 } as const;
 
 /**
@@ -162,12 +163,13 @@ export const type = {
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3: 32, x4: 40, x5: 48, x6: 64 } as const;
 
 /**
+ * Phase 10G (Moonsight look): controls 12, cards 20, sheets 28; chips and the tab bar are pills.
  * Phase 10F ("Tiles and Glass"): inputs 14, tiles 24, sheets, dialogs and the statement 28; every button is a pill
  * (`badge`, full rounding). Supersedes the Phase 10D roles below.
  * Radius roles (Phase 10D): `control` 10 (buttons, inputs, segmented controls), `card` 16 (grouped panels, callouts),
  * `dialog` 20 (dialogs, sheets, floating bars, the statement panel), `badge` full rounding (count badges only).
  */
-export const radius = { control: 14, card: 24, dialog: 28, badge: 999 } as const;
+export const radius = { control: 12, card: 20, dialog: 28, badge: 999 } as const;
 
 /**
  * Motion. Short and calm: most feedback is `fast`, things that appear use `base`,

@@ -195,7 +195,7 @@ blue sidebar and full-width blue header band**; the 10C rules above stay for his
   The screen intro and the boundary sit behind *How Insights works*; each section's method sits behind *How this is
   compared*. Every empty-state and "not listed" line stays visible.
 
-## Phase 10F: "Tiles and Glass" (current)
+## Phase 10F: "Tiles and Glass" (superseded by 10G)
 
 Taken from the owner's two reference shots (a bills and finance mobile concept) and Apple's Liquid Glass. It
 **supersedes the Phase 10D colours, radii and Home layout**; the 10D statement rule (one blue headline panel per
@@ -227,6 +227,29 @@ screen) and every copy rule stay.
 - **Long amounts** in the metric tiles shrink to fit their tile (about 0.6 em per character) instead of overflowing.
 - **Not taken from the references** (they would invent features or remove qualifications): savings targets,
   streaks and fire emoji, "You are on Top of your Finances" style claims, card freeze, Add Money, merchant avatars.
+
+## Phase 10G: the owner's Moonsight look with iOS conventions (current)
+
+The owner's own app, Moonsight, is the reference (its stylesheet's values were used directly). It **supersedes the
+10F look**; every copy rule and qualification rule stays.
+
+- **Type:** Schibsted Grotesk for text (`@fontsource-variable/schibsted-grotesk`, approved). **Numbers** use Apple's
+  system face: SF Pro on iPhone, iPad and Mac (the device's own font; Apple's licence forbids bundling it), Inter
+  elsewhere (`--font-num`). Numbers keep tabular figures. Body 400, labels 500, figures 700, titles and headlines 800.
+- **Colour (Moonsight palette):** ground #F2F5FA / #0F1726, cards #FFFFFF / #1A2638, text #17243A / #E6ECF5, secondary
+  text #4A5A70 / #A9B6C8, accent #2F57D9 / #8EA6F2 (Moonsight's #355FE5 / #6585EA darkened or lightened just enough to
+  pass the contrast tests). Category squares use Moonsight's nine colours.
+- **Headlines on the page:** every screen's headline figure sits on the page, never in a coloured box: 64 px wide
+  screens, 13.5 vw on phones (at most 58 px); long amounts step down (11-12 characters 38 px, 13 or more 32 px) so a
+  seven-figure amount fits a 320 px phone. Cents are smaller and in the secondary colour.
+- **Cards:** white, radius 20, a hairline edge; section headers in small capitals (13 px, 700, tracked) above them.
+- **Icon squares:** list icons are white glyphs on a coloured rounded square (the category's colour; income green).
+- **Phones:** a solid top bar with the underlined wordmark and Ask, Capture and More (44 px buttons); a four-tab glass
+  capsule (Home, Transactions, Budget, Planning; 90 % fill so labels stay readable) with the blue round **+** beside it,
+  both in one navigation landmark. Labels from 370 px; icons only below.
+- **Add Transaction:** Today and Tomorrow buttons, then the date field itself (any date).
+- **Settings:** the sections are one grouped list with icon squares and chevrons on phones.
+- **Controls:** 12 px corners; the primary action is the accent blue.
 
 ## Not yet done (later phases)
 

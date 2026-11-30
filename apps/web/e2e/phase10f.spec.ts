@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Phase 10F in Chromium (production build, sample data, Fri, Nov 13, 2026): "Tiles and Glass".
- * Presentation only; the figures are the engine's. Values hand-written from the tokens:
- *   statement #1F28C9 = rgb(31, 40, 201); ink #111216 = rgb(17, 18, 22); tiles radius 24; sheets 28; buttons pills.
- *   Safe to Spend $2,421.42 (cents ".42" shown smaller, the text unchanged for readers).
- *   Upcoming front card = the soonest item, Electricity on Wed, Nov 18 (≈ −$91.40, estimated).
- * The glass is a web approximation of Apple's Liquid Glass (backdrop blur), with a solid fallback for more contrast.
+ * Phase 10F checks, updated for Phase 10G (the owner's Moonsight look). The 10F "Tiles and Glass" look (pill buttons,
+ * blue statement panel, tucked Upcoming stack) was superseded; each test checks the same subject with the new rules.
+ * Values hand-written from the tokens and sample data (Fri, Nov 13, 2026):
+ *   accent #2F57D9 = rgb(47, 87, 217); cards radius 20; controls 12; headline 64 px wide.
+ *   Safe to Spend $2,421.42 (cents ".42" smaller). Upcoming: the soonest item first, Electricity on Wed, Nov 18
+ *   (≈ −$91.40, estimated).
  */
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light') {
@@ -25,13 +25,13 @@ test('headline figures keep their exact text; the cents are smaller', async ({ p
   await expect(sts).toHaveText('$2,421.42');
   await expect(sts.locator('.cents')).toHaveText('.42');
   const [whole, cents] = [parseFloat(await css(page, '[data-testid="safe-to-spend"]', 'font-size')), parseFloat(await css(page, '[data-testid="safe-to-spend"] .cents', 'font-size'))];
-  expect(whole).toBe(48);
+  expect(whole).toBe(64);
   expect(cents).toBeLessThan(whole);
   expect(cents).toBeGreaterThanOrEqual(13);
   await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
 });
 
-test('Home: section titles sit above their tiles; accounts are tiles; Upcoming is a stack with the soonest item in front', async ({ page }) => {
+test('Home: section titles sit above their lists; accounts and Upcoming are lists with dividers; the soonest item first', async ({ page }) => {
   await sample(page, 390);
   for (const id of ['h-accounts', 'h-next', 'h-up', 'h-recent']) {
     const h = page.locator(`#${id}`);
@@ -40,60 +40,61 @@ test('Home: section titles sit above their tiles; accounts are tiles; Upcoming i
   }
   await expect(page.locator('.balance-card .acct-tile')).toHaveCount(2);
   await expect(page.locator('.balance-card .acct-tile').first()).toContainText('Everyday Checking');
-  const front = page.getByTestId('upcoming').locator('.up-card').first();
-  await expect(front).toHaveClass(/front/);
-  await expect(front).toContainText('Electricity');
-  await expect(front).toContainText('Estimated'); // the qualification stays on the front card
-  await expect(front.locator('.up-amount')).toHaveText('≈−$91.40');
-  expect(await css(page, '.up-card:nth-child(2)', 'margin-top')).toBe('-18px'); // tucked under the front card
+  expect(await css(page, '.balance-card .acct-tile + .acct-tile', 'border-top-width')).toBe('1px');
+  const first = page.getByTestId('upcoming').locator('.up-card').first();
+  await expect(first).toContainText('Electricity');
+  await expect(first).toContainText('Estimated'); // the qualification stays on the row
+  await expect(first.locator('.up-amount')).toHaveText('≈−$91.40');
+  expect(await css(page, '.up-card:nth-child(2)', 'margin-top')).toBe('0px'); // a list, no longer a tucked stack
+  expect(await css(page, '.up-card:nth-child(2)', 'border-top-width')).toBe('1px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour: pills for buttons, 24 px tiles, 28 px statement; the main action is ink', async ({ page }) => {
+test('shape and colour: 12 px controls, 20 px cards, headlines on the page; the main action is the accent blue', async ({ page }) => {
   await sample(page);
-  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('999px');
-  expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(17, 18, 22)');
-  expect(await css(page, '.balance-card .tile', 'border-radius')).toBe('24px');
-  expect(await css(page, '.overview > .sts', 'border-radius')).toBe('28px');
-  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgb(31, 40, 201)');
+  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('12px');
+  expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(47, 87, 217)');
+  expect(await css(page, '.balance-card .tile', 'border-radius')).toBe('20px');
+  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgba(0, 0, 0, 0)');
   await go(page, '/budget');
-  expect(await css(page, '.statement', 'background-color')).toBe('rgb(31, 40, 201)');
+  expect(await css(page, '.statement', 'background-color')).toBe('rgba(0, 0, 0, 0)');
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
-  expect(await css(page, '.page-head h1', 'font-size')).toBe('34px');
+  expect(await css(page, '.page-head h1', 'font-size')).toBe('28px');
 });
 
-test('glass: the phone tab bar, dialogs and segmented controls are blurred glass; more contrast makes them solid', async ({ page }) => {
+test('glass: the phone tab bar and dialogs are blurred glass; more contrast makes them solid', async ({ page }) => {
   await sample(page, 390);
   expect(await css(page, '.tabbar', 'backdrop-filter')).toContain('blur(22px)');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.9)'); // labels stay readable (Phase 3C finding 9)
-  expect(await css(page, '.segmented', 'backdrop-filter')).toContain('blur(22px)');
-  await page.getByRole('button', { name: 'Add Transaction' }).first().click();
+  await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(dlg).toBeVisible();
   expect(await dlg.evaluate((e) => getComputedStyle(e.closest('.dialog') ?? e).backdropFilter)).toContain('blur(22px)');
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'more' });
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none');
-  expect(await css(page, '.segmented', 'background-color')).toBe('rgb(255, 255, 255)');
 });
 
 test('dark mode: the same structure; the tab bar stays 90 % opaque', async ({ page }) => {
   await sample(page, 390, 'dark');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(30, 30, 36, 0.9)');
-  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgb(42, 51, 199)'); // #2A33C7
-  expect(await css(page, '.balance-card .tile', 'background-color')).toBe('rgb(26, 26, 31)'); // #1A1A1F
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(26, 38, 56, 0.9)');
+  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await css(page, '.balance-card .tile', 'background-color')).toBe('rgb(26, 38, 56)'); // #1A2638
 });
 
-test('phones: Ask Clarity and Clarity Capture are round glass buttons that keep their names', async ({ page }) => {
+test('phones: Ask Clarity, Clarity Capture and More are 44 px buttons in the top bar; wide screens keep the labelled buttons', async ({ page }) => {
   await sample(page, 390);
-  for (const [id, name] of [['home-ask', 'Ask Clarity'], ['capture-launch', 'Clarity Capture']] as const) {
-    const b = page.getByTestId(id);
-    await expect(b).toHaveAccessibleName(name);
+  const bar = page.locator('.appbar');
+  for (const name of ['Ask Clarity', 'Clarity Capture', 'More']) {
+    const b = bar.getByRole(name === 'More' ? 'button' : 'link', { name });
+    await expect(b).toBeVisible();
     const r = (await b.boundingBox())!;
     expect(Math.round(r.width)).toBe(44);
     expect(Math.round(r.height)).toBe(44);
   }
+  await expect(page.getByTestId('home-ask')).toBeHidden(); // not repeated on the page
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.getByTestId('home-ask')).toContainText('Ask Clarity');
-  expect((await page.getByTestId('home-ask').boundingBox())!.width).toBeGreaterThan(100); // a labelled pill on wide screens
+  expect((await page.getByTestId('home-ask').boundingBox())!.width).toBeGreaterThan(100);
+  await expect(bar).toBeHidden();
 });

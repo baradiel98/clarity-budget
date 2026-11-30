@@ -26,13 +26,15 @@ for (const scheme of ['light', 'dark'] as const) {
     test(`Home at ${width}px (${scheme}): Safe to Spend first and largest; actions small; every figure still there; no overflow; navigation not clipped`, async ({ page }) => {
       await sample(page, width, scheme);
       const sts = await box(page, 'safe-to-spend');
-      const ask = await box(page, 'home-ask');
-      const cap = await box(page, 'capture-launch');
+      // Phase 10G: up to 900 px, Ask and Capture are in the top bar (above everything); wider, beside the date
+      const narrow = width <= 900;
+      const ask = narrow ? (await page.locator('.appbar').getByRole('link', { name: 'Ask Clarity' }).boundingBox())! : await box(page, 'home-ask');
+      const cap = narrow ? (await page.locator('.appbar').getByRole('link', { name: 'Clarity Capture' }).boundingBox())! : await box(page, 'capture-launch');
       // the actions sit above the overview but are small: shorter than the Safe to Spend figure, and the figure's font is the largest on the page
       expect(ask.y + ask.height).toBeLessThanOrEqual(sts.y);
       expect(Math.max(ask.height, cap.height)).toBeLessThan(sts.height + 1);
       expect(Math.min(ask.height, cap.height)).toBeGreaterThanOrEqual(width <= 767 ? 44 : 36); // touch targets on phones
-      const sizes = await page.evaluate(() => ({ sts: parseFloat(getComputedStyle(document.querySelector('[data-testid="safe-to-spend"]')!).fontSize), ask: parseFloat(getComputedStyle(document.querySelector('[data-testid="home-ask"]')!).fontSize) }));
+      const sizes = await page.evaluate(() => ({ sts: parseFloat(getComputedStyle(document.querySelector('[data-testid="safe-to-spend"]')!).fontSize), ask: parseFloat(getComputedStyle(document.querySelector(innerWidth <= 900 ? '.appbar .ibtn' : '[data-testid="home-ask"]')!).fontSize) }));
       expect(sizes.sts).toBeGreaterThan(sizes.ask * 2);
       expect(await page.locator('.overview > .card').first().getAttribute('class')).toContain('sts');
       // financial information intact
@@ -53,7 +55,8 @@ for (const scheme of ['light', 'dark'] as const) {
         const tabs = await page.getByRole('navigation', { name: 'Main (compact)' }).boundingBox();
         expect(tabs!.x).toBeGreaterThanOrEqual(0);
         expect(tabs!.x + tabs!.width).toBeLessThanOrEqual(width);
-        await expect(page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'More' })).toBeInViewport();
+        await expect(page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' })).toBeInViewport();
+        await expect(page.getByRole('button', { name: 'More' })).toBeInViewport(); // Phase 10G: More is in the top bar
       } else {
         await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Ask Clarity' })).toBeInViewport();
         await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Insights' })).toBeInViewport();
@@ -77,16 +80,16 @@ test('sidebar: Ask Clarity and Insights once each; each opens its page and is ma
 
 test('compact navigation (390px): More lists Reports, then the tools (Insights, Ask Clarity, …); each opens; More is marked current there', async ({ page }) => {
   await sample(page, 390);
-  const bar = page.getByRole('navigation', { name: 'Main (compact)' });
-  await bar.getByRole('button', { name: 'More' }).click();
+  // Phase 10G: More is in the phone top bar
+  await page.getByRole('button', { name: 'More' }).click();
   const dialog = page.getByRole('dialog', { name: 'More' });
   await expect(dialog.getByRole('link')).toHaveText(['Reports', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 10B order
   expect(await noSideScroll(page)).toBe(true);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/8f-more-390.png` });
   await dialog.getByRole('link', { name: 'Ask Clarity' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ask Clarity' })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page');
-  await bar.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Insights' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();
 });

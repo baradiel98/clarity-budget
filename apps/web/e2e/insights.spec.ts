@@ -123,8 +123,8 @@ for (const [w, scheme] of [[390, 'light'], [834, 'dark'], [1440, 'dark'], [320, 
   test(`${w}px ${scheme}: Insights fits without sideways scrolling; facts and actions stay inside the card`, async ({ page }) => {
     await sample(page, w, scheme);
     await importPatterns(page);
-    if (w <= 900) { // the compact tab bar's More (the sidebar is hidden up to 900px)
-      await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'More' }).click();
+    if (w <= 900) { // Phase 10G: More is in the phone top bar (the sidebar is hidden up to 900px)
+      await page.getByRole('button', { name: 'More' }).click();
       await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Insights' }).click();
     } else {
       await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Insights' }).click();

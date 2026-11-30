@@ -285,6 +285,6 @@ function textWidth(text: string, weight: number): number {
   if (!measureCtx) return text.length * 8;
   const root = getComputedStyle(document.documentElement);
   const size = parseFloat(root.getPropertyValue('--fs-xs')) || 13;
-  measureCtx.font = `${weight} ${size}px ${root.getPropertyValue('--font-sans') || 'sans-serif'}`;
+  measureCtx.font = `${weight} ${size}px ${root.getPropertyValue('--font-num') || root.getPropertyValue('--font-sans') || 'sans-serif'}`; // Phase 10G: chart text uses the number face
   return measureCtx.measureText(text).width;
 }

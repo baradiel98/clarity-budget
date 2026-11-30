@@ -27,14 +27,14 @@ test.describe('Planning', () => {
     await go(page, '/planning');
     await expect(page.locator('.page-head h1')).toHaveText('Planning'); // the title and actions stay on the neutral head
     await expect(page.locator('.page-head').getByRole('button', { name: 'Add bill' })).toBeVisible();
-    expect(await bg(page, '.statement')).toBe('rgb(31, 40, 201)'); // Phase 10F #1F28C9
+    expect(await bg(page, '.statement')).toBe('rgba(0, 0, 0, 0)'); // Phase 10G: on the page, no coloured box
     const s = page.getByRole('region', { name: 'Forecast summary' });
     await expect(s.getByTestId('plan-low')).toHaveText('$2,621.42');
     await expect(s.getByTestId('plan-low-date')).toHaveText('Tue, Dec 1');
     await expect(s.getByTestId('plan-today')).toHaveText('$2,871.23');
     await expect(s).toContainText('ThroughDec 31');
-    expect(await s.getByTestId('plan-low').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(34);
-    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    expect(await s.getByTestId('plan-low').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(64); // Phase 10G headline size (wide)
+    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(23, 36, 58)'); // text #17243A
     // the same figure as the schedule's own day
     await expect(page.getByTestId('tl-day').filter({ has: page.getByRole('button', { name: /^Day details: Tue, Dec 1,/ }) }).getByTestId('tl-day-end')).toContainText('$2,621.42');
   });
@@ -74,7 +74,7 @@ test.describe('Insights', () => {
     await go(page, '/insights');
     await expect(page.locator('.page-head h1')).toHaveText('Insights');
     const s = page.getByRole('region', { name: 'Insights summary' });
-    expect(await bg(page, '.statement')).toBe('rgb(31, 40, 201)');
+    expect(await bg(page, '.statement')).toBe('rgba(0, 0, 0, 0)');
     await expect(s.getByTestId('insights-total')).toHaveText('None');
     await expect(s).toContainText('Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.');
     await expect(s.getByTestId('insights-count-repeated')).toHaveCount(0); // no breakdown of zeros
