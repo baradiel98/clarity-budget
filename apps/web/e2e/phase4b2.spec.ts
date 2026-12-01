@@ -31,16 +31,16 @@ for (const w of [1440, 390]) {
     expect(s).toBeGreaterThanOrEqual(1.5 * b);
     expect(s).toBeGreaterThanOrEqual(1.5 * m);
     // order: on phones Safe to Spend comes first, then the balance, then the forecast; with two columns they sit side by side
-    // Phase 10I: one column below 1081 px: Safe to Spend, Upcoming, Accounts (recorded balance), the budget, then the forecast (month-end)
-    if (w < 1081) expect((await y(page, 'safe-to-spend')) < (await y(page, 'available-cash')) && (await y(page, 'available-cash')) < (await y(page, 'month-end'))).toBe(true);
-    else { // two columns: Upcoming starts level with Safe to Spend
-      const [sts, acc] = await page.evaluate(() => ['.overview > .sts', '.overview > .upcoming-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
+    // Phase 11B: Safe to Spend first; then, in Accounts, the recorded balance and the month-end forecast
+    expect((await y(page, 'safe-to-spend')) < (await y(page, 'available-cash')) && (await y(page, 'available-cash')) < (await y(page, 'month-end'))).toBe(true);
+    if (w >= 1100) { // two columns: Bills and income starts level with Safe to Spend
+      const [sts, acc] = await page.evaluate(() => ['[data-testid="sts-group"]', '.upcoming-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; }));
       expect(Math.abs(sts!.y - acc!.y)).toBeLessThan(1);
       expect(acc!.x).toBeGreaterThan(sts!.x + sts!.w - 1);
     }
     // the two lows, named by their spans; repeats hidden
     await expect(page.getByTestId('lowest-month')).toContainText('Lowest balance this month');
-    await expect(page.getByTestId('lowest-month')).toContainText('$2,779.83Nov 18 · through Nov 30');
+    await expect(page.getByTestId('lowest-month')).toContainText('Nov 18 · through Nov 30$2,779.83'); // Phase 11B: a list row, the amount at the end
     await expect(page.getByTestId('sts-low')).toHaveText('Lowest through Dec 31 · Dec 1$2,621.42');
     await expect(page.getByTestId('lowest-before-income')).toHaveCount(0);
     await expect(page.getByTestId('end-of-day')).toHaveCount(0);
@@ -73,8 +73,8 @@ test('Safe to Spend\'s "Why this number?" holds the full calculation, every item
 test('a shortfall (overdue bills, Jan 10, 2027): Short by, its status, its low and the not-counted income stay visible', async ({ page }) => {
   await sample(page, 1440, '2027-01-10T10:00:00');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('Short by $1,294.98');
-  await expect(page.locator('.card.sts')).toContainText('What is scheduled is more than your cash and reserve cover through Feb 28.');
-  await expect(page.locator('.card.sts')).not.toContainText('Your balance is lowest on'); // V2: the date is on the low row only
+  await expect(page.getByTestId('sts-group')).toContainText('What is scheduled is more than your cash and reserve cover through Feb 28.');
+  await expect(page.getByTestId('sts-group')).not.toContainText('Your balance is lowest on'); // V2: the date is on the low row only
   await expect(page.getByTestId('sts-low')).toHaveText('Lowest through Feb 28 · Jan 10−$1,094.98');
   await expect(page.getByTestId('sts-excluded')).toHaveText('4 income items are not counted because the amount is estimated, unknown or not yet recorded.');
   await expect(page.getByTestId('sts-next')).toBeVisible();
@@ -110,9 +110,11 @@ test('first run: no figure repeats the balance (it was shown 7 times before)', a
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,400.00');
   await expect(page.getByTestId('month-end')).toHaveText('$4,200.00');
   for (const id of ['sts-low', 'lowest-month', 'lowest-before-income', 'end-of-day']) await expect(page.getByTestId(id)).toHaveCount(0);
-  // $2,400.00 appears as the balance and as Safe to Spend (two different answers), plus the chart's own low label
-  const overview = await page.locator('.overview').innerText();
-  expect(overview.split('$2,400.00').length - 1).toBe(3);
-  await expect(page.getByTestId('forecast-chart')).toContainText('Lowest $2,400.00');
+  // $2,400.00 appears as the balance and as Safe to Spend (two different answers); Phase 11B: the chart (with its own low
+  // label) moved to Planning, Cash over time
+  const overview = await page.locator('.home11').innerText();
+  expect(overview.split('$2,400.00').length - 1).toBe(2);
+  await page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
+  await expect(page.getByTestId('cash-outlook').getByTestId('forecast-chart')).toContainText('Lowest $2,400.00');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4b2-1280-first-run.png`, fullPage: true });
 });

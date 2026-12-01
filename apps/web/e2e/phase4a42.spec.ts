@@ -95,19 +95,19 @@ test('archiving with "Move to Everyday Checking": the bill moves, nothing else c
   await expect(page.getByTestId('all-warnings')).toHaveCount(0);
 });
 
-test('more than five warnings: Home shows five and a count; the link opens the complete list in Planning', async ({ page }) => {
+test('more than two warnings: Home shows two (Phase 11B, Budget First) and a count; the link opens the complete list in Planning', async ({ page }) => {
   await sample(page);
   await addAccount(page, 'Empty savings', 'Savings', '0');
   for (let k = 1; k <= 6; k++) await addTransfer(page, `Top up ${k}`, 'Empty savings', 'Everyday Checking', '100', `2026-11-${String(15 + k).padStart(2, '0')}`);
   await go(page, '/');
   const home = page.getByTestId('warnings');
-  await expect(home.locator('.warning-row')).toHaveCount(5);
+  await expect(home.locator('.warning-row')).toHaveCount(2);
   const more = page.getByTestId('more-warnings');
   const extra = Number((await more.textContent())!.match(/^(\d+) more in Planning$/)![1]);
   expect(extra).toBeGreaterThanOrEqual(1);
   await more.click();
   const all = page.getByTestId('all-warnings');
   await expect(all).toBeInViewport();
-  await expect(all.getByTestId('warning-item')).toHaveCount(5 + extra);
+  await expect(all.getByTestId('warning-item')).toHaveCount(2 + extra);
   for (let k = 1; k <= 6; k++) await expect(all).toContainText(`Top up ${k}: Empty savings won't have the money`);
 });

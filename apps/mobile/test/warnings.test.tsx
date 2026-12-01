@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { render, within } from '@testing-library/react-native';
 import { buildDemoWorkspace, engineInput } from '@clarity/data';
 import { buildDashboard } from '@clarity/engine';
 import type { Account, RecurringItem, WorkspaceData } from '@clarity/shared';
@@ -36,11 +36,14 @@ describe('complete warning visibility on mobile', () => {
   const data = scenario();
   const warnings = buildDashboard(engineInput(data, SAMPLE_TODAY)).warnings;
 
-  it('Home shows five warnings and says how many more are in Planning', async () => {
+  it('Home shows the first two warnings (Phase 11B: Budget First spec) and says how many more are in Planning', async () => {
     expect(warnings.length).toBe(7); // 6 unfunded transfers + 1 Cash shortfall warning (sample data has none of its own)
     const actions: HomeActions = { explain: jest.fn(), open: jest.fn(), add: jest.fn() };
     const ui = await render(<HomeView data={data} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions} />);
-    expect(ui.getByText('2 more in Planning')).toBeTruthy();
+    const shown = ui.getByTestId('warnings');
+    for (const w of warnings.slice(0, 2)) expect(within(shown).getByText(w.title)).toBeTruthy();
+    for (const w of warnings.slice(2)) expect(within(shown).queryByText(w.title)).toBeNull();
+    expect(ui.getByText('5 more in Planning')).toBeTruthy();
   });
 
   it('the Planning list shows every warning and every date (the same list the web shows)', async () => {

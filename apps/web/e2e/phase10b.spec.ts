@@ -12,6 +12,7 @@ import { fresh, PASS } from './helpers';
  * Phase 10B in Chromium (production build): Home's hierarchy and the navigation structure. Presentation only: every
  * figure is the engine's own; these tests check where and how large figures appear, not how they are calculated.
  * Sample data (Fri, Nov 13, 2026): Safe to Spend $2,421.42 through Dec 31; month-end $4,071.42 on Nov 30.
+ * Phase 11B (Budget First): the Home layout tests follow the owner-approved order; the old Phase 10B/10H layout is gone.
  */
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light', height = 900) {
@@ -30,60 +31,64 @@ const fontPx = (page: Page, sel: string) => page.locator(sel).first().evaluate((
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe('Home hierarchy', () => {
-  test('one headline: Safe to Spend is the only figure at hero size; forecast figures 22 px; the accounts total 18 px', async ({ page }) => {
+  // Phase 11B (Budget First, owner-approved spec): Safe to Spend · Budgets · Bills and income · Accounts · Recent
+  test('one headline: Safe to Spend is the only figure at hero size; the budget total 26 px; account figures 17 px', async ({ page }) => {
     await sample(page);
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
     // every money figure on Home, by size: exactly one at 44 px or more
-    const big = await page.locator('.overview .money').evaluateAll((els) => [...new Set(els.filter((e) => parseFloat(getComputedStyle(e).fontSize) >= 44).map((e) => e.textContent))]); // the hero nests two .money elements
+    const big = await page.locator('.home11 .money').evaluateAll((els) => [...new Set(els.filter((e) => parseFloat(getComputedStyle(e).fontSize) >= 44).map((e) => e.textContent))]); // the hero nests two .money elements
     expect(big).toEqual(['$2,421.42']);
-    expect(await fontPx(page, '[data-testid="month-end"]')).toBe(22); // Phase 10G: metric tiles 22 px
-    expect(await fontPx(page, '[data-testid="lowest"]')).toBe(22);
-    expect(await fontPx(page, '[data-testid="available-cash"]')).toBe(18);
-    // no other figure is as large as the forecast pair inside Accounts or Upcoming
-    const supporting = await page.locator('.balance-card .money, .upcoming-card .money').evaluateAll((els) => Math.max(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))));
-    expect(supporting).toBeLessThanOrEqual(18);
+    expect(await fontPx(page, '[data-testid="home-budget-left"]')).toBe(26);
+    for (const id of ['month-end', 'lowest', 'available-cash']) expect(await fontPx(page, `[data-testid="${id}"]`), id).toBe(17);
+    // nothing in the checklist is as large as the account figures
+    const supporting = await page.locator('.upcoming-card .money').evaluateAll((els) => Math.max(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))));
+    expect(supporting).toBeLessThanOrEqual(17);
   });
 
-  test('what happens next says how its period relates to Safe to Spend, and keeps the qualifications', async ({ page }) => {
+  test('the qualifications stay: Safe to Spend’s period and what is not included beside it; month-end and next income where they now live', async ({ page }) => {
     await sample(page);
-    await expect(page.getByRole('heading', { name: 'What happens next' })).toBeVisible();
-    await expect(page.getByTestId('outlook-scope')).toHaveText('Through Nov 30, the end of this month. Safe to Spend looks further, through Dec 31.');
-    await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
-    await expect(page.getByTestId('next-income')).toContainText('Paycheck · Thu, Nov 19');
-    await expect(page.getByTestId('next-income')).toContainText('+$1,860.00');
-    // Safe to Spend's own qualifications stay beside it
     await expect(page.getByTestId('sts-caption')).toContainText('through Dec 31');
     await expect(page.getByTestId('sts-next')).toContainText('not included');
     await expect(page.getByTestId('why-sts')).toBeVisible();
+    await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
+    await expect(page.getByTestId('month-end-delta')).toHaveText('$1,200.19 more than you have today, by Nov 30.');
     for (const label of ['Projected month-end balance', 'Lowest balance this month', 'Current recorded balance']) {
       await expect(page.getByRole('button', { name: `Why this number? ${label}` })).toBeVisible();
     }
+    await expect(page.locator('.upcoming-note')).toHaveText('Nothing here is recorded until you record it or mark it paid. Estimated amounts (≈) may change.');
+    await expect(page.getByTestId('upcoming-later-toggle')).toContainText('Later · also counted in Safe to Spend · through Dec 31');
+    // the next income moved to Planning with the cash chart (unchanged)
+    await expect(page.getByTestId('next-income')).toHaveCount(0);
+    await go(page, '/planning');
+    await expect(page.getByTestId('cash-outlook').getByTestId('next-income')).toContainText('Paycheck · Thu, Nov 19');
+    await expect(page.getByTestId('next-income')).toContainText('+$1,860.00');
   });
 
-  // Phase 10H (owner-approved prototype): Upcoming beside Safe to Spend, then Accounts and the budget below it
-  test('desktop: What happens next follows Safe to Spend at the card gap; Upcoming, then Accounts beside it', async ({ page }) => {
-    for (const w of [1081, 1440]) {
+  test('desktop (1100 px and wider): two columns; Safe to Spend then Budgets on the left, Bills and income then Accounts on the right, at the 24 px gap', async ({ page }) => {
+    for (const w of [1100, 1440]) {
       await sample(page, w);
-      const [sts, next, acc, up] = [await box(page, '.overview > .sts'), await box(page, '.overview > .outlook'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .upcoming-card')];
-      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // the forecast follows Safe to Spend at the gap
-      expect(Math.abs(next.x - sts.x)).toBeLessThan(1);
-      expect(Math.abs(next.width - sts.width)).toBeLessThan(1);
+      const [sts, bud, up, acc] = [await box(page, '[data-testid="sts-group"]'), await box(page, '[data-testid="home-budget"]'), await box(page, '.upcoming-card'), await box(page, '.h11-accounts')];
+      expect(Math.round(bud.y - (sts.y + sts.height)), `${w}`).toBe(24);
+      expect(Math.abs(bud.x - sts.x)).toBeLessThan(1);
       expect(up.x).toBeGreaterThan(sts.x + sts.width - 1);
       expect(Math.abs(up.y - sts.y)).toBeLessThan(1);
-      expect(Math.round(acc.y - (up.y + up.height))).toBe(24); // Accounts follows Upcoming at the card gap
+      expect(Math.abs(up.width - sts.width)).toBeLessThan(1);
+      expect(Math.round(acc.y - (up.y + up.height))).toBe(24);
       expect(Math.abs(acc.x - up.x)).toBeLessThan(1);
       expect(await noSideways(page)).toBeLessThanOrEqual(0);
     }
   });
 
-  test('phones and tablets: reading order Safe to Spend → Upcoming → Accounts → Budget → What happens next → Recent; separate panels', async ({ page }) => {
-    for (const w of [375, 390, 430, 768, 1024]) {
+  test('phones and tablets (under 1100 px): one column, Safe to Spend → Budgets → Bills and income → Accounts → Recent; separate groups', async ({ page }) => {
+    for (const w of [375, 390, 430, 768, 1024, 1099]) {
       await sample(page, w, 'light', 844);
-      const ys = [];
-      for (const sel of ['.overview > .sts', '.overview > .upcoming-card', '.overview > .balance-card', '.overview > .budget-glance', '.overview > .outlook', '[aria-labelledby="h-recent"]']) ys.push((await box(page, sel)).y);
-      for (let i = 1; i < ys.length; i++) expect(ys[i], `${w} #${i}`).toBeGreaterThan(ys[i - 1]!); // Phase 10I: one column below 1081 px, in this order
-      const [sts, next] = [await box(page, '.overview > .sts'), await box(page, '.overview > .upcoming-card')];
-      expect(next.y - (sts.y + sts.height)).toBeGreaterThan(20); // not joined below 1081 px
+      const bs = [];
+      for (const sel of ['[data-testid="sts-group"]', '[data-testid="home-budget"]', '.upcoming-card', '.h11-accounts', '[aria-labelledby="h-recent"]']) bs.push(await box(page, sel));
+      for (let i = 1; i < bs.length; i++) {
+        expect(bs[i]!.y, `${w} #${i}`).toBeGreaterThan(bs[i - 1]!.y);
+        expect(bs[i]!.y - (bs[i - 1]!.y + bs[i - 1]!.height), `${w} gap #${i}`).toBeGreaterThan(20); // not joined
+        expect(Math.abs(bs[i]!.x - bs[0]!.x)).toBeLessThan(1);
+      }
       expect(await noSideways(page)).toBeLessThanOrEqual(0);
     }
   });
@@ -102,8 +107,8 @@ test.describe('Home hierarchy', () => {
     const rows = page.getByTestId('balance-rows').getByRole('listitem');
     await expect(rows).toHaveText([/Everyday Checking\s*\$2,871\.23/, /Visa Card\s*\$253\.41 owed/]);
     await expect(page.getByTestId('available-cash')).toHaveText('$2,871.23'); // the one spendable account
-    await expect(page.locator('.bal-total .s')).toHaveText('Across spendable accounts · $253.41 owed on cards');
-    const [last, total] = [await box(page, '.bal-rows li:last-child'), await box(page, '.bal-total')];
+    await expect(page.locator('[data-testid="recorded-balance"] .h11-fs')).toHaveText('Across spendable accounts · $253.41 owed on cards');
+    const [last, total] = [await box(page, '[data-testid="balance-rows"] li:last-child'), await box(page, '[data-testid="recorded-balance"]')];
     expect(total.y).toBeGreaterThan(last.y + last.height - 1);
   });
 });
@@ -136,7 +141,7 @@ test.describe('Home states', () => {
     await go(page, '/');
     await expect(page.getByTestId('home-currency-note')).toContainText('Some accounts are not included. Accounts in a currency other than USD are left out of totals.');
     // every amount in Accounts is in the base currency (USD); euro balances are never added in
-    for (const t of await page.locator('.balance-card .money').allInnerTexts()) expect(t).not.toContain('€');
+    for (const t of await page.locator('.h11-accounts .money').allInnerTexts()) expect(t).not.toContain('€');
     expect(await noSideways(page)).toBeLessThanOrEqual(0);
   });
 
@@ -161,8 +166,8 @@ test.describe('Home states', () => {
     await page.getByRole('button', { name: 'See my overview' }).click();
     await page.getByTestId('go-dashboard').click();
     await expect(page.getByTestId('safe-to-spend')).toContainText('Short by');
-    await expect(page.locator('.overview')).toContainText('−$200.00');
-    await expect(page.locator('.overview .neg').first()).toBeVisible();
+    await expect(page.locator('.home11')).toContainText('−$200.00');
+    await expect(page.locator('.home11 .neg').first()).toBeVisible();
     expect(await noSideways(page)).toBeLessThanOrEqual(0);
     // empty recent activity: a clear next step, not a blank card
     await expect(page.getByText('Nothing recorded yet. Add a purchase or import a statement.')).toBeVisible();

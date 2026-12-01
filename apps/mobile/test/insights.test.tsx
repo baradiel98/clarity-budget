@@ -136,8 +136,9 @@ describe('Insights (mobile)', () => {
     const open = jest.fn();
     const a = { explain: jest.fn(), open, add: jest.fn() };
     const ui = await render(<HomeView data={mockData} today={INSIGHTS_TODAY} backup={{ due: false, reason: null }} actions={a} insightCount={4} />);
-    expect(ui.getByTestId('home-insights')).toHaveTextContent('4 repeated payments found in your records.', { exact: false });
-    await act(async () => { fireEvent.press(within(ui.getByTestId('home-insights')).getByText('View Insights')); });
+    // Phase 11B: a link row in its own group (the words unchanged; "View Insights" is in the spoken label)
+    expect(ui.getByTestId('home-insights')).toHaveTextContent('4 repeated payments found in your records', { exact: true });
+    await act(async () => { fireEvent.press(within(ui.getByTestId('home-insights')).getByLabelText('4 repeated payments found in your records. View Insights')); });
     expect(open).toHaveBeenCalledWith('/insights');
     await ui.rerender(<HomeView data={mockData} today={INSIGHTS_TODAY} backup={{ due: false, reason: null }} actions={a} />);
     expect(ui.queryByTestId('home-insights')).toBeNull();

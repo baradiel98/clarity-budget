@@ -32,22 +32,23 @@ test('headline figures keep their exact text; the cents are smaller', async ({ p
   await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
 });
 
-test('Home: section titles sit above their lists; accounts and Upcoming are lists with dividers; the soonest item first', async ({ page }) => {
+test('Home: section titles sit above their groups; accounts and the bills checklist are lists with dividers; the soonest item first', async ({ page }) => {
   await sample(page, 390);
-  for (const id of ['h-accounts', 'h-next', 'h-up', 'h-recent']) {
+  for (const id of ['h-budget', 'h-up', 'h-accounts', 'h-recent']) { // Phase 11B (Budget First)
     const h = page.locator(`#${id}`);
     await expect(h).toBeVisible();
-    expect(await h.evaluate((e) => !!e.closest('.tile') || !!e.closest('.card'))).toBe(false);
+    expect(await h.evaluate((e) => !!e.closest('.g11') || !!e.closest('.tile') || !!e.closest('.card'))).toBe(false);
   }
-  await expect(page.locator('.balance-card .acct-tile')).toHaveCount(2);
-  await expect(page.locator('.balance-card .acct-tile').first()).toContainText('Everyday Checking');
-  expect(await css(page, '.balance-card .acct-tile + .acct-tile', 'border-top-width')).toBe('1px');
-  const first = page.getByTestId('upcoming').locator('.up-card').first();
+  await expect(page.locator('.h11-accounts .h11-acct')).toHaveCount(2);
+  await expect(page.locator('.h11-accounts .h11-acct').first()).toContainText('Everyday Checking');
+  expect(await css(page, '.h11-accounts .h11-acct + .h11-acct', 'border-top-width')).toBe('1px');
+  const first = page.getByTestId('upcoming').locator('.h11-check').first();
   await expect(first).toContainText('Electricity');
   await expect(first).toContainText('Estimated'); // the qualification stays on the row
   await expect(first.locator('.up-amount')).toHaveText('≈−$91.40');
-  expect(await css(page, '.up-card:nth-child(2)', 'margin-top')).toBe('0px'); // a list, no longer a tucked stack
-  expect(await css(page, '.up-card:nth-child(2)', 'border-top-width')).toBe('1px');
+  const second = page.getByTestId('upcoming').locator('.h11-check').nth(1);
+  expect(await second.evaluate((e) => getComputedStyle(e).marginTop)).toBe('0px'); // a list
+  expect(await second.evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('1px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -55,8 +56,9 @@ test('shape and colour (Phase 11A): capsule buttons, 18 px groups, headlines in 
   await sample(page);
   expect(await css(page, '.sidebar-add', 'border-radius')).toBe('999px');
   expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 11A #2457D6
-  expect(await css(page, '.balance-card .tile', 'border-radius')).toBe('18px'); // Phase 11A grouped lists
-  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.h11-accounts .g11', 'border-radius')).toBe('18px'); // Phase 11A grouped lists
+  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('18px');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(255, 255, 255)');
   await go(page, '/budget');
   expect(await css(page, '.statement', 'background-color')).toBe('rgb(255, 255, 255)');
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
@@ -81,8 +83,8 @@ test('dark mode: the same structure; the glass tab bar keeps its labels at 4.5:1
   await sample(page, 390, 'dark');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(44, 46, 52, 0.7)'); // Phase 11A: Dim glass
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
-  expect(await css(page, '.overview > .sts', 'background-color')).toBe('rgb(35, 36, 40)'); // Phase 11A Dim group #232428
-  expect(await css(page, '.balance-card .tile', 'background-color')).toBe('rgb(35, 36, 40)');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(35, 36, 40)'); // Phase 11A Dim group #232428
+  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(35, 36, 40)');
 });
 
 test('phones: Ask Clarity, Clarity Capture and More are 44 px buttons in the top bar; wide screens keep the labelled buttons', async ({ page }) => {

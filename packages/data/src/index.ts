@@ -7,6 +7,7 @@ export * from './selectors';
 export * from './csvExport';
 export * from './demo';
 export * from './homeView';
+export * from './monthChecklist';
 export * from './recurringView';
 export * from './paidHistory';
 export * from './simulation';

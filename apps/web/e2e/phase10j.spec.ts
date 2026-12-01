@@ -22,9 +22,11 @@ const BLUE = 'rgb(47, 107, 240)';
 const PINK = 'rgb(217, 48, 122)';
 const circle = (page: Page, row: ReturnType<Page['locator']>) => row.locator('.cat-icon').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color, getComputedStyle(e).borderRadius]);
 
-test('Home, This week: spending over the last 7 days, a bar per day in the category colour, described day by day', async ({ page }) => {
+test('This week (Phase 11B: first on Reports, moved from Home): spending over the last 7 days, a bar per day in the category colour, described day by day', async ({ page }) => {
   await sample(page);
-  const w = page.getByTestId('week-spending');
+  await expect(page.getByTestId('week-spending')).toHaveCount(0);
+  await page.evaluate(() => { history.pushState({}, '', '/reports'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
+  const w = page.getByTestId('report-week').getByTestId('week-spending');
   await expect(w.getByTestId('week-total')).toHaveText('$224.49');
   const pic = w.getByRole('img');
   await expect(pic).toHaveAccessibleName('Purchases by day. Sat, Nov 7: $52.33; Sun, Nov 8: $38.60; Mon, Nov 9: $15.49; Tue, Nov 10: $48.20; Wed, Nov 11: $5.75; Thu, Nov 12: $64.12; Fri, Nov 13: $0.00.');
@@ -134,6 +136,6 @@ test('fix: on phones the low point’s date sits on its own line under the label
   await expect(low.locator('.sep')).toBeHidden();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(low.locator('.sep')).toBeVisible();
-  const [l2, d2] = [(await low.locator('> span').first().boundingBox())!, (await low.locator('.sub').boundingBox())!];
-  expect(Math.abs(d2.y + d2.height / 2 - (l2.y + l2.height / 2))).toBeLessThan(6); // same line
+  // same line, once the resize has settled (polled: the boxes are read right after the viewport changes)
+  await expect.poll(async () => { const [l2, d2] = [(await low.locator('> span').first().boundingBox())!, (await low.locator('.sub').boundingBox())!]; return Math.abs(d2.y + d2.height / 2 - (l2.y + l2.height / 2)); }).toBeLessThan(6);
 });

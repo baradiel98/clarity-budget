@@ -38,8 +38,10 @@ test.describe('dashboard', () => {
     await page.keyboard.press('Escape');
   });
 
-  test('forecast chart: hover, keyboard and range', async ({ page }) => {
-    const chart = page.getByTestId('forecast-chart');
+  test('forecast chart (Phase 11B: on Planning, Cash over time): hover, keyboard and range', async ({ page }) => {
+    await expect(page.getByTestId('forecast-chart')).toHaveCount(0); // moved off Home
+    await page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
+    const chart = page.getByTestId('cash-outlook').getByTestId('forecast-chart');
     await expect(chart).toHaveAttribute('aria-label', /Projected \$4,800\.00 on Sep 30\. Lowest \$1,200\.00 on Sep 3\./);
     await chart.scrollIntoViewIfNeeded(); // Phase 10I: the taller Safe to Spend card can push the chart below the fold
     const box = (await chart.boundingBox())!;
@@ -53,6 +55,7 @@ test.describe('dashboard', () => {
     // 90 days from Sep 3 is Dec 2: 1,200 + six paychecks (10,800) − rent on Oct 1, Nov 1, Dec 1 (4,200) = 7,800
     await expect(chart).toHaveAttribute('aria-label', /to Dec 2\. Projected \$7,800\.00/);
     // the headline number does not change with the chart range
+    await page.evaluate(() => { history.pushState({}, '', '/'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
     await expect(page.getByTestId('month-end')).toHaveText('$4,800.00');
   });
 

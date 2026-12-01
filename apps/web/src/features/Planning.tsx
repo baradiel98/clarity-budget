@@ -16,6 +16,7 @@ import {
   FULL_BALANCE_COVERED,
 } from '@clarity/shared';
 import { LowPointPanel } from './LowPoint';
+import { CashOutlook } from './CashOutlook';
 import { buildLowPointExplanation, LOW_SOURCE } from '@clarity/insights';
 import { PageHero } from '../ui/PageHero';
 import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
@@ -216,6 +217,9 @@ export function Planning() {
         {/* Phase 10M: the balance the bank should show on any day (kept out of the header's two actions) */}
         <button className="btn-link by-day-link" onClick={() => navigate('/balance')} data-testid="plan-by-day"><CalendarDays size={15} aria-hidden /> Balance by day</button>
       </PageHero>
+
+      {/* Phase 11B: the runway, next income and cash chart, moved here from Home (owner-approved spec) */}
+      <div style={{ marginBottom: 16 }}><CashOutlook data={data} today={today} d={dash} /></div>
 
       {(pastDue.count > 0 || hadPastDue.current) && (
         <section className="card catchup" id="catch-up" ref={catchUpRef} aria-labelledby="h-catch" data-testid="catch-up" style={{ marginBottom: 16 }}>

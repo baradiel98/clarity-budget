@@ -14,9 +14,17 @@ import { buildMixedCurrencyWorkspace } from '../../../packages/data/test/fixture
 const actions = (): HomeActions => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
 
 it('mixed currencies in one recent list: € for EUR-account rows, $ for USD rows; transfers and refunds keep their signs', async () => {
+  // Phase 11B (owner-approved spec): Home lists the 3 most recent. Today Nov 19: Café Nov 15 (EUR), Bistro Nov 14, the EUR transfer Nov 13
   const ui = await render(<HomeView data={buildMixedCurrencyWorkspace()} today="2026-11-19" backup={{ due: false, reason: null }} actions={actions()} />);
   const rows = ui.getAllByTestId('recent-row');
-  expect(rows).toHaveLength(6);
-  const expected = ['−€25.00', '−$45.00', '€400.00', '$500.00', '+€50.00', '+$20.00'];
+  expect(rows).toHaveLength(3);
+  const expected = ['−€25.00', '−$45.00', '€400.00'];
   rows.forEach((row, i) => expect(row).toHaveTextContent(expected[i]!, { exact: false }));
+  await ui.unmount();
+  // the next three, seen on Thu, Nov 12: the USD transfer Nov 12, the EUR refund Nov 11, the USD refund Nov 10
+  const ui2 = await render(<HomeView data={buildMixedCurrencyWorkspace()} today="2026-11-12" backup={{ due: false, reason: null }} actions={actions()} />);
+  const rows2 = ui2.getAllByTestId('recent-row');
+  expect(rows2).toHaveLength(3);
+  const expected2 = ['$500.00', '+€50.00', '+$20.00'];
+  rows2.forEach((row, i) => expect(row).toHaveTextContent(expected2[i]!, { exact: false }));
 });

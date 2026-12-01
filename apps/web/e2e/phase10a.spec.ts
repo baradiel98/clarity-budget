@@ -62,10 +62,14 @@ test.describe('Phase 10A type foundation', () => {
     expect(await px(page, 'body', 'lineHeight')).toBe(24);
     expect(await px(page, '[data-testid="safe-to-spend"]')).toBe(64); // Phase 10G: the Moonsight-size headline
     expect(await px(page, '#h-sts')).toBe(14); // the "Safe to Spend" label: read, not decoration
-    expect(await px(page, '[data-testid="month-end"]')).toBe(22); // Phase 10G: the forecast pair in metric tiles, 22 px; the recorded balance is 18 px (phase10b.spec.ts)
-    expect(await px(page, '.group-title')).toBe(13); // Phase 10G: small-caps section headers above their lists
-    expect(await px(page, '.group-title', 'lineHeight')).toBe(18);
-    expect(await page.locator('.group-title').first().evaluate((e) => getComputedStyle(e).textTransform)).toBe('uppercase');
+    expect(await px(page, '[data-testid="month-end"]')).toBe(17); // Phase 11B: Accounts figures in list rows, 17 px (were 22 px tiles; phase10b.spec.ts)
+    // Phase 11B (Budget First): Home's section titles sit above their groups, 13/18, semibold, in sentence case (iOS grouped
+    // lists; were Phase 10G small caps)
+    expect(await px(page, '.g11-title h2')).toBe(13);
+    expect(await px(page, '.g11-title h2', 'lineHeight')).toBe(18);
+    expect(await px(page, '.g11-title h2', 'fontWeight')).toBe(600);
+    expect(await page.locator('.g11-title h2').first().evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
+    await expect(page.locator('.g11-title h2').first()).toHaveText('Budgets');
     expect(await px(page, '.list-row .meta')).toBe(14);
     await go(page, '/transactions');
     expect(await px(page, 'main h1')).toBe(34); // Phase 10H: iOS large titles, 34/41

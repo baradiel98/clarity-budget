@@ -32,7 +32,7 @@ test('dismiss and mark as reviewed are saved: they survive reload and lock → u
   await open(page);
   await importPatterns(page);
   await go(page, '/');
-  await expect(page.getByTestId('home-insights')).toContainText('2 repeated payments found in your records.');
+  await expect(page.getByTestId('home-insights').locator('.grow')).toHaveText('2 repeated payments found in your records'); // Phase 11B: a link row
   await go(page, '/insights');
   await expect(page.getByTestId('insights-dismiss-note')).toHaveText('Dismissing hides a finding until its evidence changes; marking it as reviewed keeps it listed. Neither deletes a transaction or changes any figure.');
   await insight(page, /City Gym/i).getByTestId('insight-dismiss').click();

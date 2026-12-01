@@ -25,6 +25,9 @@ jest.mock('../src/state/session', () => ({
 import TabsLayout from '../app/(tabs)/_layout';
 import Transactions from '../app/(tabs)/transactions';
 import BudgetScreen from '../app/(tabs)/budget';
+import Planning from '../app/(tabs)/planning';
+import ReportsScreen from '../app/(tabs)/reports';
+import { ToastProvider } from '../src/ui/Toast';
 import { HomeView } from '../src/features/Home';
 import { nearestTab, nextHidden, tabBar } from '../src/state/tabBar';
 import { demoBanner } from '../src/state/demo';
@@ -47,8 +50,12 @@ const actions = () => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); tabBar.show(); });
 
 describe('Home', () => {
-  it('the runway: described in words; 4 paydays above the line, 9 bills and transfers below; the low ring', async () => {
-    const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
+  it('the runway (Phase 11B: moved to Planning, Cash over time): described in words; 4 paydays above the line, 9 bills and transfers below; the low ring', async () => {
+    const home = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
+    expect(home.queryByTestId('runway-pic', { includeHiddenElements: true })).toBeNull();
+    await home.unmount();
+    const ui = await render(<ToastProvider><Planning /></ToastProvider>);
+    expect(within(ui.getByTestId('cash-outlook')).getByTestId('runway-pic')).toBeTruthy();
     expect(ui.getByTestId('runway-pic').props.accessibilityLabel).toBe('From today to Dec 31: 4 paydays and 9 bills or transfers; lowest $2,621.42 on Dec 1.');
     expect(ui.getAllByTestId('runway-in')).toHaveLength(4);
     expect(ui.getAllByTestId('runway-out')).toHaveLength(9);
@@ -56,26 +63,33 @@ describe('Home', () => {
     expect([ui.getByTestId('runway-low').props.style].flat().find((s: any) => s && 'left' in s).left).toBe('37.5%');
   });
 
-  it('Upcoming date tiles, Accounts, the month’s budget, This week and coloured Recent circles', async () => {
+  it('Phase 11B: the bills checklist (first: Electricity, Wed, Nov 18), Accounts, the month’s budget and coloured Recent circles; This week is on Reports', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(ui.getAllByTestId('date-tile', { includeHiddenElements: true })[0]).toHaveTextContent('18Nov');
+    expect(ui.getAllByTestId('upcoming-row')[0]).toHaveTextContent('ElectricityWed, Nov 18', { exact: false });
     const accts = ui.getAllByTestId('account-row');
     expect(accts).toHaveLength(2);
     expect(accts[0]).toHaveTextContent('Everyday Checking$2,871.23');
     expect(accts[1]).toHaveTextContent('Visa Card$253.41 owed');
     expect(ui.getByTestId('home-budget-left')).toHaveTextContent('$720.75');
-    expect(ui.getByTestId('week-total')).toHaveTextContent('$224.49');
-    expect(ui.getAllByTestId('week-col')).toHaveLength(7);
-    expect(ui.getByTestId('week-note')).toHaveTextContent('Most on Thu, Nov 12: $64.12, mostly Groceries. Recorded spending only.');
+    expect(ui.queryByTestId('week-total')).toBeNull();
     const recent = ui.getAllByTestId('recent-row');
     expect(bg(within(recent[0]!).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#2F6BF0'); // Whole Foods, Groceries
     expect(bg(within(recent[1]!).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#D9307A'); // Blue Bottle Coffee, Dining out
-    // order: Safe to Spend, Upcoming, Accounts, Budget, What happens next, This week, Recent
+    // order (Budget First): Safe to Spend, Budgets, Bills and income, Accounts (with the month-end figure), Recent
     const json = JSON.stringify(ui.toJSON());
     const at = (id: string) => json.indexOf(`"testID":"${id}"`);
-    const seq = ['safe-to-spend', 'upcoming', 'accounts-card', 'home-budget', 'month-end', 'week-spending', 'recent'].map(at);
+    const seq = ['safe-to-spend', 'home-budget', 'upcoming', 'accounts-card', 'month-end', 'recent'].map(at);
     expect(seq.every((v) => v > -1)).toBe(true);
     expect([...seq].sort((a, b) => a - b)).toEqual(seq);
+    await ui.unmount();
+    // This week, unchanged, first on Reports
+    const rep = await render(<ReportsScreen />);
+    const week = rep.getByTestId('report-week');
+    expect(within(week).getByTestId('week-total')).toHaveTextContent('$224.49');
+    expect(within(week).getAllByTestId('week-col')).toHaveLength(7);
+    expect(within(week).getByTestId('week-note')).toHaveTextContent('Most on Thu, Nov 12: $64.12, mostly Groceries. Recorded spending only.');
+    const rj = JSON.stringify(rep.toJSON());
+    expect(rj.indexOf('"testID":"report-week"')).toBeLessThan(rj.indexOf('"testID":"report-bars"'));
   });
 });
 

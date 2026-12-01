@@ -2,13 +2,15 @@ import { router } from 'expo-router';
 import { BarChart3 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { buildReportsView, categoryColorIndex, REPORTS_UI } from '@clarity/data';
+import { buildReportsView, buildWeekSpending, categoryColorIndex, REPORTS_UI } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
 import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { useData, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
+import { useCategoryColors } from '../../src/ui/CatCircle';
+import { WeekBars } from '../../src/ui/Charts';
 import { Money } from '../../src/ui/Money';
 import { Note } from '../../src/ui/Note';
 import { Segmented } from '../../src/ui/Segmented';
@@ -29,6 +31,10 @@ export default function ReportsScreen() {
   const [span, setSpan] = useState<'6' | '12'>('6');
   const [picked, setPicked] = useState<string | null>(null);
   const v = useMemo(() => buildReportsView(data, today, Number(span), picked), [data, today, span, picked]);
+  // Phase 11B (Budget First): "This week" moved here from Home, unchanged
+  const week = useMemo(() => buildWeekSpending(data, today), [data, today]);
+  const weekColors = useCategoryColors(data.categories);
+  const catNames = useMemo(() => new Map(data.categories.map((x) => [x.id, x.name])), [data.categories]);
   const colorIdx = useMemo(() => categoryColorIndex(data.categories), [data.categories]);
   const thisMonth = today.slice(0, 7);
   const so = (m: string) => (m === thisMonth ? ' so far' : '');
@@ -62,6 +68,9 @@ export default function ReportsScreen() {
         </Card>
       ) : (
         <>
+          <Card title="This week" testID="report-week">
+            <WeekBars week={week} colors={weekColors} names={catNames} currency={cur} />
+          </Card>
           <Card title="Income and spending" right={<Legend />}>
             <View style={{ flexDirection: 'row', height: 150, gap: 2 }} accessibilityLabel="Months. Choose one to see its categories." testID="report-bars">
               {v.series.map((p) => {

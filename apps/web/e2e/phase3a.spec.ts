@@ -164,8 +164,9 @@ test.describe('3. Touch targets on phones', () => {
         expect(h.w, `why ${i}`).toBeGreaterThanOrEqual(40);
         expect(h.h, `why ${i}`).toBeGreaterThanOrEqual(40);
       }
+      // Phase 11B: every "Why this number?" on Home is an ⓘ named for its figure (checked above); no bare text links remain
       const links = await page.getByRole('button', { name: 'Why this number?', exact: true }).count();
-      expect(links).toBeGreaterThanOrEqual(1);
+      expect(links).toBe(0);
       for (let i = 0; i < links; i++) {
         const h = await page.getByRole('button', { name: 'Why this number?', exact: true }).nth(i).evaluate((el) => { el.classList.add('qa-probe'); return 0; }).then(() => hitArea(page, '.qa-probe'));
         await page.locator('.qa-probe').evaluate((el) => el.classList.remove('qa-probe'));
@@ -173,8 +174,8 @@ test.describe('3. Touch targets on phones', () => {
       }
       // focus stays visible on the enlarged controls
       // keyboard: the enlarged control is still reachable with Tab and shows its focus ring
-      await page.locator('#h-bal').evaluate((e) => e.setAttribute('tabindex', '-1'));
-      await page.locator('#h-bal').focus();
+      await page.locator('#h-sts').evaluate((e) => e.setAttribute('tabindex', '-1')); // Phase 11B: Safe to Spend's ⓘ follows its label
+      await page.locator('#h-sts').focus();
       await page.keyboard.press('Tab');
       const f = await page.evaluate(() => ({ why: document.activeElement?.classList.contains('why'), outline: getComputedStyle(document.activeElement!).outlineStyle }));
       expect(f).toEqual({ why: true, outline: 'solid' });

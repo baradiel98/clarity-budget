@@ -44,7 +44,7 @@ test('desktop: Reports stays in the sidebar; the ground is system grey with no w
   await expect(page.locator('.sidebar').getByRole('link', { name: /Reports/ })).toBeVisible();
   expect(await bodyBg(page)).toBe('rgb(242, 242, 247)');
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toBe('none');
-  const shadows = await page.locator('.card').evaluateAll((els) => els.map((e) => getComputedStyle(e).boxShadow));
+  const shadows = await page.locator('.card, .g11').evaluateAll((els) => els.map((e) => getComputedStyle(e).boxShadow)); // Phase 11B: Home's groups are .g11
   expect(shadows.length).toBeGreaterThan(0);
   for (const s of shadows) expect(s).toBe('none');
 });

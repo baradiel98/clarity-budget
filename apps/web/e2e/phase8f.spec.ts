@@ -36,9 +36,9 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(Math.min(ask.height, cap.height)).toBeGreaterThanOrEqual(width <= 767 ? 44 : 36); // touch targets on phones
       const sizes = await page.evaluate(() => ({ sts: parseFloat(getComputedStyle(document.querySelector('[data-testid="safe-to-spend"]')!).fontSize), ask: parseFloat(getComputedStyle(document.querySelector(innerWidth <= 900 ? '.appbar .ibtn' : '[data-testid="home-ask"]')!).fontSize) }));
       expect(sizes.sts).toBeGreaterThan(sizes.ask * 2);
-      expect(await page.locator('.overview > .card').first().getAttribute('class')).toContain('sts');
+      expect(await page.locator('.home11 .h11-col').first().locator(':scope > section').first().getAttribute('data-testid')).toBe('sts-group'); // Phase 11B: Safe to Spend leads Home
       // financial information intact
-      for (const id of ['sts-low', 'sts-next', 'why-sts', 'available-cash', 'month-end', 'lowest', 'upcoming', 'upcoming-later', 'recent']) await expect(page.getByTestId(id)).toBeVisible();
+      for (const id of ['sts-low', 'sts-next', 'why-sts', 'available-cash', 'month-end', 'lowest', 'upcoming', 'upcoming-later-toggle', 'recent']) await expect(page.getByTestId(id)).toBeVisible(); // Phase 11B: Later is folded
       await expect(page.getByRole('button', { name: 'Can I afford this?' })).toBeVisible();
       // the accounts behind the recorded balance: checking is the only spendable account, so it IS the recorded balance; the card row is what is owed
       const rows = page.getByTestId('balance-rows').getByRole('listitem');
@@ -47,7 +47,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(cents((await rows.nth(0).locator('.num').textContent())!)).toBe(cents((await page.getByTestId('available-cash').textContent())!));
       await expect(rows.nth(1)).toContainText('Visa Card');
       await expect(rows.nth(1)).toContainText('owed');
-      const owedLine = (await page.locator('.balance-card .s').textContent())!;
+      const owedLine = (await page.locator('[data-testid="recorded-balance"] .h11-fs').textContent())!;
       expect(owedLine).toContain(((await rows.nth(1).locator('.num').textContent())!).replace(/\s*owed$/, ''));
       expect(await noSideScroll(page)).toBe(true);
       // navigation fully on screen
@@ -110,7 +110,9 @@ test('Home actions: Ask Clarity and Clarity Capture open their pages; What-if an
   await page.getByTestId('capture-launch').click();
   await expect(page).toHaveURL(/\/capture$/);
   await go(page, '/');
-  await page.getByRole('button', { name: 'Open Planning' }).click();
+  // Phase 11B: Home reaches Planning from the bills checklist (Later › See all in Planning)
+  await page.getByTestId('upcoming-later-toggle').click();
+  await page.getByRole('button', { name: 'See all in Planning' }).click();
   await expect(page).toHaveURL(/\/planning$/);
   await page.getByTestId('whatif-entry').click();
   await expect(page).toHaveURL(/\/what-if$/);
@@ -125,10 +127,11 @@ test('keyboard: from the top of Home, Tab reaches Ask Clarity and Clarity Captur
     await page.keyboard.press('Tab');
     const id = await page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.dataset.testid ?? a.textContent?.trim() ?? ''; });
     order.push(id);
-    if (id === 'why-sts') break;
+    if (id === 'home-afford') break;
   }
-  const ask = order.indexOf('home-ask'), cap = order.indexOf('capture-launch'), afford = order.indexOf('Can I afford this?');
-  expect([ask > -1, cap === ask + 1, afford > cap]).toEqual([true, true, true]);
+  // Phase 11B: Safe to Spend's actions are its ⓘ (why-sts), then "Can I afford this?" as the group's last row
+  const ask = order.indexOf('home-ask'), cap = order.indexOf('capture-launch'), why = order.indexOf('why-sts'), afford = order.indexOf('home-afford');
+  expect([ask > -1, cap === ask + 1, why > cap, afford > why]).toEqual([true, true, true, true]);
   await page.getByTestId('home-ask').focus();
   const ring = await page.getByTestId('home-ask').evaluate((el) => { const s = getComputedStyle(el); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 || s.boxShadow !== 'none'; });
   expect(ring).toBe(true);

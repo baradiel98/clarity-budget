@@ -52,13 +52,10 @@ export const HOME_SAMPLE = {
     ['Dec 17', 'Paycheck', '+$1,860.00'],
   ],
   upcomingLaterMore: '5 more through Dec 31.',
-  /** [date, title, category, amount] newest first */
+  /** [date, title, category, amount] newest first. Phase 11B (owner-approved spec): Home shows the 3 most recent, then All. */
   recent: [
     ['Nov 12', 'Whole Foods', 'Groceries', '−$64.12'],
     ['Nov 11', 'Blue Bottle Coffee', 'Dining out', '−$5.75'], // Phase 10K: coffee is Dining out
     ['Nov 10', 'Shell', 'Transport', '−$48.20'], // Phase 10K: fuel is Transport
-    ['Nov 9', 'Streaming', 'Subscriptions', '−$15.49'],
-    ['Nov 8', 'Corner Bistro', 'Dining out', '−$38.60'],
-    ['Nov 7', 'Trader Joe’s', 'Groceries', '−$52.33'],
   ],
 } as const;

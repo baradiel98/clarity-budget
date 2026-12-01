@@ -1368,4 +1368,14 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Open]** Not checked on a device: OLED true black, the native Liquid Glass with five tabs, Dynamic Type at large sizes in the bar.
 - **[Open, for 11D]** Web phones: on Reports the long description sits above the title (an older page-head rule puts `.sub` above `h1`, meant for the date line); fix when Reports is redesigned.
 - **[Verified]** Web tab labels stay ≥ 13 px from 370 px (Phase 10A floor) with five tabs; a first try at 11 px was caught by `phase10a.spec.ts`. Native labels stay 12 pt as in 10L (may shrink to about 11 pt to fit; check on device).
+- **[Verified implementation] 11B (Home, web and native):**
+  - Order: Safe to Spend (+ Needs attention, first 2) · Budgets (pace bar + rows) · Bills and income · <Month> (checklist) · Accounts (+ recorded, month-end, lows, Balance by day) · Insights · Recent (3).
+  - `buildMonthChecklist` (packages/data/src/monthChecklist.ts): done = Paid/Received/Skipped occurrences in the calendar month, expanded **through month end** (a bill paid early is "done", not lost); to come = `Dashboard.upcoming` up to month end. `recentTransactions(data, today, n)`; `RECENT_COUNT` 3.
+  - Moved, unchanged: runway + cash chart → Planning "Cash over time" (web `CashOutlook.tsx` with the range control and next income; native card `cash-outlook`); "This week" → Reports (`report-week`, first).
+  - Tests: data `phase11b-checklist.test.ts`; mobile `phase11b.test.tsx` (hand values: $720.75 left, 25% spent, 43% of November gone, 3 of 8 done, chart low $2,779.83 Nov 18); older Home tests moved to the new places with equal strictness (runway/week now asserted on Planning/Reports; warnings 2 + "5 more"; Recent 3, the other 3 currency rows checked on Nov 12).
+- **[Lesson]** The Home rewrite first dropped the UPCOMING_NOTE qualification ("Nothing here is recorded until…"); caught while updating tests and restored on both apps. When moving or folding content, list every qualification string the old screen showed and check each still appears.
+- **[Lesson]** Old global classes (`.up-wd`, `.sts-low::before`, `.acct-tile`, `.bal-rows`) leak into new markup; new Home uses `h11-*` names.
+- **[Open]** Native Home not checked on a device (fold animation, tick hit areas, auto-fit of seven-figure balances).
+- **[Lesson]** Never start a second Playwright run while one is still running (a "wait until the output file is non-empty" check fired early). Two runs share the CPU, run 4× slower and fail motion and timing tests that pass alone. Check `pgrep -f "playwright test"` first.
+- **[Lesson]** The first web Home rewrite broke established type rules (hero 34 px on phones, 12.5 px legends, a 28 px tap target, no press feedback, no stagger). The older Phase 10A/10H tests caught each one. Keep those rules when restyling; change a rule only with a reason recorded here.
 

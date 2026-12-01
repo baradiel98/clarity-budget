@@ -30,7 +30,8 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     // Phase 10L: the date sits on its own line under the label (as the web on phones); the spoken line keeps the full words
     expect(ui.getByTestId('sts-low')).toHaveTextContent(`${X.stsLow.replace(' · ', '')}${X.stsLowAmount}`, { exact: false });
     expect(ui.getByTestId('sts-low').props.accessibilityLabel).toBe(`${X.stsLow}, ${X.stsLowAmount}`);
-    expect(ui.getByTestId('lowest')).toHaveTextContent(`${X.lowest}${X.lowestSub}`, { exact: false });
+    // Phase 11B: a list row (label, its date and span, then the amount), as the web Accounts group
+    expect(ui.getByTestId('lowest')).toHaveTextContent(`Lowest balance this month${X.lowestSub}${X.lowest}`, { exact: false });
     // repeats are hidden: the lowest before next income is this month's low; end of today is the recorded balance
     expect(ui.queryByTestId('lowest-before-income')).toBeNull();
     expect(ui.queryByTestId('end-of-day')).toBeNull();
@@ -41,10 +42,10 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     const v = view.dashboard;
     await fireEvent.press(ui.getByLabelText('Why this number? Lowest balance this month'));
     expect(a.explain).toHaveBeenNthCalledWith(1, v.lowestThroughMonthEnd.explanation);
-    const whys = ui.getAllByText('Why this number?');
-    await fireEvent.press(whys[0]!); // Safe to Spend (V2: first)
-    await fireEvent.press(whys[1]!); // recorded balance
-    await fireEvent.press(whys[2]!); // projected month-end
+    // Phase 11B: each "Why this number?" is an ⓘ beside the figure's name, spoken as "Why this number? <name>"
+    await fireEvent.press(ui.getByLabelText('Why this number? Safe to Spend'));
+    await fireEvent.press(ui.getByLabelText('Why this number? Current recorded balance'));
+    await fireEvent.press(ui.getByLabelText('Why this number? Projected month-end balance'));
     expect(a.explain).toHaveBeenNthCalledWith(2, view.stsExplanation);
     expect(a.explain).toHaveBeenNthCalledWith(3, v.recordedBalanceExplanation);
     expect(view.stsExplanation.summary).toContain(X.safeToSpendAfterLow);
@@ -71,18 +72,22 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     expect(ui.getByTestId('recorded-balance')).toHaveTextContent('$2,871.23');
   });
 
-  it('Upcoming: dates, statuses, ≈ for estimates, full names, and status help on request', async () => {
+  it('Bills and income (Phase 11B checklist): this month, x of y done, dates, statuses, ≈ for estimates, full names, and status help on request', async () => {
     const ui = await show(data);
-    expect(ui.getByText(`Upcoming · through ${X.upcomingUntil}`)).toBeTruthy();
-    expect(ui.getByText(UPCOMING_NOTE)).toBeTruthy();
+    // the month's checklist runs through Nov 30 (X.upcomingUntil); 3 done (Rent Nov 1, Paycheck Nov 5, Streaming Nov 9) + 5 to come
+    expect(ui.getByText('Bills and income · November')).toBeTruthy();
+    expect(ui.getByTestId('checklist-count')).toHaveTextContent('3 of 8 done', { exact: true });
+    expect(X.upcomingUntil).toBe('Nov 30');
+    expect(ui.getByTestId('upcoming-note')).toHaveTextContent(UPCOMING_NOTE, { exact: true });
     const rows = ui.getAllByTestId('upcoming-row');
     expect(rows).toHaveLength(X.upcoming.length);
+    expect(ui.getAllByTestId('checklist-tick')).toHaveLength(X.upcoming.length);
     X.upcoming.forEach(([date, name, status, amount], i) => {
-      // Phase 10L: a calendar tile ("18" "Nov") and the action under the amount; the full date is in the spoken label
-      const [, mon, day] = /(\w+) (\d+)$/.exec(date)!;
-      const action = amount.startsWith('+') ? 'Record' : 'Mark paid';
-      expect(rows[i]).toHaveTextContent(`${day}${mon}${name}${status}${amount}${action}`);
+      // Phase 11B: an open circle, the name, the weekday date and status, then the amount; the action is in the spoken label
+      const action = amount.startsWith('+') ? 'Tap to record as received.' : 'Tap to mark paid.';
+      expect(rows[i]).toHaveTextContent(`${name}${date}${status}${amount}`);
       expect(rows[i]!.props.accessibilityLabel).toContain(`${name}, ${date}.`);
+      expect(rows[i]!.props.accessibilityLabel).toContain(action);
     });
     expect(ui.queryByTestId('status-help')).toBeNull();
     await fireEvent.press(ui.getByText('What do these labels mean?'));
@@ -94,8 +99,11 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
 
   it('Later · also counted in Safe to Spend: the Dec 1 rent is listed (Phase 4A)', async () => {
     const ui = await show(data);
+    // Phase 11B: folded under the month's checklist; opens on request
+    expect(ui.queryByTestId('upcoming-later')).toBeNull();
+    expect(ui.getByTestId('upcoming-later-toggle')).toHaveTextContent('Later · also counted in Safe to Spend · through Dec 31', { exact: false });
+    await fireEvent.press(ui.getByTestId('upcoming-later-toggle'));
     const later = ui.getByTestId('upcoming-later');
-    expect(later).toHaveTextContent('Later · also counted in Safe to Spend', { exact: false });
     const rows = ui.getAllByTestId('upcoming-later-row');
     expect(rows).toHaveLength(X.upcomingLater.length);
     X.upcomingLater.forEach(([date, name, amount], i) => expect(rows[i]).toHaveTextContent(`${date}${name}${amount}`));

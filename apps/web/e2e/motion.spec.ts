@@ -17,9 +17,11 @@ test.describe('motion system', () => {
     await toDashboard(page);
     // sections enter one after another
     const delays = await page.evaluate(() => [...document.querySelectorAll('.stagger > *')].map((el) => getComputedStyle(el).animationDelay));
-    // Phase 8F: Home's stack is now the overview and the cards below it (the Capture card and Ask line are gone), so two sections
+    // Phase 11B: each Home column is a stagger; its first two groups enter one after another
     expect(delays.slice(0, 2)).toEqual(['0s', '0.045s']);
-    // the forecast draws in from left to right
+    // Phase 11B: the forecast (now on Planning, Cash over time) draws in from left to right
+    await page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
+    await expect(page.locator('.fc-reveal')).toHaveCount(1);
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fc-reveal')!).animationName)).toBe('reveal-x');
     // navigating plays the page transition
     await page.getByRole('link', { name: /Transactions/ }).first().click();
@@ -57,7 +59,8 @@ test.describe('motion system', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.overlay.closing')).toHaveCount(1);
     await expect(dialog).toHaveCount(0);
-    // range control: the selection indicator moves under the chosen option
+    // range control (Phase 11B: on Planning with the chart): the selection indicator moves under the chosen option
+    await page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
     const seg = page.getByRole('group', { name: 'Chart range' });
     const target = seg.getByRole('button').nth(1);
     await target.click();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatCents, type WorkspaceData } from '@clarity/shared';
-import { buildHomeView, recentRow, recentRowCurrency } from '../src';
+import { buildHomeView, RECENT_COUNT, recentRow, recentRowCurrency, recentTransactions } from '../src';
 import { buildMixedCurrencyWorkspace } from './fixtures/mixed-currency';
 
 /**
@@ -9,9 +9,9 @@ import { buildMixedCurrencyWorkspace } from './fixtures/mixed-currency';
  * (packages/data/test/fixtures/mixed-currency.ts). Expected strings are hand-written from the fixture's amounts.
  */
 const TODAY = '2026-11-19';
-const shown = (data: WorkspaceData) => {
-  const v = buildHomeView(data, TODAY);
-  return v.recent.map((t) => {
+// Phase 11B: Home shows the 3 newest (RECENT_COUNT); the same rows helper is checked on the 6 newest so every case stays covered
+const shown = (data: WorkspaceData, count = 6) => {
+  return recentTransactions(data, TODAY, count).map((t) => {
     const r = recentRow(t, undefined);
     return [t.date, r.title, formatCents(r.cents, recentRowCurrency(t, data.accounts, data.settings.baseCurrency), { sign: r.sign })];
   });
@@ -30,8 +30,11 @@ describe('Home recent transactions: the account currency', () => {
       ['2026-11-10', 'Market', '+$20.00'], // USD refund
     ]);
     // the integer cents are the stored ones: only the currency label differs
+    expect(recentTransactions(data, TODAY, 6).map((t) => recentRow(t, undefined).cents)).toEqual([-2500, -4500, 40000, 50000, 5000, 2000]);
+    // Home itself shows exactly the 3 newest of them
     const v = buildHomeView(data, TODAY);
-    expect(v.recent.map((t) => recentRow(t, undefined).cents)).toEqual([-2500, -4500, 40000, 50000, 5000, 2000]);
+    expect(RECENT_COUNT).toBe(3);
+    expect(v.recent).toEqual(recentTransactions(data, TODAY, 6).slice(0, 3));
   });
 
   it('a base-currency-only list is unchanged (every row in the base currency)', () => {

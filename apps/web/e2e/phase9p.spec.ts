@@ -47,12 +47,14 @@ test.describe('L1: Home recent transactions in the account currency', () => {
       await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
       await go(page, '/');
       const rows = page.getByTestId('recent').locator('.list-row');
-      await expect(rows).toHaveCount(6);
+      // Phase 11B (owner-approved spec): Home lists the 3 most recent; the other three rows of this fixture (the USD
+      // transfer, both refunds) are checked by packages/data/test/home-recent-currency.test.ts and the mobile test
+      await expect(rows).toHaveCount(3);
       const amounts = await rows.locator('.num').allInnerTexts();
-      expect(amounts.map((a) => a.trim())).toEqual(['−€25.00', '−$45.00', '€400.00', '$500.00', '+€50.00', '+$20.00']);
+      expect(amounts.map((a) => a.trim())).toEqual(['−€25.00', '−$45.00', '€400.00']);
       await expect(rows.nth(0)).toContainText('Café');
+      await expect(rows.nth(1)).toContainText('Bistro');
       await expect(rows.nth(2)).toContainText('Transfer');
-      await expect(rows.nth(4)).toContainText('Markt');
     });
   }
 });

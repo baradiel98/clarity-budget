@@ -52,8 +52,10 @@ test('Likely and Possible, the facts, why and the supporting payments; open one;
   await sample(page);
   await importPatterns(page);
   // Home: one concise entry (Phase 8F: its own compact row after the overview)
-  await expect(page.getByTestId('home-insights')).toHaveText('2 repeated payments found in your records.View Insights');
-  await page.getByTestId('home-insights').getByRole('button', { name: 'View Insights' }).click();
+  // Phase 11B: one link row in its own group; "View Insights" is spoken, not shown
+  await expect(page.getByTestId('home-insights')).toHaveText('2 repeated payments found in your recordsView Insights');
+  await expect(page.getByTestId('home-insights').locator('.grow')).toHaveText('2 repeated payments found in your records');
+  await page.getByTestId('home-insights').getByRole('button', { name: '2 repeated payments found in your records View Insights' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();
 
   const gym = insight(page, /City Gym/i);
@@ -106,7 +108,7 @@ test('dismiss for this session only: hidden, counted, restorable; figures and re
   await expect(page.getByTestId('insights-restore')).toHaveText('Show 1 dismissed');
   // Home: the count follows; the figures don't move; the transactions are still there
   await go(page, '/');
-  await expect(page.getByTestId('home-insights')).toContainText('1 repeated payment found in your records.');
+  await expect(page.getByTestId('home-insights').locator('.grow')).toHaveText('1 repeated payment found in your records');
   await expect(page.getByTestId('safe-to-spend')).toHaveText(sts);
   await expect(page.getByTestId('month-end')).toHaveText(month);
   await go(page, '/transactions?q=gym&from=2026-08-01&to=2026-11-30');

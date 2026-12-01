@@ -53,6 +53,8 @@ export async function addExpense(page: Page, amount: string, merchant: string) {
  * and lightest things that scroll under it). Returns the lowest ratio found. (Blur is ignored, which only helps.)
  */
 export async function tabLabelWorstContrast(page: Page): Promise<number> {
+  // measure the settled colours: a theme change runs short colour transitions on the bar and its labels
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
   return page.evaluate(() => {
     const parse = (c: string) => { const m = c.match(/[\d.]+/g)!.map(Number); return { r: m[0]!, g: m[1]!, b: m[2]!, a: m[3] ?? 1 }; };
     const lum = ({ r, g, b }: { r: number; g: number; b: number }) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };

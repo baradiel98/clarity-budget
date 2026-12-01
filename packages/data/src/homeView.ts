@@ -38,7 +38,16 @@ export interface HomeView {
   stsExplanation: Explanation;
 }
 
-export const RECENT_COUNT = 6;
+/** Phase 11B (Budget First spec): Home shows the 3 most recent transactions, then All. */
+export const RECENT_COUNT = 3;
+
+/** The most recent recorded transactions, newest first; a transfer once, from its sending side. */
+export function recentTransactions(data: WorkspaceData, today: ISODate, count: number): Transaction[] {
+  return data.transactions
+    .filter((t) => t.date <= today && (t.kind !== 'transfer' || t.amountCents < 0))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt))
+    .slice(0, count);
+}
 
 export function buildHomeView(data: WorkspaceData, today: ISODate): HomeView {
   const d = buildDashboard(engineInput(data, today));
@@ -56,10 +65,7 @@ export function buildHomeView(data: WorkspaceData, today: ISODate): HomeView {
     stsBillsBeforeCents: s.lowPoint.obligations.reduce((a, e) => a + e.cashDeltaCents, 0),
     sameLow: !!lb && lb.date === d.lowestThroughMonthEnd.date && lb.cents === d.lowestThroughMonthEnd.cents,
     quietToday,
-    recent: data.transactions
-      .filter((t) => t.date <= today && (t.kind !== 'transfer' || t.amountCents < 0))
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt))
-      .slice(0, RECENT_COUNT),
+    recent: recentTransactions(data, today, RECENT_COUNT),
     show: {
       stsLow: !isBalanceToday(s.lowPoint) && s.lowPoint.cents !== s.cents,
       monthLow: !same(month, s.lowPoint) && !isBalanceToday(month),

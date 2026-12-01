@@ -15,10 +15,12 @@ test.describe('dashboard (sample data, Nov 13 2026)', () => {
   test('every item behind the month-end figure is listed; Safe to Spend explains the later items', async ({ page }) => {
     await sampleOn(page, '2026-11-13');
     await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
-    await expect(page.getByRole('heading', { name: /Upcoming · through Nov 30/ })).toBeVisible();
+    // Phase 11B: the month's bills and income checklist (through Nov 30, the same period as the month-end figure)
+    await expect(page.getByRole('heading', { name: 'Bills and income · November' })).toBeVisible();
     const up = page.getByTestId('upcoming');
+    await expect(up.locator('.h11-check')).toHaveCount(5);
     for (const [name, amt] of [['Electricity', '−$91.40'], ['Paycheck', '+$1,860.00'], ['Phone', '−$65.00'], ['Card payment', '−$253.41'], ['Savings', '−$250.00']] as const) {
-      await expect(up.locator('.list-row', { hasText: name })).toContainText(amt);
+      await expect(up.locator('.h11-check', { hasText: name })).toContainText(amt);
     }
     // Phase 4A: Safe to Spend now covers the Dec 1 rent (horizon = end of next month); it was $2,579.83 when it stopped at Nov 30.
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
@@ -32,13 +34,14 @@ test.describe('dashboard (sample data, Nov 13 2026)', () => {
 
   test('upcoming states are explained and estimated amounts are marked; record/mark paid still offered', async ({ page }) => {
     await sampleOn(page, '2026-11-13');
-    const elec = page.getByTestId('upcoming').locator('.list-row', { hasText: 'Electricity' });
+    // Phase 11B: checklist rows; the action is the leading circle, named for its item
+    const elec = page.getByTestId('upcoming').locator('.h11-check', { hasText: 'Electricity' });
     await expect(elec.locator('.badge')).toHaveAttribute('title', /estimate/);
     await expect(elec.getByLabel('about')).toHaveText('≈');
-    await expect(elec.getByRole('button', { name: 'Mark paid' })).toBeVisible();
-    const pay = page.getByTestId('upcoming').locator('.list-row', { hasText: 'Paycheck' });
+    await expect(elec.getByRole('button', { name: 'Mark paid: Electricity' })).toBeVisible();
+    const pay = page.getByTestId('upcoming').locator('.h11-check', { hasText: 'Paycheck' });
     await expect(pay.locator('.badge')).toHaveAttribute('title', /not received yet/);
-    await expect(pay.getByRole('button', { name: 'Record' })).toBeVisible();
+    await expect(pay.getByRole('button', { name: 'Record: Paycheck' })).toBeVisible();
     await expect(page.getByText('Nothing here is recorded until you record it or mark it paid.')).toBeVisible();
   });
 
@@ -51,9 +54,10 @@ test.describe('dashboard (sample data, Nov 13 2026)', () => {
     await expect(page.getByRole('button', { name: /Why this number\?/ })).toHaveCount(4);
   });
 
-  test('chart fills its card, labels do not collide, and stays usable on a phone', async ({ page }) => {
+  test('chart (Phase 11B: on Planning, Cash over time) fills its card, labels do not collide, and stays usable on a phone', async ({ page }) => {
     await sampleOn(page, '2026-11-13', 1440);
-    const area = page.locator('.chart-area');
+    await page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
+    const area = page.getByTestId('cash-outlook').locator('.chart-area');
     expect((await area.boundingBox())!.height).toBeGreaterThan(300);
     const noCollisions = async () => {
       const boxes = await page.locator('.chart-area text.fc-x').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));

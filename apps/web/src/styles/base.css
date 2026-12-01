@@ -2116,3 +2116,127 @@ body { background: var(--c-bg); }
    tab is as wide as its label, with tighter padding and tracking on narrow phones (labels hide under 370 px, as before). */
 @media (max-width: 900px) { .tabnav .tabbar .tab { padding: 0 5px; font-size: 13px; min-width: 44px; } }
 @media (max-width: 419px) { .tabnav .tabbar { padding: 4px; } .tabnav .tabbar .tab { padding: 0 2px; letter-spacing: -0.03em; } .tabnav { gap: 8px; } }
+
+/* ───── Phase 11B: Home in Budget First (owner-approved spec) ─────
+   Grouped lists (g11): a small grey title above each white group, hairline rows inside, no shadows. Safe to Spend
+   first; budgets lead with what is left; bills and income as a checklist; two columns on wide screens. */
+.home11 .h11-cols { display: grid; gap: 0 28px; }
+@media (min-width: 1100px) { .home11 .h11-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.home11 .h11-col { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+@media (max-width: 1099px) { .home11 .h11-cols { gap: 24px; } }
+.g11 { background: var(--c-surface); border-radius: var(--radius-card); box-shadow: var(--card-edge); overflow: hidden; }
+.g11-pad { padding: 16px 18px; }
+.g11-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 4px 8px; }
+.g11-title h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; color: var(--c-text-secondary); text-transform: none; line-height: 18px; }
+.g11-title .btn-link, .g11-title .faint { font-size: 13px; }
+.g11-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 18px; width: 100%; box-sizing: border-box; background: none; border: 0; border-top: 1px solid var(--c-border); color: var(--c-text); font: inherit; text-align: left; }
+.g11 > .g11-row:first-child, .g11 > .list > .g11-row:first-child, .g11 > [data-testid] > .g11-row:first-child, .g11 > ul > .g11-row:first-child { border-top: 0; }
+.g11-pad + .g11-row, .g11-pad + [data-testid] > .g11-row:first-child { border-top: 1px solid var(--c-border) !important; }
+button.g11-row { cursor: pointer; transition: background var(--motion-fast) var(--ease); }
+button.g11-row:active { background: var(--c-surface-pressed); transition-duration: var(--motion-instant); } /* Phase 10A: a press answers at once */
+button.g11-row:hover { background: var(--c-surface-pressed); }
+.g11-row .grow { flex: 1 1 auto; min-width: 0; }
+.g11-row .title { font-size: 16px; font-weight: 500; }
+.g11-row .meta { font-size: 14px; color: var(--c-text-tertiary); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.g11-row .chev { color: var(--c-icon-muted); flex: none; }
+.g11-link { color: var(--c-accent); font-weight: 600; font-size: 15.5px; }
+.g11-link svg:first-child { flex: none; }
+.g11-fold { font-size: 15px; }
+.g11-fold[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.g11-sub { list-style: none; margin: 0; padding: 0 18px 8px 62px; }
+.g11-sub li { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--c-border); color: var(--c-text-secondary); font-size: 14.5px; }
+.home11 .page-head { margin-bottom: 16px; }
+
+/* Safe to Spend */
+.home11 .h11-sts { padding: 0; }
+.home11 .h11-k { display: flex; align-items: center; gap: 6px; }
+.home11 .h11-k h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--c-text-secondary); text-transform: none; letter-spacing: 0; }
+.home11 .why { border: 0; background: none; color: var(--c-icon-muted); padding: 4px; display: inline-grid; place-items: center; cursor: pointer; min-width: 28px; min-height: 28px; border-radius: 50%; }
+.home11 .why:hover { color: var(--c-accent); }
+/* Phase 11B: the Phase 10H/10I headline sizes (64 px wide, 13.5 vw up to 50 px on phones), smaller only when a long
+   figure ("Short by $2,463,416.25") would not fit its group (container units), so it never overflows */
+.home11 .h11-sts { container-type: inline-size; }
+.home11 .h11-hero { font-size: clamp(24px, calc(150cqw / var(--chars, 9)), 64px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.08; margin: 4px 0 4px; white-space: nowrap; }
+.home11 .h11-hero.short { color: var(--c-negative); }
+@media (max-width: 767px) { .home11 .h11-hero { font-size: clamp(24px, min(calc(150cqw / var(--chars, 9)), 13.5vw), 50px); } }
+.home11 .h11-cap { margin: 0; font-size: 14.5px; color: var(--c-text-secondary); }
+.home11 .h11-cap .warn { color: var(--c-warning); }
+.home11 .h11-note { margin: 6px 0 0; font-size: 13.5px; color: var(--c-text-secondary); }
+.home11 .h11-low { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-border); font-size: 14.5px; color: var(--c-text-secondary); }
+.home11 .h11-low .num { color: var(--c-text); font-weight: 600; white-space: nowrap; }
+.home11 .h11-low .sub { color: var(--c-text-tertiary); }
+/* Phase 10J fix, kept: on phones the low point's date sits on its own line under the label */
+@media (max-width: 767px) { .home11 .h11-low > span:first-child { display: block; min-width: 0; } .home11 .h11-low .sub { display: block; font-size: 13px; line-height: 18px; margin-top: 2px; } .home11 .h11-low .sub .sep { display: none; } }
+
+/* Needs attention */
+.home11 .h11-attn { display: flex; flex-direction: column; gap: 8px; }
+.home11 .h11-attn .warning-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-card); background: var(--c-negative-soft); }
+.home11 .h11-attn .warning-row.warning, .home11 .h11-attn .warning-row.info { background: var(--c-warning-soft); }
+.home11 .h11-attn .warning-row svg { flex: none; margin-top: 1px; }
+.home11 .h11-attn .t { font-weight: 600; font-size: 15px; }
+.home11 .h11-attn .d { font-size: 13.5px; color: var(--c-text-secondary); }
+.home11 .h11-attn .btn-link { align-self: flex-start; padding: 4px; }
+
+/* Budgets */
+.home11 .h11-bhead .h11-bt { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.home11 .h11-bhead .h11-bt b { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+.home11 .h11-bhead .h11-bt span { font-size: 13.5px; color: var(--c-text-secondary); }
+.home11 .h11-pace { position: relative; height: 10px; border-radius: 5px; background: var(--c-surface-muted); margin: 12px 0 8px; }
+.home11 .h11-pace > span { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--c-text); }
+.home11 .h11-pace.over > span { background: var(--c-negative); }
+.home11 .h11-pace > i, .home11 .h11-track > i { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--c-accent); }
+.home11 .h11-pl { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--c-text-secondary); }
+.home11 .h11-pl i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.home11 .h11-pl .k-spent { width: 10px; height: 4px; border-radius: 2px; background: var(--c-text); }
+.home11 .h11-pl .k-today { width: 2px; height: 10px; background: var(--c-accent); }
+.home11 .h11-bud { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 4px 12px; padding-top: 12px; padding-bottom: 12px; }
+.home11 .h11-bud .cat-icon { grid-row: span 2; align-self: center; }
+.home11 .h11-bn { font-size: 15.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home11 .h11-left { text-align: right; font-size: 18px; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
+.home11 .h11-left small { font-size: 13px; font-weight: 500; color: var(--c-text-secondary); margin-left: 4px; letter-spacing: 0; }
+.home11 .h11-left.neg small { color: var(--c-negative); }
+.home11 .h11-bbar { grid-column: 2 / 4; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.home11 .h11-track { position: relative; height: 6px; border-radius: 3px; background: var(--c-surface-muted); }
+.home11 .h11-track > span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--c-accent); }
+.home11 .h11-track > span.over { background: var(--c-negative); }
+.home11 .h11-track > i { top: -3px; bottom: -3px; width: 1.5px; background: var(--c-icon-muted); }
+.home11 .h11-of { font-size: 13px; color: var(--c-text-secondary); white-space: nowrap; }
+.home11 .h11-empty { display: flex; gap: 8px; align-items: baseline; color: var(--c-text-secondary); }
+.home11 .h11-empty-big { display: grid; gap: 6px; justify-items: start; }
+
+/* Bills and income checklist */
+.home11 .h11-check { min-height: 58px; }
+.home11 .h11-tick { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--c-icon-muted); background: none; display: grid; place-items: center; color: var(--c-accent-text); cursor: pointer; padding: 0; }
+.home11 button.h11-tick:hover, .home11 button.h11-tick:focus-visible { border-color: var(--c-positive); }
+/* a 28 px circle with a 44 px target (8 px of extra hit area on every side) */
+.home11 button.h11-tick { position: relative; }
+.home11 button.h11-tick::after { content: ''; position: absolute; inset: -10px; }
+.home11 .h11-tick.on { background: var(--c-positive); border-color: var(--c-positive); color: #fff; cursor: default; }
+.home11 .h11-tick.skip { border-style: dashed; cursor: default; }
+.home11 .h11-tick.off { opacity: 0.4; cursor: default; }
+.home11 .h11-check .up-amount { white-space: nowrap; font-weight: 600; }
+.home11 .h11-check.done .title { color: var(--c-text-secondary); }
+.home11 .past-due .title { font-weight: 600; }
+.home11 .up-later { padding: 4px 18px 12px; border-top: 1px solid var(--c-border); }
+.home11 .up-later[hidden] { display: none; }
+.home11 .up-later-list { list-style: none; margin: 0; padding: 0; }
+.home11 .up-later-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; font-size: 14.5px; }
+.home11 .up-later-date { color: var(--c-text-secondary); }
+
+/* Accounts */
+.home11 .h11-list { list-style: none; margin: 0; padding: 0; }
+.home11 .h11-an { display: flex; flex-direction: column; font-size: 16px; }
+.home11 .h11-pend { font-size: 13px; color: var(--c-text-secondary); }
+.home11 .h11-acct .num { font-weight: 600; white-space: nowrap; }
+.home11 .h11-wd { color: var(--c-text-secondary); }
+.home11 .g11 .g11-row.list-row { width: 100%; padding: 8px 18px; margin: 0; border-radius: 0; } /* the old list rows were 16 px wider than their card */
+.home11 .g11 .list { display: block; }
+.home11 .g11 .list > .g11-row + .g11-row { border-top: 1px solid var(--c-border); }
+.home11 .h11-bt b.money, .home11 .h11-bt b.money .money { font-size: 26px !important; font-weight: 700; letter-spacing: -0.03em; color: var(--c-text) !important; }
+.home11 .h11-fig .h11-fk { display: flex; align-items: center; gap: 2px; font-size: 15.5px; font-weight: 500; }
+.home11 .h11-fig .h11-fs { font-size: 13px; color: var(--c-text-secondary); }
+.home11 .h11-fig b { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.home11 .home-insights { margin: 0; }
+.home11 .upcoming-card .h11-foot { margin: 8px 4px 0; }
+/* Phase 11B: the cash chart keeps its desktop height on Planning (as it had on Home) */
+@media (min-width: 1081px) { .cash-outlook .chart-area { min-height: 320px; } }

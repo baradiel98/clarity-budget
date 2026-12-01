@@ -67,9 +67,9 @@ test.describe('tablet layouts', () => {
       await sample(page, w);
       for (const path of ['/', '/planning', '/transactions', '/budget', '/reports', '/settings', '/what-if']) { await go(page, path); await page.waitForTimeout(200); await noSideways(page, w); }
       await go(page, '/');
-      // Phase 10H: one column below 1081 px, each part at the 24 px gap: Safe to Spend, What happens next, Upcoming, Accounts
+      // Phase 11B (Budget First): one column below 1100 px, each group at the 24 px gap: Safe to Spend, Budgets, Bills and income, Accounts, Recent
       await page.waitForTimeout(200);
-      const parts = await page.evaluate(() => ['.overview > .sts', '.overview > .upcoming-card', '.overview > .balance-card', '.overview > .budget-glance', '.overview > .outlook'] /* Phase 10I order */.map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, height: r.height }; })); // one measurement
+      const parts = await page.evaluate(() => ['[data-testid="sts-group"]', '[data-testid="home-budget"]', '.upcoming-card', '.h11-accounts', '[aria-labelledby="h-recent"]'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, height: r.height }; })); // one measurement
       for (let i = 1; i < parts.length; i++) { expect(Math.round(parts[i]!.y - (parts[i - 1]!.y + parts[i - 1]!.height))).toBe(24); expect(Math.abs(parts[i]!.x - parts[0]!.x)).toBeLessThan(1); }
       await go(page, '/planning');
       const income = await box(page, 'section[aria-labelledby="g-income"]');
@@ -102,14 +102,14 @@ test.describe('tablet layouts', () => {
     expect(dlg.y + dlg.height).toBeLessThanOrEqual(900);
   });
 
-  for (const w of [1081, 1280, 1440]) {
-    test(`${w}px desktop Home (Phase 10H): Upcoming lines up with Safe to Spend; Accounts follows at the normal gap; the forecast follows Safe to Spend`, async ({ page }) => {
+  for (const w of [1100, 1280, 1440]) {
+    test(`${w}px desktop Home (Phase 11B): Bills and income lines up with Safe to Spend; Accounts follows at the normal gap; Budgets follows Safe to Spend`, async ({ page }) => {
       await sample(page, w);
       await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished))); // figures settle (fit-to-width) before measuring
-      const [sts, bal, up, next] = [await box(page, '.overview > .sts'), await box(page, '.overview > .balance-card'), await box(page, '.overview > .upcoming-card'), await box(page, '.overview > .outlook')];
-      expect(Math.round(bal.y - (up.y + up.height))).toBe(24); // Accounts follows Upcoming at the card gap
+      const [sts, bal, up, next] = [await box(page, '[data-testid="sts-group"]'), await box(page, '.h11-accounts'), await box(page, '.upcoming-card'), await box(page, '[data-testid="home-budget"]')];
+      expect(Math.round(bal.y - (up.y + up.height))).toBe(24); // Accounts follows Bills and income at the gap
       expect(Math.abs(up.y - sts.y)).toBeLessThan(1);
-      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // What happens next follows Safe to Spend at the gap
+      expect(Math.round(next.y - (sts.y + sts.height))).toBe(24); // Budgets follows Safe to Spend at the gap
       expect(up.x).toBeGreaterThan(sts.x + sts.width - 1); // beside Safe to Spend
       await noSideways(page, w);
     });
@@ -127,7 +127,7 @@ test.describe('tablet layouts', () => {
     expect(income.x).toBeGreaterThan(tl.x + tl.width - 1);
     await page.setViewportSize({ width: 390, height: 844 });
     await go(page, '/');
-    const [sts, bal] = [await box(page, '.overview > .sts'), await box(page, '.overview > .balance-card')];
+    const [sts, bal] = [await box(page, '[data-testid="sts-group"]'), await box(page, '.h11-accounts')];
     expect(bal.y).toBeGreaterThan(sts.y + sts.height - 1);
     await go(page, '/planning');
     const [i2, b2] = [await box(page, 'section[aria-labelledby="g-income"]'), await box(page, 'section[aria-labelledby="g-bills"]')];

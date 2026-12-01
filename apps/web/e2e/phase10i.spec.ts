@@ -22,15 +22,17 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
 }
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main (compact)' });
 
-test('the runway: described in words, paydays above, bills below, the low point where Safe to Spend says it is', async ({ page }) => {
+test('the runway (Phase 11B: on Planning, Cash over time): described in words, paydays above, bills below, the low point where Safe to Spend says it is', async ({ page }) => {
   await sample(page);
-  const rw = page.getByTestId('runway');
+  await expect(page.getByTestId('sts-low')).toContainText('$2,621.42'); // the same figure, in words, on Home
+  await expect(page.getByTestId('runway')).toHaveCount(0); // moved off Home (owner-approved spec)
+  await go(page, '/planning');
+  const rw = page.getByTestId('cash-outlook').getByTestId('runway');
   await expect(rw.getByRole('img')).toHaveAccessibleName('From today to Dec 31: 4 paydays and 9 bills or transfers; lowest $2,621.42 on Dec 1.');
   await expect(rw.locator('.rw-in')).toHaveCount(4);
   await expect(rw.locator('.rw-out')).toHaveCount(9);
   expect(await page.getByTestId('runway-low').evaluate((e) => (e as HTMLElement).style.left)).toBe('37.5%');
   await expect(page.getByTestId('runway-low')).not.toHaveClass(/short/); // the low point stays above zero
-  await expect(page.getByTestId('sts-low')).toContainText('$2,621.42'); // the same figure, in words, under the runway
   // marks sit inside the line's width
   const pic = (await rw.locator('.rw-pic').boundingBox())!;
   for (const t of await rw.locator('.rw-tick').all()) {
@@ -40,12 +42,13 @@ test('the runway: described in words, paydays above, bills below, the low point 
   }
 });
 
-test('Home on phones: Safe to Spend, Upcoming, Accounts, Budget, then what happens next; Safe to Spend is a white card', async ({ page }) => {
+test('Home on phones (Phase 11B, Budget First): Safe to Spend, Budgets, Bills and income, Accounts, Recent; Safe to Spend is a white group', async ({ page }) => {
   await sample(page);
   const ys = [];
-  for (const sel of ['.overview > .sts', '.overview > .upcoming-card', '.overview > .balance-card', '.overview > .budget-glance', '.overview > .outlook']) ys.push((await page.locator(sel).boundingBox())!.y);
+  for (const sel of ['[data-testid="sts-group"]', '[data-testid="home-budget"]', '.upcoming-card', '.h11-accounts', '[aria-labelledby="h-recent"]']) ys.push((await page.locator(sel).boundingBox())!.y);
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-  expect(await page.locator('.overview > .sts').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).paddingLeft])).toEqual(['rgb(255, 255, 255)', '18px', '18px']); // Phase 11A: 18 px groups
+  expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius])).toEqual(['rgb(255, 255, 255)', '18px']); // Phase 11A: 18 px groups
+  expect(await page.locator('[data-testid="sts-group"] .g11-pad').evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('18px');
   // the date sits above the title; the title stays the page's heading
   const [date, h1] = [(await page.locator('.page-head .sub').boundingBox())!, (await page.locator('.page-head h1').boundingBox())!];
   expect(date.y).toBeLessThan(h1.y);
@@ -58,6 +61,9 @@ test('Recent transactions: each row leads with its category circle (Phase 10J; w
   await expect(recent.locator('.cdot')).toHaveCount(0);
   const rows = recent.locator('.list-row');
   expect(await rows.count()).toBeGreaterThan(0);
+  // Phase 11B: each row stays inside its group (they used to run 16 px past the right edge)
+  const g = (await recent.locator('xpath=ancestor::*[contains(@class,"g11")][1]').boundingBox())!;
+  for (const r of await rows.all()) { const b = (await r.boundingBox())!; expect(b.x).toBeGreaterThanOrEqual(g.x - 0.5); expect(b.x + b.width).toBeLessThanOrEqual(g.x + g.width + 0.5); }
   for (const r of await rows.all()) {
     const icon = r.locator('.cat-icon');
     await expect(icon).toHaveAttribute('aria-hidden', 'true');

@@ -44,6 +44,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.screenshot({ path: join(out, `${name}-add-${scheme}.png`) });
       await page.keyboard.press('Escape');
       if (name === 'desktop') {
+        await page.evaluate(() => { history.pushState(null, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }); // Phase 11B: the chart is on Planning
         const chart = page.getByTestId('forecast-chart');
         const box = (await chart.boundingBox())!;
         await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.4);

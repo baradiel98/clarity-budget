@@ -1,6 +1,6 @@
 import { BarChart3 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { buildReportsView, REPORTS_UI } from '@clarity/data';
+import { buildReportsView, buildWeekSpending, REPORTS_UI } from '@clarity/data';
 import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useSession } from '../state/session';
@@ -8,6 +8,7 @@ import { useUi } from '../state/ui';
 import { categoryColors } from '../ui/categoryColor';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
+import { WeekBars } from '../ui/WeekBars';
 
 /** Income vs spending by month and spending by category. Only recorded transactions; nothing estimated. */
 export function Reports() {
@@ -23,6 +24,8 @@ export function Reports() {
   const v = useMemo(() => buildReportsView(data, today, Number(span), picked), [data, today, span, picked]);
   const { months, series, currencyNote, selected: sel, selectedPoint: selPoint, from, to, categories: byCat, categoryTotals: catTotals, max, totals, hasAny } = v;
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
+  const week = useMemo(() => buildWeekSpending(data, today), [data, today]); // Phase 11B: moved here from Home
+  const catNames = useMemo(() => new Map(data.categories.map((c) => [c.id, c.name])), [data.categories]);
   const label = (month: string) => `${monthNameShort(Number(month.slice(5, 7)))}${month.endsWith('-01') || month === months[0] ? ` ’${month.slice(2, 4)}` : ''}`;
 
   return (
@@ -48,6 +51,11 @@ export function Reports() {
         </div>
       ) : (
         <div className="stack">
+          {/* Phase 11B: what was spent in the last 7 days, by category (moved here from Home, owner-approved spec) */}
+          <section className="group" aria-labelledby="h-week" data-testid="report-week">
+            <div className="group-head"><h2 className="group-title" id="h-week">This week</h2></div>
+            <div className="tile"><WeekBars week={week} colors={colors} names={catNames} currency={cur} /></div>
+          </section>
           <div className="grid dash-mid">
             <section className="card" aria-labelledby="r-ie">
               <div className="card-head">

@@ -52,7 +52,7 @@ test('first run: short balance question with the full explanation on request; on
   await expect(page.getByRole('dialog')).toContainText("Rent ($1,200.00) comes after Nov 15, once $5,400.00 has come in. Your balance stays at or above the Nov 15 low through Dec 31, so it doesn't lower Safe to Spend.");
   await page.keyboard.press('Escape');
   // the "Next after…" caption sits below the explanation with a visible gap (it used to touch it)
-  const above = await page.locator('.card.sts > p.t-callout').boundingBox();
+  const above = await page.locator('[data-testid="sts-group"] p.h11-cap').boundingBox();
   const next = await page.getByTestId('sts-next').boundingBox();
   expect(next!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(6);
   // Home has no Add Transaction of its own in the page header; the sidebar's opens the dialog; the empty state keeps its own

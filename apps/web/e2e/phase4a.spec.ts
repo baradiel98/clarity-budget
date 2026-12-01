@@ -41,7 +41,9 @@ test.describe('Phase 4A: Safe to Spend counts the rent due Dec 1, and the user c
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$450.25');
     await expect(page.getByTestId('upcoming-none')).toHaveText('Nothing scheduled through Nov 30.');
     const later = page.getByTestId('upcoming-later');
-    await expect(later).toContainText('Later · also counted in Safe to Spend');
+    // Phase 11B: folded under the month's checklist; the title is on the fold
+    await expect(page.getByTestId('upcoming-later-toggle')).toContainText('Later · also counted in Safe to Spend');
+    await page.getByTestId('upcoming-later-toggle').click();
     await expect(later.locator('li').first()).toHaveText('Dec 1Rent−$1,400.00');
     await expect(later).toContainText('Safe to Spend looks through Dec 31.');
     // why this number
@@ -64,6 +66,7 @@ test.describe('Phase 4A: Safe to Spend counts the rent due Dec 1, and the user c
     await page.getByTestId('go-dashboard').click();
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,850.25');
     const later = page.getByTestId('upcoming-later');
+    await page.getByTestId('upcoming-later-toggle').click(); // Phase 11B: folded
     await expect(later.locator('li')).toHaveText(['Dec 1Rent−$1,400.00', 'Dec 4Paycheck+$2,100.00', 'Dec 18Paycheck+$2,100.00']);
     await page.getByTestId('why-sts').click();
     await expect(page.getByRole('dialog')).toContainText('Rent');

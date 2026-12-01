@@ -36,6 +36,8 @@ async function onboardWith(page: Page, o: { balance: string; pay: string; payNam
   await toDashboard(page);
 }
 
+const toPlanning = (page: Page) => page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
+
 test.describe('Upcoming rows on narrow screens', () => {
   for (const w of [320, 360, 390, 430]) {
     test(`${w}px: long names are shown in full; amount and action stay visible`, async ({ page }) => {
@@ -54,12 +56,13 @@ test.describe('Upcoming rows on narrow screens', () => {
         expect(clip.sw, name).toBeLessThanOrEqual(clip.cw);
         expect(clip.sh, name).toBeLessThanOrEqual(clip.ch);
         const box = (sel: string) => row.locator(sel).first().boundingBox();
-        const [t, a, b] = [await box('.title'), await box('.up-amount'), await box('.up-action')];
+        // Phase 11B: the action is the leading circle (Mark paid / Record), with a 44 px target (phase10h checks the hit area)
+        const [t, a, b] = [await box('.title'), await box('.up-amount'), await box('button.h11-tick')];
         for (const r of [t!, a!, b!]) { expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(w); }
         // the name never runs under the amount or the button
         expect(t!.x + t!.width).toBeLessThanOrEqual(a!.x + 0.5);
-        expect(t!.x + t!.width).toBeLessThanOrEqual(b!.x + 0.5);
-        expect(b!.height).toBeGreaterThanOrEqual(36); // comfortable touch target on phones
+        expect(b!.x + b!.width).toBeLessThanOrEqual(t!.x + 0.5);
+        expect(b!.height).toBeGreaterThanOrEqual(28);
         // font size not shrunk to force things onto one line
         expect(await row.locator('.title').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(14);
       }
@@ -128,10 +131,11 @@ test.describe('chart axis labels never cover the data', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await expect(page.getByTestId('month-end')).toBeVisible();
+    await toPlanning(page); // Phase 11B: the cash chart moved to Planning (Cash over time)
     for (const w of [1280, 1440, 1920, 2048, 834, 430, 390, 360, 320]) {
       await page.setViewportSize({ width: w, height: 1000 });
       for (const range of ['Month-end', '30 days', '90 days']) {
-        await page.getByRole('group', { name: 'Chart range' }).getByRole('button', { name: range }).click();
+        await page.getByTestId('cash-outlook').getByRole('group', { name: 'Chart range' }).getByRole('button', { name: range }).click();
         await page.waitForTimeout(120);
         await checkChartLabels(page, `${w} ${range}`);
       }
@@ -147,6 +151,7 @@ test.describe('chart axis labels never cover the data', () => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.setViewportSize({ width: 1280, height: 1000 });
       await onboardWith(page, o);
+      await toPlanning(page);
       for (const w of [1280, 390, 320]) {
         await page.setViewportSize({ width: w, height: 1000 });
         for (const range of ['Month-end', '90 days']) {
@@ -169,28 +174,30 @@ test.describe('web Home shows the cross-platform sample figures (Nov 13, 2026)',
       await page.goto('/');
       await page.getByRole('button', { name: 'Explore sample data' }).click();
       await expect(page.getByTestId('month-end')).toHaveText(X.monthEnd);
-      await expect(page.locator('.outlook .delta')).toContainText(X.monthEndDelta);
-      // V2 hierarchy: Safe to Spend (the headline), the recorded balance beside it (two columns) or right after it (phones), then month-end
+      await expect(page.getByTestId('month-end-delta')).toHaveText(X.monthEndDelta);
+      // V2 hierarchy: Safe to Spend (the headline) first; the recorded balance, then month-end, in Accounts
       const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-      // Phase 10I: one column below 1081 px: Safe to Spend, Upcoming, Accounts (recorded balance), the budget, then the forecast (month-end)
-      if (w < 1081) expect((await y('safe-to-spend')) < (await y('available-cash')) && (await y('available-cash')) < (await y('month-end'))).toBe(true);
-      else {
-        // Phase 10H: Upcoming sits beside Safe to Spend (tops aligned); Accounts follows Upcoming in that column
-        const [sts, acc] = await page.evaluate(() => ['.overview > .sts', '.overview > .upcoming-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width }; })) as { x: number; y: number; width: number }[] as [{ x: number; y: number; width: number }, { x: number; y: number; width: number }]; // one measurement
-        expect(Math.abs(sts.y - acc.y) < 1 && acc.x > sts.x + sts.width - 1 && (await y('safe-to-spend')) < (await y('month-end'))).toBe(true);
+      expect((await y('safe-to-spend')) < (await y('available-cash')) && (await y('available-cash')) < (await y('month-end'))).toBe(true);
+      if (w >= 1100) {
+        // Phase 11B: two columns; Bills and income sits beside Safe to Spend (tops aligned)
+        const [sts, up] = await page.evaluate(() => ['[data-testid="sts-group"]', '.upcoming-card'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width }; })) as [{ x: number; y: number; width: number }, { x: number; y: number; width: number }]; // one measurement
+        expect(Math.abs(sts.y - up.y) < 1 && up.x > sts.x + sts.width - 1).toBe(true);
       }
       await expect(page.getByTestId('safe-to-spend')).toHaveText(X.safeToSpend);
-      await expect(page.locator('.card.sts')).toContainText(X.safeToSpendLine);
+      await expect(page.getByTestId('sts-group')).toContainText(X.safeToSpendLine);
       await expect(page.getByTestId('sts-after')).toHaveCount(0); // in "Why this number?" since Phase 4B.2
       await expect(page.getByTestId('sts-next')).toHaveText(X.safeToSpendNext);
       await expect(page.getByTestId('available-cash')).toHaveText(X.recordedBalance);
       // the two low points, each named by its span
-      await expect(page.getByTestId('lowest-month')).toContainText(`${X.lowest}${X.lowestSub}`);
+      await expect(page.getByTestId('lowest-month')).toContainText(`${X.lowestSub}${X.lowest}`); // Phase 11B: a list row, the amount at the end
       await expect(page.getByTestId('sts-low')).toHaveText(`${X.stsLow}${X.stsLowAmount}`);
       // repeats are hidden: the lowest before next income is this month's low; end of today is the recorded balance
       await expect(page.getByTestId('lowest-before-income')).toHaveCount(0);
       await expect(page.getByTestId('end-of-day')).toHaveCount(0);
-      await expect(page.locator('#h-up')).toHaveText(`Upcoming · through ${X.upcomingUntil}`);
+      // Phase 11B: the month's checklist runs through the month's end (X.upcomingUntil, Nov 30)
+      expect(X.upcomingUntil).toBe('Nov 30');
+      await expect(page.locator('#h-up')).toHaveText('Bills and income · November');
+      await expect(page.getByTestId('checklist-count')).toHaveText('3 of 8 done');
       const rows = page.getByTestId('upcoming').locator('.up-row');
       await expect(rows).toHaveCount(X.upcoming.length);
       for (const [i, [date, name, status, amount]] of X.upcoming.entries()) {
@@ -199,6 +206,8 @@ test.describe('web Home shows the cross-platform sample figures (Nov 13, 2026)',
         await expect(rows.nth(i).locator('.up-amount')).toHaveText(amount);
       }
       const later = page.getByTestId('upcoming-later');
+      await expect(later).toBeHidden(); // Phase 11B: folded
+      await page.getByTestId('upcoming-later-toggle').click();
       await expect(later.locator('li')).toHaveCount(X.upcomingLater.length);
       for (const [i, [date, name, amount]] of X.upcomingLater.entries()) await expect(later.locator('li').nth(i)).toHaveText(`${date}${name}${amount}`);
       await expect(later).toContainText(X.upcomingLaterMore);

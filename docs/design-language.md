@@ -383,6 +383,35 @@ Transactions, 11D Planning, Reports and Balance by day, 11E sheets and the remai
   390 px. Reports left More (More: Ask Clarity, Insights, Clarity Capture, then Settings). The desktop sidebar and
   shortcuts are unchanged.
 
+### 11B: Home (done; web and native)
+Home is five grouped lists, in this order (web phones and the native app; the web desktop splits them into two
+columns from 1100 px):
+1. **Safe to Spend:** the figure (cents smaller, same colour), its ⓘ "Why this number?", the caption, its own low
+   point, the next payment after the horizon, income not counted, and "Can I afford this?" as a row. A shortfall reads
+   "Short by" in red inside the figure. Then **Needs attention**: the first 2 warnings, "N more in Planning".
+2. **Budgets:** what is left of the month's budgets, one pace bar (fill = share of the budget spent, a mark = share of
+   the month gone, "25% spent" · "43% of November gone"), then one row per budgeted category (remaining amount in
+   bold, "left" or "over", a thin bar with the same month mark, "spent of budget"). Categories without a budget are
+   folded ("Not budgeted · N").
+3. **Bills and income · <Month>:** a checklist for the calendar month (`buildMonthChecklist`, packages/data): "x of y
+   done", an open circle per item still to come (tap: Mark paid / Record), the weekday date and its status label, the
+   amount (≈ for estimates). Done items (Paid, Received, Skipped) are folded under "Done · N"; past-due items are one
+   line that opens the Planning review; "Later · also counted in Safe to Spend" is folded. The qualification "Nothing
+   here is recorded until you record it or mark it paid. Estimated amounts (≈) may change." stays visible under the
+   list.
+4. **Accounts:** each account's balance, the recorded balance, the projected month-end balance (with its change),
+   the low points that are not repeats, "Balance by day".
+5. **Insights** (only when there are findings, one link row) and **Recent** (the 3 latest, "View all").
+
+Type and targets on Home: the Safe to Spend figure keeps the 10H/10I sizes (64 px wide, 13.5 vw up to 50 px on phones)
+and only shrinks, by its group's width, for a long figure; its label 14 px; section titles 13/18 semibold in sentence
+case above each group; list figures 17 px, the budget total 26 px; meta lines 14 px tertiary grey; nothing under 13 px.
+The checklist circle is 28 px with a 44 px target. Group rows answer a press in 80 ms. Each column's groups enter with
+the stagger.
+
+Moved off Home, unchanged: the runway and the cash chart → Planning ("Cash over time", first after the header; web
+keeps the Month-end / 30 / 90 days range and the next income); "This week" → Reports (first section).
+
 ## Phase 10M: Balance by day, paychecks, table cards (web and mobile)
 
 The owner's EveryDollar screenshot was used for **look only, not features**: table cards, a month dropdown and the
@@ -413,7 +442,7 @@ Planned / Spent / Left ring tabs. Copilot Money and Rocket Money were named as i
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the
   direction B surfaces and type but no screen-level rework (see the Phase 10 audit).
-- The native app's Home and navigation (Phase 10B changed the web app only). Native Liquid Glass (iOS 26) would need
+- Native Liquid Glass (iOS 26) would need
   the `expo-glass-effect` package (a new dependency, not approved yet) and device testing.
 - The native app uses the new type scale through the shared tokens; its screens were checked by unit tests and bundle
   export only, not on devices.

@@ -103,17 +103,16 @@ describe('Home', () => {
     expect([sts! > -1, sts! < up!, up! < acc!, acc! < bal!]).toEqual([true, true, true, true]);
   });
 
-  it('Insights: no entry without findings; with findings one entry after the forecast and before recent transactions', async () => {
+  it('Insights: no entry without findings; with findings one link row after the Accounts figures and before Recent (Phase 11B)', async () => {
     const a = actions();
     const none = await home(a, 0);
     expect(none.queryByTestId('home-insights')).toBeNull();
     await none.unmount();
     const ui = await home(a, 1);
-    expect(within(ui.getByTestId('home-insights')).getByText('1 repeated payment found in your records.')).toBeTruthy();
-    const [sts, month, ins] = order(ui, ['safe-to-spend', 'month-end', 'home-insights']);
-    expect([sts! < ins!, month! < ins!]).toEqual([true, true]);
-    expect(JSON.stringify(ui.toJSON()).indexOf('Recent transactions')).toBeGreaterThan(ins!);
-    await act(async () => { fireEvent.press(within(ui.getByTestId('home-insights')).getByText('View Insights')); });
+    expect(ui.getByTestId('home-insights')).toHaveTextContent('1 repeated payment found in your records', { exact: true });
+    const [sts, month, ins, recent] = order(ui, ['safe-to-spend', 'month-end', 'home-insights', 'recent']);
+    expect([sts! < ins!, month! < ins!, ins! < recent!]).toEqual([true, true, true]);
+    await act(async () => { fireEvent.press(within(ui.getByTestId('home-insights')).getByLabelText('1 repeated payment found in your records. View Insights')); });
     expect(a.open).toHaveBeenCalledWith('/insights');
   });
 });
