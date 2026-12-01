@@ -207,28 +207,32 @@ export const layout = {
 
 /**
  * Categorical hues for category circles and charts (never the only cue: always paired with a label).
- * Phase 10J (owner: "do not share colours"): 24 per scheme, one per expense category by position, enough for all 22
- * default categories plus two more. The first 8 are the earlier palette; the other 16 were chosen from standard hue
- * families to be as different as possible from all others (closest pair ΔE ≈ 14 in both schemes). Every colour is at
- * least 3:1 on the card (white glyphs on light, the dark ground on dark). Beyond 24, `categoryColorFor` generates one.
+ * Phase 10J (owner: "do not share colours"): 24 per scheme, one per expense category by position (enough for the 12
+ * defaults and 12 more); past 24 `categoryColorFor` generates one. Phase 10J fix: no greens or teals, so no category
+ * looks like money coming in (the positive green); every colour is at least ΔE 30 from it (46+ in practice). The rest
+ * were chosen from standard hue families to differ as much as possible (closest pair ΔE ≈ 10; ≈ 11 among the 12
+ * defaults, which get the vivid ones). Every colour is at least
+ * 3:1 on the card (white glyphs on light, the dark ground on dark).
  */
 export const categorical = {
-  light: ['#2F6BF0', '#D9307A', '#0D9488', '#7C4DEB', '#E0640F', '#18A04C', '#0B8FC4', '#E11D48',
-    '#44403C', '#854D0E', '#3F6212', '#C026D3', '#86198F', '#991B1B', '#155E75', '#9D174D',
-    '#166534', '#1E293B', '#5B21B6', '#1E40AF', '#B45309', '#059669', '#65A30D', '#475569'],
-  dark: ['#79A6FF', '#F472B6', '#2DD4BF', '#A78BFA', '#FB923C', '#4ADE80', '#38BDF8', '#FB7185',
-    '#A8A29E', '#FDE047', '#BEF264', '#E879F9', '#F0ABFC', '#FCA5A5', '#67E8F9', '#F9A8D4',
-    '#86EFAC', '#CBD5E1', '#C4B5FD', '#93C5FD', '#FBBF24', '#34D399', '#A3E635', '#94A3B8'],
+  // the 12 defaults (by position) get vivid colours; Other gets slate; muted greys and browns are last
+  light: ['#2F6BF0', '#D9307A', '#7C4DEB', '#E0640F', '#0B8FC4', '#E11D48', '#C026D3', '#B45309',
+    '#4338CA', '#155E75', '#9D174D', '#475569', '#86198F', '#991B1B', '#5B21B6', '#1E40AF',
+    '#0369A1', '#C2410C', '#9333EA', '#DC2626', '#0891B2', '#57534E', '#1E293B', '#854D0E'],
+  dark: ['#79A6FF', '#F472B6', '#A78BFA', '#FB923C', '#38BDF8', '#FB7185', '#E879F9', '#FBBF24',
+    '#818CF8', '#67E8F9', '#F9A8D4', '#94A3B8', '#F0ABFC', '#FCA5A5', '#C4B5FD', '#93C5FD',
+    '#7DD3FC', '#FDBA74', '#C084FC', '#F87171', '#22D3EE', '#A8A29E', '#CBD5E1', '#FDE047'],
 } as const;
 
 /**
  * The colour for the category at position `index` (see `categoryColorIndex`): the palette's while it lasts, then a
- * generated hue (golden-angle steps, a fixed lightness that keeps 3:1 on the card), so no two categories share one.
+ * generated hue (golden-angle steps over 190°–420°, i.e. skipping greens and teals; a fixed lightness that keeps 3:1 on
+ * the card), so no two categories share one and none looks like income.
  */
 export function categoryColorFor(index: number, scheme: 'light' | 'dark'): string {
   const p = categorical[scheme];
   if (index < p.length) return p[index]!;
-  const hue = Math.round(((index - p.length) * 137.508 + 20) % 360 * 10) / 10;
+  const hue = Math.round(((190 + (((index - p.length) * 137.508) % 230)) % 360) * 10) / 10;
   return scheme === 'light' ? `hsl(${hue} 70% 32%)` : `hsl(${hue} 85% 72%)`;
 }
 

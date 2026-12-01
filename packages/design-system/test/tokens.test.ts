@@ -43,6 +43,15 @@ describe('Phase 10A type scale', () => {
   });
 });
 
+/** '#RRGGBB' as is; 'hsl(h s% l%)' converted. */
+const toHex = (c: string) => {
+  if (c.startsWith('#')) return c;
+  const [h, sat, l] = c.match(/[\d.]+/g)!.map(Number) as [number, number, number];
+  const a = (sat / 100) * Math.min(l / 100, 1 - l / 100);
+  const f = (n: number) => { const k = (n + h / 30) % 12; const v = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+};
+
 describe('categorical palette', () => {
   it('every hue is distinguishable from the card surface (3:1, used for dots and bars with labels)', () => {
     for (const h of categorical.light) expect(contrastRatio(h, light.surface)).toBeGreaterThanOrEqual(3);
@@ -53,6 +62,20 @@ describe('categorical palette', () => {
     for (const p of [categorical.light, categorical.dark]) {
       expect(new Set(p.map((h) => h.toUpperCase())).size).toBe(p.length);
       expect(p.length).toBeGreaterThanOrEqual(expense);
+    }
+  });
+
+  it('Phase 10J: no category colour looks like income (at least ΔE 30 from the positive green), palette or generated', () => {
+    const lab = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }) as [number, number, number];
+      const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      const [x, y, z] = [(r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, r * 0.2126 + g * 0.7152 + b * 0.0722, (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883];
+      return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))] as const;
+    };
+    const dE = (a: string, b: string) => { const [p, q] = [lab(a), lab(b)]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+    for (const scheme of ['light', 'dark'] as const) {
+      const pos = scheme === 'light' ? light.positive : dark.positive;
+      for (let i = 0; i < 80; i++) expect(dE(toHex(categoryColorFor(i, scheme)), pos), `${scheme} #${i}`).toBeGreaterThanOrEqual(30);
     }
   });
 

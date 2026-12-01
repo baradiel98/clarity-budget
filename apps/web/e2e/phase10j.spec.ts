@@ -113,3 +113,27 @@ test('no sideways scroll on Home, Transactions and Budget at 320–1440 px in bo
     }
   }
 });
+
+test('fix: Health is rose, not green, so only income is green; Rent is fuchsia (no grey ring)', async ({ page }) => {
+  await sample(page);
+  await go(page, '/transactions');
+  const list = page.locator('main');
+  expect(await circle(page, list.locator('.tx-item', { hasText: 'Pharmacy' }))).toEqual(['rgb(225, 29, 72)', 'rgb(255, 255, 255)', '50%']); // #E11D48
+  expect(await circle(page, list.locator('.tx-item', { hasText: 'Paycheck' }).first())).toEqual(['rgb(18, 120, 66)', 'rgb(255, 255, 255)', '50%']); // income #127842
+  await go(page, '/budget');
+  expect(await page.getByTestId('ring-cat_housing').locator('.cat-icon').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(192, 38, 211)'); // #C026D3
+});
+
+test('fix: on phones the low point’s date sits on its own line under the label; wide screens keep one line', async ({ page }) => {
+  await sample(page);
+  const low = page.getByTestId('sts-low');
+  await expect(low).toHaveText('Lowest through Dec 31 · Dec 1$2,621.42'); // the words are unchanged
+  const [label, date] = [(await low.locator('> span').first().boundingBox())!, (await low.locator('.sub').boundingBox())!];
+  expect(date.y).toBeGreaterThan(label.y + 10); // its own line
+  expect(Math.round(date.x)).toBe(Math.round(label.x)); // under the label, not broken off mid-line
+  await expect(low.locator('.sep')).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(low.locator('.sep')).toBeVisible();
+  const [l2, d2] = [(await low.locator('> span').first().boundingBox())!, (await low.locator('.sub').boundingBox())!];
+  expect(Math.abs(d2.y + d2.height / 2 - (l2.y + l2.height / 2))).toBeLessThan(6); // same line
+});

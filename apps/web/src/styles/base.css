@@ -2049,3 +2049,8 @@ table.data span.cat-icon.cc.cc { width: 32px; height: 32px; }
   .budget-row > span:not([class]):empty { display: none; }
   .budget-row .col-meter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 }
+/* Phase 10J fix: on phones the low point's date sits on its own line under the label (it used to break off as "· Dec 1") */
+@media (max-width: 760px) {
+  .sts .sts-low .sub { display: block; font-size: 13px; line-height: 18px; color: var(--c-text-tertiary); }
+  .sts .sts-low .sub .sep { display: none; }
+}

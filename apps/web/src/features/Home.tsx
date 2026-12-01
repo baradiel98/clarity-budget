@@ -113,7 +113,7 @@ export function Home() {
             <Runway today={today} end={sts.horizonEnd} items={[...d.upcoming, ...d.upcomingLater]} low={sts.lowPoint} currency={cur} />
             {show.stsLow && (
               <div className="sts-low" data-testid="sts-low">
-                <span>{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} <span className="sub">· {formatShortDate(sts.lowPoint.date)}</span></span>
+                <span>{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} <span className="sub"><span className="sep">· </span>{formatShortDate(sts.lowPoint.date)}</span></span>
                 <span className={`num ${sts.lowPoint.cents < 0 ? 'neg' : ''}`}><Money cents={sts.lowPoint.cents} currency={cur} /></span>
               </div>
             )}

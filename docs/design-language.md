@@ -322,6 +322,10 @@ blue header band from those references was left out (it conflicts with the 10I d
   picked from standard hue families to be as different as possible, closest pair ΔE ≈ 14), at least 3:1 on the card.
   Categories past 24 get a generated colour (golden-angle hue, fixed lightness), so none repeat. Colours follow the
   category's position, so reordering categories changes them (as before).
+- **No category looks like income (Phase 10K fix):** the palette has no greens or teals (every colour at least ΔE 30
+  from the positive green; generated colours skip that hue range), so green always means money coming in. The 12
+  defaults get the vivid colours (Rent fuchsia, Health rose, Other slate); muted greys and browns come last.
+- **Low point on phones:** the date sits on its own line under "Lowest through …" (the "·" is hidden there only).
 - **Phase 10K, default categories (owner: "do not record too many categories, take the most famous"):** new workspaces
   start with 12 spending categories: Groceries, Dining out, Transport, Shopping, Entertainment, Health, Rent &
   mortgage, Utilities, Internet & phone, Insurance, Subscriptions, Other (income: Paycheck, Other income). Existing
