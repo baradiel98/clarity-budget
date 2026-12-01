@@ -58,7 +58,8 @@ test('shape and colour (Phase 11A): capsule buttons, 18 px groups, headlines in 
   expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 11A #2457D6
   expect(await css(page, '.h11-accounts .g11', 'border-radius')).toBe('18px'); // Phase 11A grouped lists
   expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('18px');
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 12C: the blue Safe to Spend card (#2457D6)
+  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(255, 255, 255)'); // the other groups stay white
   await go(page, '/budget');
   expect(await css(page, '.statement', 'background-color')).toBe('rgb(255, 255, 255)');
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
@@ -83,7 +84,8 @@ test('dark mode: the same structure; the glass tab bar keeps its labels at 4.5:1
   await sample(page, 390, 'dark');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(44, 46, 52, 0.7)'); // Phase 11A: Dim glass
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(35, 36, 40)'); // Phase 11A Dim group #232428
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(42, 85, 196)'); // Phase 12C: the blue card, deeper in Dim (#2A55C4)
+  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(35, 36, 40)'); // Phase 11A Dim group #232428
   expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(35, 36, 40)');
 });
 

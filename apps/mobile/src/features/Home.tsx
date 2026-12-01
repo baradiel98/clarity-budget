@@ -2,17 +2,20 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lig
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
-import { balanceRows, BUDGET_UI, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, recentRow, recentRowCurrency, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { balanceRows, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
-import { formatCents, formatMonthYear, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { formatCents, formatMonthYear, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
 import type { AddPrefill } from '../state/nav';
 import { LinkButton } from '../ui/Button';
 import { CatCircle, useCategoryColors } from '../ui/CatCircle';
 import { Group, GroupRow } from '../ui/Group';
 import { Money } from '../ui/Money';
+import { PaceChart } from '../ui/PaceChart';
+import { CategoryIcon } from '../ui/icons';
+import Svg, { Circle } from 'react-native-svg';
 import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
-import { useTheme } from '../ui/theme';
+import { rgba, useTheme } from '../ui/theme';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
@@ -55,6 +58,12 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const [open, setOpen] = useState({ other: false, done: false, later: false, help: false });
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const month = formatMonthYear(today).split(' ')[0]!;
+  // Phase 12C (owner-approved combined design)
+  const { scheme } = useTheme();
+  const hero = scheme === 'dark' ? { bg: '#2A55C4', short: '#A8231B', ink: '#1D3F9E' } : { bg: '#2457D6', short: '#C0261B', ink: '#1E46B0' };
+  const perDay = safeToSpendPerDay(sts, today);
+  const pace = useMemo(() => budgetPace(data, today), [data, today]);
+  const words = pace ? paceWords(pace, cur) : null;
 
   return (
     <>
@@ -65,37 +74,48 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         </Pressable>
       )}
 
-      {/* 1. Safe to Spend */}
-      <Group testID="sts-card">
-        <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14 }}>
-          <Pressable onPress={() => actions.explain(view.stsExplanation)} accessibilityRole="button" accessibilityLabel={`${TERMS.whyThisNumber} ${TERMS.safeToSpend}`} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 28 }}>
-            <T variant="callout" color="textSecondary" accessibilityRole="header" style={{ fontFamily: 'Inter_600SemiBold' }}>{TERMS.safeToSpend}</T>
-            <Info size={16} color={c.iconMuted} />
-          </Pressable>
-          <View testID="safe-to-spend">
-            {sts.cents < 0
-              ? <View><T variant="footnote" color="negative" style={{ fontFamily: 'Inter_600SemiBold' }}>{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="hero" color="negative" splitCents numberOfLines={1} adjustsFontSizeToFit /></View>
-              : <Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit />}
-          </View>
-          <T variant="footnote" color={sts.cents >= 0 && !sts.dependableIncome ? 'warning' : 'textSecondary'} testID="sts-caption">
-            {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : sts.caption}
-          </T>
-          {view.show.stsLow && (
-            <View testID="sts-low" accessible accessibilityLabel={`${LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} · ${formatShortDate(sts.lowPoint.date)}, ${formatCents(sts.lowPoint.cents, cur)}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.border }}>
-              <View style={{ flex: 1 }}>
-                <T variant="footnote" color="textSecondary">{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))}</T>
-                <T variant="footnote" color="textSecondary" testID="sts-low-date">{formatShortDate(sts.lowPoint.date)}</T>
-              </View>
-              <Money cents={sts.lowPoint.cents} currency={cur} color={sts.lowPoint.cents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
+      {/* 1. Safe to Spend (Phase 12C: the blue card; red when Short by). White text at ≥ 5:1 on both blues and reds. */}
+      <View testID="sts-card" style={{ backgroundColor: sts.cents < 0 ? hero.short : hero.bg, borderRadius: 22, padding: 18, gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T variant="callout" accessibilityRole="header" style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold', flexShrink: 1 }}>{TERMS.safeToSpend}</T>
+          <View style={{ flex: 1 }} />
+          {perDay && (
+            <View testID="sts-per-day" style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' }}>
+              <T variant="footnote" num style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>{formatCents(perDay.cents, cur)} a day</T>
             </View>
           )}
-          {sts.nextAfterNote && <T variant="footnote" color="textSecondary" testID="sts-next" style={{ marginTop: 6 }}>{sts.nextAfterNote}</T>}
-          {sts.excludedIncome.length > 0 && (
-            <T variant="footnote" color="textSecondary" testID="sts-excluded" style={{ marginTop: 6 }}>{sts.excludedIncome.length} income item{sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.</T>
-          )}
+          <Pressable testID="why-sts" onPress={() => actions.explain(view.stsExplanation)} accessibilityRole="button" accessibilityLabel={`${TERMS.whyThisNumber} ${TERMS.safeToSpend}`} hitSlop={4}
+            style={({ pressed }) => ({ minHeight: 40, minWidth: 56, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <T variant="footnote" style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>Why?</T>
+          </Pressable>
         </View>
-        <LinkRow icon={<Scale size={18} color={c.accent} />} title={TERMS.canIAfford} onPress={() => actions.open('/afford')} testID="home-afford" />
-      </Group>
+        <View testID="safe-to-spend">
+          {sts.cents < 0
+            ? <View><T variant="footnote" style={{ color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' }}>{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFFFFF' }} /></View>
+            : <Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFFFFF' }} />}
+        </View>
+        <T variant="footnote" testID="sts-caption" style={{ color: sts.cents >= 0 && !sts.dependableIncome ? '#FFE2A8' : '#FFFFFF' }}>
+          {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : sts.caption}
+        </T>
+        {view.show.stsLow && (
+          <View testID="sts-low" accessible accessibilityLabel={`${LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} · ${formatShortDate(sts.lowPoint.date)}, ${formatCents(sts.lowPoint.cents, cur)}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.28)' }}>
+            <View style={{ flex: 1 }}>
+              <T variant="footnote" style={{ color: '#FFFFFF' }}>{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))}</T>
+              <T variant="footnote" testID="sts-low-date" style={{ color: '#FFFFFF' }}>{formatShortDate(sts.lowPoint.date)}</T>
+            </View>
+            <Money cents={sts.lowPoint.cents} currency={cur} style={{ fontFamily: 'Inter_600SemiBold', color: sts.lowPoint.cents < 0 ? '#FFE0DC' : '#FFFFFF' }} />
+          </View>
+        )}
+        {sts.nextAfterNote && <T variant="footnote" testID="sts-next" style={{ marginTop: 4, color: '#FFFFFF' }}>{sts.nextAfterNote}</T>}
+        {sts.excludedIncome.length > 0 && (
+          <T variant="footnote" testID="sts-excluded" style={{ marginTop: 4, color: '#FFFFFF' }}>{sts.excludedIncome.length} income item{sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.</T>
+        )}
+        <Pressable testID="home-afford" onPress={() => actions.open('/afford')} accessibilityRole="button" accessibilityLabel={TERMS.canIAfford}
+          style={({ pressed }) => ({ marginTop: 12, minHeight: 48, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <Scale size={18} color={hero.ink} />
+          <T style={{ color: hero.ink, fontFamily: 'Inter_700Bold' }}>{TERMS.canIAfford}</T>
+        </Pressable>
+      </View>
 
       {/* 2. Needs attention */}
       {warnings.length > 0 && (
@@ -122,34 +142,39 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                 <Money cents={Math.abs(budget.summary.remainingCents)} currency={cur} variant="title1" testID="home-budget-left" color={budget.summary.remainingCents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_700Bold' }} />
                 <T variant="footnote" color="textSecondary">{budget.summary.remainingCents < 0 ? 'over' : 'left'} of <Money cents={budget.summary.budgetedCents} currency={cur} variant="footnote" color="textSecondary" /></T>
               </View>
-              <PaceBar pct={budget.totalPct} mark={budget.monthPct} over={budget.summary.remainingCents < 0} label={`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone`} big testID="home-budget-pace" />
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                <T variant="caption" color="textSecondary">{budget.totalPct}% spent</T>
-                <T variant="caption" color="textSecondary">{budget.monthPct}% of {month} gone</T>
-              </View>
-            </View>
-            {budgeted.map((r) => {
-              const over = r.over;
-              const pct = r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
-              const left = Math.abs(r.remainingCents ?? 0);
-              return (
-                <Pressable key={r.categoryId} testID="home-budget-row" onPress={() => actions.open('/budget')} accessibilityRole="button"
-                  accessibilityLabel={`${r.name}: ${formatCents(left, cur)} ${over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`}
-                  style={({ pressed }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
-                  <CatCircle icon={r.icon} color={colors.get(r.categoryId)} />
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                      <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Inter_500Medium' }}>{r.name}</T>
-                      <T><Money cents={left} currency={cur} variant="headline" color={over ? 'negative' : 'text'} style={{ fontFamily: 'Inter_700Bold' }} /><T variant="caption" color={over ? 'negative' : 'textSecondary'}> {over ? 'over' : 'left'}</T></T>
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <View style={{ flex: 1 }}><PaceBar pct={pct} mark={budget.monthPct} over={over} color={colors.get(r.categoryId)} /></View>
-                      <T variant="caption" color="textSecondary"><Money cents={r.spentCents} currency={cur} variant="caption" color="textSecondary" /> of <Money cents={r.budgetCents ?? 0} currency={cur} variant="caption" color="textSecondary" /></T>
-                    </View>
+              {pace && words && (
+                <>
+                  <PaceChart pace={pace} flag={words.flag} under={words.under} testID="home-budget-pace"
+                    label={`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone. ${words.line}`} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 4 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                    <Legend color={c.positive} label={month} />
+                    <Legend color={c.borderStrong} label={monthNameLong(pace.lastMonthLabel.m)} />
+                    <Legend color={c.textTertiary} label="Even pace" dotted />
                   </View>
-                </Pressable>
-              );
-            })}
+                  <View style={{ marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: words.under ? c.positiveSoft : c.negativeSoft }}>
+                    <T variant="footnote" testID="home-pace-line" style={{ fontFamily: 'Inter_500Medium' }}>{words.line}</T>
+                  </View>
+                </>
+              )}
+            </View>
+            {/* Phase 12C: one ring per budget, what is left under it (tap for Budget) */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.border }}>
+              {budgeted.map((r) => {
+                const over = r.over;
+                const pct = r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
+                const left = Math.abs(r.remainingCents ?? 0);
+                const col = over ? c.negative : (colors.get(r.categoryId) ?? c.accent);
+                return (
+                  <Pressable key={r.categoryId} testID="home-budget-row" onPress={() => actions.open('/budget')} accessibilityRole="button"
+                    accessibilityLabel={`${r.name}: ${formatCents(left, cur)} ${over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`}
+                    style={({ pressed }) => ({ width: '20%', minWidth: 64, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 14, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}>
+                    <Ring pct={over ? 100 : pct} color={col} track={c.surfaceMuted} icon={<CatIcon name={r.icon} color={colors.get(r.categoryId) ?? c.accent} />} />
+                    <Money cents={left} currency={cur} variant="footnote" color={over ? 'negative' : 'text'} style={{ fontFamily: 'Inter_700Bold' }} />
+                    <T variant="caption" color="textSecondary">{over ? 'over' : 'left'}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
             {notBudgeted.length > 0 && (
               <>
                 <FoldRow title={BUDGET_UI.notBudgeted} count={notBudgeted.length} right={<Money cents={notBudgeted.reduce((a, r) => a + r.spentCents, 0)} currency={cur} style={{ fontFamily: 'Inter_600SemiBold' }} />} open={open.other} onPress={() => toggle('other')} testID="home-not-budgeted" />
@@ -195,7 +220,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                     <View style={{ flex: 1, gap: 2 }}>
                       <T style={{ fontFamily: 'Inter_500Medium' }}>{u.label}</T>
                       <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <T variant="footnote" color="textSecondary">{formatWeekdayDate(u.date)}</T><StatusBadge u={u} />
+                        <T variant="footnote" color="textSecondary" testID="checklist-when"><T variant="footnote" color="textSecondary" style={{ fontFamily: 'Inter_600SemiBold' }}>{relativeDay(u.date, today)}</T>{` · ${formatWeekdayDate(u.date)}`}</T><StatusBadge u={u} />
                       </View>
                       {!u.affectsCash && <T variant="caption" color="textSecondary">Charged to a card, not from cash</T>}
                       {u.coveredByEarlierPayment && <T variant="caption" color="textSecondary" testID="covered-earlier">{FULL_BALANCE_COVERED}</T>}
@@ -336,7 +361,10 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                   <CatCircle icon={t.kind === 'transfer' || t.kind === 'adjustment' ? t.kind : cat?.icon} inflow={r.inflow} color={!r.inflow && t.kind !== 'transfer' && !t.splits?.length && t.categoryId ? colors.get(t.categoryId) : undefined} />
                   <View style={{ flex: 1 }}>
                     <T numberOfLines={1} style={{ fontFamily: 'Inter_500Medium' }}>{r.title}</T>
-                    <T variant="footnote" color="textSecondary" numberOfLines={1}>{`${formatShortDate(t.date)} · ${r.meta}`}</T>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
+                      <T variant="footnote" color="textSecondary">{`${formatShortDate(t.date)} · `}</T>
+                      <CatPill label={r.meta} color={!r.inflow && t.kind !== 'transfer' && !t.splits?.length && t.categoryId ? colors.get(t.categoryId) : undefined} />
+                    </View>
                   </View>
                   <Money cents={r.cents} currency={rowCur} sign={r.sign} color={r.inflow ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
                 </Pressable>
@@ -392,18 +420,6 @@ function FigRow({ label, sub, value, onWhy, testID, first }: { label: string; su
   );
 }
 
-/** Spending against the month: the fill is what's spent, the mark is today's place in the month. */
-function PaceBar({ pct, mark, over, color, label, big, testID }: { pct: number; mark: number; over?: boolean; color?: string; label?: string; big?: boolean; testID?: string }) {
-  const { c } = useTheme();
-  const h = big ? 10 : 6;
-  return (
-    <View testID={testID} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
-      style={{ height: h, borderRadius: h / 2, backgroundColor: c.surfaceMuted, marginVertical: big ? 12 : 0 }}>
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, Math.max(0, pct))}%`, borderRadius: h / 2, backgroundColor: over ? c.negative : (color ?? c.text) }} />
-      <View style={{ position: 'absolute', top: big ? -5 : -3, bottom: big ? -5 : -3, left: `${mark}%`, width: big ? 2 : 1.5, marginLeft: -1, borderRadius: 1, backgroundColor: big ? c.accent : c.iconMuted }} />
-    </View>
-  );
-}
 
 function UpcomingAmount({ u, cur }: { u: UpcomingItem; cur: string }) {
   if (u.status === 'unknown') return <T color="textSecondary">Not set</T>;
@@ -421,4 +437,44 @@ function upcomingSpoken(u: UpcomingItem, cur: string): string {
   const amount = u.status === 'unknown' ? 'amount unknown' : `${u.status === 'estimated' ? 'about ' : ''}${formatCents(u.cents, u.currency ?? cur, { sign: 'always' })}`;
   const tap = u.occurrence && u.status !== 'skipped' ? ` Tap to ${u.isIncome ? 'record as received' : 'mark paid'}.` : '';
   return `${u.label}, ${formatWeekdayDate(u.date)}. ${label}: ${STATUS_HELP[u.status](u.isIncome)} ${amount}.${u.coveredByEarlierPayment ? ` ${FULL_BALANCE_COVERED}.` : ''}${tap}`;
+}
+
+/** Phase 12C: a category's icon in its colour, for the budget rings. */
+function CatIcon({ name, color }: { name: string | undefined; color: string }) {
+  return <CategoryIcon name={name} color={color} size={20} />;
+}
+
+/** Phase 12C: a budget ring (share spent), the category icon inside. Decorative: the button's label says it. */
+function Ring({ pct, color, track, icon }: { pct: number; color: string; track: string; icon: ReactNode }) {
+  const C = 2 * Math.PI * 25;
+  return (
+    <View style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={60} height={60} style={{ position: 'absolute' }}>
+        <Circle cx={30} cy={30} r={25} stroke={track} strokeWidth={5} fill="none" />
+        {pct > 0 && <Circle cx={30} cy={30} r={25} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} transform="rotate(-90 30 30)" />}
+      </Svg>
+      {icon}
+    </View>
+  );
+}
+
+/** Phase 12C: a chart legend key (solid or dotted line). */
+function Legend({ color, label, dotted }: { color: string; label: string; dotted?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 16, height: 0, borderTopWidth: dotted ? 2 : 3, borderStyle: dotted ? 'dotted' : 'solid', borderColor: color }} />
+      <T variant="caption" color="textSecondary">{label}</T>
+    </View>
+  );
+}
+
+/** Phase 12C: the category as a pill on Recent (a coloured dot, body-colour text, a light tint). */
+function CatPill({ label, color }: { label: string; color: string | undefined }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, borderRadius: 999, backgroundColor: color ? rgba(color, 0.15) : c.surfaceMuted }}>
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color ?? c.textTertiary }} />
+      <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>{label}</T>
+    </View>
+  );
 }

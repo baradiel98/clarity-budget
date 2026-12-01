@@ -65,7 +65,7 @@ describe('Home', () => {
 
   it('Phase 11B: the bills checklist (first: Electricity, Wed, Nov 18), Accounts, the month’s budget and coloured Recent circles; This week is on Reports', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(ui.getAllByTestId('upcoming-row')[0]).toHaveTextContent('ElectricityWed, Nov 18', { exact: false });
+    expect(ui.getAllByTestId('upcoming-row')[0]).toHaveTextContent('ElectricityIn 5 days · Wed, Nov 18', { exact: false });
     const accts = ui.getAllByTestId('account-row');
     expect(accts).toHaveLength(2);
     expect(accts[0]).toHaveTextContent('Everyday Checking$2,871.23');

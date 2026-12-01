@@ -26,7 +26,7 @@ test.describe('brand surface', () => {
     await sample(page, 1440, 'light');
     expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
     // Phase 10I (owner, runway prototype): the headline sits in a white card, never a coloured box
-    expect(await bg(page, '[data-testid="sts-group"]')).toBe('rgb(255, 255, 255)'); // Phase 11B: the Safe to Spend group
+    expect(await bg(page, '[data-testid="sts-group"]')).toBe('rgb(36, 87, 214)'); // Phase 12C (owner-approved): Home's Safe to Spend is the one blue card (#2457D6); other screens keep white headline cards
     await go(page, '/budget');
     expect(await bg(page, '.statement')).toBe('rgb(255, 255, 255)');
     expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(17, 18, 21)'); // Phase 11A text #111215

@@ -33,7 +33,7 @@
   --lh-xxl: 40px;
   --lh-hero-compact: 48px;
   --lh-hero: 52px;
-  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Nunito Variable', 'Inter Variable', 'Inter', ui-rounded, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --motion-fast: 140ms;
   --motion-base: 220ms;
   --motion-slow: 320ms;

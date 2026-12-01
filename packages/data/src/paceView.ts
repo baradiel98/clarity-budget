@@ -1,6 +1,6 @@
 import { budgetSummary, currencyAccountIds, spendingByCategory } from '@clarity/engine';
 import type { Dashboard } from '@clarity/engine';
-import { addDays, addMonths, daysInMonth, diffDays, minISO, parseISO, toISO, type Cents, type ISODate, type Transaction, type WorkspaceData } from '@clarity/shared';
+import { addDays, addMonths, daysInMonth, diffDays, formatCents, minISO, monthNameLong, parseISO, toISO, type Cents, type ISODate, type Transaction, type WorkspaceData } from '@clarity/shared';
 
 /**
  * Phase 12A (owner-approved): the new figures of the combined design. Every one is derived from recorded data with the
@@ -123,4 +123,22 @@ export function merchantHistory(data: WorkspaceData, txId: string, today: ISODat
     rows: rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt)),
   }));
   return { merchant: tx.merchant!.trim(), currency, months, otherCurrencyCount: same.length - inCur.length };
+}
+
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
+/**
+ * Phase 12C: the pace chart's words (both apps). `flag` sits at today's point ("$176.75 under"); `line` says it in a
+ * sentence with last month by the same day. The comparison is left out when last month has nothing recorded.
+ */
+export function paceWords(p: BudgetPace, currency: string): { flag: string; under: boolean; line: string } {
+  const f = (c: number) => formatCents(Math.abs(c), currency);
+  const flag = p.underCents > 0 ? `${f(p.underCents)} under` : p.underCents < 0 ? `${f(p.underCents)} over` : 'On pace';
+  const first = p.underCents > 0 ? `${f(p.underCents)} under an even pace.` : p.underCents < 0 ? `${f(p.underCents)} over an even pace.` : 'Right on an even pace.';
+  const lastName = monthNameLong(p.lastMonthLabel.m);
+  const by = `by the ${ordinal(Math.min(p.day, p.lastMonth.length))}`;
+  const diff = p.spentCents - p.lastMonthSameDayCents;
+  const hasLast = (p.lastMonth[p.lastMonth.length - 1] ?? 0) !== 0;
+  const second = !hasLast ? '' : diff < 0 ? ` ${f(diff)} less than ${lastName} ${by}.` : diff > 0 ? ` ${f(diff)} more than ${lastName} ${by}.` : ` The same as ${lastName} ${by}.`;
+  return { flag, under: p.underCents >= 0, line: first + second };
 }

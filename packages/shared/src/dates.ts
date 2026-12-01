@@ -162,3 +162,15 @@ export function localISODate(now: Date): ISODate {
 }
 
 export { MONTHS_SHORT, WEEKDAYS_SHORT };
+
+/**
+ * Phase 12C: how far a scheduled date is from today, in words, for the bills and income checklist: "Today",
+ * "Tomorrow", "In 5 days"; past dates "Yesterday", "3 days ago".
+ */
+export function relativeDay(date: ISODate, today: ISODate): string {
+  const n = diffDays(date, today);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n === -1) return 'Yesterday';
+  return n > 1 ? `In ${n} days` : `${-n} days ago`;
+}

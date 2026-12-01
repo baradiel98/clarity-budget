@@ -82,10 +82,11 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     const rows = ui.getAllByTestId('upcoming-row');
     expect(rows).toHaveLength(X.upcoming.length);
     expect(ui.getAllByTestId('checklist-tick')).toHaveLength(X.upcoming.length);
+    const when = ['In 5 days', 'In 6 days', 'In 9 days', 'In 12 days', 'In 17 days']; // Nov 18, 19, 22, 25, 30 from Fri, Nov 13
     X.upcoming.forEach(([date, name, status, amount], i) => {
-      // Phase 11B: an open circle, the name, the weekday date and status, then the amount; the action is in the spoken label
+      // Phase 12C: an open circle, the name, how far away ("In 5 days · ") and the weekday date, the status, the amount
       const action = amount.startsWith('+') ? 'Tap to record as received.' : 'Tap to mark paid.';
-      expect(rows[i]).toHaveTextContent(`${name}${date}${status}${amount}`);
+      expect(rows[i]).toHaveTextContent(`${name}${when[i]} · ${date}${status}${amount}`);
       expect(rows[i]!.props.accessibilityLabel).toContain(`${name}, ${date}.`);
       expect(rows[i]!.props.accessibilityLabel).toContain(action);
     });

@@ -1,8 +1,8 @@
 import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, balanceRows, BUDGET_UI, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, recentRow, recentRowCurrency, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { backupDue, balanceRows, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
-import { DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
+import { DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
 import { isFresh } from '../state/fresh';
 import { useInsightCount } from '../state/insights';
@@ -12,6 +12,7 @@ import { useUi } from '../state/ui';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
+import { PaceChart } from '../ui/PaceChart';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -56,6 +57,10 @@ export function Home() {
   const currencyNotice = useMemo(() => d.warnings.find((w) => w.id === 'currency'), [d.warnings]);
   const cats = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
+  // Phase 12C (owner-approved combined design): Safe to Spend a day, and the budget pace (chart, flag and sentence)
+  const perDay = safeToSpendPerDay(sts, today);
+  const pace = useMemo(() => budgetPace(data, today), [data, today]);
+  const words = pace ? paceWords(pace, cur) : null;
   const budgeted = useMemo(() => budget.groups.flatMap(([, rows]) => rows).filter((r) => r.budgetCents !== null), [budget]);
   const notBudgeted = useMemo(() => budget.groups.flatMap(([, rows]) => rows).filter((r) => r.budgetCents === null && r.spentCents !== 0), [budget]);
   const [openOther, setOpenOther] = useState(false);
@@ -89,9 +94,13 @@ export function Home() {
       <div className="h11-cols">
         <div className="h11-col stagger">
           {/* 1. Safe to Spend: the first figure; its qualifications stay beside it */}
-          <section className="g11 h11-sts" aria-labelledby="h-sts" data-testid="sts-group">
+          <section className={`g11 h11-sts h12-hero ${sts.cents < 0 ? 'short' : ''}`} aria-labelledby="h-sts" data-testid="sts-group">
             <div className="g11-pad">
-              <div className="h11-k"><h2 id="h-sts">{TERMS.safeToSpend}</h2><Why onExplain={ui.explain} ex={view.stsExplanation} label={TERMS.safeToSpend} testId="why-sts" /></div>
+              <div className="h11-k">
+                <h2 id="h-sts">{TERMS.safeToSpend}</h2>
+                {perDay && <span className="h12-perday num" data-testid="sts-per-day"><Money cents={perDay.cents} currency={cur} /> a day</span>}
+                <Why onExplain={ui.explain} ex={view.stsExplanation} label={TERMS.safeToSpend} testId="why-sts" pill />
+              </div>
               <div className={`h11-hero money fit ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
                 {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} animate splitCents /></> : <Money cents={sts.cents} currency={cur} animate splitCents />}
               </div>
@@ -107,7 +116,7 @@ export function Home() {
               {sts.nextAfterNote && <p className="h11-note" data-testid="sts-next">{sts.nextAfterNote}</p>}
               {sts.excludedIncome.length > 0 && <p className="h11-note" data-testid="sts-excluded">{sts.excludedIncome.length} income item{sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.</p>}
             </div>
-            <button className="g11-row g11-link" data-testid="home-afford" onClick={() => ui.openAfford()}><Scale size={18} aria-hidden /><span className="grow">{TERMS.canIAfford}</span><ChevronRight size={18} className="chev" aria-hidden /></button>
+            <div className="h12-actions"><button className="h12-afford" data-testid="home-afford" onClick={() => ui.openAfford()}><Scale size={18} aria-hidden />{TERMS.canIAfford}</button></div>
           </section>
 
           {/* 2. Needs attention (only when there is something) */}
@@ -132,26 +141,33 @@ export function Home() {
                 <>
                   <div className="g11-pad h11-bhead">
                     <div className="h11-bt"><b className="money" data-testid="home-budget-left"><Money cents={Math.abs(budget.summary.remainingCents)} currency={cur} /></b><span>{budget.summary.remainingCents < 0 ? 'over' : 'left'} of <Money cents={budget.summary.budgetedCents} currency={cur} /></span></div>
-                    <div className={`h11-pace ${budget.summary.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone`} data-testid="home-budget-pace">
-                      <span style={{ width: `${Math.min(100, budget.totalPct)}%` }} /><i style={{ left: `${budget.monthPct}%` }} />
-                    </div>
-                    <div className="h11-pl"><span><i className="k-spent" />{budget.totalPct}% spent</span><span><i className="k-today" />{budget.monthPct}% of {formatMonthYear(today).split(' ')[0]} gone</span></div>
+                    {pace && words ? (
+                      <>
+                        <PaceChart pace={pace} flag={words.flag} under={words.under} testId="home-budget-pace"
+                          label={`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone. ${words.line}`} />
+                        <div className="h12-legend" aria-hidden><span><i className="k-now" />{formatMonthYear(today).split(' ')[0]}</span><span><i className="k-last" />{monthNameLong(pace.lastMonthLabel.m)}</span><span><i className="k-even" />Even pace</span></div>
+                        <p className={`h12-paceline ${words.under ? 'under' : 'over'}`} data-testid="home-pace-line">{words.line}</p>
+                      </>
+                    ) : null}
                   </div>
-                  {budgeted.map((r) => {
-                    const over = r.over;
-                    const pct = r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
-                    return (
-                      <button key={r.categoryId} className="g11-row h11-bud" data-testid="home-budget-row" onClick={() => navigate('/budget')} aria-label={`${r.name}: ${formatCents(Math.abs(r.remainingCents ?? 0), cur)} ${over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`}>
-                        <span className="cat-icon cc" aria-hidden style={catStyle(r.categoryId)}><CategoryIcon name={r.icon} size={17} /></span>
-                        <span className="h11-bn">{r.name}</span>
-                        <span className={`h11-left num ${over ? 'neg' : ''}`}><Money cents={Math.abs(r.remainingCents ?? 0)} currency={cur} /><small>{over ? 'over' : 'left'}</small></span>
-                        <span className="h11-bbar" aria-hidden>
-                          <span className="h11-track"><span className={over ? 'over' : ''} style={{ width: `${pct}%`, ...(over ? {} : { background: colors.get(r.categoryId) }) }} /><i style={{ left: `${budget.monthPct}%` }} /></span>
-                          <span className="h11-of"><Money cents={r.spentCents} currency={cur} /> of <Money cents={r.budgetCents ?? 0} currency={cur} /></span>
-                        </span>
-                      </button>
-                    );
-                  })}
+                  {/* Phase 12C: one ring per budget, what is left under it (tap for Budget) */}
+                  <div className="h12-rings">
+                    {budgeted.map((r) => {
+                      const over = r.over;
+                      const pct = r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
+                      const C = 2 * Math.PI * 25;
+                      return (
+                        <button key={r.categoryId} className={`h12-ring ${over ? 'over' : ''}`} data-testid="home-budget-row" onClick={() => navigate('/budget')} aria-label={`${r.name}: ${formatCents(Math.abs(r.remainingCents ?? 0), cur)} ${over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`} style={catStyle(r.categoryId)}>
+                          <span className="h12-ring-pic" aria-hidden>
+                            <svg className="ring" width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" className="track" />{(over || pct > 0) && <circle cx="30" cy="30" r="25" className="fill" strokeDasharray={`${((over ? 100 : pct) / 100) * C} ${C}`} transform="rotate(-90 30 30)" />}</svg>
+                            <CategoryIcon name={r.icon} size={20} />
+                          </span>
+                          <span className="h12-ring-amt num"><Money cents={Math.abs(r.remainingCents ?? 0)} currency={cur} /></span>
+                          <span className="h12-ring-word">{over ? 'over' : 'left'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                   {notBudgeted.length > 0 && (
                     <>
                       <button className="g11-row g11-fold" aria-expanded={openOther} data-testid="home-not-budgeted" onClick={() => setOpenOther((v) => !v)}>
@@ -200,7 +216,7 @@ export function Home() {
                         ) : <span className="h11-tick off" aria-hidden />}
                         <div className="grow up-main">
                           <div className="title">{u.label}</div>
-                          <div className="meta"><span className="h11-wd">{formatWeekdayDate(u.date)}</span> {statusBadge(u)}{!u.affectsCash && <span> Charged to a card, not from cash</span>}{u.coveredByEarlierPayment && <span data-testid="covered-earlier"> {FULL_BALANCE_COVERED}</span>}</div>
+                          <div className="meta"><span className="h12-rel" data-testid="checklist-when">{relativeDay(u.date, today)} ·</span> <span className="h11-wd">{formatWeekdayDate(u.date)}</span> {statusBadge(u)}{!u.affectsCash && <span> Charged to a card, not from cash</span>}{u.coveredByEarlierPayment && <span data-testid="covered-earlier"> {FULL_BALANCE_COVERED}</span>}</div>
                         </div>
                         <span className={`up-amount num ${u.cents > 0 ? 'pos' : ''}`}>
                           {u.status === 'unknown' ? <span className="faint">Not set</span> : <>{u.status === 'estimated' && <span className="approx" aria-label="about">≈</span>}<Money cents={u.cents} currency={u.currency ?? cur} sign="always" /></>}
@@ -337,7 +353,7 @@ export function Home() {
                         <span className={`cat-icon cc ${r.inflow ? 'inflow' : ''}`} aria-hidden style={!r.inflow && t.kind !== 'transfer' && !t.splits?.length ? catStyle(t.categoryId) : undefined}><CategoryIcon name={t.kind === 'transfer' || t.kind === 'adjustment' ? t.kind : cat?.icon} size={17} /></span>
                         <span className="grow" style={{ minWidth: 0 }}>
                           <span className="title" style={{ display: 'block' }}>{r.title}</span>
-                          <span className="meta">{formatShortDate(t.date)} · {r.meta}</span>
+                          <span className="meta">{formatShortDate(t.date)} · <span className={`h12-pill ${t.categoryId && !r.inflow && t.kind !== 'transfer' ? '' : 'plain'}`} style={!r.inflow && t.kind !== 'transfer' && !t.splits?.length ? catStyle(t.categoryId) : undefined}>{r.meta}</span></span>
                         </span>
                         <span className={`num ${r.inflow ? 'pos' : ''}`} style={{ fontWeight: 600 }}><Money cents={r.cents} currency={rowCur} sign={r.sign} /></span>
                       </button>
@@ -362,10 +378,10 @@ function fitChars(text: string): CSSProperties {
  * "Why this number?" as an ⓘ beside a figure's name. Module level (not defined inside Home) so it keeps its identity
  * across renders: the dialog returns focus to this same button when it closes.
  */
-function Why({ ex, label, testId, onExplain }: { ex: Explanation; label: string; testId?: string; onExplain: (ex: Explanation) => void }) {
+function Why({ ex, label, testId, onExplain, pill }: { ex: Explanation; label: string; testId?: string; onExplain: (ex: Explanation) => void; pill?: boolean }) {
   return (
-    <button className="why" aria-label={`${TERMS.whyThisNumber} ${label}`} title={TERMS.whyThisNumber} data-testid={testId} onClick={() => onExplain(ex)}>
-      <Info size={15} aria-hidden />
+    <button className={pill ? 'why why-pill' : 'why'} aria-label={`${TERMS.whyThisNumber} ${label}`} title={TERMS.whyThisNumber} data-testid={testId} onClick={() => onExplain(ex)}>
+      {pill ? <span aria-hidden>Why?</span> : <Info size={15} aria-hidden />}
     </button>
   );
 }

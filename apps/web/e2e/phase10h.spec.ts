@@ -24,10 +24,13 @@ test('Home shows this month’s budgets: what is left, the pace against the mont
   const b = page.getByTestId('home-budget');
   await expect(b.getByTestId('home-budget-left')).toHaveText('$720.75');
   await expect(b.locator('.h11-bt')).toHaveText('$720.75left of $960.00');
-  await expect(b.getByRole('img', { name: '25% of the budget spent, 43% of the month gone' })).toBeVisible();
-  await expect(b.locator('.h11-pl')).toHaveText('25% spent43% of November gone');
+  // Phase 12C: the pace chart (25% spent, 43% of the month; even pace $416.00 − $239.25 = $176.75 under; October by the 13th $253.25)
+  await expect(b.getByRole('img', { name: '25% of the budget spent, 43% of the month gone. $176.75 under an even pace. $14.00 less than October by the 13th.' })).toBeVisible();
+  await expect(b.getByTestId('pace-flag')).toHaveText('$176.75 under');
+  await expect(b.getByTestId('home-pace-line')).toHaveText('$176.75 under an even pace. $14.00 less than October by the 13th.');
+  // a ring per budget, what is left under it
   await expect(b.getByTestId('home-budget-row')).toHaveCount(5);
-  await expect(b.getByRole('button', { name: 'Groceries: $333.55 left, $116.45 of $450.00 spent' })).toBeVisible();
+  await expect(b.getByRole('button', { name: 'Groceries: $333.55 left, $116.45 of $450.00 spent' })).toHaveText('$333.55left');
   await b.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
   await expect(page.getByTestId('budget-left')).toHaveText('$720.75'); // the same figure as the Budget screen

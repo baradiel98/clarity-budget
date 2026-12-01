@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '@clarity/engine';
-import { budgetPace, buildDemoWorkspace, engineInput, merchantHistory, safeToSpendPerDay, weeklySpending } from '../src';
+import { budgetPace, buildDemoWorkspace, engineInput, merchantHistory, paceWords, safeToSpendPerDay, weeklySpending } from '../src';
 
 /**
  * Phase 12A (owner-approved combined design): the new figures, on the sample workspace, Fri, Nov 13, 2026.
@@ -108,5 +108,22 @@ describe('merchant history', () => {
   it('none without a merchant', () => {
     const t = { ...wf, id: 'n1', merchant: '  ' };
     expect(merchantHistory({ ...data, transactions: [...data.transactions, t] }, 'n1', TODAY)).toBeNull();
+  });
+});
+
+describe('pace words (Phase 12C)', () => {
+  it('under, with October by the same day', () => {
+    const p = budgetPace(data, TODAY)!;
+    expect(paceWords(p, 'USD')).toEqual({ flag: '$176.75 under', under: true, line: '$176.75 under an even pace. $14.00 less than October by the 13th.' });
+  });
+  it('over; more than last month; on pace; ordinals; no comparison without last month', () => {
+    const p = budgetPace(data, TODAY)!;
+    expect(paceWords({ ...p, underCents: -2500, spentCents: 26325 }, 'USD')).toEqual({ flag: '$25.00 over', under: false, line: '$25.00 over an even pace. $10.00 more than October by the 13th.' });
+    expect(paceWords({ ...p, underCents: 0, spentCents: 25325 }, 'USD').line).toBe('Right on an even pace. The same as October by the 13th.');
+    expect(paceWords({ ...p, day: 1 }, 'USD').line).toContain('by the 1st.');
+    expect(paceWords({ ...p, day: 22 }, 'USD').line).toContain('by the 22nd.');
+    expect(paceWords({ ...p, day: 23 }, 'USD').line).toContain('by the 23rd.');
+    expect(paceWords({ ...p, day: 11 }, 'USD').line).toContain('by the 11th.');
+    expect(paceWords({ ...p, lastMonth: p.lastMonth.map(() => 0), lastMonthSameDayCents: 0 }, 'USD').line).toBe('$176.75 under an even pace.');
   });
 });
