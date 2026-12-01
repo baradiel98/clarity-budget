@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '@clarity/engine';
-import { budgetPace, buildDemoWorkspace, engineInput, merchantHistory, paceWords, safeToSpendPerDay, weeklySpending } from '../src';
+import { budgetPace, buildDemoWorkspace, engineInput, merchantHistory, paceWords, safeToSpendPerDay, weeklySpending, weeklyWords } from '../src';
 
 /**
  * Phase 12A (owner-approved combined design): the new figures, on the sample workspace, Fri, Nov 13, 2026.
@@ -125,5 +125,16 @@ describe('pace words (Phase 12C)', () => {
     expect(paceWords({ ...p, day: 23 }, 'USD').line).toContain('by the 23rd.');
     expect(paceWords({ ...p, day: 11 }, 'USD').line).toContain('by the 11th.');
     expect(paceWords({ ...p, lastMonth: p.lastMonth.map(() => 0), lastMonthSameDayCents: 0 }, 'USD').line).toBe('$176.75 under an even pace.');
+  });
+});
+
+describe('weekly words (Phase 12D)', () => {
+  it('this month so far against last month by the same day', () => {
+    const w = weeklySpending(data, TODAY);
+    // 1723.73 − 1718.74 = 4.99
+    expect(weeklyWords(w, 'USD')).toBe('$4.99 more than October by the same day ($1,723.73 against $1,718.74).');
+    expect(weeklyWords({ ...w, soFarCents: 171874 - 1000 }, 'USD')).toBe('$10.00 less than October by the same day ($1,708.74 against $1,718.74).');
+    expect(weeklyWords({ ...w, soFarCents: 171874 }, 'USD')).toBe('The same as October by the same day ($1,718.74).');
+    expect(weeklyWords({ ...w, weeks: w.weeks.map((x) => ({ ...x, lastMonthCents: 0 })) }, 'USD')).toBeNull();
   });
 });

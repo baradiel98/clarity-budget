@@ -11,6 +11,7 @@ import { Field } from '../ui/Field';
 import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 import { Spinner } from '../ui/Spinner';
+import { MerchantHistory } from '../ui/MerchantHistory';
 
 type Kind = TxInput['kind'];
 const KINDS: { value: Kind; label: string }[] = [
@@ -487,6 +488,8 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
         {(errors.form ?? errors.return ?? errors.delete ?? errors.includedInBalance ?? errors.stale ?? errors.status ?? errors.transfer) && <div className="error-text" role="alert" data-testid="form-error">{errors.form ?? errors.return ?? errors.delete ?? errors.includedInBalance ?? errors.stale ?? errors.status ?? errors.transfer}</div>}
         </>}
       </form>
+      {/* Phase 12D (owner-approved): this merchant's recorded history by month */}
+      {isEdit && existing!.length === 1 && existing![0]!.kind !== 'transfer' && <MerchantHistory data={data} txId={existing![0]!.id} today={today} />}
     </Dialog>
   );
 }

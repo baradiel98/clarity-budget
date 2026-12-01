@@ -2,15 +2,16 @@ import { router } from 'expo-router';
 import { BarChart3 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { buildReportsView, buildWeekSpending, categoryColorIndex, REPORTS_UI } from '@clarity/data';
+import { buildReportsView, buildWeekSpending, categoryColorIndex, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
-import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
+import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { useData, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { useCategoryColors } from '../../src/ui/CatCircle';
 import { WeekBars } from '../../src/ui/Charts';
+import { WeeklyBars } from '../../src/ui/WeeklyBars';
 import { Money } from '../../src/ui/Money';
 import { Note } from '../../src/ui/Note';
 import { Segmented } from '../../src/ui/Segmented';
@@ -33,6 +34,9 @@ export default function ReportsScreen() {
   const v = useMemo(() => buildReportsView(data, today, Number(span), picked), [data, today, span, picked]);
   // Phase 11B (Budget First): "This week" moved here from Home, unchanged
   const week = useMemo(() => buildWeekSpending(data, today), [data, today]);
+  // Phase 12D (owner-approved): this month by week, against last month by the same day
+  const weekly = useMemo(() => weeklySpending(data, today), [data, today]);
+  const weeklyLine = weeklyWords(weekly, cur);
   const weekColors = useCategoryColors(data.categories);
   const catNames = useMemo(() => new Map(data.categories.map((x) => [x.id, x.name])), [data.categories]);
   const colorIdx = useMemo(() => categoryColorIndex(data.categories), [data.categories]);
@@ -68,6 +72,14 @@ export default function ReportsScreen() {
         </Card>
       ) : (
         <>
+          <Card title={`${formatMonthYear(today)} so far`} testID="report-by-week">
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+              <Money cents={weekly.soFarCents} currency={cur} variant="title1" testID="report-by-week-spent" style={{ fontFamily: 'Inter_700Bold' }} />
+              <T color="textSecondary">spent through {formatShortDate(today)}</T>
+            </View>
+            <WeeklyBars w={weekly} currency={cur} today={today} />
+            {weeklyLine && <View style={{ marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentSoft }}><T variant="footnote" testID="report-by-week-line" style={{ fontFamily: 'Inter_500Medium' }}>{weeklyLine}</T></View>}
+          </Card>
           <Card title="This week" testID="report-week">
             <WeekBars week={week} colors={weekColors} names={catNames} currency={cur} />
           </Card>

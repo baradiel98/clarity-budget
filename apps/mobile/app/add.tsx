@@ -9,6 +9,7 @@ import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDup
 import { Check } from '../src/features/Welcome';
 import { takeAddPrefill } from '../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
+import { MerchantHistory } from '../src/ui/MerchantHistory';
 import { Button, LinkButton } from '../src/ui/Button';
 import { DateField } from '../src/ui/DateField';
 import { Field, Input } from '../src/ui/Field';
@@ -306,6 +307,8 @@ export default function AddScreen() {
         )}
         </>}
         {error && <T color="negative" accessibilityRole="alert">{error}</T>}
+        {/* Phase 12D (owner-approved): this merchant's recorded history by month */}
+        {isEdit && existing!.length === 1 && existing![0]!.kind !== 'transfer' && <MerchantHistory data={data} txId={existing![0]!.id} today={today} />}
       </ScrollView>
       <View style={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 8, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
         {!linkingTx && <Keypad value={amount} onChange={setAmount} />}

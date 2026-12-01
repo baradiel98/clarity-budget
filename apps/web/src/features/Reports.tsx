@@ -1,7 +1,7 @@
 import { BarChart3 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { buildReportsView, buildWeekSpending, REPORTS_UI } from '@clarity/data';
-import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
+import { buildReportsView, buildWeekSpending, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
+import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useSession } from '../state/session';
 import { useUi } from '../state/ui';
@@ -9,6 +9,7 @@ import { categoryColors } from '../ui/categoryColor';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { WeekBars } from '../ui/WeekBars';
+import { WeeklyBars, WeeklyList } from '../ui/WeeklyBars';
 
 /** Income vs spending by month and spending by category. Only recorded transactions; nothing estimated. */
 export function Reports() {
@@ -26,6 +27,9 @@ export function Reports() {
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
   const week = useMemo(() => buildWeekSpending(data, today), [data, today]); // Phase 11B: moved here from Home
   const catNames = useMemo(() => new Map(data.categories.map((c) => [c.id, c.name])), [data.categories]);
+  // Phase 12D (owner-approved): this month's spending by week, against last month by the same day
+  const weekly = useMemo(() => weeklySpending(data, today), [data, today]);
+  const weeklyLine = weeklyWords(weekly, cur);
   const label = (month: string) => `${monthNameShort(Number(month.slice(5, 7)))}${month.endsWith('-01') || month === months[0] ? ` ’${month.slice(2, 4)}` : ''}`;
 
   return (
@@ -51,6 +55,16 @@ export function Reports() {
         </div>
       ) : (
         <div className="stack">
+          {/* Phase 12D: this month by week, last month's weeks behind (owner-approved combined design) */}
+          <section className="group" aria-labelledby="h-month" data-testid="report-by-week">
+            <div className="group-head"><h2 className="group-title" id="h-month">{formatMonthYear(today)} so far</h2></div>
+            <div className="tile r12">
+              <div className="r12-total"><b className="num" data-testid="report-by-week-spent"><Money cents={weekly.soFarCents} currency={cur} /></b><span>spent through {formatShortDate(today)}</span></div>
+              <WeeklyBars w={weekly} currency={cur} />
+              <WeeklyList w={weekly} currency={cur} today={today} />
+              {weeklyLine && <p className="r12-line" data-testid="report-by-week-line">{weeklyLine}</p>}
+            </div>
+          </section>
           {/* Phase 11B: what was spent in the last 7 days, by category (moved here from Home, owner-approved spec) */}
           <section className="group" aria-labelledby="h-week" data-testid="report-week">
             <div className="group-head"><h2 className="group-title" id="h-week">This week</h2></div>

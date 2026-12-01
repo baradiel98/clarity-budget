@@ -142,3 +142,17 @@ export function paceWords(p: BudgetPace, currency: string): { flag: string; unde
   const second = !hasLast ? '' : diff < 0 ? ` ${f(diff)} less than ${lastName} ${by}.` : diff > 0 ? ` ${f(diff)} more than ${lastName} ${by}.` : ` The same as ${lastName} ${by}.`;
   return { flag, under: p.underCents >= 0, line: first + second };
 }
+
+/**
+ * Phase 12D: Reports' comparison line for spending by week: this month so far against last month by the same day.
+ * Left out (null) when last month has nothing recorded.
+ */
+export function weeklyWords(w: WeeklySpending, currency: string): string | null {
+  const lastTotal = w.weeks.reduce((s, x) => s + x.lastMonthCents, 0);
+  if (lastTotal === 0) return null;
+  const f = (c: number) => formatCents(Math.abs(c), currency);
+  const name = monthNameLong(w.lastMonthLabel.m);
+  const diff = w.soFarCents - w.lastMonthSameDayCents;
+  const vs = `(${f(w.soFarCents)} against ${f(w.lastMonthSameDayCents)})`;
+  return diff > 0 ? `${f(diff)} more than ${name} by the same day ${vs}.` : diff < 0 ? `${f(diff)} less than ${name} by the same day ${vs}.` : `The same as ${name} by the same day (${f(w.soFarCents)}).`;
+}
