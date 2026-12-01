@@ -6,6 +6,7 @@ import { AccessibilityInfo, Animated, PanResponder, Pressable, View, type Layout
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
+import { demoBanner } from '../../src/state/demo';
 import { useSession } from '../../src/state/session';
 import { nearestTab, tabBar, useTabBarHidden } from '../../src/state/tabBar';
 import { Glass } from '../../src/ui/Glass';
@@ -46,6 +47,8 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const s = useSession();
   const demo = s.phase.kind === 'ready' && s.phase.demo;
   const hiddenByScroll = useTabBarHidden();
+  // Phase 10L fix: the sample-data note is a banner at the top of each page (state/demo.ts), not a pill over the content
+  useEffect(() => { demoBanner.set(!!demo, demo ? s.exitDemo : null); }, [demo, s.exitDemo]);
   const [reader, setReader] = useState(false);
   const [still, setStill] = useState(false);
   useEffect(() => {
@@ -108,14 +111,6 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom, 12) }}>
-      {demo && (
-        // the sample-data note slides away with the tabs (it would otherwise sit over the page while scrolling)
-        <Animated.View pointerEvents={hidden ? 'none' : 'box-none'} style={{ alignSelf: 'center', opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
-          <Pressable onPress={s.exitDemo} accessibilityRole="button" testID="demo-pill" style={{ marginBottom: 8, backgroundColor: c.warningSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
-            <T variant="caption" color="warning">Sample data: nothing is saved · Tap to exit</T>
-          </Pressable>
-        </Animated.View>
-      )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} pointerEvents="box-none">
         <Animated.View
           testID="tab-capsule"

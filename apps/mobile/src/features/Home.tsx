@@ -74,7 +74,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             {sts.cents < 0 ? (
               <View><T variant="footnote" color="negative">{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="hero" color="negative" numberOfLines={1} adjustsFontSizeToFit /></View>
             ) : (
-              <Money cents={sts.cents} currency={cur} variant="hero" numberOfLines={1} adjustsFontSizeToFit />
+              <Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit />
             )}
           </View>
           <T variant="footnote" color={sts.cents >= 0 && !sts.dependableIncome ? 'warning' : 'textSecondary'} testID="sts-caption">

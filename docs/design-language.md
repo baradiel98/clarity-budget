@@ -344,6 +344,8 @@ The Expo app now follows the web's 10I–10K design with native components (no n
   the lens; letting go opens that tab; tapping still works. Scrolling down slides the tabs (and the sample-data note)
   away; scrolling up, the top or end of the page, or a page change brings them back. The Add button never hides. With a
   screen reader on, the tabs never hide; with Reduce Motion, nothing animates. More is a tab route without a tab.
+- **Sample data:** a banner at the top of each page ("Sample data. Fictional numbers…" and Exit demo), as the web;
+  headline figures show the cents smaller and grey, as the web.
 - **Home:** Safe to Spend with the runway and the low point (its date on its own line), Upcoming with calendar tiles and
   Mark paid / Record under the amount, Accounts, this month's budget, What happens next, Needs attention, This week
   (last 7 days by category), Recent with category circles.

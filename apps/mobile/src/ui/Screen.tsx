@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type Scrol
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
+import { useDemoBanner } from '../state/demo';
 import { reportScroll } from '../state/tabBar';
 import { Glass } from './Glass';
 import { T } from './Text';
@@ -24,6 +25,26 @@ export function Wash() {
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#wash)" />
       </Svg>
+    </View>
+  );
+}
+
+/**
+ * Phase 10L fix: the sample-data note as a banner at the top of the page (as the web), scrolling with it, so it never
+ * covers the content; Exit demo leaves the sample.
+ */
+export function DemoBanner() {
+  const { c } = useTheme();
+  const d = useDemoBanner();
+  if (!d.on) return null;
+  return (
+    <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 14, paddingVertical: 8, paddingLeft: 14, paddingRight: 8 }}>
+      <T variant="footnote" color="textSecondary" style={{ flex: 1 }}><T variant="footnote" color="warning" style={{ fontFamily: 'Inter_700Bold' }}>Sample data.</T> Fictional numbers for exploring; nothing here is saved.</T>
+      {d.exit && (
+        <Pressable accessibilityRole="button" onPress={d.exit} testID="demo-exit" style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.borderStrong, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>Exit demo</T>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -64,6 +85,7 @@ export function Screen({ title, subtitle, kicker, right, children, tabBar = true
         {...rest}
       >
         <Wash />
+        <DemoBanner />
         {tabBar && <TopActions />}
         {title && (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: space.xs, marginTop: tabBar ? -4 : space.sm }}>

@@ -26,6 +26,9 @@ import Transactions from '../app/(tabs)/transactions';
 import BudgetScreen from '../app/(tabs)/budget';
 import { HomeView } from '../src/features/Home';
 import { nearestTab, nextHidden, tabBar } from '../src/state/tabBar';
+import { demoBanner } from '../src/state/demo';
+import { DemoBanner } from '../src/ui/Screen';
+import { Money } from '../src/ui/Money';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
 /**
@@ -139,5 +142,36 @@ describe('tab bar', () => {
     expect(ui.getByLabelText('Add Transaction')).toBeTruthy();
     await act(async () => { tabBar.report(380, false); });
     expect(capsule().props.pointerEvents).toBe('auto');
+  });
+});
+
+describe('fixes: sample-data banner and headline cents', () => {
+  it('the sample-data note is a banner at the top of the page (not a pill over the content); Exit demo leaves', async () => {
+    const exit = jest.fn();
+    const off = await render(<DemoBanner />);
+    expect(off.queryByTestId('demo-banner')).toBeNull();
+    await off.unmount();
+    await act(async () => { demoBanner.set(true, exit); });
+    const ui = await render(<DemoBanner />);
+    expect(ui.getByTestId('demo-banner')).toHaveTextContent('Sample data. Fictional numbers for exploring; nothing here is saved.Exit demo');
+    await act(async () => { fireEvent.press(ui.getByTestId('demo-exit')); });
+    expect(exit).toHaveBeenCalledTimes(1);
+    await ui.unmount();
+    await act(async () => { demoBanner.set(false, null); });
+    // the tab bar no longer carries a floating pill
+    const bar = await render(<TabsLayout />);
+    expect(bar.queryByTestId('demo-pill')).toBeNull();
+  });
+
+  it('headline figures show the cents smaller and grey; the spoken amount is whole', async () => {
+    const ui = await render(<Money cents={242142} currency="USD" variant="hero" splitCents testID="m" />);
+    const m = ui.getByTestId('m');
+    expect(m).toHaveTextContent('$2,421.42');
+    expect(m.props.accessibilityLabel).toBe('$2,421.42');
+    const cents = ui.getByText('.42');
+    const size = (el: { props: { style?: unknown } }) => [el.props.style].flat(3).reduce<number | undefined>((v, st) => (st && typeof st === 'object' && 'fontSize' in st ? (st as { fontSize: number }).fontSize : v), undefined);
+    expect(size(cents)).toBeLessThan(size(m)!);
+    const plain = await render(<Money cents={242142} currency="USD" testID="p" />);
+    expect(plain.queryByText('.42')).toBeNull(); // only headline figures split
   });
 });

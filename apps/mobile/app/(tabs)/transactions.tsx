@@ -12,7 +12,7 @@ import { Badge } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
 import { cardShadow } from '../../src/ui/Card';
-import { TopActions, Wash } from '../../src/ui/Screen';
+import { DemoBanner, TopActions, Wash } from '../../src/ui/Screen';
 import { reportScroll } from '../../src/state/tabBar';
 import { Money } from '../../src/ui/Money';
 import { Segmented } from '../../src/ui/Segmented';
@@ -65,6 +65,7 @@ export default function Transactions() {
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 8 }}>
             <Wash />
+            <DemoBanner />
             <TopActions />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
               <T variant="display" accessibilityRole="header" style={{ flex: 1, fontSize: 30, lineHeight: 36, fontFamily: 'Inter_700Bold', letterSpacing: -0.6 }}>{TERMS.tabs.transactions}</T>
@@ -79,8 +80,8 @@ export default function Transactions() {
             {/* Phase 10L (the web's 10I summary): income and spending side by side, one split bar in proportion, the net */}
             <View testID="tx-summary" style={[{ backgroundColor: c.surface, borderRadius: 22, padding: 18 }, cardShadow(scheme)]}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
-                <View><T variant="callout" color="textTertiary">Income</T><Money cents={totals.incomeCents} currency={cur} variant="title2" testID="tx-income" style={{ fontFamily: 'Inter_700Bold' }} /></View>
-                <View style={{ alignItems: 'flex-end', marginLeft: 'auto' }}><T variant="callout" color="textTertiary">Spending</T><Money cents={totals.spendingCents} currency={cur} variant="title2" testID="tx-spending" style={{ fontFamily: 'Inter_700Bold' }} /></View>
+                <View><T variant="callout" color="textTertiary">Income</T><Money cents={totals.incomeCents} currency={cur} variant="title2" splitCents testID="tx-income" style={{ fontFamily: 'Inter_700Bold' }} /></View>
+                <View style={{ alignItems: 'flex-end', marginLeft: 'auto' }}><T variant="callout" color="textTertiary">Spending</T><Money cents={totals.spendingCents} currency={cur} variant="title2" splitCents testID="tx-spending" style={{ fontFamily: 'Inter_700Bold' }} /></View>
               </View>
               {(totals.incomeCents > 0 || totals.spendingCents > 0) && (
                 <View style={{ flexDirection: 'row', height: 10, gap: 3, marginTop: 12, marginBottom: 8 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="tx-split">

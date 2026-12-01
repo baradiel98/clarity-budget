@@ -65,7 +65,7 @@ export default function BudgetScreen() {
 
       <Card>
         <T variant="callout" color="textTertiary" style={{ fontFamily: FONT.medium }}>{b.remainingCents < 0 ? 'Over budget' : 'Left to spend'}</T>
-        <Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" color={b.remainingCents < 0 ? 'negative' : 'text'} testID="budget-left" numberOfLines={1} adjustsFontSizeToFit />
+        <Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" splitCents color={b.remainingCents < 0 ? 'negative' : 'text'} testID="budget-left" numberOfLines={1} adjustsFontSizeToFit />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, marginBottom: 6 }}>
           <T variant="footnote" color="textSecondary"><Money cents={b.spentBudgetedCents} currency={cur} variant="footnote" testID="budget-spent" style={{ fontFamily: FONT.semibold }} /> spent</T>
           <T variant="footnote" color="textSecondary">of <Money cents={b.budgetedCents} currency={cur} variant="footnote" testID="budget-total" style={{ fontFamily: FONT.semibold }} /></T>
