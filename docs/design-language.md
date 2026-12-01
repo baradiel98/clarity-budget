@@ -364,7 +364,8 @@ Planned / Spent / Left ring tabs. Copilot Money and Rocket Money were named as i
   column labels at the right, hairline rows, and an optional footer action in accent blue ("+ Add paycheck").
 - **Balance by day** ("Your bank should show"): ‹ date › with a date picker and a Today button; a Recorded pill
   (blue) for today and past days, a Projected pill (amber) for future days; the spendable cash as the headline figure;
-  "Should be in your bank" per account (Posted and Pending for recorded days, Projected otherwise); the day-by-day rows
+  "Should be in your bank" per bank or cash account (credit cards are not listed: money owed is not money in the
+  bank; paying the card shows in the paying account's rows) (Posted and Pending for recorded days, Projected otherwise); the day-by-day rows
   (date and what changed, the change, the running balance in bold). Before an account's opening date it says "Not
   known", never a guessed figure; beyond the Planning window it says how far projections run.
 - **Budget ring tabs:** PLANNED · SPENT · LEFT under the ring card title (uppercase, an accent underline on the chosen

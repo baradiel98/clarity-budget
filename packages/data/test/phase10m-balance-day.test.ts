@@ -9,7 +9,8 @@ import { buildBalanceDay, buildDemoWorkspace, engineInput } from '../src';
  * 2026 (packages/data/src/demo.ts). Everyday Checking opened Nov 15 with $1,000.00; recorded since then:
  *   Nov 18 −91.40 −44.10 → 864.50 · Nov 21 −48.75 → 815.75 · Nov 22 −65.00 → 750.75 · Nov 23 +1,860.00 → 2,610.75
  *   Dec 1 −1,450.00 −30.00 → 1,130.75 · Dec 7 +1,860.00 −18.99 → 2,971.76 · Dec 9 −52.33 → 2,919.43 · Dec 12 −48.20 → 2,871.23
- * Savings $5,200.00 (no activity). Visa Card owes $253.41. Only Everyday Checking is spendable cash.
+ * Savings $5,200.00 (no activity). Only Everyday Checking is spendable cash. The Visa Card (owes $253.41) is not listed:
+ * a card balance is money owed, not money in the bank; its full-balance payment on Dec 25 leaves Everyday Checking.
  * With a second paycheck ("Wife's paycheck", $1,450.00 on the 5th and 20th) the projection to Mon, Dec 21 is:
  *   2,871.23 − 91.40 (Electricity, estimated, Dec 18) = 2,779.83 · + 1,450.00 (Dec 20) = 4,229.83 · + 1,860.00 (Dec 21) = 6,089.83.
  */
@@ -26,8 +27,8 @@ describe('today', () => {
   it('each account’s recorded balance at the end of today, posted and pending; spendable cash', () => {
     const v = buildBalanceDay(base, TODAY, TODAY);
     expect(v.kind).toBe('today');
-    expect(['Everyday Checking', 'Savings', 'Visa Card'].map((n) => { const a = acct(v, n); return [a.cents, a.postedCents, a.pendingCents, a.spendable, a.isCard]; })).toEqual([
-      [287123, 287123, 0, true, false], [520000, 520000, 0, false, false], [-25341, -25341, 0, false, true],
+    expect(v.accounts.map((a) => [a.name, a.cents, a.postedCents, a.pendingCents, a.spendable])).toEqual([
+      ['Everyday Checking', 287123, 287123, 0, true], ['Savings', 520000, 520000, 0, false],
     ]);
     expect(v.cashCents).toBe(287123);
     // the 7 days up to today for Everyday Checking: Dec 9 and Dec 12 changed it; today is quiet
@@ -50,7 +51,7 @@ describe('looking back', () => {
     const v = buildBalanceDay(base, TODAY, '2026-12-12');
     expect(v.kind).toBe('past');
     expect(acct(v, 'Everyday Checking').cents).toBe(287123);
-    expect(acct(v, 'Visa Card').cents).toBe(-18354); // owed before the Dec 13–14 card purchases
+    expect(v.accounts.map((a) => a.name)).toEqual(['Everyday Checking', 'Savings']); // no credit card
     expect(v.cashCents).toBe(287123);
     expect([v.startDate, v.startCents]).toEqual(['2026-12-05', 113075]);
     expect(v.rows.map((r) => [r.date, r.labels, r.changeCents, r.endCents])).toEqual([
@@ -89,12 +90,14 @@ describe('looking ahead', () => {
     expect([v.cashCents, v.rows, v.accounts.every((a) => a.cents === null)]).toEqual([null, [], true]);
   });
 
-  it('another account can be chosen for the table (Visa Card: the card payment on Dec 25)', () => {
+  it('a credit card is never listed or chosen; paying it shows as money leaving checking (Dec 25, $253.41)', () => {
     const visa = base.accounts.find((a) => a.type === 'credit_card')!;
     const v = buildBalanceDay(base, TODAY, '2026-12-26', visa.id);
-    expect(v.focusId).toBe(visa.id);
-    expect(v.startCents).toBe(-25341);
-    expect(v.rows.at(-2)?.labels).toEqual(['Card payment']);
-    expect(v.rows.at(-2)?.endCents).toBe(0); // paid in full: 253.41 owed − 253.41
+    expect(v.accounts.some((a) => a.accountId === visa.id)).toBe(false);
+    expect(v.focusId).toBe(chk.id); // the card can't be chosen: the table falls back to checking
+    const pay = v.rows.find((r) => r.date === '2026-12-25')!;
+    expect([pay.labels, pay.changeCents]).toEqual([['Card payment'], -25341]); // the card's full balance, owed since Dec 14
+    const savings = base.accounts.find((a) => a.type === 'savings')!;
+    expect(buildBalanceDay(base, TODAY, TODAY, savings.id).focusId).toBe(savings.id); // other bank accounts can be chosen
   });
 });

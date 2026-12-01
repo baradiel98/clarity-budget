@@ -61,14 +61,14 @@ export function BalanceDay() {
         <div className="thead"><h2 className="t" id="h-bd-accts">Should be in your bank</h2>{recorded ? <><span className="c">Posted</span><span className="c">Pending</span></> : <span className="c">{v.kind === 'beyond' ? '' : 'Projected'}</span>}</div>
         {v.accounts.map((a) => (
           <div className="tr" key={a.accountId} data-testid={`bd-acct-${a.accountId}`}>
-            <span className="n">{a.name}<small>{!a.known ? (v.kind === 'beyond' ? 'not projected' : `not known before ${formatShortDate(a.knownFrom)}`) : a.isCard ? ((a.cents ?? 0) <= 0 ? 'owed' : 'in credit') : a.spendable ? 'spendable' : 'not spendable cash'}</small></span>
+            <span className="n">{a.name}<small>{!a.known ? (v.kind === 'beyond' ? 'not projected' : `not known before ${formatShortDate(a.knownFrom)}`) : a.spendable ? 'spendable' : 'not spendable cash'}</small></span>
             {recorded ? (
               <>
-                <span className="c num">{a.postedCents === null ? '—' : <Money cents={a.isCard ? Math.abs(a.postedCents) : a.postedCents} currency={a.currency} />}</span>
+                <span className="c num">{a.postedCents === null ? '—' : <Money cents={a.postedCents} currency={a.currency} />}</span>
                 <span className="c num q">{a.pendingCents === null ? '—' : a.pendingCents === 0 ? 'None' : <Money cents={a.pendingCents} currency={a.currency} sign="always" />}</span>
               </>
             ) : (
-              <span className="c num">{a.cents === null ? '—' : <Money cents={a.isCard ? Math.abs(a.cents) : a.cents} currency={a.currency} />}</span>
+              <span className="c num">{a.cents === null ? '—' : <Money cents={a.cents} currency={a.currency} />}</span>
             )}
           </div>
         ))}

@@ -10,6 +10,8 @@ import { engineInput } from './selectors';
  *  - Future days: the engine's PROJECTED balance from the Planning daily ledger (`buildDailyLedger`, the same forecast
  *    Planning shows, scheduled items and estimates included), up to the Planning window's end; later days are not shown.
  * Nothing new is calculated: every figure is one the engine already gives.
+ * Only bank and cash accounts are listed (owner, Phase 10M): a credit card's balance is money owed, not money in the
+ * bank, so cards are left out; paying the card shows as the payment leaving the account it is paid from.
  */
 export type BalanceDayKind = 'past' | 'today' | 'future' | 'beyond';
 
@@ -18,13 +20,12 @@ export interface BalanceDayAccount {
   name: string;
   type: Account['type'];
   currency: CurrencyCode;
-  isCard: boolean;
   /** Counted in spendable cash (Home's recorded balance). */
   spendable: boolean;
   /** False before the account's opening date (no figure is shown). */
   known: boolean;
   knownFrom: ISODate;
-  /** End-of-day balance: recorded (past/today) or projected (future). A card's is negative while money is owed. */
+  /** End-of-day balance: recorded (past/today) or projected (future). */
   cents: number | null;
   /** Past and today only: the part already posted, and the part still pending. */
   postedCents: number | null;
@@ -65,7 +66,7 @@ export function buildBalanceDay(data: WorkspaceData, today: ISODate, date: ISODa
   const input = engineInput(data, today);
   const windowEnd = planningWindowEnd(input);
   const kind: BalanceDayKind = date < today ? 'past' : date === today ? 'today' : date <= windowEnd ? 'future' : 'beyond';
-  const active = data.accounts.filter((a) => !a.archived);
+  const active = data.accounts.filter((a) => !a.archived && a.type !== 'credit_card'); // money in the bank only
   const tx = data.transactions;
   const ledgers = kind === 'future' ? new Map(active.map((a) => [a.id, buildDailyLedger(input, { kind: 'account', accountId: a.id })])) : new Map();
   const accounts: BalanceDayAccount[] = active.map((a) => {
@@ -75,7 +76,7 @@ export function buildBalanceDay(data: WorkspaceData, today: ISODate, date: ISODa
     if (known && kind === 'future') cents = ledgers.get(a.id)?.days.find((d: { date: string }) => d.date === date)?.endCents ?? null;
     else if (known) { cents = accountBalance(a, tx, date); posted = postedBalance(a, tx, date); }
     return {
-      accountId: a.id, name: a.name, type: a.type, currency: a.currency, isCard: a.type === 'credit_card', spendable: isCashAccount(a, base), known: known && cents !== null, knownFrom: a.openingDate,
+      accountId: a.id, name: a.name, type: a.type, currency: a.currency, spendable: isCashAccount(a, base), known: known && cents !== null, knownFrom: a.openingDate,
       cents, postedCents: posted, pendingCents: posted === null || cents === null ? null : cents - posted,
     };
   });

@@ -24,7 +24,8 @@ test('Home → See by day: today’s balances, posted and pending; the days befo
   await expect(page.getByTestId('bd-kind')).toContainText('Recorded');
   await expect(page.getByTestId('bd-cash')).toHaveText('$2,871.23');
   const accts = page.getByTestId('bd-accounts');
-  await expect(accts.locator('.tr')).toHaveText([/Everyday Checking.*\$2,871\.23None/, /Savings.*\$5,200\.00None/, /Visa Card.*owed\$253\.41None/]);
+  await expect(accts.locator('.tr')).toHaveText([/Everyday Checking.*\$2,871\.23None/, /Savings.*\$5,200\.00None/]); // no credit card: money owed is not money in the bank
+  await expect(accts).not.toContainText('Visa');
   const rows = page.getByTestId('bd-days').getByTestId('bd-row');
   await expect(rows).toHaveText([/Nov 7Trader Joe’s−\$52\.33\$2,919\.43/, /Nov 10Shell−\$48\.20\$2,871\.23/, /Nov 13no change—\$2,871\.23/]);
   await expect(page.getByTestId('bd-days')).toContainText('Nov 6end of the day—$2,971.76');

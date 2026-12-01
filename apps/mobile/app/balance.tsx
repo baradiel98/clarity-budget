@@ -71,14 +71,14 @@ export default function BalanceDayScreen() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 8, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
             <View style={{ flex: 1 }}>
               <T style={{ fontFamily: a.accountId === v.focusId ? FONT.semibold : FONT.regular }}>{a.name}</T>
-              <T variant="footnote" color="textTertiary">{!a.known ? (v.kind === 'beyond' ? 'not projected' : `not known before ${formatShortDate(a.knownFrom)}`) : a.isCard ? ((a.cents ?? 0) <= 0 ? 'owed' : 'in credit') : a.spendable ? 'spendable' : 'not spendable cash'}</T>
+              <T variant="footnote" color="textTertiary">{!a.known ? (v.kind === 'beyond' ? 'not projected' : `not known before ${formatShortDate(a.knownFrom)}`) : a.spendable ? 'spendable' : 'not spendable cash'}</T>
             </View>
             {recorded ? (
               <View style={{ alignItems: 'flex-end' }}>
-                {a.postedCents === null ? <T color="textTertiary">—</T> : <Money cents={a.isCard ? Math.abs(a.postedCents) : a.postedCents} currency={a.currency} style={{ fontFamily: FONT.semibold }} />}
+                {a.postedCents === null ? <T color="textTertiary">—</T> : <Money cents={a.postedCents} currency={a.currency} style={{ fontFamily: FONT.semibold }} />}
                 <T variant="footnote" color="textTertiary">{a.pendingCents === null ? '' : a.pendingCents === 0 ? 'nothing pending' : <><Money cents={a.pendingCents} currency={a.currency} sign="always" variant="footnote" color="textTertiary" /> pending</>}</T>
               </View>
-            ) : a.cents === null ? <T color="textTertiary">—</T> : <Money cents={a.isCard ? Math.abs(a.cents) : a.cents} currency={a.currency} style={{ fontFamily: FONT.semibold }} />}
+            ) : a.cents === null ? <T color="textTertiary">—</T> : <Money cents={a.cents} currency={a.currency} style={{ fontFamily: FONT.semibold }} />}
           </Pressable>
         ))}
       </Card>

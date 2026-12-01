@@ -48,6 +48,10 @@ describe('Balance by day (mobile)', () => {
     expect(ui.getByTestId('bd-kind')).toHaveTextContent(/Recorded/);
     expect(ui.getByTestId('bd-cash')).toHaveTextContent(/\$2,871\.?23/);
     expect(ui.getByTestId('bd-check')).toBeTruthy();
+    // money in the bank only: checking and savings; the credit card (money owed) is not listed
+    const accts = ui.getByTestId('bd-accounts');
+    expect(accts).toHaveTextContent(/Everyday Checking.*\$2,871\.23.*Savings.*\$5,200\.00/);
+    expect(accts).not.toHaveTextContent(/Visa/);
     expect(ui.getByTestId('bd-days')).toHaveTextContent(/^THE DAYS BEFORE|The days before/);
     expect(within(ui.getByTestId('bd-days')).getByText('Everyday Checking')).toBeTruthy();
     expect(ui.getByTestId('bd-start')).toHaveTextContent(/Nov 6.*\$2,971\.76/);
@@ -71,6 +75,15 @@ describe('Balance by day (mobile)', () => {
     expect(rows[0]).toHaveTextContent(/Nov 18.*Electricity \(estimated\).*−\$91\.40.*\$2,779\.83/);
     expect(rows[1]).toHaveTextContent(/Nov 19.*Paycheck.*\+\$1,860\.00.*\$4,639\.83/);
     expect(JSON.stringify(mockData)).toBe(before);
+  });
+
+  it('paying the card shows as money leaving checking: Nov 25 Card payment −$253.41 → $4,321.42 (as Planning)', async () => {
+    const ui = await render(<BalanceDayScreen />);
+    for (let i = 0; i < 13; i++) await act(async () => { fireEvent.press(ui.getByLabelText('Next day')); });
+    expect(ui.getByTestId('bd-date')).toHaveTextContent('Thu, Nov 26');
+    expect(ui.getByTestId('bd-accounts')).not.toHaveTextContent(/Visa/);
+    const pay = ui.getAllByTestId('bd-row').find((r) => within(r).queryByText('Nov 25'))!;
+    expect(pay).toHaveTextContent(/Nov 25.*Card payment.*−\$253\.41.*\$4,321\.42/);
   });
 
   it('before the balances were entered: not known, never guessed', async () => {
