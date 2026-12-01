@@ -1,6 +1,6 @@
 import { Text, type TextProps, type TextStyle } from 'react-native';
 import type { ColorScheme } from '@clarity/design-system';
-import { type as scale, useTheme, weightFont } from './theme';
+import { type as scale, useTheme, weightFont, withFont } from './theme';
 
 type Variant = keyof typeof scale;
 type ColorKey = keyof Pick<ColorScheme, 'text' | 'textSecondary' | 'textTertiary' | 'accent' | 'positive' | 'negative' | 'warning' | 'accentText'>;
@@ -18,5 +18,5 @@ export function T({ variant = 'body', color = 'text', num, style, ...rest }: Tex
     ...(variant === 'overline' ? { textTransform: 'uppercase' } : {}),
     ...(num ? { fontVariant: ['tabular-nums'] } : {}),
   };
-  return <Text maxFontSizeMultiplier={variant === 'hero' || variant === 'display' ? 1.3 : 1.8} {...rest} style={[base, style]} />;
+  return <Text maxFontSizeMultiplier={variant === 'hero' || variant === 'display' ? 1.3 : 1.8} {...rest} style={withFont([base, style])} />;
 }

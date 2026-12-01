@@ -15,7 +15,7 @@ import { Badge, Card } from '../src/ui/Card';
 import { Field, Input } from '../src/ui/Field';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
-import { FONT, useTheme } from '../src/ui/theme';
+import { FONT, font, useTheme } from '../src/ui/theme';
 
 /**
  * Phase 7C: Ask Clarity on mobile. Answers come only from packages/ask (validated there) and are shown with the same
@@ -182,11 +182,11 @@ function LineText({ line, facts, stale, variant = 'callout' }: { line: Line; fac
     <T variant={variant}>
       {line.map((s, i) => {
         if (typeof s === 'string') return <Text key={i}>{s}</Text>;
-        if ('name' in s) return <Text key={i} style={{ fontFamily: FONT.semibold }}>{s.name}</Text>;
+        if ('name' in s) return <Text key={i} style={font(FONT.semibold)}>{s.name}</Text>;
         const f = facts.find((x) => x.id === s.fact);
         if (!f) return null;
         return (
-          <Text key={i} style={{ fontFamily: FONT.semibold, fontVariant: ['tabular-nums'], textDecorationLine: stale ? 'line-through' : f.basis === 'estimated' || f.basis === 'hypothetical' ? 'underline' : 'none', textDecorationStyle: stale ? 'solid' : 'dotted' }}>
+          <Text key={i} style={{ ...font(FONT.semibold), fontVariant: ['tabular-nums'], textDecorationLine: stale ? 'line-through' : f.basis === 'estimated' || f.basis === 'hypothetical' ? 'underline' : 'none', textDecorationStyle: stale ? 'solid' : 'dotted' }}>
             {formatCents(f.cents, f.currency)}{f.separateCurrency ? ` ${f.currency}` : ''}
           </Text>
         );

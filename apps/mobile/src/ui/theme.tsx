@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
-import { darkScheme, fontSize, light, radius, space, type, type ColorScheme, type DarkStyle } from '@clarity/design-system';
+import { Platform, StyleSheet, useColorScheme, type StyleProp, type TextStyle } from 'react-native';
+import { darkScheme, fontFamily, fontSize, light, radius, space, type, type ColorScheme, type DarkStyle } from '@clarity/design-system';
 
 export interface Theme {
   c: ColorScheme;
@@ -28,6 +28,23 @@ export const FONT = {
 } as const;
 
 export const weightFont = (w: number) => (w >= 700 ? FONT.bold : w >= 600 ? FONT.semibold : w >= 500 ? FONT.medium : FONT.regular);
+
+/**
+ * Phase 12B (owner-approved): on iPhone the app uses the system rounded face (SF Pro Rounded) instead of Inter, at the
+ * same weights a step heavier for figures (bold → 800). Android (and the web preview) keep Inter. Every Inter name the
+ * app sets is mapped here, so screens keep writing `FONT.semibold`.
+ */
+export const ROUNDED = Platform.OS === 'ios';
+const ROUNDED_WEIGHT: Record<string, TextStyle['fontWeight']> = { [FONT.regular]: '400', [FONT.medium]: '500', [FONT.semibold]: '600', [FONT.bold]: '800' };
+export function font(name: string, rounded = ROUNDED): TextStyle {
+  const w = ROUNDED_WEIGHT[name];
+  return rounded && w ? { fontFamily: fontFamily.iosRounded, fontWeight: w } : { fontFamily: name };
+}
+/** A text style with any Inter face swapped for the rounded one on iPhone. */
+export function withFont(style: StyleProp<TextStyle>, rounded = ROUNDED): TextStyle {
+  const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
+  return typeof flat.fontFamily === 'string' && ROUNDED_WEIGHT[flat.fontFamily] ? { ...flat, ...font(flat.fontFamily, rounded) } : flat;
+}
 
 export { fontSize, radius, space, type };
 

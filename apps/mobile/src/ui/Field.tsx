@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import { userActivity } from '../state/activity';
 import { T } from './Text';
-import { FONT, radius, useTheme } from './theme';
+import { FONT, font, radius, useTheme } from './theme';
 
 /** React 19: `ref` is a regular prop and is forwarded with the rest. */
 export function Input({ invalid, style, onChangeText, ...rest }: ComponentProps<typeof TextInput> & { invalid?: boolean }) {
@@ -10,7 +10,7 @@ export function Input({ invalid, style, onChangeText, ...rest }: ComponentProps<
   return (
     <TextInput
       placeholderTextColor={c.textTertiary}
-      style={[{ minHeight: 48, borderRadius: radius.control, borderWidth: 1, borderColor: invalid ? c.negative : c.borderStrong, backgroundColor: c.surface, color: c.text, paddingHorizontal: 14, fontSize: 16, fontFamily: FONT.regular }, style]}
+      style={[{ minHeight: 48, borderRadius: radius.control, borderWidth: 1, borderColor: invalid ? c.negative : c.borderStrong, backgroundColor: c.surface, color: c.text, paddingHorizontal: 14, fontSize: 16, ...font(FONT.regular) }, style]}
       maxFontSizeMultiplier={1.6}
       {...rest}
       // Phase 9E: typing counts as input for the idle lock (a hardware keyboard sends no touches)

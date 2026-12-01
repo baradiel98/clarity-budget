@@ -2240,3 +2240,6 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .home11 .upcoming-card .h11-foot { margin: 8px 4px 0; }
 /* Phase 11B: the cash chart keeps its desktop height on Planning (as it had on Home) */
 @media (min-width: 1081px) { .cash-outlook .chart-area { min-height: 320px; } }
+
+/* ═════════ Phase 12B (owner-approved combined design): Nunito, rounded, for text and numbers ═════════ */
+:root { --font-num: 'Nunito Variable', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }

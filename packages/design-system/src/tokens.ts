@@ -170,7 +170,10 @@ export const fontFamily = {
   /** San Francisco on Apple devices; self-hosted Inter everywhere else. */
   /** Phase 10D: Manrope everywhere on the web (the brand typeface); the native app keeps the system face via `sans`. */
   /** Phase 10H (owner's choice): Inter everywhere, text and numbers, on every device (supersedes Schibsted Grotesk). */
-  webStack: "'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  /** Phase 12B (owner-approved combined design): Nunito, rounded, on the web; Inter stays as the fallback (and for ≈). */
+  webStack: "'Nunito Variable', 'Inter Variable', 'Inter', ui-rounded, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  /** Phase 12B: the native app uses the system rounded face on iPhone (SF Pro Rounded); Inter elsewhere. */
+  iosRounded: 'ui-rounded',
 } as const;
 
 /**
