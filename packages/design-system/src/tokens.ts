@@ -205,11 +205,32 @@ export const layout = {
   touchTarget: 44,
 } as const;
 
-/** Clean, saturated categorical hues for category dots and charts (never the only cue: always paired with a label). */
+/**
+ * Categorical hues for category circles and charts (never the only cue: always paired with a label).
+ * Phase 10J (owner: "do not share colours"): 24 per scheme, one per expense category by position, enough for all 22
+ * default categories plus two more. The first 8 are the earlier palette; the other 16 were chosen from standard hue
+ * families to be as different as possible from all others (closest pair ΔE ≈ 14 in both schemes). Every colour is at
+ * least 3:1 on the card (white glyphs on light, the dark ground on dark). Beyond 24, `categoryColorFor` generates one.
+ */
 export const categorical = {
-  light: ['#2F6BF0', '#D9307A', '#0D9488', '#7C4DEB', '#E0640F', '#18A04C', '#0B8FC4', '#E11D48'],
-  dark: ['#79A6FF', '#F472B6', '#2DD4BF', '#A78BFA', '#FB923C', '#4ADE80', '#38BDF8', '#FB7185'],
+  light: ['#2F6BF0', '#D9307A', '#0D9488', '#7C4DEB', '#E0640F', '#18A04C', '#0B8FC4', '#E11D48',
+    '#44403C', '#854D0E', '#3F6212', '#C026D3', '#86198F', '#991B1B', '#155E75', '#9D174D',
+    '#166534', '#1E293B', '#5B21B6', '#1E40AF', '#B45309', '#059669', '#65A30D', '#475569'],
+  dark: ['#79A6FF', '#F472B6', '#2DD4BF', '#A78BFA', '#FB923C', '#4ADE80', '#38BDF8', '#FB7185',
+    '#A8A29E', '#FDE047', '#BEF264', '#E879F9', '#F0ABFC', '#FCA5A5', '#67E8F9', '#F9A8D4',
+    '#86EFAC', '#CBD5E1', '#C4B5FD', '#93C5FD', '#FBBF24', '#34D399', '#A3E635', '#94A3B8'],
 } as const;
+
+/**
+ * The colour for the category at position `index` (see `categoryColorIndex`): the palette's while it lasts, then a
+ * generated hue (golden-angle steps, a fixed lightness that keeps 3:1 on the card), so no two categories share one.
+ */
+export function categoryColorFor(index: number, scheme: 'light' | 'dark'): string {
+  const p = categorical[scheme];
+  if (index < p.length) return p[index]!;
+  const hue = Math.round(((index - p.length) * 137.508 + 20) % 360 * 10) / 10;
+  return scheme === 'light' ? `hsl(${hue} 70% 32%)` : `hsl(${hue} 85% 72%)`;
+}
 
 export const tokens = { light, dark, fontFamily, fontSize, lineHeight, type, space, radius, motion, glass, layout } as const;
 export type Tokens = typeof tokens;

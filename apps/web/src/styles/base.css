@@ -1985,3 +1985,67 @@ body { background: linear-gradient(180deg, var(--wash) 0, var(--c-bg) 330px) no-
 .tx-sum .sum-pair { flex-wrap: wrap; }
 .tx-sum .sum-pair .right { margin-left: auto; }
 .sts .sts-low .sub { white-space: nowrap; } /* "Dec 1" never splits */
+
+/* ═════════ Phase 10J: colour and charts (owner-approved prototype) ═════════
+   Category circles in the category's colour; "This week" bars on Home; "Where it went" ring and progress rings on
+   Budget. Rules: docs/design-language.md. */
+/* 1. category circles: the colour fills the circle, the glyph is white (dark ground in dark mode); income green;
+   transfers, splits and uncategorized stay neutral */
+span.cat-icon.cc.cc { width: 40px; height: 40px; flex: none; border-radius: 50% !important; display: grid; place-items: center; background: var(--cc, var(--c-surface-pressed)) !important; color: #fff !important; }
+span.cat-icon.cc.cc:not([style*="--cc"]) { color: var(--c-text-tertiary) !important; }
+span.cat-icon.cc.cc.inflow { background: var(--c-positive) !important; color: #fff !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) span.cat-icon.cc.cc[style*="--cc"], :root:not([data-theme='light']) span.cat-icon.cc.cc.inflow { color: var(--c-bg) !important; } }
+:root[data-theme='dark'] span.cat-icon.cc.cc[style*="--cc"], :root[data-theme='dark'] span.cat-icon.cc.cc.inflow { color: var(--c-bg) !important; }
+table.data span.cat-icon.cc.cc { width: 32px; height: 32px; }
+#root [data-testid='recent'] .list-row { display: flex; align-items: center; gap: 12px; }
+#root [data-testid='recent'] .list-row > .num { margin-left: auto; }
+
+/* 4. this week */
+.week .wk-k { font-size: 14px; font-weight: 500; color: var(--c-text-tertiary); }
+.week .wk-tot { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+.wk-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; height: 120px; margin: 14px 0 6px; border-bottom: 1px solid var(--c-border); }
+.wk-col { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 2px; height: 100%; }
+.wk-col > i { display: block; min-height: 3px; border-radius: 3px; }
+.wk-col > i:last-child { border-top-left-radius: 7px; border-top-right-radius: 7px; }
+.wk-col > i.wk-none { height: 3px; background: var(--c-surface-pressed); }
+.wk-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; text-align: center; font-size: 13px; color: var(--c-text-tertiary); }
+.wk-days b { display: block; font-weight: 600; color: var(--c-text); }
+.wk-days .today, .wk-days .today b { color: var(--c-accent); }
+.wk-note { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--c-text-tertiary); }
+
+/* 2. where it went */
+.ring-card { padding-top: 4px; }
+.ring-wrap { position: relative; display: grid; place-items: center; margin: 4px 0 14px; }
+.ring-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring-mid b { display: block; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.ring-mid > span { font-size: 13px; color: var(--c-text-tertiary); }
+.ring-list { list-style: none; margin: 0; padding: 0; }
+.ring-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.ring-row + .ring-row { border-top: 1px solid var(--c-border); }
+.ring-row .grow { flex: 1; min-width: 0; }
+.ring-pct { display: block; font-size: 13px; color: var(--c-text-tertiary); }
+.ring-amt { font-weight: 600; white-space: nowrap; }
+.ring-more > summary { cursor: pointer; padding: 10px 0; min-height: 24px; color: var(--c-accent); font-weight: 600; font-size: 14px; }
+.ring-note { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--c-text-tertiary); }
+@media (min-width: 761px) { .ring-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 28px; align-items: start; } .ring-card > :not(.ring-wrap) { grid-column: 2; } .ring-wrap { grid-row: 1 / span 4; } }
+
+/* 3. budget rows: a coloured circle; on phones a progress ring around it (the bar stays for assistive technology) */
+.bring { position: relative; flex: none; display: grid; place-items: center; }
+.bring .cat-icon.cc.cc { width: 32px; height: 32px; }
+.bring-arc { display: none; }
+.bring-track { stroke: var(--c-surface-pressed); }
+.bring-fill.over { stroke: var(--c-negative); }
+.bring-today { fill: var(--c-text); }
+@media (max-width: 760px) {
+  .budget-row { grid-template-columns: 48px minmax(0, 1fr) 112px; grid-template-areas: 'ring nm lf' 'ring sp in'; column-gap: 12px; row-gap: 2px; align-items: center; }
+  .budget-row .name { display: contents; }
+  .budget-row .bring { grid-area: ring; width: 48px; height: 48px; }
+  .budget-row .bring .cat-icon.cc.cc { width: 34px; height: 34px; }
+  .budget-row .bring-arc { display: block; position: absolute; inset: 0; }
+  .budget-row .name button { grid-area: nm; min-height: 40px; } /* Phase 3A: phone touch target */
+  .budget-row .col-spent { grid-area: sp; order: 0; }
+  .budget-row .col-left { grid-area: lf; order: 0; text-align: right; }
+  .budget-row > .input { grid-area: in; height: 36px; }
+  .budget-row > span:not([class]):empty { display: none; }
+  .budget-row .col-meter { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}

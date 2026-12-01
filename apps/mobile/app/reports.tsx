@@ -3,7 +3,7 @@ import { BarChart3 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildReportsView, categoryColorIndex, REPORTS_UI } from '@clarity/data';
-import { categorical } from '@clarity/design-system';
+import { categoryColorFor } from '@clarity/design-system';
 import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../src/state/nav';
 import { useData, useSession } from '../src/state/session';
@@ -30,7 +30,6 @@ export default function ReportsScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const v = useMemo(() => buildReportsView(data, today, Number(span), picked), [data, today, span, picked]);
   const colorIdx = useMemo(() => categoryColorIndex(data.categories), [data.categories]);
-  const palette = categorical[scheme];
   const thisMonth = today.slice(0, 7);
   const so = (m: string) => (m === thisMonth ? ' so far' : '');
   // 12 months on a phone: every third month is labelled (counting back from this month), each label centred on its
@@ -104,7 +103,7 @@ export default function ReportsScreen() {
               <View style={{ gap: 14 }} testID="report-categories">
                 <T variant="footnote" color="textSecondary">{REPORTS_UI.categoryNote}</T>
                 {v.categories.map((r) => {
-                  const color = r.id && colorIdx.has(r.id) ? palette[colorIdx.get(r.id)!]! : c.chartNeutral;
+                  const color = r.id && colorIdx.has(r.id) ? categoryColorFor(colorIdx.get(r.id)!, scheme) : c.chartNeutral; // Phase 10J: one colour per category
                   return (
                     <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}.`} style={{ gap: 6 }} testID="report-category">
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

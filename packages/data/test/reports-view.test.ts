@@ -106,10 +106,11 @@ describe('Reports view', () => {
 });
 
 describe('category colours', () => {
-  it('expense categories by position, cycling through 8; income categories get none', () => {
+  it('expense categories by position, one each (Phase 10J: never cycled, so no two share a colour); income gets none', () => {
     const idx = categoryColorIndex(data.categories);
     const expense = data.categories.filter((c) => c.kind === 'expense');
-    expect([...idx.values()]).toEqual(expense.map((_, i) => i % 8));
+    expect([...idx.values()]).toEqual(expense.map((_, i) => i));
+    expect(new Set(idx.values()).size).toBe(expense.length);
     expect(data.categories.filter((c) => c.kind === 'income').some((c) => idx.has(c.id))).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { deleteTransactions, queryTransactions, transferSettlement, type Op } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatCents, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction } from '@clarity/shared';
@@ -374,6 +374,12 @@ export function Transactions() {
    * Phone row: line 1 = name (wraps, never cut) + amount; line 2 = date · category (+ badges).
    * The account is in the row's accessible description and in the edit sheet it opens.
    */
+  /** Phase 10J: the category's colour fills the icon's circle (income is green; transfers and splits stay neutral). */
+  function ccStyle(t: Transaction, inflow: boolean): CSSProperties | undefined {
+    const c = !inflow && t.kind !== 'transfer' && !t.splits?.length && t.categoryId ? colors.get(t.categoryId) : undefined;
+    return c ? ({ '--cc': c } as CSSProperties) : undefined;
+  }
+
   function item(t: Transaction) {
     const { acct, name, catName, inflow, icon } = describe(t);
     const amount = <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />;
@@ -385,7 +391,7 @@ export function Transactions() {
           </label>
         )}
         <button className="tx-main" onClick={() => ui.openAdd({ editId: t.id })} aria-describedby={`acct-${t.id}`}>
-          <span className={`cat-icon sm tx-ico ${inflow ? 'inflow' : ''}`} aria-hidden><CategoryIcon name={icon} size={15} /></span>
+          <span className={`cat-icon sm tx-ico cc ${inflow ? 'inflow' : ''}`} style={ccStyle(t, inflow)} aria-hidden><CategoryIcon name={icon} size={15} /></span>
           <span className="tx-l1">
             <span className="tx-n">{name}</span>
             <span className={`tx-amt num ${inflow ? 'pos' : ''}`}>{amount}</span>
@@ -418,7 +424,7 @@ export function Transactions() {
         <td className="num muted" style={{ whiteSpace: 'nowrap' }}>{formatShortDate(t.date)}</td>
         <td>
           <div className="tx-name">
-            <span className={`cat-icon sm ${t.amountCents > 0 && t.kind !== 'transfer' ? 'inflow' : ''}`}><CategoryIcon name={icon} size={15} /></span>
+            <span className={`cat-icon sm cc ${t.amountCents > 0 && t.kind !== 'transfer' ? 'inflow' : ''}`} style={ccStyle(t, t.amountCents > 0 && t.kind !== 'transfer')} aria-hidden><CategoryIcon name={icon} size={15} /></span>
             <div style={{ minWidth: 0 }}>
               <div className="row" style={{ gap: 6 }}>
                 <button className="btn-link" onClick={() => ui.openAdd({ editId: t.id })}>{name}</button>

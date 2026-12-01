@@ -52,15 +52,16 @@ test('Home on phones: Safe to Spend, Upcoming, Accounts, Budget, then what happe
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('November 2026');
 });
 
-test('Recent transactions: a category dot in place of the icon', async ({ page }) => {
+test('Recent transactions: each row leads with its category circle (Phase 10J; was a dot in 10I)', async ({ page }) => {
   await sample(page);
   const recent = page.getByTestId('recent');
-  await expect(recent.locator('.cat-icon')).toHaveCount(0);
-  const dots = recent.locator('.cdot');
-  expect(await dots.count()).toBeGreaterThan(0);
-  for (const d of await dots.all()) {
-    await expect(d).toHaveAttribute('aria-hidden', 'true');
-    expect(await d.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(recent.locator('.cdot')).toHaveCount(0);
+  const rows = recent.locator('.list-row');
+  expect(await rows.count()).toBeGreaterThan(0);
+  for (const r of await rows.all()) {
+    const icon = r.locator('.cat-icon');
+    await expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(await icon.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
   }
 });
 

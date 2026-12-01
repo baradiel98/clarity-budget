@@ -47,11 +47,11 @@ test('Add Transaction: Today is chosen; Tomorrow fills in the next day; the date
   expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
 });
 
-test('lists (Phase 10H, 10I): category icons in Transactions are plain glyphs in the secondary grey (Recent on Home uses dots, phase10i)', async ({ page }) => {
+test('lists (Phase 10J): category icons in Transactions sit in a circle of the category colour with a white glyph', async ({ page }) => {
   await sample(page, 390);
   await go(page, '/transactions');
   const groceries = page.locator('main').getByRole('button', { name: /Whole Foods/ }).first().locator('.cat-icon');
-  expect(await groceries.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(['rgba(0, 0, 0, 0)', 'rgb(79, 89, 106)']); // Phase 10I #4F596A
+  expect(await groceries.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color])).toEqual(['rgb(47, 107, 240)', 'rgb(255, 255, 255)']); // Phase 10J: Groceries --cat-1 #2F6BF0, white glyph
 });
 
 test('Settings on phones: the sections are one grouped list (no icon squares, Phase 10H); each opens its section', async ({ page }) => {

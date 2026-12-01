@@ -273,7 +273,7 @@ qualification rule stay.
 - **Upcoming rows:** a calendar date block ("18 NOV"; the full date stays for screen readers), the name and status, the
   amount with Mark paid or Record under it.
 
-## Phase 10I: the "runway" direction and the glass tab bar (current)
+## Phase 10I: the "runway" direction and the glass tab bar (current; 10J adds colour and charts)
 
 From the owner-approved prototype ("That looks a lot better"), chosen after the owner rejected looking too much like
 Copilot (no centred title in a coloured band, no pill tabs in the header, no raised $ sign, no uppercase tinted category
@@ -301,6 +301,27 @@ qualification rule stay.
   page change or keyboard focus brings them back. **Add never hides:** a 58 px blue rounded square beside the bar.
   Readability rule (replaces "at least 90 % opaque"): every label is at least 4.5:1 against the fill composited over
   the background, a card, the blue and body text.
+
+## Phase 10J: colour and charts (current, on top of 10I)
+
+From the owner-approved prototype ("That looks way better"), drawn from reference apps the owner shared; the solid
+blue header band from those references was left out (it conflicts with the 10I decision against a coloured band).
+
+- **Category circles:** a 40 px circle in the category's colour (the existing per-category palette, `--cat-1…8`)
+  with a white glyph (the dark ground colour in dark mode) in Transactions and Recent; income green; transfers, splits
+  and uncategorized neutral grey. Decorative (`aria-hidden`): the category name is always in the row.
+- **This week (Home, before Recent):** "Spent in the last 7 days" (spending = purchases − refunds) with one bar per day
+  stacked by category in its colour (bars are purchases); today marked in blue; one sentence names the largest day;
+  "Recorded spending only" (and the refunds when there are any). Described day by day for screen readers.
+- **Where it went (Budget, after the Budgets and Not budgeted lists; owner: budgets first):** the month's recorded purchases by category as a ring, largest first, the
+  month's spending in the centre, the five largest listed with "% of purchases" (the Reports rule), the rest in a
+  disclosure. The ring is decorative; the list says it in words.
+- **Budget rows on phones:** a progress ring around the category circle (spent of budget; red when over; a dot for
+  today). The bar stays in the row for assistive technology and is the visible progress on wide screens.
+- **One colour per category (owner: "do not share colours"):** 24 colours per theme (the first 8 unchanged; 16 more
+  picked from standard hue families to be as different as possible, closest pair ΔE ≈ 14), at least 3:1 on the card.
+  Categories past 24 get a generated colour (golden-angle hue, fixed lightness), so none repeat. Colours follow the
+  category's position, so reordering categories changes them (as before).
 
 ## Not yet done (later phases)
 

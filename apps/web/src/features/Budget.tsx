@@ -1,6 +1,6 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { BUDGET_UI, budgetRowPct, buildBudgetView, shiftMonth, updateCategory } from '@clarity/data';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { BUDGET_UI, budgetRowPct, buildBudgetView, buildSpendingShare, shiftMonth, updateCategory } from '@clarity/data';
 import type { BudgetRow } from '@clarity/engine';
 import { centsToDecimalString, formatCents, formatMonthYear, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
@@ -11,6 +11,7 @@ import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
 import { PageHero } from '../ui/PageHero';
 import { fitChars } from '../ui/fit';
+import { SpendingRing } from '../ui/SpendingRing';
 
 /** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
 export function Budget() {
@@ -26,6 +27,8 @@ export function Budget() {
   const view = useMemo(() => buildBudgetView(data, today, month), [data, today, month]);
   const { from, to, summary: b, currencyNote, groups, isCurrent, monthPct, totalPct, anyBudget } = view;
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
+  const icons = useMemo(() => new Map(data.categories.map((c) => [c.id, c.icon])), [data.categories]);
+  const share = useMemo(() => buildSpendingShare(data, today, month), [data, today, month]); // Phase 10J: Where it went
   const open = (categoryId: string) => navigate(`/transactions?category=${categoryId}&from=${from}&to=${to}`);
 
   // Phase 10C: budgeted categories first; then the ones with spending but no budget (never hidden); categories with
@@ -93,7 +96,7 @@ export function Budget() {
           {unbudgeted.map((r) => <Row key={r.categoryId} r={r} />)}
           {b.uncategorizedCents > 0 && (
             <div className="budget-row">
-              <span className="name"><span className="cat-icon sm"><CategoryIcon name="tag" size={15} /></span><button onClick={() => open('__none')}>{BUDGET_UI.uncategorized}</button></span>
+              <span className="name"><span className="bring" aria-hidden><span className="cat-icon sm cc"><CategoryIcon name="tag" size={15} /></span></span><button onClick={() => open('__none')}>{BUDGET_UI.uncategorized}</button></span>
               <span className="col-meter" />
               <span className="right num col-spent"><Money cents={b.uncategorizedCents} currency={cur} /></span>
               <span />
@@ -108,6 +111,14 @@ export function Budget() {
           )}
           {unbudgeted.length === 0 && b.uncategorizedCents === 0 && idleRows.length === 0 && <p className="t-callout muted">Every category has a budget.</p>}
         </section>
+
+        {/* Phase 10J: where the month's spending went, after the budgets (owner: budgets first) */}
+        {share.slices.length > 0 && (
+          <section className="card" aria-labelledby="h-where">
+            <div className="card-head"><h2 className="card-title" id="h-where">Where it went</h2></div>
+            <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(from).split(' ')[0]!} />
+          </section>
+        )}
       </div>
     </div>
   );
@@ -118,7 +129,18 @@ export function Budget() {
     return (
       <div className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`}>
         <span className="name">
-          <span className="cat-icon sm" style={{ color: colors.get(r.categoryId) }}><CategoryIcon name={r.icon} size={15} /></span>
+          {/* Phase 10J: on phones a ring around the category's circle fills as it is spent (the dot is today); the bar
+              beside it says the same for assistive technology and on wide screens */}
+          <span className="bring" aria-hidden>
+            {r.budgetCents !== null && (
+              <svg className="bring-arc" viewBox="0 0 48 48" width="48" height="48">
+                <circle cx="24" cy="24" r="21" fill="none" strokeWidth="4" className="bring-track" />
+                <circle cx="24" cy="24" r="21" fill="none" strokeWidth="4" strokeLinecap="round" className={`bring-fill ${r.over ? 'over' : ''}`} stroke={r.over ? undefined : colors.get(r.categoryId)} strokeDasharray={`${Math.max(0.01, (pct / 100) * RING_C)} ${RING_C}`} transform="rotate(-90 24 24)" />
+                {isCurrent && <circle className="bring-today" r="2.2" cx={24 + 21 * Math.sin((monthPct / 100) * 2 * Math.PI)} cy={24 - 21 * Math.cos((monthPct / 100) * 2 * Math.PI)} />}
+              </svg>
+            )}
+            <span className="cat-icon sm cc" style={colors.get(r.categoryId) ? ({ '--cc': colors.get(r.categoryId) } as CSSProperties) : undefined}><CategoryIcon name={r.icon} size={15} /></span>
+          </span>
           <button onClick={() => open(r.categoryId)} aria-label={`${r.name}: view transactions`}>{r.name}</button>
         </span>
         <span className="col-meter">
@@ -145,6 +167,8 @@ export function Budget() {
     );
   }
 }
+
+const RING_C = 2 * Math.PI * 21;
 
 function BudgetInput({ row }: { row: BudgetRow }) {
   const data = useData();

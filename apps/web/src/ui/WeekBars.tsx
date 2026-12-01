@@ -1,0 +1,43 @@
+import type { WeekSpending } from '@clarity/data';
+import { formatCents, formatWeekdayDate } from '@clarity/shared';
+import { Money } from './Money';
+
+/**
+ * Phase 10J: "Spent in the last 7 days" (Home). One bar per day, stacked by category in the category's colour; the
+ * headline is spending (purchases − refunds) over the same days. Figures come from `buildWeekSpending`; the picture is
+ * described day by day for screen readers.
+ */
+export function WeekBars({ week, colors, names, currency }: {
+  week: WeekSpending;
+  colors: ReadonlyMap<string, string>;
+  names: ReadonlyMap<string, string>;
+  currency: string;
+}) {
+  const fmt = (c: number) => formatCents(c, currency);
+  const described = week.days.map((d) => `${formatWeekdayDate(d.date)}: ${fmt(d.purchasesCents)}`).join('; ');
+  const top = week.topDay;
+  return (
+    <div className="week" data-testid="week-spending">
+      <div className="wk-k">Spent in the last 7 days</div>
+      <div className="wk-tot num" data-testid="week-total"><Money cents={week.spendingCents} currency={currency} /></div>
+      <div className="wk-pic" role="img" aria-label={`Purchases by day. ${described}.`}>
+        <div className="wk-bars">
+          {week.days.map((d) => (
+            <div key={d.date} className={`wk-col ${d.date === week.to ? 'today' : ''}`}>
+              {d.parts.length === 0 ? <i className="wk-none" /> : d.parts.map((p) => (
+                <i key={p.categoryId ?? 'none'} style={{ height: `${(p.cents * 100) / week.max}%`, background: (p.categoryId && colors.get(p.categoryId)) || 'var(--c-text-tertiary)' }} />
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="wk-days" aria-hidden>
+          {week.days.map((d) => <span key={d.date} className={d.date === week.to ? 'today' : ''}>{formatWeekdayDate(d.date).slice(0, 1)}<b>{Number(d.date.slice(8))}</b></span>)}
+        </div>
+      </div>
+      <p className="wk-note">
+        {top ? `Most on ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, mostly ${names.get(top.categoryId)}` : ''}. ` : 'Nothing bought in these days. '}
+        Recorded spending only{week.refundsCents > 0 ? `; bars show purchases, ${fmt(week.refundsCents)} came back as refunds` : ''}.
+      </p>
+    </div>
+  );
+}

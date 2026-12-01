@@ -52,7 +52,7 @@ export function categoryColorIndex(categories: readonly Category[]): Map<string,
   let i = 0;
   for (const c of categories) {
     if (c.kind !== 'expense') continue;
-    m.set(c.id, i % 8);
+    m.set(c.id, i); // Phase 10J: one colour per category (never cycled); see categoryColorFor
     i++;
   }
   return m;
@@ -216,5 +216,79 @@ export function buildReportsView(data: WorkspaceData, today: ISODate, spanMonths
     categoryTotals: { purchasesCents: purchasesTotal, refundsCents: refundsTotal, netCents: purchasesTotal - refundsTotal },
     max: Math.max(1, ...series.map((p) => Math.max(p.incomeCents, p.spendingCents))),
     totals: { ...totals, netCents: totals.incomeCents - totals.spendingCents },
+  };
+}
+
+/**
+ * Phase 10J: "Spent in the last 7 days" on Home: today and the six days before it, one bar per day stacked by category.
+ * Bars are each day's PURCHASES per category (the engine's spendingByCategory over expenses only, splits respected), so
+ * every part is ≥ 0; the headline is SPENDING (purchases − refunds, the engine's spendingByCategory over the same 7
+ * days), the same rule as Transactions and Reports. Base currency only (Phase 8A). Nothing new is calculated.
+ */
+export interface WeekDay { date: ISODate; parts: { categoryId: string | null; cents: number }[]; purchasesCents: number }
+export interface WeekSpending {
+  from: ISODate;
+  to: ISODate;
+  days: WeekDay[];
+  /** Purchases − refunds over the 7 days. */
+  spendingCents: number;
+  purchasesCents: number;
+  /** The amount given back (≥ 0). */
+  refundsCents: number;
+  /** Largest day's purchases (at least 1), for bar heights. */
+  max: number;
+  /** The day with the most purchases (the earliest on a tie) and its largest category; null when nothing was bought. */
+  topDay: { date: ISODate; cents: number; categoryId: string | null } | null;
+}
+export function buildWeekSpending(data: WorkspaceData, today: ISODate): WeekSpending {
+  const ids = currencyAccountIds(data.accounts, data.settings.baseCurrency);
+  const from = addDays(today, -6);
+  const expenses = data.transactions.filter((t) => t.kind === 'expense');
+  const days: WeekDay[] = [];
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(from, i);
+    const parts = [...spendingByCategory(expenses, date, date, ids)].filter(([, c]) => c !== 0).map(([categoryId, cents]) => ({ categoryId, cents }));
+    parts.sort((a, b) => b.cents - a.cents);
+    days.push({ date, parts, purchasesCents: parts.reduce((s, p) => s + p.cents, 0) });
+  }
+  let spendingCents = 0;
+  for (const v of spendingByCategory(data.transactions, from, today, ids).values()) spendingCents += v;
+  const purchasesCents = days.reduce((s, d) => s + d.purchasesCents, 0);
+  let top: WeekDay | null = null;
+  for (const d of days) if (d.purchasesCents > 0 && (!top || d.purchasesCents > top.purchasesCents)) top = d;
+  return {
+    from, to: today, days, spendingCents, purchasesCents, refundsCents: purchasesCents - spendingCents,
+    max: Math.max(1, ...days.map((d) => d.purchasesCents)),
+    topDay: top ? { date: top.date, cents: top.purchasesCents, categoryId: top.parts[0]!.categoryId } : null,
+  };
+}
+
+/**
+ * Phase 10J: "Where it went" on Budget: the month's recorded purchases by category (dated today or earlier, like Spent),
+ * largest first, as shares of purchases (the Reports rule, REPORTS_UI.categoryNote). The centre figure is spending
+ * (purchases − refunds), the month's Spending on Transactions and Reports. Base currency only.
+ */
+export interface SpendingShare {
+  from: ISODate;
+  to: ISODate;
+  slices: { id: string | null; name: string; cents: number; pct: number }[];
+  purchasesCents: number;
+  refundsCents: number;
+  spendingCents: number;
+}
+export function buildSpendingShare(data: WorkspaceData, today: ISODate, month: string): SpendingShare {
+  const ids = currencyAccountIds(data.accounts, data.settings.baseCurrency);
+  const from = `${month}-01`;
+  const to = minISO(endOfMonth(from), today);
+  const names = new Map(data.categories.map((c) => [c.id, c.name]));
+  const purchases = from <= to ? spendingByCategory(data.transactions.filter((t) => t.kind === 'expense'), from, to, ids) : new Map<string | null, number>();
+  let spendingCents = 0;
+  if (from <= to) for (const v of spendingByCategory(data.transactions, from, to, ids).values()) spendingCents += v;
+  const rows = [...purchases].filter(([, c]) => c > 0).map(([id, cents]) => ({ id, name: id ? names.get(id) ?? 'Unknown category' : 'Uncategorized', cents }));
+  rows.sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
+  const purchasesCents = rows.reduce((s, r) => s + r.cents, 0);
+  return {
+    from, to, purchasesCents, spendingCents, refundsCents: purchasesCents - spendingCents,
+    slices: rows.map((r) => ({ ...r, pct: Math.round((r.cents * 100) / purchasesCents) })),
   };
 }

@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowDownLeft, CalendarClock, CircleAlert, CircleHelp, Info, Lightbulb, MessageSquareText, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, balanceRows, buildBudgetView, buildHomeView, recentRow, recentRowCurrency, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
+import { backupDue, balanceRows, buildBudgetView, buildHomeView, buildWeekSpending, recentRow, recentRowCurrency, upcomingLaterPreview, catchUp, currentUpcoming, warningsBesideCatchUp } from '@clarity/data';
 import { buildForecast, cashHistory, type Explanation, type UpcomingItem } from '@clarity/engine';
 import { addDays, DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, OCCURRENCE_STATUS_LABEL, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -14,6 +14,8 @@ import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { Runway } from '../ui/Runway';
 import { categoryColors } from '../ui/categoryColor';
+import { CategoryIcon } from '../ui/icons';
+import { WeekBars } from '../ui/WeekBars';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -60,7 +62,9 @@ export function Home() {
   const accounts = useMemo(() => balanceRows(d.balances), [d.balances]);
   const currencyNotice = useMemo(() => d.warnings.find((w) => w.id === 'currency'), [d.warnings]);
   const cats = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
-  const colors = useMemo(() => categoryColors(data.categories), [data.categories]); // Phase 10I: a category dot instead of an icon
+  const colors = useMemo(() => categoryColors(data.categories), [data.categories]); // Phase 10J: the category's colour fills its icon circle
+  const catNames = useMemo(() => new Map(data.categories.map((c) => [c.id, c.name])), [data.categories]);
+  const week = useMemo(() => buildWeekSpending(data, today), [data, today]);
   const Why = ({ ex, label }: { ex: Explanation; label: string }) => (
     <button className="why" aria-label={`${TERMS.whyThisNumber} ${label}`} title={TERMS.whyThisNumber} onClick={() => ui.explain(ex)}>
       <CircleHelp size={15} />
@@ -341,6 +345,12 @@ export function Home() {
             </section>
           )}
 
+          {/* Phase 10J: what was spent in the last 7 days, by category */}
+          <section className="group" aria-labelledby="h-week">
+            <div className="group-head"><h2 className="group-title" id="h-week">This week</h2></div>
+            <div className="tile"><WeekBars week={week} colors={colors} names={catNames} currency={cur} /></div>
+          </section>
+
           {/* 6. Recent activity */}
           <section className="group" aria-labelledby="h-recent">
             <div className="group-head">
@@ -364,9 +374,10 @@ export function Home() {
                   const rowCur = recentRowCurrency(t, data.accounts, cur); // Phase 9P: the account's own currency, never converted
                   return (
                     <button key={t.id} className={`list-row ${isFresh(t.id) ? 'fresh' : ''}`} onClick={() => ui.openAdd({ editId: t.id })} aria-label={`Edit ${t.merchant || t.kind}`}>
-                      <span style={{ minWidth: 0 }}>
+                      <span className={`cat-icon cc ${r.inflow ? 'inflow' : ''}`} aria-hidden style={!r.inflow && t.kind !== 'transfer' && !t.splits?.length && t.categoryId && colors.get(t.categoryId) ? ({ '--cc': colors.get(t.categoryId) } as CSSProperties) : undefined}><CategoryIcon name={t.kind === 'transfer' || t.kind === 'adjustment' ? t.kind : cat?.icon} size={17} /></span>
+                      <span style={{ minWidth: 0, flex: 1 }}>
                         <span className="title" style={{ display: 'block' }}>{r.title}</span>
-                        <span className="meta">{t.categoryId && colors.get(t.categoryId) && <i className="cdot" aria-hidden style={{ background: colors.get(t.categoryId) }} />}{formatShortDate(t.date)} · {r.meta}</span>
+                        <span className="meta">{formatShortDate(t.date)} · {r.meta}</span>
                       </span>
                       <span className={`num ${r.inflow ? 'pos' : ''}`} style={{ fontWeight: 600 }}><Money cents={r.cents} currency={rowCur} sign={r.sign} /></span>
                     </button>

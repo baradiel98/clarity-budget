@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { categorical, contrastRatio, dark, fontSize, light, lineHeight, type } from '../src';
+import { categorical, categoryColorFor, contrastRatio, dark, fontSize, light, lineHeight, type } from '../src';
+import { DEFAULT_CATEGORIES } from '@clarity/shared';
 
 describe.each([['light', light], ['dark', dark]] as const)('%s scheme contrast (WCAG AA)', (_n, c) => {
   const surfaces = [c.bg, c.surface, c.surfaceMuted];
@@ -46,5 +47,28 @@ describe('categorical palette', () => {
   it('every hue is distinguishable from the card surface (3:1, used for dots and bars with labels)', () => {
     for (const h of categorical.light) expect(contrastRatio(h, light.surface)).toBeGreaterThanOrEqual(3);
     for (const h of categorical.dark) expect(contrastRatio(h, dark.surface)).toBeGreaterThanOrEqual(3);
+  });
+  it('Phase 10J: no shared colours: 24 distinct per scheme, enough for every default expense category', () => {
+    const expense = DEFAULT_CATEGORIES.filter((c) => c.kind === 'expense').length; // 22
+    for (const p of [categorical.light, categorical.dark]) {
+      expect(new Set(p.map((h) => h.toUpperCase())).size).toBe(p.length);
+      expect(p.length).toBeGreaterThanOrEqual(expense);
+    }
+  });
+
+  it('Phase 10J: past the palette, generated colours stay unique and at least 3:1 on the card', () => {
+    const hslToHex = (s: string) => {
+      const [h, sat, l] = s.match(/[\d.]+/g)!.map(Number) as [number, number, number];
+      const a = (sat / 100) * Math.min(l / 100, 1 - l / 100);
+      const f = (n: number) => { const k = (n + h / 30) % 12; const c = l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); };
+      return `#${f(0)}${f(8)}${f(4)}`;
+    };
+    for (const scheme of ['light', 'dark'] as const) {
+      const all = Array.from({ length: 80 }, (_, i) => categoryColorFor(i, scheme));
+      expect(all.slice(0, 24)).toEqual([...categorical[scheme]]);
+      expect(new Set(all).size).toBe(80);
+      const bg = scheme === 'light' ? light.surface : dark.surface;
+      for (const c of all.slice(24)) expect(contrastRatio(hslToHex(c), bg), `${scheme} ${c}`).toBeGreaterThanOrEqual(3);
+    }
   });
 });

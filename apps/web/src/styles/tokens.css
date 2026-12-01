@@ -88,6 +88,22 @@
   --cat-6: #18A04C;
   --cat-7: #0B8FC4;
   --cat-8: #E11D48;
+  --cat-9: #44403C;
+  --cat-10: #854D0E;
+  --cat-11: #3F6212;
+  --cat-12: #C026D3;
+  --cat-13: #86198F;
+  --cat-14: #991B1B;
+  --cat-15: #155E75;
+  --cat-16: #9D174D;
+  --cat-17: #166534;
+  --cat-18: #1E293B;
+  --cat-19: #5B21B6;
+  --cat-20: #1E40AF;
+  --cat-21: #B45309;
+  --cat-22: #059669;
+  --cat-23: #65A30D;
+  --cat-24: #475569;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -135,6 +151,22 @@
     --cat-6: #4ADE80;
     --cat-7: #38BDF8;
     --cat-8: #FB7185;
+    --cat-9: #A8A29E;
+    --cat-10: #FDE047;
+    --cat-11: #BEF264;
+    --cat-12: #E879F9;
+    --cat-13: #F0ABFC;
+    --cat-14: #FCA5A5;
+    --cat-15: #67E8F9;
+    --cat-16: #F9A8D4;
+    --cat-17: #86EFAC;
+    --cat-18: #CBD5E1;
+    --cat-19: #C4B5FD;
+    --cat-20: #93C5FD;
+    --cat-21: #FBBF24;
+    --cat-22: #34D399;
+    --cat-23: #A3E635;
+    --cat-24: #94A3B8;
     color-scheme: dark;
   }
 }
@@ -182,5 +214,21 @@
   --cat-6: #4ADE80;
   --cat-7: #38BDF8;
   --cat-8: #FB7185;
+  --cat-9: #A8A29E;
+  --cat-10: #FDE047;
+  --cat-11: #BEF264;
+  --cat-12: #E879F9;
+  --cat-13: #F0ABFC;
+  --cat-14: #FCA5A5;
+  --cat-15: #67E8F9;
+  --cat-16: #F9A8D4;
+  --cat-17: #86EFAC;
+  --cat-18: #CBD5E1;
+  --cat-19: #C4B5FD;
+  --cat-20: #93C5FD;
+  --cat-21: #FBBF24;
+  --cat-22: #34D399;
+  --cat-23: #A3E635;
+  --cat-24: #94A3B8;
   color-scheme: dark;
 }
