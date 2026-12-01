@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Account, ImportBatch, Transaction } from '@clarity/shared';
+import { defaultCategories, type Account, type ImportBatch, type Transaction } from '@clarity/shared';
 import {
   buildPreview, checkImportFile, csvParser, detectDateFormats, guessMapping, parseCsv, parseStatementAmount, reconcilePreview,
-  suggestSignConvention, type ImportSettings, type PreviewContext,
+  suggestCategory, suggestSignConvention, type ImportSettings, type PreviewContext,
 } from '../src';
 
 const fx = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -14,7 +14,7 @@ const acct = (p: Partial<Account> = {}): Account => ({
   spendable: true, archived: false, createdAt: T, updatedAt: T, ...p,
 });
 const ctx = (p: Partial<PreviewContext> = {}): PreviewContext => ({
-  account: acct(), accounts: [acct()], transactions: [], recurring: [], exceptions: [], importBatches: [], fileHash: 'h1', today: '2026-09-13', ...p,
+  account: acct(), accounts: [acct()], transactions: [], recurring: [], exceptions: [], importBatches: [], fileHash: 'h1', today: '2026-09-13', categories: defaultCategories(T), ...p, // Phase 10K: the 12 defaults
 });
 
 function auto(name: string, account = acct()): { settings: ImportSettings; table: ReturnType<typeof csvParser.parse> } {
@@ -159,7 +159,14 @@ describe('debit / credit columns', () => {
     expect(t.include).toBe(false);
   });
   it('keeps quoted commas in descriptions', () => {
-    expect(p.candidates.some((c) => c.rawDescription === 'SHELL OIL 5741, SPRINGFIELD' && c.categoryId === 'cat_fuel')).toBe(true);
+    expect(p.candidates.some((c) => c.rawDescription === 'SHELL OIL 5741, SPRINGFIELD' && c.categoryId === 'cat_transport')).toBe(true); // Phase 10K: Fuel → Transport
+  });
+  it('Phase 10K: rules suggest only categories the user has (older workspaces keep Fuel and Coffee; none that are missing)', () => {
+    expect(suggestCategory('SHELL OIL 5741', false, new Map(), '', new Set(['cat_transport']))).toEqual({ categoryId: 'cat_transport', source: 'rule' });
+    expect(suggestCategory('SHELL OIL 5741', false, new Map(), '', new Set(['cat_fuel', 'cat_transport']))).toEqual({ categoryId: 'cat_fuel', source: 'rule' });
+    expect(suggestCategory('STARBUCKS #12', false, new Map(), '', new Set(['cat_dining']))).toEqual({ categoryId: 'cat_dining', source: 'rule' });
+    expect(suggestCategory('DELTA AIR LINES', false, new Map(), '', new Set(['cat_dining']))).toEqual({ categoryId: null, source: null }); // no Travel: no guess
+    expect(suggestCategory('OVERDRAFT FEE', false, new Map(), '', new Set(['cat_other']))).toEqual({ categoryId: null, source: null }); // no Fees & interest
   });
 });
 

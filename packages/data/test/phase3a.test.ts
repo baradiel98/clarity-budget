@@ -35,7 +35,7 @@ describe('Phase 3A: sample budgets', () => {
   it('the sample workspace has a few budgets, so the Budget screen is not all zeros', () => {
     const b = budgetSummary(data.categories, data.transactions, '2026-11-01', '2026-11-30');
     const budgeted = b.rows.filter((r) => r.budgetCents !== null);
-    expect(budgeted.map((r) => r.categoryId).sort()).toEqual(['cat_coffee', 'cat_dining', 'cat_entertainment', 'cat_fuel', 'cat_groceries', 'cat_shopping', 'cat_transport']);
+    expect(budgeted.map((r) => r.categoryId).sort()).toEqual(['cat_dining', 'cat_entertainment', 'cat_groceries', 'cat_shopping', 'cat_transport']); // Phase 10K: 5 budgets (coffee in dining, fuel in transport)
     expect(b.budgetedCents).toBe(96000);
   });
 });

@@ -137,7 +137,7 @@ describe('transactions', () => {
   it('add, undo, and duplicate-safe ids', async () => {
     const { store } = await fresh();
     const a = store.data.accounts[0]!;
-    const r = addTransaction(store.ctx(NOW, TODAY), { kind: 'expense', accountId: a.id, date: TODAY, amountCents: 650, merchant: 'Coffee', categoryId: 'cat_coffee' });
+    const r = addTransaction(store.ctx(NOW, TODAY), { kind: 'expense', accountId: a.id, date: TODAY, amountCents: 650, merchant: 'Coffee', categoryId: 'cat_dining' }); // Phase 10K: no Coffee category by default
     await store.apply(r.ops, { undoLabel: 'Added Coffee' });
     expect(store.data.transactions[0]).toMatchObject({ amountCents: -650, kind: 'expense' });
     expect(await store.undo()).toBe('Added Coffee');
@@ -205,7 +205,7 @@ describe('statement import commit and undo', () => {
     const g = guessMapping(table);
     const base = { hasHeader: g.hasHeader, columns: g.columns!, dateFormat: g.dateFormats[0]!, decimalSeparator: g.decimalSeparator };
     const settings = { ...base, signConvention: suggestSignConvention(table, base, acct).convention };
-    const preview = buildPreview(table, settings, { account: acct, accounts: store.data.accounts, transactions: store.data.transactions, recurring: store.data.recurring, exceptions: store.data.exceptions, importBatches: [], fileHash: 'abc', today: '2026-09-13' });
+    const preview = buildPreview(table, settings, { account: acct, accounts: store.data.accounts, transactions: store.data.transactions, recurring: store.data.recurring, exceptions: store.data.exceptions, importBatches: [], fileHash: 'abc', today: '2026-09-13', categories: store.data.categories });
     const chosen = preview.candidates.filter((c) => c.include);
     const recon = reconcilePreview(preview, chosen, { account: acct, transactions: store.data.transactions });
     const r = commitImport(store.ctx(NOW, '2026-09-13'), {

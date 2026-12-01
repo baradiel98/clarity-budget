@@ -82,6 +82,8 @@ export interface PreviewContext {
   importBatches: readonly ImportBatch[];
   fileHash: string;
   today: ISODate;
+  /** Phase 10K: the user's categories, so keyword rules suggest only ones that exist (and aren't archived). */
+  categories: readonly { id: ID; archived: boolean }[];
 }
 
 export interface ReconciliationPreview {
@@ -233,6 +235,7 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
   }
 
   const memory = buildMerchantMemory(ctx.transactions, merchantKey);
+  const available = new Set(ctx.categories.filter((c) => !c.archived).map((c) => c.id));
   const acctTx = ctx.transactions.filter((t) => t.accountId === account.id);
   const sortedAbs = parsed.map((p) => Math.abs(p.amountCents)).sort((a, b) => a - b);
   const median = sortedAbs[Math.floor(sortedAbs.length / 2)] ?? 0;
@@ -267,7 +270,7 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
       if (!inflow && cardPaymentEvidence(p.rawDescription, ctx.accounts).looks) looksLikeTransfer = true;
     }
     const suggestedCard = !inflow && account.type !== 'credit_card' && looksLikeTransfer ? cardPaymentEvidence(p.rawDescription, ctx.accounts).cardId : null;
-    const cat = suggestCategory(p.rawDescription, kind === 'income', memory, merchantKey(p.merchant));
+    const cat = suggestCategory(p.rawDescription, kind === 'income', memory, merchantKey(p.merchant), available);
 
     if (!p.rawDescription) {
       confidence = 'medium';
@@ -336,7 +339,7 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
       ...p,
       kind,
       looksLikeTransfer,
-      categoryId: kind === 'refund' ? suggestCategory(p.rawDescription, false, memory, merchantKey(p.merchant)).categoryId : cat.categoryId,
+      categoryId: kind === 'refund' ? suggestCategory(p.rawDescription, false, memory, merchantKey(p.merchant), available).categoryId : cat.categoryId,
       categorySource: cat.source,
       confidence,
       reasons,

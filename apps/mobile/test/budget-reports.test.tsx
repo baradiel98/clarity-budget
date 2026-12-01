@@ -97,8 +97,8 @@ describe('Budget', () => {
     expect(content(din)).toContain('$25.00 left');
     expect(within(din).getByLabelText('75% of budget spent')).toBeTruthy();
     // a category without a budget says so and has no bar
-    expect(content(ui.getByTestId('budget-cat_coffee'))).toContain(BUDGET_UI.notBudgeted);
-    expect(within(ui.getByTestId('budget-cat_coffee')).queryByLabelText(/of budget spent/)).toBeNull();
+    expect(content(ui.getByTestId('budget-cat_health'))).toContain(BUDGET_UI.notBudgeted);
+    expect(within(ui.getByTestId('budget-cat_health')).queryByLabelText(/of budget spent/)).toBeNull();
     // every row the shared view lists is on screen, grouped
     for (const [group, rows] of v.groups) {
       expect(ui.getAllByText(group).length).toBeGreaterThan(0);

@@ -99,7 +99,7 @@ export default function ImportScreen() {
     setTimeout(() => {
       try {
         const p = buildPreview(file.table, { hasHeader: file.guess.hasHeader, columns: file.guess.columns!, dateFormat, decimalSeparator: decimal, signConvention: sign }, {
-          account, accounts: data.accounts, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions, importBatches: data.importBatches, fileHash: file.hash, today,
+          account, accounts: data.accounts, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions, importBatches: data.importBatches, fileHash: file.hash, today, categories: data.categories,
         });
         setPreview(p);
         setRows(p.candidates.map((x) => ({ ...x, editKind: x.looksLikeTransfer ? 'transfer' : x.kind, editCategory: x.categoryId, otherAccountId: x.suggestedOtherAccountId ?? '', linkOccurrence: !!x.occurrenceMatch?.strong, expanded: false, matchChoice: null })));

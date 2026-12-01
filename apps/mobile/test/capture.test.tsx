@@ -61,8 +61,8 @@ describe('Clarity Capture (mobile)', () => {
     expect(await ui.findByTestId('capture-saved')).toHaveTextContent('Saved 3 transactions from Capture.');
     expect(captured(store).map((t) => [t.merchant, t.amountCents, t.date, t.categoryId])).toEqual([
       ['Walmart', -4500, '2026-11-12', 'cat_groceries'],
-      ['Starbucks', -1800, '2026-11-12', 'cat_coffee'],
-      ['Shell', -6500, TODAY, 'cat_fuel'],
+      ['Starbucks', -1800, '2026-11-12', 'cat_dining'], // Phase 10K: no Coffee by default → Dining out
+      ['Shell', -6500, TODAY, 'cat_transport'], // no Fuel by default → Transport
     ]);
   });
 

@@ -67,15 +67,16 @@ test.describe('Budget', () => {
     await sample(page, 390, 'light', 844);
     await go(page, '/budget');
     const budgets = page.getByRole('region', { name: 'Budgets' });
-    await expect(budgets.locator('.budget-row:not(.head) .name button')).toHaveText(['Groceries', 'Dining out', 'Coffee', 'Transport', 'Fuel', 'Shopping', 'Entertainment']);
+    await expect(budgets.locator('.budget-row:not(.head) .name button')).toHaveText(['Groceries', 'Dining out', 'Transport', 'Shopping', 'Entertainment']); // Phase 10K: 12 default categories; coffee is in Dining out, fuel in Transport
     const notBudgeted = page.getByRole('region', { name: 'Not budgeted' });
     await expect(notBudgeted.locator(':scope > .budget-row .name button')).toHaveText(['Health', 'Rent & mortgage', 'Subscriptions']);
     await expect(notBudgeted.locator('.card-head')).toContainText('$1,484.48 spent');
     const idle = page.getByTestId('budget-idle');
     await expect(idle).not.toHaveAttribute('open', '');
     const n = Number((await idle.locator('summary').textContent())!.match(/^(\d+)/)![1]);
-    expect(n).toBeGreaterThan(5);
+    expect(n).toBe(4); // Phase 10K: 12 categories − 5 budgeted − 3 with spending
     await expect(idle.locator('.budget-row')).toHaveCount(n);
+    await expect(idle.locator('.budget-row .name button')).toHaveText(['Utilities', 'Internet & phone', 'Insurance', 'Other']);
     expect(await noSideways(page)).toBeLessThanOrEqual(0);
   });
 
@@ -83,12 +84,12 @@ test.describe('Budget', () => {
     await sample(page);
     await go(page, '/budget');
     await page.getByTestId('budget-idle').locator('summary').click();
-    const gifts = page.getByRole('textbox', { name: 'Monthly budget for Gifts' });
+    const gifts = page.getByRole('textbox', { name: 'Monthly budget for Insurance' }); // Phase 10K: Gifts is no longer a default category
     await gifts.fill('25');
     await gifts.press('Enter');
     await expect(page.getByTestId('budget-total')).toHaveText('$985.00'); // $960.00 + $25.00
     await expect(page.getByTestId('budget-left')).toHaveText('$745.75'); // $985.00 − $239.25
-    await expect(page.getByRole('region', { name: 'Budgets' }).getByRole('button', { name: 'Gifts: view transactions' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Budgets' }).getByRole('button', { name: 'Insurance: view transactions' })).toBeVisible();
   });
 });
 

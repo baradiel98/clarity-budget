@@ -57,7 +57,7 @@ describe('M1: Spent means recorded through today, everywhere', () => {
  * today Dec 20, USD Checking (and a EUR account whose activity must stay out):
  *   Shopping  purchase 100.00 (Dec 6), refund 20.00 (Dec 7)          → net  80.00
  *   Groceries purchase  50.00 (Dec 3)                                 → net  50.00
- *   Coffee    purchase  10.00 (Dec 4), refund 10.00 (Dec 5)           → net   0.00
+ *   Transport purchase  10.00 (Dec 4), refund 10.00 (Dec 5)           → net   0.00 (Phase 10K: was Coffee)
  *   Dining    refund    30.00 (Dec 2) of a November purchase         → net −30.00
  *   + a 200.00 transfer and a EUR groceries purchase (both excluded)
  *   Purchases 160.00 − refunds 60.00 = spending 100.00. Shares of purchases: 62.5 → 63%, 31.25 → 31%, 6.25 → 6%, 0%.
@@ -73,8 +73,8 @@ function december() {
   b.add({ kind: 'expense', accountId: chk, date: '2026-11-20', amountCents: 3000, merchant: 'Bistro', categoryId: 'cat_dining' });
   tx('refund', '2026-12-02', 3000, 'cat_dining');
   tx('expense', '2026-12-03', 5000, 'cat_groceries');
-  tx('expense', '2026-12-04', 1000, 'cat_coffee');
-  tx('refund', '2026-12-05', 1000, 'cat_coffee');
+  tx('expense', '2026-12-04', 1000, 'cat_transport');
+  tx('refund', '2026-12-05', 1000, 'cat_transport');
   tx('expense', '2026-12-06', 10000, 'cat_shopping');
   tx('refund', '2026-12-07', 2000, 'cat_shopping');
   tx('expense', '2026-12-08', 99900, 'cat_groceries', eurAcc.id);
@@ -90,7 +90,7 @@ describe('M2: categories with refunds, zero and negative nets', () => {
     expect(v.categories.map((r) => [r.id, r.purchasesCents, r.refundsCents, r.cents, r.pct, r.barPct])).toEqual([
       ['cat_shopping', 10000, 2000, 8000, 63, 100],
       ['cat_groceries', 5000, 0, 5000, 31, 50],
-      ['cat_coffee', 1000, 1000, 0, 6, 10],
+      ['cat_transport', 1000, 1000, 0, 6, 10],
       ['cat_dining', 0, 3000, -3000, 0, 0],
     ]);
     expect(v.categoryTotals).toEqual({ purchasesCents: 16000, refundsCents: 6000, netCents: 10000 });
@@ -122,6 +122,6 @@ describe('M2: categories with refunds, zero and negative nets', () => {
     const b = december();
     const v = buildBudgetView(b.data, '2026-12-20', '2026-12');
     expect(v.summary.rows.find((r) => r.categoryId === 'cat_dining')!.spentCents).toBe(-3000);
-    expect(v.summary.rows.find((r) => r.categoryId === 'cat_coffee')!.spentCents).toBe(0);
+    expect(v.summary.rows.find((r) => r.categoryId === 'cat_transport')!.spentCents).toBe(0);
   });
 });

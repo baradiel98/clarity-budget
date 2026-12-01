@@ -29,8 +29,8 @@ test.describe('Clarity Capture', () => {
     await expect(page.getByTestId('capture-summary')).toContainText('3 drafts');
     await expect(page.getByTestId('capture-summary')).toContainText('$128.00 out');
     await expect(draft(page, 0).getByLabel(/Merchant/)).toHaveValue('Walmart');
-    await expect(draft(page, 1).getByLabel(/Category/)).toHaveValue('cat_coffee');
-    await expect(draft(page, 2).getByLabel(/Category/)).toHaveValue('cat_fuel');
+    await expect(draft(page, 1).getByLabel(/Category/)).toHaveValue('cat_dining'); // Phase 10K: no Coffee by default → Dining out
+    await expect(draft(page, 2).getByLabel(/Category/)).toHaveValue('cat_transport'); // no Fuel by default → Transport
     // Drafts don't touch the data
     await page.getByRole('link', { name: /Home/ }).first().click();
     await expect(money(page, 'available-cash')).toHaveText('$1,200.00');
@@ -97,8 +97,9 @@ test.describe('Clarity Capture', () => {
     await expect(drafts(page)).toHaveCount(1);
     const d = draft(page, 0);
     await expect(d).toContainText('Split into 3 categories');
-    await expect(d).toContainText('Choose a category for “household supplies”');
+    await expect(d).toContainText('Choose a category for “household supplies”, “personal care”.'); // Phase 10K: Personal care is no longer a default category
     await d.getByRole('group', { name: 'Split into categories' }).getByRole('combobox').nth(1).selectOption('cat_shopping');
+    await d.getByRole('group', { name: 'Split into categories' }).getByRole('combobox').nth(2).selectOption('cat_health');
     await d.getByRole('button', { name: 'Approve' }).click();
     await page.getByRole('link', { name: /Home/ }).first().click();
     await expect(money(page, 'available-cash')).toHaveText('$1,080.00'); // $120 once, not $240

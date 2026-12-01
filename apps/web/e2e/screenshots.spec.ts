@@ -23,7 +23,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // give the demo a few budgets so the Budget page shows real states
       await page.evaluate(() => history.pushState(null, '', '/budget'));
       await page.evaluate(() => dispatchEvent(new PopStateEvent('popstate')));
-      for (const [id, v] of [['cat_groceries', '450'], ['cat_dining', '30'], ['cat_coffee', '40'], ['cat_fuel', '120'], ['cat_housing', '1450'], ['cat_utilities', '100']] as const) {
+      for (const [id, v] of [['cat_groceries', '450'], ['cat_dining', '30'], ['cat_transport', '120'], ['cat_housing', '1450'], ['cat_utilities', '100']] as const) {
         const input = page.getByTestId(`budget-${id}`).getByRole('textbox');
         await input.fill(v);
         await input.blur();

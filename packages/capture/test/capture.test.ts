@@ -38,8 +38,8 @@ describe('Clarity Capture: reading what people write', () => {
     const { drafts } = run('Yesterday I spent $45 at Walmart on groceries, $18 at Starbucks for coffee, and today I paid $65 for gas at Shell.', store.data);
     expect(drafts.map((x) => [x.kind, x.merchant, x.amountCents, x.date, x.categoryId, x.dateSource])).toEqual([
       ['expense', 'Walmart', 4500, '2026-11-12', 'cat_groceries', 'words'],
-      ['expense', 'Starbucks', 1800, '2026-11-12', 'cat_coffee', 'carried'],
-      ['expense', 'Shell', 6500, TODAY, 'cat_fuel', 'words'],
+      ['expense', 'Starbucks', 1800, '2026-11-12', 'cat_dining', 'carried'], // Phase 10K: no Coffee by default → Dining out
+      ['expense', 'Shell', 6500, TODAY, 'cat_transport', 'words'], // no Fuel by default → Transport
     ]);
     expect(captureTotals(drafts)).toEqual({ out: 12800, in: 0, moved: 0 });
     for (const x of drafts) expect(codes(x, store.data).filter((c) => c.endsWith('!'))).toEqual([]);
@@ -108,7 +108,7 @@ describe('Clarity Capture: reading what people write', () => {
     expect(c!.splits.map((s) => [s.label, s.amountCents, s.categoryId])).toEqual([
       ['groceries', 7000, 'cat_groceries'],
       ['household supplies', 3000, null], // no such category: never invented, the user chooses
-      ['personal care', 2000, 'cat_personal'],
+      ['personal care', 2000, null], // Phase 10K: Personal care is no longer a default category; never invented
     ]);
     expect(codes(c!, store.data)).toContain('split_category_missing!');
     const fixed = { ...c!, splits: c!.splits.map((s) => ({ ...s, categoryId: s.categoryId ?? 'cat_shopping' })) };
@@ -144,13 +144,13 @@ describe('Clarity Capture: reading what people write', () => {
   it('11. missing merchant: a description is used and labelled, or the user is asked', async () => {
     const { store } = await workspace();
     const [c] = run('$15 for coffee today', store.data).drafts;
-    expect(c).toMatchObject({ merchant: 'Coffee', merchantSource: 'description', categoryId: 'cat_coffee' });
+    expect(c).toMatchObject({ merchant: 'Coffee', merchantSource: 'description', categoryId: 'cat_dining' }); // Phase 10K: Dining out
     expect(codes(c!, store.data)).toContain('merchant_description');
   });
 
   it('12. possible duplicates are shown, never dropped automatically', async () => {
     const { store } = await workspace();
-    await store.apply(addTransaction(store.ctx(NOW, TODAY), { kind: 'expense', accountId: acctId(store.data, 'Checking'), date: '2026-11-12', amountCents: 1800, merchant: 'Starbucks', categoryId: 'cat_coffee' }).ops);
+    await store.apply(addTransaction(store.ctx(NOW, TODAY), { kind: 'expense', accountId: acctId(store.data, 'Checking'), date: '2026-11-12', amountCents: 1800, merchant: 'Starbucks', categoryId: 'cat_dining' }).ops);
     const [d] = run('Yesterday $18 at Starbucks', store.data).drafts;
     expect(codes(d!, store.data)).toContain('duplicate!');
     expect(toTxInput(d!, ctxOf(store.data))).toBeNull();
@@ -192,11 +192,23 @@ describe('Clarity Capture: reading what people write', () => {
     expect(parsed.ok && parsed.drafts).toEqual(local.drafts);
   });
 
+  it('Phase 10K: older workspaces that still have Coffee and Fuel keep getting them; new ones get Dining out and Transport', async () => {
+    const { store } = await workspace();
+    const firstCat = (d: WorkspaceData, t: string) => run(t, d).drafts.map((x) => x.categoryId);
+    expect(firstCat(store.data, '$4.50 for coffee today')).toEqual(['cat_dining']);
+    expect(firstCat(store.data, 'spent 40 on gas at Shell today')).toEqual(['cat_transport']);
+    const older: WorkspaceData = { ...store.data, categories: [...store.data.categories,
+      { id: 'cat_coffee', name: 'Coffee', group: 'Everyday', icon: 'coffee', kind: 'expense', archived: false, createdAt: NOW, updatedAt: NOW },
+      { id: 'cat_fuel', name: 'Fuel', group: 'Everyday', icon: 'fuel', kind: 'expense', archived: false, createdAt: NOW, updatedAt: NOW }] };
+    expect(firstCat(older, '$4.50 for coffee today')).toEqual(['cat_coffee']);
+    expect(firstCat(older, 'spent 40 on gas at Shell today')).toEqual(['cat_fuel']);
+  });
+
   it('everyday phrasings', async () => {
     const { store } = await workspace();
     const one = (t: string) => run(t, store.data).drafts.map((x) => [x.merchant, x.amountCents, x.date, x.categoryId]);
     expect(one('walmart 45 groceries yesterday')).toEqual([['Walmart', 4500, '2026-11-12', 'cat_groceries']]);
-    expect(one('Coffee $4.50 this morning')).toEqual([['Coffee', 450, TODAY, 'cat_coffee']]);
+    expect(one('Coffee $4.50 this morning')).toEqual([['Coffee', 450, TODAY, 'cat_dining']]); // Phase 10K
     expect(one('spent 23.40 on uber last night')).toEqual([['Uber', 2340, '2026-11-12', 'cat_transport']]);
     expect(one('Paid rent $1,400 on the 1st')).toEqual([['Rent', 140000, '2026-11-01', 'cat_housing']]);
     expect(one('lunch with Sarah $32 at Chipotle today')).toEqual([['Chipotle', 3200, TODAY, 'cat_dining']]);

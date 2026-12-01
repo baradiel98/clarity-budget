@@ -4,8 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
  * Phase 10J in Chromium (production build, sample data, Fri, Nov 13, 2026): colour and charts. Hand-checked values
  * (the same as packages/data/test/phase10j-charts.test.ts):
  *   Last 7 days (Nov 7–13): 52.33, 38.60, 15.49, 48.20, 5.75, 64.12, 0.00 = $224.49; the tallest is Thu, Nov 12.
- *   November purchases: Rent 1,450.00 (84%), Groceries 116.45 (7%), Fuel 48.20 (3%), Dining out 38.60 (2%),
- *   Shopping 24.50 (1%), Health 18.99 (1%), Subscriptions 15.49 (1%), Coffee 11.50 (1%) = $1,723.73.
+ *   November purchases (Phase 10K: coffee is Dining out, fuel is Transport): Rent 1,450.00 (84%), Groceries 116.45 (7%),
+ *   Dining out 50.10 (3%), Transport 48.20 (3%), Shopping 24.50 (1%), Health 18.99 (1%), Subscriptions 15.49 (1%) = $1,723.73.
  *   Groceries budget: 116.45 of 450.00 = 25.9% → 26%; the ring's arc is 26% of 2π·21 = 34.31.
  *   Category colours (light): Groceries --cat-1 #2F6BF0, Dining out --cat-2 #D9307A; income green #127842.
  */
@@ -59,11 +59,11 @@ test('Budget, Where it went: the month’s spending in the centre, the five larg
   expect(await ring.getByTestId('ring-total').evaluate((e) => parseFloat(getComputedStyle(e.querySelector('.money') ?? e).fontSize))).toBe(22);
   await expect(ring).toContainText('spent in November');
   const rows = ring.locator('.ring-list').first().locator('.ring-row');
-  await expect(rows).toHaveText([/Rent & mortgage84% of purchases\$1,450\.00/, /Groceries7% of purchases\$116\.45/, /Fuel3% of purchases\$48\.20/, /Dining out2% of purchases\$38\.60/, /Shopping1% of purchases\$24\.50/]);
+  await expect(rows).toHaveText([/Rent & mortgage84% of purchases\$1,450\.00/, /Groceries7% of purchases\$116\.45/, /Dining out3% of purchases\$50\.10/, /Transport3% of purchases\$48\.20/, /Shopping1% of purchases\$24\.50/]);
   const more = ring.locator('details.ring-more');
-  await expect(more.locator('summary')).toHaveText('3 more categories');
+  await expect(more.locator('summary')).toHaveText('2 more categories');
   await more.locator('summary').click();
-  await expect(more.locator('.ring-row')).toHaveText([/Health1% of purchases\$18\.99/, /Subscriptions1% of purchases\$15\.49/, /Coffee1% of purchases\$11\.50/]);
+  await expect(more.locator('.ring-row')).toHaveText([/Health1% of purchases\$18\.99/, /Subscriptions1% of purchases\$15\.49/]);
   await expect(ring).toContainText('Recorded spending only, budgeted or not. Shares are of purchases.');
   await expect(ring.locator('.ring-wrap > svg')).toHaveAttribute('aria-hidden', 'true'); // the list says it in words
   // owner: budgets first; the ring comes after the Budgets and Not budgeted lists
@@ -88,14 +88,14 @@ test('Budget rows on phones: a progress ring around the category circle (26% for
   await expect(row.getByRole('img', { name: '26% of budget spent' })).toBeVisible();
 });
 
-test('no two categories share a colour: all 22 default categories on Budget, in both themes', async ({ page }) => {
+test('no two categories share a colour: all 12 default categories on Budget, in both themes', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 1440, scheme);
     await go(page, '/budget');
     await page.getByTestId('budget-idle').locator('summary').click();
     const rows = await page.locator('.budget-row[data-testid^="budget-cat_"]').evaluateAll((rs) => rs.map((r) => [r.getAttribute('data-testid'), getComputedStyle(r.querySelector('.cat-icon')!).backgroundColor]));
-    expect(rows.length, scheme).toBe(22);
-    expect(new Set(rows.map(([, c]) => c)).size, scheme).toBe(22);
+    expect(rows.length, scheme).toBe(12); // Phase 10K: the 12 default spending categories
+    expect(new Set(rows.map(([, c]) => c)).size, scheme).toBe(12);
     expect(rows.every(([, c]) => c !== 'rgba(0, 0, 0, 0)')).toBe(true);
   }
 });

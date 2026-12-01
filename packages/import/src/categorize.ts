@@ -1,13 +1,17 @@
 import type { Account, ID } from '@clarity/shared';
 
-/** Deterministic keyword rules (no AI, nothing leaves the device). First match wins. */
-export const KEYWORD_RULES: ReadonlyArray<[RegExp, ID]> = [
+/**
+ * Deterministic keyword rules (no AI, nothing leaves the device). First match wins. Each rule lists category ids in
+ * order of preference (Phase 10K: the first one the user has; e.g. coffee shops go to Coffee in older workspaces and to
+ * Dining out in new ones, which no longer start with Coffee).
+ */
+export const KEYWORD_RULES: ReadonlyArray<readonly [RegExp, ID, ...ID[]]> = [
   [/payroll|salary|direct dep|paycheck|nomina|n[oó]mina/i, 'cat_paycheck'],
   [/grocer|supermarket|safeway|kroger|whole foods|trader joe|aldi|publix|wegmans|h-e-b|heb |costco|sprouts|food lion|lidl|tesco|sainsbury/i, 'cat_groceries'],
-  [/starbucks|coffee|cafe|caf[eé]|dunkin|peet'?s|tim hortons/i, 'cat_coffee'],
+  [/starbucks|coffee|cafe|caf[eé]|dunkin|peet'?s|tim hortons/i, 'cat_coffee', 'cat_dining'],
   [/restaurant|grill|pizza|burger|taco|sushi|doordash|uber eats|ubereats|grubhub|chipotle|mcdonald|wendy|subway|kitchen|diner|bistro/i, 'cat_dining'],
   [/uber|lyft|transit|metro|parking|toll|mta |bart|train|amtrak|taxi/i, 'cat_transport'],
-  [/shell|chevron|exxon|mobil|bp |texaco|gas station|fuel|valero|sunoco|arco/i, 'cat_fuel'],
+  [/shell|chevron|exxon|mobil|bp |texaco|gas station|fuel|valero|sunoco|arco/i, 'cat_fuel', 'cat_transport'],
   [/netflix|spotify|hulu|disney\+|disney plus|apple\.com\/bill|youtube premium|hbo|max\.com|paramount|patreon|icloud/i, 'cat_subscriptions'],
   [/electric|power|energy|water|utility|utilities|gas co|pg&e|con ed|duke energy/i, 'cat_utilities'],
   [/comcast|xfinity|verizon|at&t|t-mobile|tmobile|spectrum|internet|wireless|vodafone/i, 'cat_internet'],
@@ -27,13 +31,19 @@ export function suggestCategory(
   isInflow: boolean,
   memory: ReadonlyMap<string, { categoryId: ID | null }>,
   key: string,
+  /** Phase 10K: the user's active category ids; a rule suggests only one of these. Omitted: the rule's first id. */
+  available?: ReadonlySet<ID>,
 ): { categoryId: ID | null; source: CategorySource } {
   const mem = memory.get(key);
   if (mem?.categoryId) return { categoryId: mem.categoryId, source: 'memory' };
-  for (const [re, cat] of KEYWORD_RULES) {
+  for (const [re, ...ids] of KEYWORD_RULES) {
     // Inflows only map to income rules; outflows never map to income.
-    if (isInflow ? cat !== 'cat_paycheck' : cat === 'cat_paycheck') continue;
-    if (re.test(description)) return { categoryId: cat, source: 'rule' };
+    if (isInflow ? ids[0] !== 'cat_paycheck' : ids[0] === 'cat_paycheck') continue;
+    if (re.test(description)) {
+      const cat = available ? ids.find((id) => available.has(id)) : ids[0];
+      if (cat) return { categoryId: cat, source: 'rule' };
+      break; // the words matched a category this user doesn't have: no guess
+    }
   }
   return { categoryId: isInflow ? 'cat_other_income' : null, source: isInflow ? 'rule' : null };
 }

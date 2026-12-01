@@ -39,13 +39,13 @@ test('Add Transaction: "12,50" is $12.50 and says so; "1,250" is refused with th
 test('Budget: "1,250" is refused with the reason (nothing saved); "12,50" is saved as $12.50', async ({ page }) => {
   await sample(page);
   await go(page, '/budget');
-  const input = page.getByTestId('budget-cat_coffee').getByRole('textbox');
+  const input = page.getByTestId('budget-cat_entertainment').getByRole('textbox');
   await input.fill('1,250');
   await input.blur();
   await expect(page.getByText('“1,250” is unclear: the comma could separate thousands or decimals.', { exact: false })).toBeVisible();
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   await input.fill('12,50');
   await input.blur();
-  await expect(page.getByTestId('budget-cat_coffee').getByRole('textbox')).toHaveValue('12.50'); // saved $12.50 (the field shows the stored budget)
-  await expect(page.getByTestId('budget-cat_coffee').getByRole('textbox')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByTestId('budget-cat_entertainment').getByRole('textbox')).toHaveValue('12.50'); // saved $12.50 (the field shows the stored budget)
+  await expect(page.getByTestId('budget-cat_entertainment').getByRole('textbox')).not.toHaveAttribute('aria-invalid', 'true');
 });

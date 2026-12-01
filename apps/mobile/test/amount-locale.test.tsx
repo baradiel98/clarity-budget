@@ -107,16 +107,16 @@ describe('each form: what is saved', () => {
 
   it('Budget: "12,50" saves $12.50; "1,250" shows the reason and saves nothing', async () => {
     const ui = await render(<BudgetScreen />);
-    await press(ui.getByTestId('budget-cat_coffee'));
+    await press(ui.getByTestId('budget-cat_entertainment')); // Phase 10K: the sample has no Coffee; Entertainment's budget is $50.00
     await type(ui.getByTestId('budget-input'), '12,50');
     expect(note(ui)).toBe('Read as $12.50');
     await type(ui.getByTestId('budget-input'), '1,250');
     await press(ui.getByTestId('budget-save'));
     expect(ui.getByTestId('budget-error').props.children).toBe(UNCLEAR('1,250', 'comma', '1250', '$1,250.00'));
-    expect(mockData.categories.find((c) => c.id === 'cat_coffee')!.budgetCents).toBe(3000);
+    expect(mockData.categories.find((c) => c.id === 'cat_entertainment')!.budgetCents).toBe(5000);
     await type(ui.getByTestId('budget-input'), '12,50');
     await press(ui.getByTestId('budget-save'));
-    expect(mockData.categories.find((c) => c.id === 'cat_coffee')!.budgetCents).toBe(1250);
+    expect(mockData.categories.find((c) => c.id === 'cat_entertainment')!.budgetCents).toBe(1250);
   });
 
   it('Capture: a draft amount typed as "12,50" is approved as $12.50 (not $1,250.00)', async () => {

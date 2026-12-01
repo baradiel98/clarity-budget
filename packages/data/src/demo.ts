@@ -24,7 +24,9 @@ export function buildDemoWorkspace(today: ISODate, now: number, seed = 1): Works
   };
   run(seedCategories(ctx()));
   // A few monthly budgets so the Budget screen has something to show (fictional, like everything here).
-  const budgets: [string, number][] = [['cat_groceries', 45000], ['cat_dining', 15000], ['cat_coffee', 3000], ['cat_fuel', 12000], ['cat_transport', 6000], ['cat_entertainment', 5000], ['cat_shopping', 10000]];
+  // Phase 10K: the 12 default categories have no Coffee or Fuel; coffee is Dining out and fuel is Transport, and their
+  // budgets moved with them (dining 150 + 30 = 180, transport 60 + 120 = 180; the total stays 960.00)
+  const budgets: [string, number][] = [['cat_groceries', 45000], ['cat_dining', 18000], ['cat_transport', 18000], ['cat_entertainment', 5000], ['cat_shopping', 10000]];
   for (const [id, cents] of budgets) run(updateCategory(ctx(), id, { budgetCents: cents }));
   const back = (d: number) => addDays(today, -d);
   const chk = createAccount({ ...ctx(), today: back(30) }, { name: 'Everyday Checking', type: 'checking', currentBalanceCents: 100000 });
@@ -73,18 +75,18 @@ export function buildDemoWorkspace(today: ISODate, now: number, seed = 1): Works
 
   const spend: [number, string, string, number, 'chk' | 'card'][] = [
     [1, 'Whole Foods', 'cat_groceries', 6412, 'card'],
-    [2, 'Blue Bottle Coffee', 'cat_coffee', 575, 'card'],
-    [3, 'Shell', 'cat_fuel', 4820, 'chk'],
+    [2, 'Blue Bottle Coffee', 'cat_dining', 575, 'card'],
+    [3, 'Shell', 'cat_transport', 4820, 'chk'],
     [5, 'Corner Bistro', 'cat_dining', 3860, 'card'],
     [6, 'Trader Joe’s', 'cat_groceries', 5233, 'chk'],
     [8, 'Pharmacy', 'cat_health', 1899, 'chk'],
     [9, 'Bookshop', 'cat_shopping', 2450, 'card'],
-    [12, 'Blue Bottle Coffee', 'cat_coffee', 575, 'card'],
+    [12, 'Blue Bottle Coffee', 'cat_dining', 575, 'card'],
     [14, 'City Transit', 'cat_transport', 3000, 'chk'],
     [17, 'Whole Foods', 'cat_groceries', 7120, 'card'],
     [20, 'Cinema', 'cat_entertainment', 2800, 'card'],
     [24, 'Trader Joe’s', 'cat_groceries', 4875, 'chk'],
-    [27, 'Shell', 'cat_fuel', 4410, 'chk'],
+    [27, 'Shell', 'cat_transport', 4410, 'chk'],
   ];
   for (const [d, merchant, categoryId, cents, acct] of spend) {
     add({ kind: 'expense', accountId: acct === 'chk' ? chkId : cardId, date: back(d), amountCents: cents, merchant, categoryId }, back(d));
@@ -93,10 +95,10 @@ export function buildDemoWorkspace(today: ISODate, now: number, seed = 1): Works
   // Earlier months, for Reports. Dated before the accounts were opened, so they are history only
   // and do not change any balance.
   const pattern: [number, string, string, number][] = [
-    [1, 'Rent', 'cat_housing', 145000], [3, 'Whole Foods', 'cat_groceries', 6890], [4, 'Blue Bottle Coffee', 'cat_coffee', 575], [6, 'Shell', 'cat_fuel', 4630],
+    [1, 'Rent', 'cat_housing', 145000], [3, 'Whole Foods', 'cat_groceries', 6890], [4, 'Blue Bottle Coffee', 'cat_dining', 575], [6, 'Shell', 'cat_transport', 4630],
     [8, 'Corner Bistro', 'cat_dining', 4210], [9, 'Streaming', 'cat_subscriptions', 1549], [11, 'Trader Joe’s', 'cat_groceries', 5540], [13, 'Bookshop', 'cat_shopping', 3120],
-    [15, 'Blue Bottle Coffee', 'cat_coffee', 575], [17, 'Whole Foods', 'cat_groceries', 7350], [18, 'Electricity', 'cat_utilities', 8600], [20, 'Cinema', 'cat_entertainment', 2800],
-    [22, 'Phone', 'cat_internet', 6500], [24, 'Trader Joe’s', 'cat_groceries', 4980], [26, 'Shell', 'cat_fuel', 4390], [27, 'Corner Bistro', 'cat_dining', 3650],
+    [15, 'Blue Bottle Coffee', 'cat_dining', 575], [17, 'Whole Foods', 'cat_groceries', 7350], [18, 'Electricity', 'cat_utilities', 8600], [20, 'Cinema', 'cat_entertainment', 2800],
+    [22, 'Phone', 'cat_internet', 6500], [24, 'Trader Joe’s', 'cat_groceries', 4980], [26, 'Shell', 'cat_transport', 4390], [27, 'Corner Bistro', 'cat_dining', 3650],
   ];
   const { y: ty, m: tm } = parseISO(today);
   for (let k = 1; k <= 5; k++) {

@@ -233,7 +233,7 @@ function matchCategory(words: string, cats: readonly Category[]): Category | nul
     return n.length > 2 && (w.includes(n) || n.split(/\s*&\s*|\s+and\s+/).some((part) => part.length > 2 && w === singular(part)));
   });
   if (contains.length === 1) return contains[0]!;
-  for (const [re, id] of CATEGORY_WORDS) if (re.test(words)) return cats.find((c) => c.id === id) ?? null;
+  for (const [re, ...ids] of CATEGORY_WORDS) if (re.test(words)) return ids.map((id) => cats.find((c) => c.id === id)).find((c) => !!c) ?? null;
   return null;
 }
 
@@ -345,7 +345,7 @@ export function interpretLocal(text: string, ctx: CaptureContext): LocalResult {
           const rest = lower.replace(merchant.toLowerCase(), '');
           const own = pool.find((x) => x.name.length > 3 && new RegExp(`\\b${singular(x.name.toLowerCase()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(rest));
           if (own) return own;
-          for (const [re, id] of CATEGORY_WORDS) if (re.test(rest)) return pool.find((x) => x.id === id) ?? null;
+          for (const [re, ...ids] of CATEGORY_WORDS) if (re.test(rest)) return ids.map((id) => pool.find((x) => x.id === id)).find((x) => !!x) ?? null;
           return null;
         })();
         if (byWords) { categoryId = byWords.id; categorySource = 'words'; }
@@ -355,7 +355,7 @@ export function interpretLocal(text: string, ctx: CaptureContext): LocalResult {
           const mem = merchant ? memory.get(merchantKey(merchant)) : undefined;
           if (mem?.categoryId && pool.some((x) => x.id === mem.categoryId)) { categoryId = mem.categoryId; categorySource = 'memory'; categoryWords = null; }
           else if (merchant) {
-            const r = suggestCategory(merchant, false, new Map(), '');
+            const r = suggestCategory(merchant, false, new Map(), '', new Set(pool.map((x) => x.id)));
             if (r.categoryId && pool.some((x) => x.id === r.categoryId)) { categoryId = r.categoryId; categorySource = 'rule'; }
           }
         }

@@ -39,7 +39,7 @@ describe('SQLiteAdapter + mobile crypto provider', () => {
       const { store } = await WorkspaceStore.create(adapter, provider, 'phone passphrase here', { withRecoveryKey: true, now: NOW });
       await store.apply(onboard(store.ctx(NOW, TODAY), { checkingBalanceCents: 120000, pay: { schedule: { freq: 'weekly', interval: 2, anchor: '2026-09-12' }, amountCents: 180000 } }));
       const acct = store.data.accounts[0]!;
-      await store.apply(addTransaction(store.ctx(NOW, TODAY), { kind: 'expense', accountId: acct.id, date: TODAY, amountCents: 650, merchant: 'Corner Cafe', categoryId: 'cat_coffee' }).ops);
+      await store.apply(addTransaction(store.ctx(NOW, TODAY), { kind: 'expense', accountId: acct.id, date: TODAY, amountCents: 650, merchant: 'Corner Cafe', categoryId: 'cat_dining' }).ops);
       // The sensitive values, exactly as they appear in a record's plaintext JSON.
       const plaintextOf = (x: unknown) => JSON.stringify(x);
       const secrets = ['"merchant":"Corner Cafe"', '"amountCents":-650', '"name":"Paycheck"', `"name":"${acct.name}"`, '120000', 'Corner Cafe', 'Paycheck', acct.name];

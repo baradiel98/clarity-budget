@@ -111,7 +111,7 @@ export function ImportPage() {
       const settings: ImportSettings = { hasHeader, columns, dateFormat, decimalSeparator: decimal, signConvention: sign };
       const p = await client.current!.preview(settings, {
         account, accounts: data.accounts, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions,
-        importBatches: data.importBatches, fileHash: file.hash, today,
+        importBatches: data.importBatches, fileHash: file.hash, today, categories: data.categories,
       });
       setPreview(p);
       setRows(p.candidates.map((c) => ({ ...c, editKind: c.looksLikeTransfer ? 'transfer' : c.kind, editCategory: c.categoryId, otherAccountId: c.suggestedOtherAccountId ?? '', linkOccurrence: !!c.occurrenceMatch?.strong, matchChoice: null })));
