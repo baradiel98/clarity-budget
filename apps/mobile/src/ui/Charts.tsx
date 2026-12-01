@@ -1,0 +1,184 @@
+import { useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { REPORTS_UI, type SpendingShare, type WeekSpending } from '@clarity/data';
+import type { UpcomingItem } from '@clarity/engine';
+import { formatCents, formatShortDate, formatWeekdayDate } from '@clarity/shared';
+import { CatCircle } from './CatCircle';
+import { Money } from './Money';
+import { T } from './Text';
+import { rgba, useTheme } from './theme';
+
+/**
+ * Phase 10L: the web's charts on the phone (apps/web/src/ui/Runway.tsx, WeekBars.tsx, SpendingRing.tsx). Each draws
+ * only figures the shared view models already give (no new arithmetic) and is described in words for screen readers.
+ */
+
+function daysBetween(a: string, b: string): number {
+  const t = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
+  return Math.round((t(b) - t(a)) / 86_400_000);
+}
+
+/** Safe to Spend's period as a line: paydays above, cash bills and transfers below, the lowest point as a ring. */
+export function Runway({ today, end, items, low, currency }: { today: string; end: string; items: readonly UpcomingItem[]; low: { date: string; cents: number }; currency: string }) {
+  const { c } = useTheme();
+  const span = Math.max(1, daysBetween(today, end));
+  const pct = (date: string) => (Math.min(span, Math.max(0, daysBetween(today, date))) / span) * 100;
+  const inRange = items.filter((u) => u.affectsCash && u.status !== 'skipped' && u.date >= today && u.date <= end);
+  const ins = inRange.filter((u) => u.isIncome);
+  const outs = inRange.filter((u) => !u.isIncome);
+  const summary = `From today to ${formatShortDate(end)}: ${ins.length} payday${ins.length === 1 ? '' : 's'} and ${outs.length} bill${outs.length === 1 ? '' : 's'} or transfer${outs.length === 1 ? '' : 's'}; lowest ${formatCents(low.cents, currency)} on ${formatShortDate(low.date)}.`;
+  const at = (p: number, w: number) => ({ left: `${p}%` as const, marginLeft: -w / 2 });
+  return (
+    <View testID="runway" style={{ marginTop: 14, marginBottom: 4 }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={summary} testID="runway-pic" style={{ height: 96 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 44, height: 8, borderRadius: 4, overflow: 'hidden' }}>
+          <Svg width="100%" height="8">
+            <Defs><LinearGradient id="rw" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={c.accent} /><Stop offset="1" stopColor={c.accent} stopOpacity={0.3} /></LinearGradient></Defs>
+            <Rect x="0" y="0" width="100%" height="8" fill="url(#rw)" />
+          </Svg>
+        </View>
+        {ins.map((u) => (
+          <View key={u.id} testID="runway-in" style={{ position: 'absolute', top: 18, height: 24, width: 8, alignItems: 'center', ...at(pct(u.date), 8) }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.positive }} />
+            <View style={{ width: 2, flex: 1, backgroundColor: c.positive }} />
+          </View>
+        ))}
+        {outs.map((u) => <View key={u.id} testID="runway-out" style={{ position: 'absolute', top: 54, height: 16, width: 2, borderRadius: 1, backgroundColor: c.textTertiary, opacity: 0.55, ...at(pct(u.date), 2) }} />)}
+        <View testID="runway-low" style={{ position: 'absolute', top: 38, width: 20, height: 20, borderRadius: 10, borderWidth: 3, borderColor: low.cents < 0 ? c.negative : c.textTertiary, backgroundColor: c.surface, ...at(pct(low.date), 20) }} />
+        <T variant="caption" color="textTertiary" style={{ position: 'absolute', left: 0, bottom: 0 }}>Today</T>
+        <T variant="caption" color="textTertiary" style={{ position: 'absolute', right: 0, bottom: 0 }}>{formatShortDate(end)}</T>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Legend color={c.positive}>Paydays</Legend>
+        <Legend color={rgba(c.textTertiary, 0.55)}>Bills and transfers</Legend>
+      </View>
+    </View>
+  );
+}
+
+function Legend({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+      <T variant="caption" color="textTertiary">{children}</T>
+    </View>
+  );
+}
+
+/** "Spent in the last 7 days": spending in words, one bar per day stacked by category (bars are purchases). */
+export function WeekBars({ week, colors, names, currency }: { week: WeekSpending; colors: ReadonlyMap<string, string>; names: ReadonlyMap<string, string>; currency: string }) {
+  const { c } = useTheme();
+  const fmt = (x: number) => formatCents(x, currency);
+  const top = week.topDay;
+  return (
+    <View testID="week-spending">
+      <T variant="callout" color="textTertiary" style={{ fontFamily: 'Inter_500Medium' }}>Spent in the last 7 days</T>
+      <Money cents={week.spendingCents} currency={currency} variant="title1" testID="week-total" style={{ fontFamily: 'Inter_700Bold' }} />
+      <View accessible accessibilityRole="image" accessibilityLabel={`Purchases by day. ${week.days.map((d) => `${formatWeekdayDate(d.date)}: ${fmt(d.purchasesCents)}`).join('; ')}.`} testID="week-pic">
+        <View style={{ flexDirection: 'row', gap: 10, height: 110, alignItems: 'flex-end', marginTop: 12, borderBottomWidth: 1, borderBottomColor: c.border }}>
+          {week.days.map((d) => (
+            <View key={d.date} testID="week-col" style={{ flex: 1, height: '100%', justifyContent: 'flex-end', gap: 2 }}>
+              {d.parts.length === 0 ? <View style={{ height: 3, borderRadius: 2, backgroundColor: c.surfacePressed }} /> : [...d.parts].reverse().map((p, i) => (
+                <View key={p.categoryId ?? 'none'} testID="week-part" style={{ height: `${(p.cents * 100) / week.max}%`, minHeight: 3, backgroundColor: (p.categoryId && colors.get(p.categoryId)) || c.textTertiary, borderTopLeftRadius: i === 0 ? 7 : 3, borderTopRightRadius: i === 0 ? 7 : 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 }} />
+              ))}
+            </View>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+          {week.days.map((d) => {
+            const today = d.date === week.to;
+            return (
+              <View key={d.date} style={{ flex: 1, alignItems: 'center' }}>
+                <T variant="caption" color={today ? 'accent' : 'textTertiary'}>{formatWeekdayDate(d.date).slice(0, 1)}</T>
+                <T variant="footnote" color={today ? 'accent' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }}>{Number(d.date.slice(8))}</T>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+      <T variant="footnote" color="textTertiary" style={{ marginTop: 10 }} testID="week-note">
+        {top ? `Most on ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, mostly ${names.get(top.categoryId)}` : ''}. ` : 'Nothing bought in these days. '}
+        Recorded spending only{week.refundsCents > 0 ? `; bars show purchases, ${fmt(week.refundsCents)} came back as refunds` : ''}.
+      </T>
+    </View>
+  );
+}
+
+const R = 78;
+const RW = 22;
+const RC = 2 * Math.PI * R;
+const SHOWN = 5;
+
+/** "Where it went": the month's purchases by category as a ring, spending in the centre, the list in words below. */
+export function SpendingRing({ share, colors, icons, currency, monthName }: { share: SpendingShare; colors: ReadonlyMap<string, string>; icons: ReadonlyMap<string, string>; currency: string; monthName: string }) {
+  const { c } = useTheme();
+  const [more, setMore] = useState(false);
+  let offset = 0;
+  const gap = share.slices.length > 1 ? 2.2 : 0;
+  const color = (id: string | null) => (id && colors.get(id)) || c.textTertiary;
+  const row = (s: SpendingShare['slices'][number], i: number) => (
+    <View key={s.id ?? 'none'} testID={`ring-${s.id ?? 'none'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
+      <CatCircle icon={s.id ? icons.get(s.id) : 'tag'} color={color(s.id)} />
+      <View style={{ flex: 1 }}>
+        <T style={{ fontFamily: 'Inter_500Medium' }}>{s.name}</T>
+        <T variant="footnote" color="textTertiary">{s.pct}% of purchases</T>
+      </View>
+      <Money cents={s.cents} currency={currency} style={{ fontFamily: 'Inter_600SemiBold' }} />
+    </View>
+  );
+  return (
+    <View testID="spending-ring">
+      <View style={{ alignItems: 'center', justifyContent: 'center', marginVertical: 6 }}>
+        {/* only the drawing is hidden from screen readers; the total in its centre is read */}
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width={200} height={200} viewBox="0 0 200 200">
+          <Circle cx={100} cy={100} r={R} fill="none" stroke={c.surfacePressed} strokeWidth={RW} />
+          {share.slices.map((s) => {
+            const len = (s.cents / share.purchasesCents) * RC;
+            const el = <Circle key={s.id ?? 'none'} cx={100} cy={100} r={R} fill="none" stroke={color(s.id)} strokeWidth={RW} strokeDasharray={`${Math.max(0.6, len - gap)} ${RC}`} strokeDashoffset={-offset} transform="rotate(-90 100 100)" />;
+            offset += len;
+            return el;
+          })}
+        </Svg>
+        </View>
+        <View style={{ position: 'absolute', alignItems: 'center' }} accessible testID="ring-centre">
+          <Money cents={share.spendingCents} currency={currency} variant="title2" testID="ring-total" style={{ fontFamily: 'Inter_700Bold' }} />
+          <T variant="footnote" color="textTertiary">spent in {monthName}</T>
+        </View>
+      </View>
+      {share.slices.slice(0, SHOWN).map(row)}
+      {share.slices.length > SHOWN && (
+        <>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore((v) => !v)} testID="ring-more" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{more ? 'Show fewer' : `${share.slices.length - SHOWN} more categor${share.slices.length - SHOWN === 1 ? 'y' : 'ies'}`}</T>
+          </Pressable>
+          {more && share.slices.slice(SHOWN).map((s, i) => row(s, i + 1))}
+        </>
+      )}
+      <T variant="footnote" color="textTertiary" style={{ marginTop: 6 }}>
+        {share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}
+        Recorded spending only, budgeted or not. Shares are of purchases.
+      </T>
+    </View>
+  );
+}
+
+const BR = 21;
+const BC = 2 * Math.PI * BR;
+
+/** A budget's progress ring around its category circle: spent of budget (red when over), a dot for today. */
+export function BudgetRing({ pct, over, monthPct, color, icon }: { pct: number; over: boolean; monthPct: number | null; color: string | undefined; icon: string | undefined }) {
+  const { c } = useTheme();
+  const a = ((monthPct ?? 0) / 100) * 2 * Math.PI;
+  return (
+    <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }} testID="budget-ring">
+      <Svg width={48} height={48} viewBox="0 0 48 48" style={{ position: 'absolute' }}>
+        <Circle cx={24} cy={24} r={BR} fill="none" stroke={c.surfacePressed} strokeWidth={4} />
+        <Circle testID="budget-ring-fill" cx={24} cy={24} r={BR} fill="none" stroke={over ? c.negative : color ?? c.accent} strokeWidth={4} strokeLinecap="round" strokeDasharray={`${Math.max(0.01, (pct / 100) * BC)} ${BC}`} transform="rotate(-90 24 24)" />
+        {monthPct !== null && <Circle testID="budget-ring-today" cx={24 + BR * Math.sin(a)} cy={24 - BR * Math.cos(a)} r={2.2} fill={c.text} />}
+      </Svg>
+      <CatCircle icon={icon} color={color} size={34} />
+    </View>
+  );
+}

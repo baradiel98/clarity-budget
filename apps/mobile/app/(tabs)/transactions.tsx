@@ -10,8 +10,10 @@ import { setAddPrefill } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
 import { Badge } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
-import { CategoryIcon } from '../../src/ui/icons';
-import { IconBubble } from '../../src/ui/ListRow';
+import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
+import { cardShadow } from '../../src/ui/Card';
+import { TopActions, Wash } from '../../src/ui/Screen';
+import { reportScroll } from '../../src/state/tabBar';
 import { Money } from '../../src/ui/Money';
 import { Segmented } from '../../src/ui/Segmented';
 import { T } from '../../src/ui/Text';
@@ -26,7 +28,8 @@ export default function Transactions() {
   const { store } = useStore();
   const run = useRun();
   const toast = useToast();
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
+  const colors = useCategoryColors(data.categories);
   const insets = useSafeAreaInsets();
   const cur = data.settings.baseCurrency;
   const [q, setQ] = useState('');
@@ -56,11 +59,15 @@ export default function Transactions() {
         sections={sections}
         keyExtractor={(t) => t.id}
         stickySectionHeadersEnabled
-        contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 16, paddingBottom: insets.bottom + 120 }}
+        onScroll={reportScroll}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 120 }}
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <T variant="display" accessibilityRole="header">{TERMS.tabs.transactions}</T>
+            <Wash />
+            <TopActions />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+              <T variant="display" accessibilityRole="header" style={{ flex: 1, fontSize: 30, lineHeight: 36, fontFamily: 'Inter_700Bold', letterSpacing: -0.6 }}>{TERMS.tabs.transactions}</T>
               <Pressable accessibilityRole="button" accessibilityLabel="Clarity Capture" onPress={() => router.push('/capture')} hitSlop={10}><Sparkles size={22} color={c.accent} /></Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={TERMS.importStatement} onPress={() => router.push('/import')} hitSlop={10}><Upload size={22} color={c.accent} /></Pressable>
             </View>
@@ -69,10 +76,19 @@ export default function Transactions() {
               <View style={{ position: 'absolute', left: 12, top: 14 }} pointerEvents="none"><Search size={18} color={c.textTertiary} /></View>
             </View>
             <Segmented label="Period" value={period} onChange={setPeriod} options={[{ value: 'this', label: 'This month' }, { value: 'last', label: 'Last month' }, { value: '90', label: '90 days' }, { value: 'all', label: 'All' }]} />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: c.surface, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: c.border }}>
-              <View><T variant="caption" color="textTertiary">Income</T><Money cents={totals.incomeCents} currency={cur} color="positive" variant="headline" /></View>
-              <View><T variant="caption" color="textTertiary">Spending</T><Money cents={totals.spendingCents} currency={cur} variant="headline" /></View>
-              <View><T variant="caption" color="textTertiary">Net</T><Money cents={totals.netCents} currency={cur} sign="always" variant="headline" color={totals.netCents < 0 ? 'negative' : 'text'} /></View>
+            {/* Phase 10L (the web's 10I summary): income and spending side by side, one split bar in proportion, the net */}
+            <View testID="tx-summary" style={[{ backgroundColor: c.surface, borderRadius: 22, padding: 18 }, cardShadow(scheme)]}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
+                <View><T variant="callout" color="textTertiary">Income</T><Money cents={totals.incomeCents} currency={cur} variant="title2" testID="tx-income" style={{ fontFamily: 'Inter_700Bold' }} /></View>
+                <View style={{ alignItems: 'flex-end', marginLeft: 'auto' }}><T variant="callout" color="textTertiary">Spending</T><Money cents={totals.spendingCents} currency={cur} variant="title2" testID="tx-spending" style={{ fontFamily: 'Inter_700Bold' }} /></View>
+              </View>
+              {(totals.incomeCents > 0 || totals.spendingCents > 0) && (
+                <View style={{ flexDirection: 'row', height: 10, gap: 3, marginTop: 12, marginBottom: 8 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="tx-split">
+                  {totals.incomeCents > 0 && <View testID="tx-split-income" style={{ flex: totals.incomeCents, borderRadius: 5, backgroundColor: c.positive }} />}
+                  {totals.spendingCents > 0 && <View testID="tx-split-spending" style={{ flex: totals.spendingCents, borderRadius: 5, backgroundColor: c.accent }} />}
+                </View>
+              )}
+              <T variant="callout" color="textTertiary" testID="tx-net">Net <Money cents={totals.netCents} currency={cur} sign="always" variant="callout" color={totals.netCents < 0 ? 'negative' : 'positive'} style={{ fontFamily: 'Inter_700Bold' }} /></T>
             </View>
             {plannedCount > 0 ? <T variant="footnote" color="textSecondary" testID="tx-planned-note">{TX_PLANNED_NOT_INCLUDED(plannedCount)}</T> : null}
             {currencyNote ? <T variant="footnote" color="textSecondary" testID="tx-currency-note">{currencyNote}</T> : null}
@@ -106,9 +122,9 @@ export default function Transactions() {
               accessibilityHint="Opens the transaction. Long press to delete."
               onPress={() => { setAddPrefill({ editId: t.id }); router.push('/add'); }}
               onLongPress={() => { const why = deleteProblem(data, t.id); if (why) { Alert.alert("Can't delete this payment", why); return; } Alert.alert('Delete this transaction?', title, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, t.id), { undoLabel: 'Delete' }); if (r.ok) toast({ message: 'Transaction deleted', action: { label: 'Undo', run: () => void store.undo() } }); else toast({ message: `Nothing was deleted: ${r.errors.map((e) => e.message).join(' ')}` }); } }]); }}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, backgroundColor: c.surface, paddingHorizontal: 12, borderRadius: 14, marginBottom: 6, opacity: pressed ? 0.7 : 1 })}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, backgroundColor: c.surface, paddingHorizontal: 14, borderRadius: 16, marginBottom: 6, opacity: pressed ? 0.7 : 1 })}
             >
-              <IconBubble tone={t.amountCents > 0 && t.kind !== 'transfer' ? 'inflow' : 'neutral'}><CategoryIcon name={t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon} color={t.amountCents > 0 && t.kind !== 'transfer' ? c.positive : c.textSecondary} /></IconBubble>
+              <CatCircle icon={t.kind === 'transfer' || t.kind === 'adjustment' ? t.kind : cat?.icon} inflow={t.amountCents > 0 && t.kind !== 'transfer'} color={t.amountCents <= 0 && t.kind !== 'transfer' && !t.splits?.length && t.categoryId ? colors.get(t.categoryId) : undefined} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T numberOfLines={1} style={{ fontFamily: 'Inter_500Medium' }}>{title}</T>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>

@@ -331,6 +331,28 @@ blue header band from those references was left out (it conflicts with the 10I d
   mortgage, Utilities, Internet & phone, Insurance, Subscriptions, Other (income: Paycheck, Other income). Existing
   workspaces keep theirs; anyone can add more in Settings.
 
+## Phase 10L: the mobile app in the same design (current)
+
+The Expo app now follows the web's 10I–10K design with native components (no new dependencies: React Native
+`Animated` and `PanResponder`, and `react-native-svg`, already used).
+
+- **Shell:** the blue wash at the top of each tab page; the date above a left-aligned 30 pt title; white cards (radius
+  22, soft shadow; flat with a hairline in dark mode); 13 pt uppercase section titles.
+- **Top actions:** Ask Clarity, Clarity Capture and More as 44 pt glass circles at the top right of every tab page.
+- **Tab bar:** Home, Transactions, Budget, Planning in a glass capsule (native Liquid Glass on iOS 26, blur on earlier
+  iOS, a translucent surface on Android) with a lighter lens on the current tab. Press and slide left or right to move
+  the lens; letting go opens that tab; tapping still works. Scrolling down slides the tabs (and the sample-data note)
+  away; scrolling up, the top or end of the page, or a page change brings them back. The Add button never hides. With a
+  screen reader on, the tabs never hide; with Reduce Motion, nothing animates. More is a tab route without a tab.
+- **Home:** Safe to Spend with the runway and the low point (its date on its own line), Upcoming with calendar tiles and
+  Mark paid / Record under the amount, Accounts, this month's budget, What happens next, Needs attention, This week
+  (last 7 days by category), Recent with category circles.
+- **Transactions:** Income and Spending side by side, the split bar, the Net; category circles in the list.
+- **Budget (now a tab, not in More):** Left to spend; Budgets with a progress ring per category (today's dot); Not
+  budgeted; categories with no spending collapsed; Where it went after the lists.
+- **Same numbers:** every figure comes from the same shared view models as the web (`buildHomeView`, `buildBudgetView`,
+  `buildWeekSpending`, `buildSpendingShare`, `balanceRows`), and the category colours from `categoryColorFor`.
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the

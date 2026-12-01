@@ -4,16 +4,24 @@ import { T } from './Text';
 import { radius, space, useTheme } from './theme';
 
 /**
- * Solid surface for information (glass is reserved for floating chrome). V1: every card is a plain surface,
- * the Home headline cards included (no glow, tint or gradient).
+ * Phase 10L (the web's 10I look): a white card, radius 22, with a soft shadow (flat in dark mode); glass is reserved for
+ * floating chrome. The title is a small uppercase section header.
  */
-export function Card({ title, right, children, style }: { title?: string; right?: ReactNode; children: ReactNode; style?: ViewStyle }) {
-  const { c } = useTheme();
+export const cardShadow = (scheme: 'light' | 'dark'): ViewStyle => (scheme === 'dark'
+  ? { borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' }
+  : { shadowColor: '#142850', shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 });
+
+/** 13 pt, bold, uppercase, tertiary grey (the web's card-title / group-title). */
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return <T variant="footnote" color="textTertiary" accessibilityRole="header" style={{ fontFamily: 'Inter_700Bold', fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', flexShrink: 1 }}>{children}</T>;
+}
+export function Card({ title, right, children, style, testID }: { title?: string; right?: ReactNode; children: ReactNode; style?: ViewStyle; testID?: string }) {
+  const { c, scheme } = useTheme();
   return (
-    <View style={[{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: space.xl }, style]}>
+    <View testID={testID} style={[{ backgroundColor: c.surface, borderRadius: radius.card, padding: 18 }, cardShadow(scheme), style]}>
       {(title || right) && (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
-          {title ? <T variant="footnote" color="textSecondary" style={{ fontFamily: 'Inter_600SemiBold' }} accessibilityRole="header">{title}</T> : <View />}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm, gap: 8 }}>
+          {title ? <SectionTitle>{title}</SectionTitle> : <View />}
           {right}
         </View>
       )}

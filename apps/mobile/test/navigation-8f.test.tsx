@@ -8,9 +8,10 @@ jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: any) => children }));
 const mockNavigateToTab = jest.fn();
+let mockTabIndex = 2;
 jest.mock('expo-router', () => {
-  const ROUTES = ['index', 'transactions', 'planning', 'settings'].map((name) => ({ key: `${name}-k`, name }));
-  const Tabs = ({ tabBar }: { tabBar: (p: unknown) => unknown }) => tabBar({ state: { index: 3, routes: ROUTES }, navigateToTab: mockNavigateToTab });
+  const ROUTES = ['index', 'transactions', 'budget', 'planning', 'settings'].map((name) => ({ key: `${name}-k`, name }));
+  const Tabs = ({ tabBar }: { tabBar: (p: unknown) => unknown }) => tabBar({ state: { index: mockTabIndex, routes: ROUTES }, navigateToTab: mockNavigateToTab });
   Tabs.Screen = () => null;
   return { router: { back: jest.fn(), push: jest.fn() }, Tabs, Stack: { Screen: () => null } };
 });
@@ -26,6 +27,7 @@ import TabsLayout from '../app/(tabs)/_layout';
 import MoreTab from '../app/(tabs)/settings';
 import { HomeView, type HomeActions } from '../src/features/Home';
 import { SubScreen } from '../src/ui/SubScreen';
+import { TopActions } from '../src/ui/Screen';
 import { T } from '../src/ui/Text';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
@@ -39,14 +41,32 @@ const text = (n: unknown): string => (n == null ? '' : typeof n === 'string' ? n
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); (router.push as jest.Mock).mockClear(); });
 
 describe('tab bar', () => {
-  it('four tabs and Add; the fourth is "More" (not "Settings"), selected on that screen, and opens it', async () => {
+  it('Phase 10L: Home, Transactions, Budget and Planning, then Add; the current tab is selected and each opens its screen', async () => {
+    mockTabIndex = 2; // Budget
     const ui = await render(<TabsLayout />);
     const tabs = ui.getAllByRole('tab');
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([TERMS.tabs.home, TERMS.tabs.transactions, TERMS.tabs.planning, 'More']);
-    expect(tabs[3]!.props.accessibilityState).toEqual({ selected: true });
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([TERMS.tabs.home, TERMS.tabs.transactions, 'Budget', TERMS.tabs.planning]);
+    expect(tabs.map((t) => t.props.accessibilityState)).toEqual([{ selected: false }, { selected: false }, { selected: true }, { selected: false }]);
     expect(ui.getByLabelText(TERMS.addTransaction)).toBeTruthy();
     await act(async () => { fireEvent.press(tabs[3]!); });
-    expect(mockNavigateToTab).toHaveBeenCalledWith('settings-k');
+    expect(mockNavigateToTab).toHaveBeenLastCalledWith('planning-k');
+    await act(async () => { fireEvent.press(ui.getByLabelText(TERMS.addTransaction)); });
+    expect(router.push).toHaveBeenLastCalledWith('/add');
+    await ui.unmount();
+  });
+
+  it('Phase 10L: on More (a page without a tab) no tab is selected and there is no lens; More is a top-right button', async () => {
+    mockTabIndex = 4; // settings
+    const ui = await render(<TabsLayout />);
+    expect(ui.getAllByRole('tab').map((t) => t.props.accessibilityState)).toEqual([{ selected: false }, { selected: false }, { selected: false }, { selected: false }]);
+    expect(ui.queryByTestId('tab-lens')).toBeNull();
+    await ui.unmount();
+    const top = await render(<TopActions />);
+    expect(top.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ask Clarity', 'Clarity Capture', 'More']);
+    for (const [label, path] of [['Ask Clarity', '/ask'], ['Clarity Capture', '/capture'], ['More', '/settings']] as const) {
+      await act(async () => { fireEvent.press(top.getByLabelText(label)); });
+      expect(router.push).toHaveBeenLastCalledWith(path);
+    }
   });
 });
 
@@ -72,20 +92,13 @@ describe('Home', () => {
   const home = (a: HomeActions, insightCount?: number) => render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={a} insightCount={insightCount} />);
   const order = (ui: Awaited<ReturnType<typeof home>>, ids: string[]) => { const json = JSON.stringify(ui.toJSON()); return ids.map((id) => json.indexOf(`"testID":"${id}"`)); };
 
-  it('Ask and Capture are two actions above Safe to Spend; the large Capture card and the small Ask line are gone', async () => {
+  it('Phase 10L: Home leads with Safe to Spend (Ask and Capture are the top-right buttons, not on Home); then Upcoming and Accounts', async () => {
     const a = actions();
     const ui = await home(a);
-    const [acts, ask, cap, sts, bal] = order(ui, ['home-actions', 'home-ask', 'capture-launch', 'safe-to-spend', 'recorded-balance']);
-    expect(acts).toBeGreaterThan(-1);
-    expect([acts! < ask!, ask! < cap!, cap! < sts!, sts! < bal!]).toEqual([true, true, true, true]);
-    expect(ui.queryByTestId('home-ask-line')).toBeNull();
+    for (const id of ['home-actions', 'home-ask', 'capture-launch', 'home-ask-line']) expect(ui.queryByTestId(id)).toBeNull();
     expect(ui.queryByText('Tell Clarity what you spent. We’ll organize it for you.')).toBeNull();
-    expect(within(ui.getByTestId('home-ask')).getByText('Ask Clarity')).toBeTruthy();
-    expect(within(ui.getByTestId('capture-launch')).getByText('Clarity Capture')).toBeTruthy();
-    await act(async () => { fireEvent.press(ui.getByTestId('home-ask')); });
-    await act(async () => { fireEvent.press(ui.getByTestId('capture-launch')); });
-    expect((a.open as jest.Mock).mock.calls).toEqual([['/ask'], ['/capture']]);
-    for (const id of ['home-ask', 'capture-launch']) expect(ui.getByTestId(id).props.accessibilityRole).toBe('button');
+    const [sts, up, acc, bal] = order(ui, ['safe-to-spend', 'upcoming', 'accounts-card', 'recorded-balance']);
+    expect([sts! > -1, sts! < up!, up! < acc!, acc! < bal!]).toEqual([true, true, true, true]);
   });
 
   it('Insights: no entry without findings; with findings one entry after the forecast and before recent transactions', async () => {

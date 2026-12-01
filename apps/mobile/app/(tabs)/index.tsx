@@ -14,7 +14,7 @@ export default function Home() {
   const insightCount = useInsightCount();
   const backup = demo ? { due: false, reason: null } : backupDue(data, Date.now());
   return (
-    <Screen title={formatMonthYear(today).split(' ')[0]} subtitle={formatWeekdayDate(today)}>
+    <Screen title={formatMonthYear(today)} kicker={formatWeekdayDate(today)}>
       <HomeView
         data={data}
         today={today}

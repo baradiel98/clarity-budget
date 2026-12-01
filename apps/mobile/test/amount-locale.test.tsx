@@ -23,7 +23,7 @@ const mockRerender = new Set<() => void>();
 
 import Accounts, { UpdateBalancePanel } from '../app/manage/accounts';
 import Preferences from '../app/manage/preferences';
-import BudgetScreen from '../app/budget';
+import BudgetScreen from '../app/(tabs)/budget';
 import { CaptureView } from '../src/features/Capture';
 import { captureStore } from '../src/state/capture';
 import { AmountNote } from '../src/ui/AmountNote';

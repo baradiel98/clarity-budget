@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Activity, BarChart3, Database, FileUp, KeyRound, Layers, Lightbulb, Lock, MessageSquareText, PieChart, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Wallet } from 'lucide-react-native';
+import { Activity, BarChart3, Database, FileUp, KeyRound, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Wallet } from 'lucide-react-native';
 import { DESTINATIONS, NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
 import { confirmWipe } from '../../src/features/Lock';
 import { useSession, useStore } from '../../src/state/session';
@@ -22,8 +22,7 @@ export default function SettingsTab() {
         <ListRow icon={ic(MessageSquareText, c.accent)} title={DESTINATIONS.ask.title} subtitle={DESTINATIONS.ask.subtitle} onPress={go('/ask')} chevron testID="more-ask" />
         <ListRow icon={ic(Lightbulb, c.accent)} title={DESTINATIONS.insights.title} subtitle={DESTINATIONS.insights.subtitle} onPress={go('/insights')} chevron testID="settings-insights" />
         <ListRow icon={ic(Sparkles, c.accent)} title={DESTINATIONS.capture.title} subtitle={DESTINATIONS.capture.subtitle} onPress={go('/capture')} chevron testID="more-capture" />
-        {/* Phase 8G: Budget and Reports, in the same order as the web's More dialog */}
-        <ListRow icon={ic(PieChart, c.accent)} title={DESTINATIONS.budget.title} subtitle={DESTINATIONS.budget.subtitle} onPress={go('/budget')} chevron testID="more-budget" />
+        {/* Phase 10L: Budget is a tab now (as on the web); Reports stays here */}
         <ListRow icon={ic(BarChart3, c.accent)} title={DESTINATIONS.reports.title} subtitle={DESTINATIONS.reports.subtitle} onPress={go('/reports')} chevron last testID="more-reports" />
       </Card>
       <T variant="headline" accessibilityRole="header" style={{ marginBottom: -6 }}>{TERMS.tabs.settings}</T>

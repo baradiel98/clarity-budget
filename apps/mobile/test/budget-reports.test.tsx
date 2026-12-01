@@ -35,7 +35,7 @@ jest.mock('../src/state/session', () => {
 
 import { router } from 'expo-router';
 import MoreTab from '../app/(tabs)/settings';
-import BudgetScreen from '../app/budget';
+import BudgetScreen from '../app/(tabs)/budget';
 import ReportsScreen from '../app/reports';
 import { ThemeProvider } from '../src/ui/theme';
 import { buildMixedCurrencyWorkspace, MIXED_TODAY } from '../../../packages/data/test/fixtures/mixed-currency';
@@ -54,20 +54,22 @@ const withBudget = (d: WorkspaceData, id: string, cents: number | null): Workspa
 beforeEach(() => { mockData = buildMixedCurrencyWorkspace(); (router.push as jest.Mock).mockClear(); });
 
 describe('navigation', () => {
-  it('More lists Budget and Reports after Clarity Capture; each opens its screen; Back says "Back to More"', async () => {
+  it('Phase 10L: Budget is a tab (not in More, no Back); More lists Reports after Clarity Capture and Reports says "Back to More"', async () => {
     const ui = await render(<MoreTab />);
     const json = JSON.stringify(ui.toJSON());
     const at = (id: string) => json.indexOf(`"testID":"${id}"`);
-    expect([at('more-capture') < at('more-budget'), at('more-budget') < at('more-reports'), at('more-reports') > -1]).toEqual([true, true, true]);
-    await press(ui.getByTestId('more-budget'));
+    expect(ui.queryByTestId('more-budget')).toBeNull();
+    expect([at('more-capture') > -1, at('more-capture') < at('more-reports')]).toEqual([true, true]);
     await press(ui.getByTestId('more-reports'));
-    expect((router.push as jest.Mock).mock.calls).toEqual([['/budget'], ['/reports']]);
+    expect((router.push as jest.Mock).mock.calls).toEqual([['/reports']]);
     await ui.unmount();
-    for (const Screen of [BudgetScreen, ReportsScreen]) {
-      const s = await render(<Screen />);
-      expect(s.getByLabelText('Back to More')).toBeTruthy();
-      await s.unmount();
-    }
+    const r = await render(<ReportsScreen />);
+    expect(r.getByLabelText('Back to More')).toBeTruthy();
+    await r.unmount();
+    const bud = await render(<BudgetScreen />);
+    expect(bud.queryByLabelText('Back to More')).toBeNull();
+    expect(bud.getByRole('header', { name: 'Budget' })).toBeTruthy();
+    await bud.unmount();
   });
 });
 
@@ -96,14 +98,19 @@ describe('Budget', () => {
     expect(content(din)).toContain('$75.00 of $100.00');
     expect(content(din)).toContain('$25.00 left');
     expect(within(din).getByLabelText('75% of budget spent')).toBeTruthy();
-    // a category without a budget says so and has no bar
+    // Phase 10L (as the web): budgeted first, then spending without a budget; categories with neither are collapsed
+    const allRows = v.groups.flatMap(([, rows]) => rows);
+    const idle = allRows.filter((r) => r.budgetCents === null && r.spentCents === 0 && !v.plannedByCategory.get(r.categoryId));
+    expect(idle.length).toBeGreaterThan(0);
+    for (const r of idle) expect(ui.queryByTestId(`budget-${r.categoryId}`)).toBeNull();
+    await press(ui.getByTestId('budget-idle'));
+    // a category without a budget says so and has no ring
     expect(content(ui.getByTestId('budget-cat_health'))).toContain(BUDGET_UI.notBudgeted);
     expect(within(ui.getByTestId('budget-cat_health')).queryByLabelText(/of budget spent/)).toBeNull();
-    // every row the shared view lists is on screen, grouped
-    for (const [group, rows] of v.groups) {
-      expect(ui.getAllByText(group).length).toBeGreaterThan(0);
-      for (const r of rows) expect(ui.getByTestId(`budget-${r.categoryId}`)).toBeTruthy();
-    }
+    // every row the shared view lists is now on screen
+    for (const r of allRows) expect(ui.getByTestId(`budget-${r.categoryId}`)).toBeTruthy();
+    const json = JSON.stringify(ui.toJSON());
+    expect(json.indexOf('"testID":"budget-budgeted"')).toBeLessThan(json.indexOf('"testID":"budget-unbudgeted"'));
   });
 
   it('months: back to October (USD 80.00 groceries; EUR still named), Next is disabled on the current month', async () => {

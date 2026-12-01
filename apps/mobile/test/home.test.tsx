@@ -27,7 +27,9 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     expect(ui.getByTestId('sts-next')).toHaveTextContent(X.safeToSpendNext);
     // Safe to Spend's own low is on its card, named by its span (the date is shown once there)
     expect(ui.getByTestId('recorded-balance')).toHaveTextContent(X.recordedBalance);
-    expect(ui.getByTestId('sts-low')).toHaveTextContent(`${X.stsLow}${X.stsLowAmount}`, { exact: false });
+    // Phase 10L: the date sits on its own line under the label (as the web on phones); the spoken line keeps the full words
+    expect(ui.getByTestId('sts-low')).toHaveTextContent(`${X.stsLow.replace(' · ', '')}${X.stsLowAmount}`, { exact: false });
+    expect(ui.getByTestId('sts-low').props.accessibilityLabel).toBe(`${X.stsLow}, ${X.stsLowAmount}`);
     expect(ui.getByTestId('lowest')).toHaveTextContent(`${X.lowest}${X.lowestSub}`, { exact: false });
     // repeats are hidden: the lowest before next income is this month's low; end of today is the recorded balance
     expect(ui.queryByTestId('lowest-before-income')).toBeNull();
@@ -62,7 +64,8 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     const ui = await show(data, '2027-01-10');
     expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('Short by$1,294.98');
     expect(ui.getByTestId('sts-caption')).toHaveTextContent('What is scheduled is more than your cash and reserve cover through Feb 28.', { exact: true }); // V2: no repeated date
-    expect(ui.getByTestId('sts-low')).toHaveTextContent('Lowest through Feb 28 · Jan 10−$1,094.98', { exact: false });
+    expect(ui.getByTestId('sts-low')).toHaveTextContent('Lowest through Feb 28Jan 10−$1,094.98', { exact: false });
+    expect(ui.getByTestId('sts-low').props.accessibilityLabel).toBe('Lowest through Feb 28 · Jan 10, −$1,094.98');
     expect(ui.getByTestId('sts-excluded')).toHaveTextContent('4 income items are not counted because the amount is estimated, unknown or not yet recorded.');
     for (const id of ['lowest', 'lowest-before-income', 'end-of-day']) expect(ui.queryByTestId(id)).toBeNull(); // all −$1,094.98 on Jan 10 (the two overdue full-balance card payments pay the Visa's $253.41 once)
     expect(ui.getByTestId('recorded-balance')).toHaveTextContent('$2,871.23');
@@ -75,7 +78,11 @@ describe('mobile Home shows the same figures as web (sample data, Nov 13, 2026)'
     const rows = ui.getAllByTestId('upcoming-row');
     expect(rows).toHaveLength(X.upcoming.length);
     X.upcoming.forEach(([date, name, status, amount], i) => {
-      expect(rows[i]).toHaveTextContent(`${name}${date}${status}${amount}`);
+      // Phase 10L: a calendar tile ("18" "Nov") and the action under the amount; the full date is in the spoken label
+      const [, mon, day] = /(\w+) (\d+)$/.exec(date)!;
+      const action = amount.startsWith('+') ? 'Record' : 'Mark paid';
+      expect(rows[i]).toHaveTextContent(`${day}${mon}${name}${status}${amount}${action}`);
+      expect(rows[i]!.props.accessibilityLabel).toContain(`${name}, ${date}.`);
     });
     expect(ui.queryByTestId('status-help')).toBeNull();
     await fireEvent.press(ui.getByText('What do these labels mean?'));
