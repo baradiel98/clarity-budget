@@ -161,8 +161,9 @@ export function Onboarding() {
         <Steps n={step + 1} />
         {step === 0 && (
           <>
-            <h1 className="t-title1">What's in your checking account right now?</h1>
-            <p className="muted t-callout">You can add savings, cash and cards later.</p>
+            <p className="muted t-callout" data-testid="onb-today" style={{ margin: 0 }}>Today, {formatWeekdayDate(session.today)}</p>
+            <h1 className="t-title1">How much is in your checking account today?</h1>
+            <p className="muted t-callout">Balance by day starts from this amount. You can add savings, cash and cards later.</p>
             <Field label="Current checking balance" hint={BALANCE_ENTRY_SHORT} error={errors.balance}>
               {(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed autoFocus />}
             </Field>

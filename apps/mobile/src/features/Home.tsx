@@ -20,7 +20,7 @@ import { useTheme } from '../ui/theme';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
-  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning' | '/insights' | '/ask' | '/budget' | '/manage/accounts') => void;
+  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning' | '/insights' | '/ask' | '/budget' | '/manage/accounts' | '/balance') => void;
   /** Open Add: record an upcoming occurrence, or edit a recorded transaction. */
   add: (prefill: AddPrefill) => void;
 }
@@ -178,7 +178,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       </Card>
 
       {/* 3. Accounts (Phase 10L, as the web): each account, then the recorded balance they add up to */}
-      <Card title="Accounts" testID="accounts-card">
+      <Card title="Accounts" right={<LinkButton title="See by day" onPress={() => actions.open('/balance')} />} testID="accounts-card">
         {accounts.rows.map((r, i) => (
           <View key={r.accountId} testID="account-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
             <View style={{ flex: 1 }}>

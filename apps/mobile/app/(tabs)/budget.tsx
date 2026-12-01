@@ -1,7 +1,10 @@
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { BUDGET_UI, budgetRowPct, buildBudgetView, buildSpendingShare, shiftMonth, updateCategory } from '@clarity/data';
+import { BUDGET_UI, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
+
+const RING_TAB = { planned: 'Planned', spent: 'Spent', left: 'Left' } as const;
+const RING_TITLE = { planned: 'How it’s planned', spent: 'Where it went', left: 'What’s left' } as const;
 import type { BudgetRow } from '@clarity/engine';
 import { centsToDecimalString, formatCents, formatMonthYear, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
 import { useData, useRun, useSession } from '../../src/state/session';
@@ -34,6 +37,8 @@ export default function BudgetScreen() {
   const [showIdle, setShowIdle] = useState(false);
   const v = useMemo(() => buildBudgetView(data, today, month), [data, today, month]);
   const share = useMemo(() => buildSpendingShare(data, today, month), [data, today, month]); // Phase 10L: Where it went
+  const [ringTab, setRingTab] = useState<BudgetRingTab>('spent');
+  const ring = useMemo(() => budgetRingSlices(v, share, ringTab), [v, share, ringTab]);
   const colors = useCategoryColors(data.categories);
   const icons = useMemo(() => new Map(data.categories.map((x) => [x.id, x.icon])), [data.categories]);
   const b = v.summary;
@@ -107,9 +112,24 @@ export default function BudgetScreen() {
         </Card>
       )}
 
-      {share.slices.length > 0 && (
-        <Card title="Where it went">
-          <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(v.from).split(' ')[0]!} />
+      {(share.slices.length > 0 || v.anyBudget) && (
+        <Card title={RING_TITLE[ringTab]}>
+          {/* Phase 10M (EveryDollar-style): the same ring shows what was planned, spent or is left */}
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.border, marginBottom: 6 }}>
+            {(['planned', 'spent', 'left'] as const).map((t) => (
+              <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: ringTab === t }} onPress={() => setRingTab(t)} testID={`ring-tab-${t}`}
+                style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: ringTab === t ? c.accent : 'transparent' }}>
+                <T variant="footnote" color={ringTab === t ? 'text' : 'textTertiary'} style={{ fontFamily: FONT.bold, letterSpacing: 0.8, textTransform: 'uppercase' }}>{RING_TAB[t]}</T>
+              </Pressable>
+            ))}
+          </View>
+          {ringTab === 'spent' ? (
+            share.slices.length > 0 ? <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(v.from).split(' ')[0]!} /> : <T color="textSecondary">{REPORTS_UI.noSpending}</T>
+          ) : ring.slices.length > 0 ? (
+            <SpendingRing share={{ ...share, slices: ring.slices, purchasesCents: ring.totalCents, spendingCents: ring.totalCents, refundsCents: 0 }} colors={colors} icons={icons} currency={cur} monthName=""
+              centre={ringTab === 'planned' ? 'budgeted' : 'left to spend'} pctOf={ringTab === 'planned' ? 'of the budget' : 'of what’s left'}
+              note={ringTab === 'planned' ? 'Your monthly budgets. Categories without a budget aren’t included.' : 'What is left of each budget this month; an overspent budget has nothing left.'} />
+          ) : <T color="textSecondary">{ringTab === 'planned' ? 'No budgets set yet.' : 'Nothing left in any budget this month.'}</T>}
         </Card>
       )}
     </Screen>

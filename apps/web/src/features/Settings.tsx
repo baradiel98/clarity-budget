@@ -312,7 +312,7 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
 
 const KIND_LABEL: Record<string, string> = { expense: 'Expense', income: 'Income', refund: 'Refund', transfer: 'Transfer', adjustment: 'Adjustment' };
 
-function BalanceDialog({ account, onClose }: { account: Account; onClose: () => void }) {
+export function BalanceDialog({ account, onClose }: { account: Account; onClose: () => void }) {
   const data = useData();
   const { today } = useSession();
   const run = useRun();

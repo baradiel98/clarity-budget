@@ -30,7 +30,7 @@ it('Onboarding: the first question shows the short line; the full balance explan
   const d = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
   mockData = { ...d, settings: { ...d.settings, onboardingComplete: false } };
   const ui = await render(<Onboarding />);
-  expect(ui.getByText(`${BALANCE_ENTRY_SHORT} You can add savings, cash and cards later.`)).toBeTruthy();
+  expect(ui.getByText(`${BALANCE_ENTRY_SHORT} Balance by day starts from this amount. You can add savings, cash and cards later.`)).toBeTruthy();
   expect(ui.queryByTestId('balance-more')).toBeNull();
   const toggle = ui.getByTestId('balance-more-toggle');
   expect(toggle.props.accessibilityRole).toBe('button');

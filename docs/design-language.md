@@ -331,7 +331,7 @@ blue header band from those references was left out (it conflicts with the 10I d
   mortgage, Utilities, Internet & phone, Insurance, Subscriptions, Other (income: Paycheck, Other income). Existing
   workspaces keep theirs; anyone can add more in Settings.
 
-## Phase 10L: the mobile app in the same design (current)
+## Phase 10L: the mobile app in the same design (current; 10M adds screens)
 
 The Expo app now follows the web's 10I–10K design with native components (no new dependencies: React Native
 `Animated` and `PanResponder`, and `react-native-svg`, already used).
@@ -354,6 +354,31 @@ The Expo app now follows the web's 10I–10K design with native components (no n
   budgeted; categories with no spending collapsed; Where it went after the lists.
 - **Same numbers:** every figure comes from the same shared view models as the web (`buildHomeView`, `buildBudgetView`,
   `buildWeekSpending`, `buildSpendingShare`, `balanceRows`), and the category colours from `categoryColorFor`.
+
+## Phase 10M: Balance by day, paychecks, table cards (web and mobile)
+
+The owner's EveryDollar screenshot was used for **look only, not features**: table cards, a month dropdown and the
+Planned / Spent / Left ring tabs. Copilot Money and Rocket Money were named as ideas; nothing was copied from them.
+
+- **Table card** (`.tcard` on web, `Card` with a right-aligned column label on mobile): an uppercase title row with
+  column labels at the right, hairline rows, and an optional footer action in accent blue ("+ Add paycheck").
+- **Balance by day** ("Your bank should show"): ‹ date › with a date picker and a Today button; a Recorded pill
+  (blue) for today and past days, a Projected pill (amber) for future days; the spendable cash as the headline figure;
+  "Should be in your bank" per account (Posted and Pending for recorded days, Projected otherwise); the day-by-day rows
+  (date and what changed, the change, the running balance in bold). Before an account's opening date it says "Not
+  known", never a guessed figure; beyond the Planning window it says how far projections run.
+- **Budget ring tabs:** PLANNED · SPENT · LEFT under the ring card title (uppercase, an accent underline on the chosen
+  tab); the same ring and category circles, with the centre reading "budgeted", "spent in …" or "left to spend". Spent
+  is the default. Web: the month name is also a dropdown ("November 2026 ▾") beside the arrows.
+- **Paydays:** "Next paydays" (date, paycheck name, +amount in green) after Income on Planning; the scheduled-item form
+  and onboarding show the next three dates as you choose them ("Next paydays: Fri, Nov 20 · Sat, Dec 5 · …"). Twice a
+  month takes any two days (chips 1st–28th and Last day on mobile; for a bill the labels say "date", not "payday").
+- **Entry points:** Home › Accounts "See by day"; Planning › a "Balance by day" link on the forecast summary card (not
+  in the header, which keeps its two actions: Planned expense and Add bill).
+- **Onboarding:** the first question asks for today's balance: "Today, Thu, Sep 3" above "How much is in your
+  checking account today?".
+- **Phone fit:** short card titles so the column label stays on one line ("The days before", "Until then" with the
+  account name at the right).
 
 ## Not yet done (later phases)
 

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, ChevronUp, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
-import { withRecordedActivity, catchUp, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
+import { withRecordedActivity, catchUp, nextPaydays, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
 import { annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence } from '@clarity/engine';
 import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE } from '@clarity/shared';
 import { LowPointPanel } from '../../src/features/LowPoint';
@@ -109,6 +109,7 @@ export default function Planning() {
     ]);
 
   const group = (kinds: RecurringItem['kind'][]) => data.recurring.filter((r) => kinds.includes(r.kind));
+  const paydays = useMemo(() => nextPaydays(data, today), [data, today]); // Phase 10M
   const monthly = (items: RecurringItem[]) => items.reduce((s, r) => s + (r.paused || r.amount.type === 'unknown' || r.amount.type === 'card_full_balance' ? 0 : monthlyEquivalentCents(r.schedule, r.amount.cents)), 0);
   const yearly = (items: RecurringItem[]) => items.reduce((s, r) => s + (r.paused || r.amount.type === 'unknown' || r.amount.type === 'card_full_balance' ? 0 : annualEquivalentCents(r.schedule, r.amount.cents)), 0);
 
@@ -143,6 +144,12 @@ export default function Planning() {
             />
           );
         })}
+        {addKind === 'income' && (
+          <Pressable accessibilityRole="button" testID="add-paycheck" onPress={() => { setRecurringEdit({ kind: 'income' }); router.push('/recurring'); }}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, borderTopWidth: items.length ? 1 : 0, borderTopColor: c.border, marginTop: items.length ? 4 : 8, opacity: pressed ? 0.6 : 1 })}>
+            <Plus size={17} color={c.accent} /><T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>Add paycheck</T>
+          </Pressable>
+        )}
         {monthly(items) > 0 && <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>About {''}<Money cents={monthly(items)} currency={cur} variant="footnote" color="textSecondary" /> a month{addKind === 'bill' ? ' · ' : ''}{addKind === 'bill' ? <Money cents={yearly(items)} currency={cur} variant="footnote" color="textSecondary" /> : null}{addKind === 'bill' ? ' a year' : ''}</T>}
       </Card>
     );
@@ -150,6 +157,7 @@ export default function Planning() {
 
   return (
     <Screen title={TERMS.tabs.planning} subtitle="Income, bills and transfers that shape your forecast.">
+      <Button kind="secondary" small title="Balance by day" testID="plan-by-day" onPress={() => router.push('/balance')} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 999 }} />
       {(pastDue.count > 0 || hadPastDue.current) && (
         <Card title={pastDue.count > 0 ? `${CATCHUP_TITLE} · ${CATCHUP_COUNT(pastDue.count)}` : CATCHUP_TITLE}>
           {pastDue.count === 0 ? (
@@ -310,6 +318,17 @@ export default function Planning() {
         ))}
       </Card>
       <Section title="Income" kinds={['income']} addKind="income" />
+      {/* Phase 10M: the next paydays across every paycheck, worked out from each schedule */}
+      {paydays.length > 0 && (
+        <Card title="Next paydays" right={<T variant="footnote" color="textTertiary">Amount</T>} testID="next-paydays">
+          {paydays.map((p, i) => (
+            <View key={`${p.recurringId}|${p.date}`} testID="payday-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
+              <View style={{ flex: 1 }}><T>{formatWeekdayDate(p.date)}</T><T variant="footnote" color="textTertiary">{p.name}</T></View>
+              {p.basis === 'unknown' ? <T color="textTertiary">Not set</T> : <T color="positive" style={{ fontFamily: 'Inter_600SemiBold' }}>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" color="positive" style={{ fontFamily: 'Inter_600SemiBold' }} /></T>}
+            </View>
+          ))}
+        </Card>
+      )}
       <Section title="Bills & subscriptions" kinds={['bill', 'subscription']} addKind="bill" />
       <Section title="Transfers & savings" kinds={['transfer', 'savings']} addKind="savings" />
     </Screen>

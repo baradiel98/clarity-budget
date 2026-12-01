@@ -200,7 +200,7 @@ export function Home() {
           </section>
           {/* 4. What you have (Phase 10B): the accounts, then the recorded balance they add up to, as one compact statement */}
           <section className="group balance-card" aria-labelledby="h-accounts">
-            <div className="group-head"><h2 className="group-title" id="h-accounts">Accounts</h2></div>
+            <div className="group-head"><h2 className="group-title" id="h-accounts">Accounts</h2><button className="btn-link" data-testid="home-by-day" onClick={() => navigate('/balance')}>See by day</button></div>
             {/* Phase 8F: the accounts behind these figures (the engine's balance lines; only when there are two or more) */}
             {accounts.rows.length > 0 && (
               <ul className="bal-rows" data-testid="balance-rows" aria-label="Accounts">

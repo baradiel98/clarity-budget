@@ -292,3 +292,19 @@ export function buildSpendingShare(data: WorkspaceData, today: ISODate, month: s
     slices: rows.map((r) => ({ ...r, pct: Math.round((r.cents * 100) / purchasesCents) })),
   };
 }
+
+/**
+ * Phase 10M: Budget's ring tabs (the EveryDollar-style Planned / Spent / Left switch). Planned and Left are the budgeted
+ * categories' own figures from `buildBudgetView` (budgets, and what is left of each; an overspent one has nothing left);
+ * Spent is `buildSpendingShare` (purchases, budgeted or not). Shares are whole percents of the tab's total.
+ */
+export type BudgetRingTab = 'planned' | 'spent' | 'left';
+export interface BudgetRingSlices { tab: BudgetRingTab; totalCents: number; slices: { id: string | null; name: string; cents: number; pct: number }[] }
+export function budgetRingSlices(view: BudgetView, share: SpendingShare, tab: BudgetRingTab): BudgetRingSlices {
+  if (tab === 'spent') return { tab, totalCents: share.spendingCents, slices: share.slices };
+  const rows = view.groups.flatMap(([, r]) => r).filter((r) => r.budgetCents !== null);
+  const pick = (r: BudgetRow) => (tab === 'planned' ? r.budgetCents! : Math.max(0, r.remainingCents ?? 0));
+  const list = rows.map((r) => ({ id: r.categoryId, name: r.name, cents: pick(r) })).filter((r) => r.cents > 0).sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
+  const total = list.reduce((s, r) => s + r.cents, 0);
+  return { tab, totalCents: total, slices: list.map((r) => ({ ...r, pct: total > 0 ? Math.round((r.cents * 100) / total) : 0 })) };
+}

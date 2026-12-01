@@ -16,3 +16,5 @@ export * from './transactionQuery';
 export * from './recoveryReset';
 export * from './stsHistory';
 export * from './reportsView';
+export * from './balanceDay';
+export * from './paydays';

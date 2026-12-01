@@ -1,9 +1,10 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarPlus, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CalendarPlus, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
   type RecurringInput,
+  nextPaydays, previewScheduleDates,
 } from '@clarity/data';
 import {
   annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence,
@@ -44,6 +45,7 @@ const GROUP_KINDS: Record<Group, RecurringKind[]> = { income: ['income'], bills:
 
 export function Planning() {
   const data = useData();
+  const { navigate } = useRouter(); // Phase 10M: Balance by day
   const { today } = useSession();
   const { store } = useStore();
   const ui = useUi();
@@ -165,6 +167,7 @@ export function Planning() {
   }, [forecast, today, data.accounts, cur, scopeId, ledger, scopeCur]);
 
   const items = (g: Group) => data.recurring.filter((r) => GROUP_KINDS[g].includes(r.kind));
+  const paydays = useMemo(() => nextPaydays(data, today), [data, today]); // Phase 10M: across every paycheck
   const totals = (g: Group) => {
     let m = 0;
     let a = 0;
@@ -210,6 +213,8 @@ export function Planning() {
             </div>
           </div>
         )}
+        {/* Phase 10M: the balance the bank should show on any day (kept out of the header's two actions) */}
+        <button className="btn-link by-day-link" onClick={() => navigate('/balance')} data-testid="plan-by-day"><CalendarDays size={15} aria-hidden /> Balance by day</button>
       </PageHero>
 
       {(pastDue.count > 0 || hadPastDue.current) && (
@@ -367,7 +372,8 @@ export function Planning() {
           </section>
           <PaidSection />
           {(['income', 'bills', 'transfers'] as Group[]).map((g) => (
-            <section key={g} className="card" aria-labelledby={`g-${g}`}>
+            <Fragment key={g}>
+            <section className="card" aria-labelledby={`g-${g}`}>
               <div className="card-head">
                 <h2 className="card-title" id={`g-${g}`}>{g === 'income' ? 'Income' : g === 'bills' ? 'Bills & subscriptions' : 'Transfers & savings'}</h2>
                 <button className="btn btn-ghost btn-sm" onClick={() => setEdit({ kind: g === 'income' ? 'income' : g === 'bills' ? 'bill' : 'savings' })}><Plus size={14} /> Add</button>
@@ -379,6 +385,7 @@ export function Planning() {
                   <div className="list">
                     {items(g).map((r) => <ItemRow key={r.id} r={r} />)}
                   </div>
+                  {g === 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: 'income' })} data-testid="add-paycheck"><Plus size={16} /> Add paycheck</button>}
                   {totals(g).m > 0 && (
                     <div className="row between t-footnote muted" style={{ borderTop: '1px solid var(--c-border)', paddingTop: 10 }}>
                       <span>About <Money cents={totals(g).m} currency={cur} /> a month</span>
@@ -388,6 +395,20 @@ export function Planning() {
                 </>
               )}
             </section>
+            {g === 'income' && (
+              paydays.length > 0 && (
+            <section className="card tcard" aria-labelledby="h-paydays" data-testid="next-paydays">
+              <div className="thead"><h2 className="t" id="h-paydays">Next paydays</h2><span className="c">Amount</span></div>
+              {paydays.map((p) => (
+                <div className="tr" key={`${p.recurringId}|${p.date}`}>
+                  <span className="n">{formatWeekdayDate(p.date)}<small>{p.name}</small></span>
+                  <span className="c num pos">{p.basis === 'unknown' ? <span className="q">Not set</span> : <>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" /></>}</span>
+                </div>
+              ))}
+            </section>
+              )
+            )}
+            </Fragment>
           ))}
         </div>
       </div>
@@ -545,6 +566,17 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const toAccount = data.accounts.find((a) => a.id === toAccountId);
   const dayOptions = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), 'last'];
 
+  // Phase 10M: the schedule being edited, used to save and to preview the next dates
+  const draftSchedule = (): Schedule | null => {
+    if (!date && freq !== 'twice') return null;
+    return freq === 'once' ? { freq: 'once', date }
+      : freq === 'weekly' ? { freq: 'weekly', interval: 1, anchor: date }
+      : freq === 'biweekly' ? { freq: 'weekly', interval: 2, anchor: date }
+      : freq === 'twice' ? { freq: 'twice_monthly', day1: d1 === 'last' ? 'last' : Number(d1), day2: d2 === 'last' ? 'last' : Number(d2) }
+      : { freq: 'monthly', interval: freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, day: lastDay ? 'last' : parseISO(date).d, anchor: date };
+  };
+  const draft = draftSchedule();
+  const preview = draft && freq !== 'once' ? previewScheduleDates(draft, weekendRule, today, 3, endDate || undefined) : [];
   const save = async () => {
     const e: Record<string, string> = {};
     const cents = parseAmountInput(amount, cur);
@@ -552,12 +584,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
     if (!date && freq !== 'twice') e.date = 'Choose a date.';
     setErrors(e);
     if (Object.keys(e).length) return;
-    const schedule: Schedule =
-      freq === 'once' ? { freq: 'once', date }
-      : freq === 'weekly' ? { freq: 'weekly', interval: 1, anchor: date }
-      : freq === 'biweekly' ? { freq: 'weekly', interval: 2, anchor: date }
-      : freq === 'twice' ? { freq: 'twice_monthly', day1: d1 === 'last' ? 'last' : Number(d1), day2: d2 === 'last' ? 'last' : Number(d2) }
-      : { freq: 'monthly', interval: freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, day: lastDay ? 'last' : parseISO(date).d, anchor: date };
+    const schedule: Schedule = draftSchedule()!;
     const amt: RecurringAmount = amountType === 'fixed' || amountType === 'variable' ? { type: amountType, cents: cents! } : { type: amountType };
     const input: RecurringInput = {
       name: name.trim() || (kind === 'income' ? 'Income' : 'Bill'),
@@ -662,6 +689,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
           )}
           {freq !== 'once' && <Field label="Ends (optional)">{(id) => <input id={id} className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />}</Field>}
         </div>
+        {preview.length > 0 && <div className="hint" data-testid="schedule-preview">{kind === 'income' ? 'Next paydays' : 'Next dates'}: {preview.map((d) => formatWeekdayDate(d)).join(' · ')}</div>}
         {freq !== 'twice' && freq !== 'once' && date && !lastDay && parseISO(date).d > 28 && (freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && (
           <div className="hint">In months without a day {parseISO(date).d}, it falls on the last day of the month.</div>
         )}

@@ -1,6 +1,9 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { BUDGET_UI, budgetRowPct, buildBudgetView, buildSpendingShare, shiftMonth, updateCategory } from '@clarity/data';
+import { BUDGET_UI, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
+
+const RING_TAB = { planned: 'Planned', spent: 'Spent', left: 'Left' } as const;
+const RING_TITLE = { planned: 'How it’s planned', spent: 'Where it went', left: 'What’s left' } as const;
 import type { BudgetRow } from '@clarity/engine';
 import { centsToDecimalString, formatCents, formatMonthYear, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
@@ -29,6 +32,8 @@ export function Budget() {
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
   const icons = useMemo(() => new Map(data.categories.map((c) => [c.id, c.icon])), [data.categories]);
   const share = useMemo(() => buildSpendingShare(data, today, month), [data, today, month]); // Phase 10J: Where it went
+  const [ringTab, setRingTab] = useState<BudgetRingTab>('spent');
+  const ring = useMemo(() => budgetRingSlices(view, share, ringTab), [view, share, ringTab]);
   const open = (categoryId: string) => navigate(`/transactions?category=${categoryId}&from=${from}&to=${to}`);
 
   // Phase 10C: budgeted categories first; then the ones with spending but no budget (never hidden); categories with
@@ -45,7 +50,13 @@ export function Budget() {
         actions={
           <div className="month-nav" role="group" aria-label="Month">
             <button className="icon-btn" aria-label="Previous month" onClick={() => go(-1)}><ChevronLeft size={18} /></button>
-            <span className="label" aria-live="polite">{formatMonthYear(from)}</span>
+            {/* Phase 10M: the month is also a dropdown (EveryDollar-style "November ▾"); the arrows stay */}
+            <label className="month-pick">
+              <span className="label" aria-live="polite">{formatMonthYear(from)}</span><ChevronDown size={16} aria-hidden />
+              <select aria-label="Choose a month" value={month} onChange={(e) => { setDir(e.target.value > month ? 'next' : 'prev'); setMonth(e.target.value); }} data-testid="budget-month-select">
+                {Array.from({ length: 24 }, (_, i) => shiftMonth(thisMonth, -i)).map((m) => <option key={m} value={m}>{formatMonthYear(`${m}-01`)}</option>)}
+              </select>
+            </label>
             <button className="icon-btn" aria-label="Next month" disabled={month >= thisMonth} onClick={() => go(1)}><ChevronRight size={18} /></button>
           </div>
         }
@@ -113,10 +124,22 @@ export function Budget() {
         </section>
 
         {/* Phase 10J: where the month's spending went, after the budgets (owner: budgets first) */}
-        {share.slices.length > 0 && (
+        {(share.slices.length > 0 || anyBudget) && (
           <section className="card" aria-labelledby="h-where">
-            <div className="card-head"><h2 className="card-title" id="h-where">Where it went</h2></div>
-            <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(from).split(' ')[0]!} />
+            <div className="card-head"><h2 className="card-title" id="h-where">{RING_TITLE[ringTab]}</h2></div>
+            {/* Phase 10M (EveryDollar-style): the same ring shows what was planned, spent or is left */}
+            <div className="utabs" role="tablist" aria-label="Show">
+              {(['planned', 'spent', 'left'] as const).map((t) => (
+                <button key={t} type="button" role="tab" aria-selected={ringTab === t} className={ringTab === t ? 'on' : ''} onClick={() => setRingTab(t)} data-testid={`ring-tab-${t}`}>{RING_TAB[t]}</button>
+              ))}
+            </div>
+            {ringTab === 'spent' ? (
+              share.slices.length > 0 ? <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(from).split(' ')[0]!} /> : <p className="t-callout muted">{REPORTS_UI.noSpending}</p>
+            ) : ring.slices.length > 0 ? (
+              <SpendingRing share={{ ...share, slices: ring.slices, purchasesCents: ring.totalCents, spendingCents: ring.totalCents, refundsCents: 0 }} colors={colors} icons={icons} currency={cur} monthName=""
+                centre={ringTab === 'planned' ? 'budgeted' : 'left to spend'} pctOf={ringTab === 'planned' ? 'of the budget' : 'of what’s left'}
+                note={ringTab === 'planned' ? 'Your monthly budgets. Categories without a budget aren’t included.' : 'What is left of each budget this month; an overspent budget has nothing left.'} />
+            ) : <p className="t-callout muted">{ringTab === 'planned' ? 'No budgets set yet.' : 'Nothing left in any budget this month.'}</p>}
           </section>
         )}
       </div>

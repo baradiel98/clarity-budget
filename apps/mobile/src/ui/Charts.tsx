@@ -111,7 +111,7 @@ const RC = 2 * Math.PI * R;
 const SHOWN = 5;
 
 /** "Where it went": the month's purchases by category as a ring, spending in the centre, the list in words below. */
-export function SpendingRing({ share, colors, icons, currency, monthName }: { share: SpendingShare; colors: ReadonlyMap<string, string>; icons: ReadonlyMap<string, string>; currency: string; monthName: string }) {
+export function SpendingRing({ share, colors, icons, currency, monthName, centre, pctOf = 'of purchases', note }: { share: SpendingShare; colors: ReadonlyMap<string, string>; icons: ReadonlyMap<string, string>; currency: string; monthName: string; /** Phase 10M: reused by the Planned and Left tabs */ centre?: string; pctOf?: string; note?: string }) {
   const { c } = useTheme();
   const [more, setMore] = useState(false);
   let offset = 0;
@@ -122,7 +122,7 @@ export function SpendingRing({ share, colors, icons, currency, monthName }: { sh
       <CatCircle icon={s.id ? icons.get(s.id) : 'tag'} color={color(s.id)} />
       <View style={{ flex: 1 }}>
         <T style={{ fontFamily: 'Inter_500Medium' }}>{s.name}</T>
-        <T variant="footnote" color="textTertiary">{s.pct}% of purchases</T>
+        <T variant="footnote" color="textTertiary">{s.pct}% {pctOf}</T>
       </View>
       <Money cents={s.cents} currency={currency} style={{ fontFamily: 'Inter_600SemiBold' }} />
     </View>
@@ -144,7 +144,7 @@ export function SpendingRing({ share, colors, icons, currency, monthName }: { sh
         </View>
         <View style={{ position: 'absolute', alignItems: 'center' }} accessible testID="ring-centre">
           <Money cents={share.spendingCents} currency={currency} variant="title2" testID="ring-total" style={{ fontFamily: 'Inter_700Bold' }} />
-          <T variant="footnote" color="textTertiary">spent in {monthName}</T>
+          <T variant="footnote" color="textTertiary">{centre ?? `spent in ${monthName}`}</T>
         </View>
       </View>
       {share.slices.slice(0, SHOWN).map(row)}
@@ -157,8 +157,7 @@ export function SpendingRing({ share, colors, icons, currency, monthName }: { sh
         </>
       )}
       <T variant="footnote" color="textTertiary" style={{ marginTop: 6 }}>
-        {share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}
-        Recorded spending only, budgeted or not. Shares are of purchases.
+        {note ?? `${share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}Recorded spending only, budgeted or not. Shares are of purchases.`}
       </T>
     </View>
   );

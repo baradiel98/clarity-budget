@@ -13,12 +13,16 @@ const SHOWN = 5;
  * month's spending in the centre; the list under it says the same in words (the ring is decorative). Figures come from
  * `buildSpendingShare`; shares are of purchases, as on Reports.
  */
-export function SpendingRing({ share, colors, icons, currency, monthName }: {
+export function SpendingRing({ share, colors, icons, currency, monthName, centre, pctOf = 'of purchases', note }: {
   share: SpendingShare;
   colors: ReadonlyMap<string, string>;
   icons: ReadonlyMap<string, string>;
   currency: string;
   monthName: string;
+  /** Phase 10M: the ring's tabs reuse it for Planned and Left: the centre's words, the share's words and the note. */
+  centre?: string;
+  pctOf?: string;
+  note?: string;
 }) {
   let offset = 0;
   const gap = share.slices.length > 1 ? 2.2 : 0;
@@ -26,7 +30,7 @@ export function SpendingRing({ share, colors, icons, currency, monthName }: {
   const row = (s: SpendingShare['slices'][number]) => (
     <li key={s.id ?? 'none'} className="ring-row" data-testid={`ring-${s.id ?? 'none'}`}>
       <span className="cat-icon cc" style={{ ['--cc' as string]: color(s.id) }} aria-hidden><CategoryIcon name={s.id ? icons.get(s.id) : 'tag'} size={16} /></span>
-      <span className="grow">{s.name}<span className="ring-pct">{s.pct}% of purchases</span></span>
+      <span className="grow">{s.name}<span className="ring-pct">{s.pct}% {pctOf}</span></span>
       <span className="num ring-amt"><Money cents={s.cents} currency={currency} /></span>
     </li>
   );
@@ -42,7 +46,7 @@ export function SpendingRing({ share, colors, icons, currency, monthName }: {
             return el;
           })}
         </svg>
-        <div className="ring-mid"><b className="num" data-testid="ring-total"><Money cents={share.spendingCents} currency={currency} /></b><span>spent in {monthName}</span></div>
+        <div className="ring-mid"><b className="num" data-testid="ring-total"><Money cents={share.spendingCents} currency={currency} /></b><span>{centre ?? `spent in ${monthName}`}</span></div>
       </div>
       <ul className="ring-list">{share.slices.slice(0, SHOWN).map(row)}</ul>
       {share.slices.length > SHOWN && (
@@ -52,8 +56,8 @@ export function SpendingRing({ share, colors, icons, currency, monthName }: {
         </details>
       )}
       <p className="ring-note">
-        {share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}
-        Recorded spending only, budgeted or not. Shares are of purchases.
+        {note ?? <>{share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}
+        Recorded spending only, budgeted or not. Shares are of purchases.</>}
       </p>
     </div>
   );

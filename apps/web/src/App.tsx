@@ -22,6 +22,7 @@ import { ImportPage } from './features/Import';
 import { Insights } from './features/Insights';
 import { LockScreen } from './features/Lock';
 import { Onboarding } from './features/Onboarding';
+import { BalanceDay } from './features/BalanceDay';
 import { Planning } from './features/Planning';
 import { PrivacyCenter } from './features/Privacy';
 import { Reports } from './features/Reports';
@@ -150,6 +151,7 @@ function Shell() {
   else if (path === '/budget') page = <Budget />;
   else if (path === '/capture') page = <CapturePage />;
   else if (path === '/planning') page = <Planning />;
+  else if (path === '/balance') page = <BalanceDay />;
   else if (path === '/what-if') page = <WhatIf />;
   else if (path === '/reports') page = <Reports />;
   else if (path === '/insights') page = <Insights />;

@@ -2054,3 +2054,44 @@ table.data span.cat-icon.cc.cc { width: 32px; height: 32px; }
   .sts .sts-low .sub { display: block; font-size: 13px; line-height: 18px; color: var(--c-text-tertiary); }
   .sts .sts-low .sub .sep { display: none; }
 }
+
+/* ═════════ Phase 10M: Balance by day, paychecks, EveryDollar-style table cards (owner-approved prototype) ═════════ */
+/* table cards: a small uppercase title, right-aligned column headings, quiet rows */
+.tcard { padding: 16px 18px 6px; }
+.tcard .thead { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
+.tcard .thead .t { flex: 1; margin: 0; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-text-tertiary); }
+.tcard .thead .c, .tcard .tr.th .c, .tcard .tr.th .n { font-size: 13px; font-weight: 600; color: var(--c-text-tertiary); }
+.tcard .thead .c { width: 110px; text-align: right; }
+.tcard .tr { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--c-border); font-size: var(--fs-md); }
+.tcard .tr.th { padding: 6px 0; }
+.tcard .tr .n { flex: 1; min-width: 0; }
+.tcard .tr .n small { display: block; font-size: 13px; line-height: 18px; color: var(--c-text-tertiary); margin-top: 1px; }
+.tcard .tr .c { width: 110px; text-align: right; font-weight: 600; white-space: nowrap; }
+.tcard .tr .c.q { color: var(--c-text-tertiary); font-weight: 500; }
+.tcard .tr .c.pos { color: var(--c-positive); }
+.tcard .tadd { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 10px 0; border: 0; border-top: 1px solid var(--c-border); background: none; color: var(--c-accent); font: inherit; font-weight: 600; cursor: pointer; }
+@media (max-width: 420px) { .tcard .thead .c, .tcard .tr .c { width: 92px; } .tcard .tr { gap: 8px; } }
+/* Balance by day */
+.balance-day { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+.bd-nav { display: flex; align-items: center; gap: 8px; }
+.bd-date { position: relative; flex: 1; display: flex; justify-content: center; min-height: 44px; align-items: center; cursor: pointer; }
+.bd-date-text { display: inline-flex; align-items: center; gap: 6px; font-size: 19px; }
+.bd-date-text svg { color: var(--c-text-tertiary); }
+.bd-date input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.bd-date:focus-within { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 12px; }
+.bd-kind { margin: -6px 0 0; text-align: center; font-size: 13px; color: var(--c-text-tertiary); }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--c-accent-soft); color: var(--c-accent); vertical-align: 1px; margin-right: 4px; }
+.pill.proj { background: color-mix(in srgb, var(--c-warning) 14%, transparent); color: var(--c-warning); }
+.bd-hero .overline { font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--c-text-tertiary); margin: 0 0 2px; }
+.bd-acct .select { height: 36px; min-width: 0; max-width: 180px; font-size: 14px; }
+.balance-day .statement, .balance-day .card.statement { margin-bottom: 0 !important; }
+/* Budget: the month as a dropdown on the title, and Planned / Spent / Left tabs under the ring's title */
+.month-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; }
+.month-pick svg { color: var(--c-text-tertiary); }
+.month-pick select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.month-pick:focus-within { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 10px; }
+.utabs { display: flex; border-bottom: 1px solid var(--c-border); margin: 4px 0 8px; }
+.utabs button { flex: 1; min-height: 44px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-tertiary); cursor: pointer; }
+.utabs button.on { color: var(--c-text); box-shadow: inset 0 -2px 0 var(--c-accent); }
+.utabs button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; border-radius: 8px; }
+.by-day-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 6px; }

@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createRecurring, updateRecurring, type RecurringInput } from '@clarity/data';
+import { createRecurring, previewScheduleDates, updateRecurring, type RecurringInput } from '@clarity/data';
 import { nextScheduleDate } from '@clarity/engine';
-import { addDays, centsToDecimalString, parseAmountInput, parseISO, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type WeekendRule } from '@clarity/shared';
+import { addDays, centsToDecimalString, formatWeekdayDate, parseAmountInput, parseISO, type DayOfMonth, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type WeekendRule } from '@clarity/shared';
 import { Check } from '../src/features/Welcome';
 import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
+import { DayChips } from '../src/ui/DayChips';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { useToast } from '../src/ui/Toast';
 import { Button, LinkButton } from '../src/ui/Button';
@@ -46,7 +47,9 @@ export default function RecurringForm() {
   const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : proposal ? centsToDecimalString(proposal.amount.cents) : '');
   const [freq, setFreq] = useState<Freq>(initFreq);
   const [date, setDate] = useState(proposal?.nextDate ?? (s && nextScheduleDate(s, today)) ?? addDays(today, 7));
-  const [twice, setTwice] = useState<'1-15' | '15-last'>(s?.freq === 'twice_monthly' && s.day1 === 15 ? '15-last' : '1-15');
+  // Phase 10M: any two days for twice a month (as the web), not only 1st & 15th or 15th & last day
+  const [d1, setD1] = useState<string>(s?.freq === 'twice_monthly' ? String(s.day1) : '1');
+  const [d2, setD2] = useState<string>(s?.freq === 'twice_monthly' ? String(s.day2) : '15');
   const [lastDay, setLastDay] = useState(proposal?.lastDay ?? (s?.freq === 'monthly' && s.day === 'last'));
   const [confirmNeeded, setConfirmNeeded] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -56,15 +59,19 @@ export default function RecurringForm() {
   const toCard = data.accounts.find((a) => a.id === toAccountId)?.type === 'credit_card';
   const accounts = data.accounts.filter((a) => !a.archived);
 
+  const draftSchedule = (): Schedule =>
+    freq === 'once' ? { freq: 'once', date }
+    : freq === 'weekly' ? { freq: 'weekly', interval: 1, anchor: date }
+    : freq === 'biweekly' ? { freq: 'weekly', interval: 2, anchor: date }
+    : freq === 'twice' ? { freq: 'twice_monthly', day1: d1 === 'last' ? 'last' : Number(d1) as DayOfMonth, day2: d2 === 'last' ? 'last' : Number(d2) as DayOfMonth }
+    : { freq: 'monthly', interval: freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, day: lastDay ? 'last' : parseISO(date).d, anchor: date };
+  // Phase 10M: the next dates this schedule gives, shown before saving
+  const preview = freq === 'once' ? [] : previewScheduleDates(draftSchedule(), weekendRule, today, 3);
   const save = async () => {
     const cents = parseAmountInput(amount, cur);
     if ((amountType === 'fixed' || amountType === 'variable') && !cents) return setError('Enter an amount.');
-    const schedule: Schedule =
-      freq === 'once' ? { freq: 'once', date }
-      : freq === 'weekly' ? { freq: 'weekly', interval: 1, anchor: date }
-      : freq === 'biweekly' ? { freq: 'weekly', interval: 2, anchor: date }
-      : freq === 'twice' ? (twice === '1-15' ? { freq: 'twice_monthly', day1: 1, day2: 15 } : { freq: 'twice_monthly', day1: 15, day2: 'last' })
-      : { freq: 'monthly', interval: freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, day: lastDay ? 'last' : parseISO(date).d, anchor: date };
+    if (freq === 'twice' && d1 === d2) return setError('Choose two different days.');
+    const schedule: Schedule = draftSchedule();
     const amt: RecurringAmount = amountType === 'fixed' || amountType === 'variable' ? { type: amountType, cents: cents! } : { type: amountType };
     const input: RecurringInput = { name: name.trim() || (kind === 'income' ? 'Income' : 'Bill'), kind, accountId, ...(isTransfer && toAccountId ? { toAccountId } : {}), categoryId: isTransfer ? null : categoryId, schedule, amount: amt, weekendRule };
     if (proposal) {
@@ -125,7 +132,10 @@ export default function RecurringForm() {
           </ScrollView>
         </Field>
         {freq === 'twice' ? (
-          <Segmented label="Days" value={twice} onChange={setTwice} options={[{ value: '1-15', label: '1st & 15th' }, { value: '15-last', label: '15th & last day' }]} />
+          <>
+            <Field label={kind === 'income' ? 'First payday' : 'First date'}><DayChips value={d1} onChange={setD1} label="First day of the month" testID="twice-d1" /></Field>
+            <Field label={kind === 'income' ? 'Second payday' : 'Second date'}><DayChips value={d2} onChange={setD2} label="Second day of the month" testID="twice-d2" /></Field>
+          </>
         ) : (
           <Field label={freq === 'once' ? 'Date' : 'Next date'}><DateField label="Date" value={date} onChange={setDate} /></Field>
         )}
@@ -135,6 +145,7 @@ export default function RecurringForm() {
             <Segmented label="Weekend rule" value={weekendRule} onChange={setWeekendRule} options={[{ value: 'none', label: 'Keep date' }, { value: 'before', label: 'Friday before' }, { value: 'after', label: 'Monday after' }]} />
           </Field>
         )}
+        {preview.length > 0 && <T variant="footnote" color="textSecondary" testID="schedule-preview">{kind === 'income' ? 'Next paydays' : 'Next dates'}: {preview.map((x) => formatWeekdayDate(x)).join(' · ')}</T>}
         {confirmNeeded && (
           <View testID="proposal-confirm" style={{ gap: 8 }}>
             <T color="warning" accessibilityRole="alert">{confirmNeeded}</T>
