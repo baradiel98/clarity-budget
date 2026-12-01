@@ -46,6 +46,8 @@ export function defaultSettings(now: number, baseCurrency = 'USD'): Settings {
 export function updateSettings(ctx: Ctx, patch: Partial<Omit<Settings, 'id' | 'createdAt'>>): Op[] {
   if (patch.minReserveCents !== undefined && (!Number.isSafeInteger(patch.minReserveCents) || patch.minReserveCents < 0)) fail('Reserve must be zero or more.', 'minReserveCents');
   if (patch.autoLockMinutes !== undefined && (patch.autoLockMinutes < 1 || patch.autoLockMinutes > 240)) fail('Auto-lock must be between 1 and 240 minutes.', 'autoLockMinutes');
+  if (patch.theme !== undefined && !['system', 'light', 'dark'].includes(patch.theme)) fail('Choose System, Light or Dark.', 'theme');
+  if (patch.darkStyle !== undefined && !['dim', 'oled'].includes(patch.darkStyle)) fail('Choose Dim or OLED.', 'darkStyle');
   return [{ t: 'put', table: 'settings', value: { ...ctx.data.settings, ...patch, updatedAt: ctx.now } }];
 }
 

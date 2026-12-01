@@ -34,7 +34,7 @@ test.describe('Planning', () => {
     await expect(s.getByTestId('plan-today')).toHaveText('$2,871.23');
     await expect(s).toContainText('ThroughDec 31');
     expect(await s.getByTestId('plan-low').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(64); // Phase 10G headline size (wide)
-    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(15, 27, 45)'); // Phase 10I text #0F1B2D
+    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(17, 18, 21)'); // Phase 11A text #111215
     // the same figure as the schedule's own day
     await expect(page.getByTestId('tl-day').filter({ has: page.getByRole('button', { name: /^Day details: Tue, Dec 1,/ }) }).getByTestId('tl-day-end')).toContainText('$2,621.42');
   });

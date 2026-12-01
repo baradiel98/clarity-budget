@@ -26,6 +26,10 @@ export default function Preferences() {
           <Field label="Appearance">
             <Segmented label="Theme" value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
           </Field>
+          {/* Phase 11A: which dark palette applies whenever Clarity is dark (Dim unless OLED is chosen) */}
+          <Field label="Dark style" hint="Used whenever Clarity is dark. OLED is true black.">
+            <Segmented label="Dark style" value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void run((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: 'Dim' }, { value: 'oled', label: 'OLED' }]} />
+          </Field>
           <Field label="Lock automatically after" hint="Locks after this long with no touch or typing while Clarity is open. After you leave the app it always locks within 5 minutes, even if a longer time is chosen.">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {[1, 5, 15].map((m) => <Chip key={m} label={`${m} min`} on={data.settings.autoLockMinutes === m} onPress={() => void run((ctx) => updateSettings(ctx, { autoLockMinutes: m }))} />)}

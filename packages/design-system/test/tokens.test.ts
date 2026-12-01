@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { categorical, categoryColorFor, contrastRatio, dark, fontSize, light, lineHeight, type } from '../src';
+import { categorical, categoryColorFor, contrastRatio, dark, darkScheme, fontSize, light, lineHeight, oled, tokensCss, type } from '../src';
 import { DEFAULT_CATEGORIES } from '@clarity/shared';
 
-describe.each([['light', light], ['dark', dark]] as const)('%s scheme contrast (WCAG AA)', (_n, c) => {
+describe.each([['light', light], ['dark (Dim)', dark], ['OLED', oled]] as const)('%s scheme contrast (WCAG AA)', (_n, c) => {
   const surfaces = [c.bg, c.surface, c.surfaceMuted];
   it.each(['text', 'textSecondary', 'textTertiary', 'accent', 'positive', 'warning', 'negative'] as const)('%s ≥ 4.5:1 on every surface', (key) => {
     for (const s of surfaces) expect(contrastRatio(c[key], s)).toBeGreaterThanOrEqual(4.5);
@@ -23,6 +23,40 @@ describe.each([['light', light], ['dark', dark]] as const)('%s scheme contrast (
   });
   it('accent button text ≥ 4.5:1', () => {
     expect(contrastRatio(c.accentText, c.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('Phase 11A: the icon grey (icons, chevrons, borders only) ≥ 3:1 on the ground and the groups, and fainter than any text grey', () => {
+    for (const s of [c.bg, c.surface]) expect(contrastRatio(c.iconMuted, s)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(c.iconMuted, c.surface)).toBeLessThan(contrastRatio(c.textTertiary, c.surface));
+  });
+  it('Phase 11A: red text on its warning tint ≥ 4.5:1 (Needs attention rows)', () => {
+    expect(contrastRatio(c.negative, c.negativeSoft.startsWith('#') ? c.negativeSoft : c.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('Phase 11A: Light, Dim and OLED', () => {
+  it('the owner-approved grounds and groups: Light system grey / white, Dim dark grey, OLED true black', () => {
+    expect([light.bg, light.surface]).toEqual(['#F2F2F7', '#FFFFFF']);
+    expect([dark.bg, dark.surface, dark.text]).toEqual(['#18191C', '#232428', '#E7E8EB']);
+    expect([oled.bg, oled.surface, oled.text]).toEqual(['#000000', '#0D0D0F', '#F4F4F6']);
+  });
+  it('Dim is never pure black or pure white; OLED is darker than Dim everywhere and brighter in text', () => {
+    for (const k of ['bg', 'surface', 'text'] as const) expect([dark[k].toUpperCase()]).not.toContain('#000000');
+    expect(dark.text.toUpperCase()).not.toBe('#FFFFFF');
+    for (const k of ['bg', 'bgElevated', 'surface', 'surfaceMuted', 'surfacePressed'] as const) expect(contrastRatio(oled[k], '#000000')).toBeLessThan(contrastRatio(dark[k], '#000000'));
+    expect(contrastRatio(oled.text, oled.surface)).toBeGreaterThan(contrastRatio(dark.text, dark.surface));
+  });
+  it('darkScheme: Dim unless OLED is chosen (missing = Dim, so older workspaces need no migration)', () => {
+    expect(darkScheme(undefined)).toBe(dark);
+    expect(darkScheme('dim')).toBe(dark);
+    expect(darkScheme('oled')).toBe(oled);
+  });
+  it('the web CSS swaps in OLED only where the app is dark and the root says data-dark-style="oled"; OLED uses the dark category colours', () => {
+    const css = tokensCss();
+    expect(css).toContain(":root:not([data-theme='light'])[data-dark-style='oled']");
+    expect(css).toContain(":root[data-theme='dark'][data-dark-style='oled']");
+    const oledBlock = css.slice(css.indexOf(":root[data-theme='dark'][data-dark-style='oled']"));
+    expect(oledBlock).toContain('--c-bg: #000000;');
+    expect(oledBlock).toContain(`--cat-1: ${categorical.dark[0]};`);
   });
 });
 
@@ -56,6 +90,7 @@ describe('categorical palette', () => {
   it('every hue is distinguishable from the card surface (3:1, used for dots and bars with labels)', () => {
     for (const h of categorical.light) expect(contrastRatio(h, light.surface)).toBeGreaterThanOrEqual(3);
     for (const h of categorical.dark) expect(contrastRatio(h, dark.surface)).toBeGreaterThanOrEqual(3);
+    for (const h of categorical.dark) expect(contrastRatio(h, oled.surface)).toBeGreaterThanOrEqual(3);
   });
   it('Phase 10J: no shared colours: 24 distinct per scheme, enough for every default expense category', () => {
     const expense = DEFAULT_CATEGORIES.filter((c) => c.kind === 'expense').length; // 22

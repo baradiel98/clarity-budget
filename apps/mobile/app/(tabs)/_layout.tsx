@@ -1,10 +1,10 @@
 import { Tabs, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { CalendarRange, House, PieChart, Plus, ReceiptText } from 'lucide-react-native';
+import { BarChart3, CalendarRange, House, PieChart, Plus, ReceiptText } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TERMS } from '@clarity/shared';
+import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { demoBanner } from '../../src/state/demo';
 import { useSession } from '../../src/state/session';
@@ -18,9 +18,9 @@ import { rgba, useTheme } from '../../src/ui/theme';
  * lens on the current tab, and the Add button beside it. More is a top-right button on each tab page; its screen is
  * still a tab route (`settings`), so it keeps the bar but has no tab of its own.
  */
-const ORDER = ['index', 'transactions', 'budget', 'planning'] as const;
-const ICONS = { index: House, transactions: ReceiptText, budget: PieChart, planning: CalendarRange } as const;
-const LABELS = { index: TERMS.tabs.home, transactions: TERMS.tabs.transactions, budget: 'Budget', planning: TERMS.tabs.planning } as const;
+const ORDER = ['index', 'transactions', 'budget', 'planning', 'reports'] as const; // Phase 11A: Reports is a tab (owner)
+const ICONS = { index: House, transactions: ReceiptText, budget: PieChart, planning: CalendarRange, reports: BarChart3 } as const;
+const LABELS = { index: TERMS.tabs.home, transactions: TERMS.tabs.transactions, budget: 'Budget', planning: TERMS.tabs.planning, reports: DESTINATIONS.reports.title } as const;
 
 export default function TabsLayout() {
   return (
@@ -29,6 +29,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="transactions" />
       <Tabs.Screen name="budget" />
       <Tabs.Screen name="planning" />
+      <Tabs.Screen name="reports" />
       <Tabs.Screen name="settings" />
     </Tabs>
   );
@@ -123,7 +124,7 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
             <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', padding: 5 }} accessibilityRole="tablist">
               {active >= 0 && lensW > 0 && (
                 <Animated.View pointerEvents="none" testID="tab-lens"
-                  style={{ position: 'absolute', top: 5, bottom: 5, left: 0, width: lensW, borderRadius: 17, backgroundColor: rgba(scheme === 'dark' ? '#6EA4FF' : '#1D63D8', scheme === 'dark' ? 0.18 : 0.12), borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.6)', transform: [{ translateX: lensX }, { scale: dragging ? 1.06 : 1 }] }} />
+                  style={{ position: 'absolute', top: 5, bottom: 5, left: 0, width: lensW, borderRadius: 17, backgroundColor: rgba(c.accent, scheme === 'dark' ? 0.16 : 0.12), borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.6)', transform: [{ translateX: lensX }, { scale: dragging ? 1.06 : 1 }] }} />
               )}
               {routes.map((r, i) => {
                 const name = r.name as keyof typeof ICONS;
@@ -137,10 +138,10 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={LABELS[name]}
                     onPress={() => pick(i)}
-                    style={{ flexGrow: 1, flexShrink: 0, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+                    style={{ flexGrow: 1, flexShrink: 1, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', gap: 2 }}
                   >
-                    <Icon size={22} color={on ? c.accent : c.textTertiary} strokeWidth={on ? 2.2 : 1.8} />
-                    <T variant="caption" color={on ? 'accent' : 'textTertiary'} maxFontSizeMultiplier={1.2} style={{ fontFamily: 'Inter_600SemiBold', fontSize: 12 }}>{LABELS[name]}</T>
+                    <Icon size={22} color={on ? c.accent : c.textSecondary} strokeWidth={on ? 2.2 : 1.8} />
+                    <T variant="caption" color={on ? 'accent' : 'textSecondary'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.92} maxFontSizeMultiplier={1.2} style={{ fontFamily: 'Inter_600SemiBold', fontSize: 12, letterSpacing: -0.2 }}>{LABELS[name]}</T>
                   </Pressable>
                 );
               })}

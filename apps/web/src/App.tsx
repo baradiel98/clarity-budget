@@ -76,11 +76,15 @@ function Unlocked() {
   const data = useData();
   const session = useSession();
   const theme = data.settings.theme;
+  const darkStyle = data.settings.darkStyle ?? 'dim';
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
-  }, [theme]);
+    // Phase 11A: OLED swaps in wherever the app is dark (tokens.css); Dim needs no attribute
+    if (darkStyle === 'oled') root.dataset.darkStyle = 'oled';
+    else delete root.dataset.darkStyle;
+  }, [theme, darkStyle]);
   if (!data.settings.onboardingComplete || session.introActive || session.pendingRecoveryKey) return <Onboarding />;
   // Phase 7B: Ask Clarity's session history lives here, keyed to the open workspace: a lock, demo exit or restore unmounts it
   return <InsightsProvider><AskProvider key={session.phase.kind === 'ready' ? workspaceKey(session.phase.store) : 'none'}><DailySnapshot /><Shell /></AskProvider></InsightsProvider>;
@@ -173,7 +177,7 @@ function Shell() {
       <span className="tab-label">{n.label}</span>
     </Link>
   );
-  const inMore = ['/ask', '/capture', '/reports', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
+  const inMore = ['/ask', '/capture', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
     <UiCtx.Provider value={ui}>
@@ -230,7 +234,7 @@ function Shell() {
       <TabBar
         path={path}
         label="Main (compact)"
-        tabs={NAV.slice(0, 4).map((n) => ({ to: n.to, node: tab(n) }))}
+        tabs={NAV.slice(0, 5).map((n) => ({ to: n.to, node: tab(n) }))}
         onPick={navigate}
         after={<button className="tab-add fab" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={28} strokeWidth={2.3} /></button>}
       />
@@ -242,7 +246,6 @@ function Shell() {
         <Dialog title={TERMS.tabs.more} onClose={() => setMore(false)}>
           {/* Phase 10B: Reports first (a main destination on wide screens), then the tools, then Settings, privacy and Lock */}
           <div className="more-list" onClick={() => setMore(false)}>
-            <Link to="/reports" className="nav-item"><BarChart3 size={19} /> {DESTINATIONS.reports.title}</Link>
             <Link to="/insights" className="nav-item"><Lightbulb size={19} /> {DESTINATIONS.insights.title}</Link>
             <Link to="/ask" className="nav-item"><MessageSquareText size={19} /> {DESTINATIONS.ask.title}</Link>
             <Link to="/capture" className="nav-item"><Sparkles size={19} /> {DESTINATIONS.capture.title}</Link>

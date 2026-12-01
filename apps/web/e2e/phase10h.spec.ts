@@ -57,14 +57,14 @@ test('phones: the top bar holds only the glass action buttons (no hidden focusab
   }
 });
 
-test('cards are white with a soft shadow on the light ground with a blue wash (Phase 10I); dark mode is flat #151B26 on #0C1018', async ({ page }) => {
+test('groups are white with no shadow on the system grey ground, no wash (Phase 11A); Dim is flat #232428 on #18191C', async ({ page }) => {
   await sample(page, 390);
-  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(243, 245, 249)'); // #F3F5F9
-  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('linear-gradient'); // the wash
-  expect(await page.locator('.balance-card .bal-rows').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow])).toEqual(['rgb(255, 255, 255)', 'rgba(20, 40, 80, 0.06) 0px 6px 20px 0px, rgba(20, 40, 80, 0.05) 0px 1px 2px 0px']);
+  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(242, 242, 247)'); // #F2F2F7
+  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('none'); // Phase 11A: no wash
+  expect(await page.locator('.balance-card .bal-rows').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow])).toEqual(['rgb(255, 255, 255)', 'none']);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(12, 16, 24)'); // #0C1018
-  expect(await page.locator('.balance-card .bal-rows').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow])).toEqual(['rgb(21, 27, 38)', 'none']);
+  await expect.poll(() => page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(24, 25, 28)'); // Dim #18191C
+  expect(await page.locator('.balance-card .bal-rows').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow])).toEqual(['rgb(35, 36, 40)', 'none']);
 });
 
 test('no sideways scroll on Home at 320–1440 px in both themes', async ({ page }) => {

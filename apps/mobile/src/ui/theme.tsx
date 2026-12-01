@@ -1,18 +1,21 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
-import { dark, fontSize, light, radius, space, type, type ColorScheme } from '@clarity/design-system';
+import { darkScheme, fontSize, light, radius, space, type, type ColorScheme, type DarkStyle } from '@clarity/design-system';
 
 export interface Theme {
   c: ColorScheme;
   scheme: 'light' | 'dark';
+  /** Phase 11A: the OLED dark style is on (true-black ground; groups get a hairline). */
+  oled: boolean;
 }
 
-const Ctx = createContext<Theme>({ c: light, scheme: 'light' });
+const Ctx = createContext<Theme>({ c: light, scheme: 'light', oled: false });
 
-export function ThemeProvider({ preference, children }: { preference: 'system' | 'light' | 'dark'; children: ReactNode }) {
+/** Phase 11A: `darkStyle` picks the dark palette (Dim unless OLED); `scheme` stays light or dark for the rest of the UI. */
+export function ThemeProvider({ preference, darkStyle, children }: { preference: 'system' | 'light' | 'dark'; darkStyle?: DarkStyle; children: ReactNode }) {
   const sys = useColorScheme();
   const scheme = preference === 'system' ? (sys === 'dark' ? 'dark' : 'light') : preference;
-  return <Ctx.Provider value={{ c: scheme === 'dark' ? dark : light, scheme }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ c: scheme === 'dark' ? darkScheme(darkStyle) : light, scheme, oled: scheme === 'dark' && darkStyle === 'oled' }}>{children}</Ctx.Provider>;
 }
 
 export const useTheme = () => useContext(Ctx);

@@ -170,14 +170,14 @@ test.describe('Home states', () => {
 });
 
 test.describe('navigation', () => {
-  // Phase 10G (owner): four tabs in a capsule with Add beside it; More moved to the top bar. Labels ≥ 13 px from 370 px.
-  test('phones: Home, Transactions, Budget, Planning, then Add; every slot a 44 px target; labels ≥ 13 px from 370 px', async ({ page }) => {
+  // Phase 10G (owner): tabs in a capsule with Add beside it; More moved to the top bar. Labels ≥ 13 px from 370 px. Phase 11A (owner): Reports is the fifth tab.
+  test('phones: Home, Transactions, Budget, Planning, Reports, then Add; every slot a 44 px target; labels ≥ 13 px from 370 px', async ({ page }) => {
     for (const w of [370, 375, 390, 430]) {
       await sample(page, w, 'light', 844);
       const bar = page.getByRole('navigation', { name: 'Main (compact)' });
       const slots = bar.locator('.tabbar .tab, :scope > .fab'); // Phase 10I: the bar also holds the decorative lens
       const names = await slots.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-      expect(names).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Add Transaction']);
+      expect(names).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Reports', 'Add Transaction']);
       await expect(page.getByRole('button', { name: 'More' })).toBeVisible(); // in the top bar
       for (const b of await slots.all()) { const r = (await b.boundingBox())!; expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44); }
       const labels = bar.locator('.tab-label');
@@ -191,7 +191,7 @@ test.describe('navigation', () => {
   test('narrow phones (320 px): icon-only tabs that keep their names; nothing clipped', async ({ page }) => {
     await sample(page, 320, 'light', 700);
     const bar = page.getByRole('navigation', { name: 'Main (compact)' });
-    for (const name of ['Home', 'Transactions', 'Budget', 'Planning']) await expect(bar.getByRole('link', { name })).toBeVisible();
+    for (const name of ['Home', 'Transactions', 'Budget', 'Planning', 'Reports']) await expect(bar.getByRole('link', { name })).toBeVisible();
     await expect(bar.getByRole('button', { name: 'Add Transaction' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'More' })).toBeVisible(); // Phase 10G: in the top bar
     const b = (await bar.boundingBox())!;
@@ -200,16 +200,16 @@ test.describe('navigation', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
   });
 
-  test('More (phones): Reports, Insights, Ask, Capture, Import, then Settings and Privacy; Budget is a tab, not in More', async ({ page }) => {
+  test('More (phones): Insights, Ask, Capture, Import, then Settings and Privacy; Budget and Reports are tabs, not in More (Phase 11A)', async ({ page }) => {
     await sample(page, 390, 'light', 844);
     const bar = page.getByRole('navigation', { name: 'Main (compact)' });
     const more = page.getByRole('button', { name: 'More' }); // Phase 10G: in the top bar
     await more.click();
     const sheet = page.getByRole('dialog', { name: 'More' });
-    await expect(sheet.getByRole('link')).toHaveText(['Reports', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']);
+    await expect(sheet.getByRole('link')).toHaveText(['Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']);
     await expect(sheet.getByRole('separator')).toHaveCount(1);
-    await sheet.getByRole('link', { name: 'Reports' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
+    await sheet.getByRole('link', { name: 'Insights' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();
     await expect(more).toHaveAttribute('aria-current', 'page');
     await bar.getByRole('link', { name: 'Budget' }).click();
     await expect(bar.getByRole('link', { name: 'Budget' })).toHaveAttribute('aria-current', 'page');
@@ -262,7 +262,7 @@ test.describe('navigation', () => {
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));
     expect((await marker()).t).toBe('0.14s');
-    await expect.poll(async () => (await marker()).s).toBe('rgba(29, 99, 216, 0.11)'); // Phase 10I: the current page on the soft blue (accentSoft)
+    await expect.poll(async () => (await marker()).s).toBe('rgba(36, 87, 214, 0.12)'); // Phase 11A: the current page on the soft blue (accentSoft)
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
   });

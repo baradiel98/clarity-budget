@@ -3,7 +3,6 @@ import { Ellipsis, MessageSquareText, Sparkles } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { useDemoBanner } from '../state/demo';
 import { reportScroll } from '../state/tabBar';
@@ -11,22 +10,9 @@ import { Glass } from './Glass';
 import { T } from './Text';
 import { space, useTheme } from './theme';
 
-/** Phase 10L: the soft blue wash at the top of each page (as the web: wash colour into the background over 330 pt). */
+/** Phase 10L's blue wash at the top of each page. Phase 11A (Budget First): the ground is plain system grey, so it draws nothing. */
 export function Wash() {
-  const { c, scheme } = useTheme();
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 330 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={scheme === 'dark' ? '#14213A' : '#DCE7FB'} />
-            <Stop offset="1" stopColor={c.bg} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#wash)" />
-      </Svg>
-    </View>
-  );
+  return null;
 }
 
 /**

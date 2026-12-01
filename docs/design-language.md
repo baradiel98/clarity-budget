@@ -331,7 +331,7 @@ blue header band from those references was left out (it conflicts with the 10I d
   mortgage, Utilities, Internet & phone, Insurance, Subscriptions, Other (income: Paycheck, Other income). Existing
   workspaces keep theirs; anyone can add more in Settings.
 
-## Phase 10L: the mobile app in the same design (current; 10M adds screens)
+## Phase 10L: the mobile app in the same design (superseded in part by Phase 11: wash, card shadow, grey cents, four tabs)
 
 The Expo app now follows the web's 10I–10K design with native components (no new dependencies: React Native
 `Animated` and `PanResponder`, and `react-native-svg`, already used).
@@ -354,6 +354,34 @@ The Expo app now follows the web's 10I–10K design with native components (no n
   budgeted; categories with no spending collapsed; Where it went after the lists.
 - **Same numbers:** every figure comes from the same shared view models as the web (`buildHomeView`, `buildBudgetView`,
   `buildWeekSpending`, `buildSpendingShare`, `balanceRows`), and the category colours from `categoryColorFor`.
+
+## Phase 11: Budget First (current; owner-approved spec, built in phases)
+
+The owner chose direction B, "Budget First", after two rounds of prototypes, and approved the full specification
+(every screen, web and native). Implementation runs in phases: 11A foundations, 11B Home, 11C Budget and
+Transactions, 11D Planning, Reports and Balance by day, 11E sheets and the remaining screens.
+
+### 11A: foundations (done)
+- **Colour (tokens.ts):** Light: system grey ground #F2F2F7, white groups, ink #111215, blue #2457D6, green #157F3F
+  (income, Paid, Received only), red #C0261B (over, Short by, Overdue), amber #A84B05 (Estimated). Text greys
+  #4C4F57 / #55585F keep the Phase 10A rule (≥ 5.5:1 on every surface, pressed rows included), so they are a little
+  darker than the spec draft's #6C6F77, which was about 5.0:1. New `iconMuted` grey for icons, chevrons and
+  borders only, never text.
+- **Two dark styles:** Settings › Preferences › Dark style: **Dim** (default) or **OLED**, used whenever the app is dark
+  (Theme Dark, or System while the device is dark).
+  - Dim: ground #18191C, groups #232428, text #E7E8EB; never pure black or white.
+  - OLED: ground #000000, groups #0D0D0F with a hairline, text #F4F4F6.
+  - Both use the existing dark category colours (dark icons inside).
+  - Web: `data-dark-style="oled"` on the root swaps the OLED variables in only while dark.
+  - Native: `ThemeProvider darkStyle`, `useTheme().oled`.
+- **Groups:** grouped lists with no shadow, 18 px corners (`radius.card`), and a hairline in OLED only. The blue page
+  wash is gone (plain system-grey ground).
+- **Headline cents:** smaller, same colour as the dollars (owner); red figures stay red. Replaces the grey cents of
+  10F/10L.
+- **Navigation:** the 10I liquid-glass tab bar, unchanged in look and behaviour, now with five tabs: Home ·
+  Transactions · Budget · Planning · Reports. Each tab is as wide as its label; labels are 12 px, and 11 px under
+  390 px. Reports left More (More: Ask Clarity, Insights, Clarity Capture, then Settings). The desktop sidebar and
+  shortcuts are unchanged.
 
 ## Phase 10M: Balance by day, paychecks, table cards (web and mobile)
 

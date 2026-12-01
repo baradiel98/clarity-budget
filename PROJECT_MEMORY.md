@@ -1347,3 +1347,25 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Decision]** Web Planning: "Balance by day" is a link on the forecast summary card, not a third header button (a third button broke the header's designed two-button layout at 390 px; caught by `v3planning.spec.ts`).
 - **[Confirmed decision, owner]** (asked what the Visa Card was) Credit cards are **not** listed on Balance by day: a card balance is money owed, not money in the bank. Paying the card shows as the payment leaving the account it is paid from (e.g. Nov 25 "Card payment −$253.41" in checking). Cards stay in the app only so card purchases and the card payment are forecast correctly; the app has **no debt-management features** (still out of scope). `buildBalanceDay` lists checking, savings and cash only; a card id passed as the focus falls back to the first spendable account.
 
+## Phase 11 (2026-12-01): Budget First redesign (owner-approved spec; local only)
+- **[Confirmed decision, owner]** Direction B "Budget First" for every screen; spec: https://claude.ai/artifact/1hJr4MnFF8uWWmVxAqnMFL (prototype + every screen). Two earlier rounds rejected: A/B/C "Minimal / Financial Control / Balance Timeline" ("too generic, too focused on charts, too much like other apps"), then "Everyday / Budget First / Complete Picture" (owner picked Budget First).
+- **[Confirmed decisions, owner]**
+  - Tab order Home · Transactions · Budget · Planning · Reports.
+  - Move off Home: runway → Planning; "This week" → Reports; "What happens next" → the bills and income checklist.
+  - Keep the 10I liquid-glass tab bar exactly ("remember it was restyled"), with Add as the separate glass button beside it.
+  - Dark styles "Dim" (default) and "OLED" ("easy on the eyes" and "very dark").
+  - Headline cents smaller but the same colour ("same color smaller size").
+  - Every interface word in English, using the existing terms.
+- **[Verified implementation] 11A:**
+  - Tokens: Light, Dim (the `dark` export), `oled`, `darkScheme()`, `iconMuted`; `radius.card` 18.
+  - Optional `settings.darkStyle` ('dim' | 'oled'; missing = Dim, so no migration), validated in `updateSettings` (theme validated too).
+  - Preferences "Dark style" control on web and native; web `data-dark-style`; native `ThemeProvider darkStyle` and `useTheme().oled`.
+  - No wash, no group shadow, OLED hairline; same-colour cents in both Money components.
+  - Reports is a tab (native `app/(tabs)/reports.tsx`; web phone bar shows 5) and is removed from More.
+  - Tests: tokens (+OLED, iconMuted, CSS), data `phase11a-dark-style.test.ts`, mobile `phase11a.test.tsx`, web `e2e/phase11a.spec.ts`; existing navigation and cents tests updated to the new rules with equal strictness.
+- **[Lesson]** The spec draft's secondary grey (#6C6F77, about 5.0:1) failed the existing 10A rule (≥ 5.5:1 on pressed rows). The tests won; the greys are slightly darker. Check spec colours against the token tests before showing them.
+- **[Lesson]** Five labelled tabs plus Add don't fit with equal widths at 375 to 390 px ("Transactions" clipped); size each tab to its label, as 10I did.
+- **[Open]** Not checked on a device: OLED true black, the native Liquid Glass with five tabs, Dynamic Type at large sizes in the bar.
+- **[Open, for 11D]** Web phones: on Reports the long description sits above the title (an older page-head rule puts `.sub` above `h1`, meant for the date line); fix when Reports is redesigned.
+- **[Verified]** Web tab labels stay ≥ 13 px from 370 px (Phase 10A floor) with five tabs; a first try at 11 px was caught by `phase10a.spec.ts`. Native labels stay 12 pt as in 10L (may shrink to about 11 pt to fit; check on device).
+

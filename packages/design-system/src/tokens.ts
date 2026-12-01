@@ -19,6 +19,8 @@ export interface ColorScheme {
   text: string;
   textSecondary: string;
   textTertiary: string;
+  /** Phase 11A: the faintest grey, for icons, chevrons and borders only, never text (≥ 3:1 on the ground and groups). */
+  iconMuted: string;
   border: string;
   borderStrong: string;
   accent: string;
@@ -51,81 +53,117 @@ export interface ColorScheme {
   shadowMd: string;
 }
 
+/**
+ * Phase 11A (Budget First, owner-approved spec): iOS system grey ground, white grouped lists, near-black ink, one blue.
+ * Greys meet the Phase 10A rules (≥ 5.5:1 everywhere, three distinct steps); green means income, red over or short.
+ */
 export const light: ColorScheme = {
-  bg: '#F3F5F9',
-  bgElevated: '#F7F9FC',
+  bg: '#F2F2F7',
+  bgElevated: '#F7F7FA',
   surface: '#FFFFFF',
-  surfaceMuted: '#EEF1F6',
-  surfacePressed: '#E4E9F1',
-  text: '#0F1B2D',
-  textSecondary: '#3A4558',
-  textTertiary: '#4F596A',
-  border: 'rgba(15, 27, 45, 0.08)',
-  borderStrong: 'rgba(15, 27, 45, 0.16)',
-  accent: '#1A5BC8',
+  surfaceMuted: '#F2F2F7',
+  surfacePressed: '#E5E5EA',
+  text: '#111215',
+  textSecondary: '#4C4F57',
+  textTertiary: '#55585F',
+  iconMuted: '#83868E',
+  border: 'rgba(17, 18, 21, 0.10)',
+  borderStrong: 'rgba(17, 18, 21, 0.18)',
+  accent: '#2457D6',
   accentText: '#FFFFFF',
-  accentSoft: 'rgba(29, 99, 216, 0.11)',
+  accentSoft: 'rgba(36, 87, 214, 0.12)',
   brand: '#1F28C9',
   onBrand: '#FFFFFF',
   onBrandMuted: '#D5D8F7',
   onBrandNegative: '#FFB0A8',
-  positive: '#127842',
-  positiveSoft: 'rgba(14, 160, 90, 0.10)',
-  warning: '#A94E0A',
+  positive: '#157F3F',
+  positiveSoft: 'rgba(21, 127, 63, 0.10)',
+  warning: '#A84B05',
   warningSoft: 'rgba(234, 120, 20, 0.12)',
-  negative: '#C4314B',
-  negativeSoft: 'rgba(225, 45, 35, 0.08)',
-  focus: '#1D63D8',
+  negative: '#C0261B',
+  negativeSoft: '#FEF1F0',
+  focus: '#2457D6',
   glassFill: 'rgba(255, 255, 255, 0.72)',
   glassBorder: 'rgba(255, 255, 255, 0.8)',
   glassShadow: '0 14px 34px rgba(20, 40, 80, 0.16)',
-  overlay: 'rgba(15, 23, 38, 0.32)',
-  chartLine: '#1D63D8',
-  chartFill: 'rgba(29, 99, 216, 0.14)',
-  chartGrid: 'rgba(15, 27, 45, 0.08)',
+  overlay: 'rgba(10, 12, 16, 0.32)',
+  chartLine: '#2457D6',
+  chartFill: 'rgba(36, 87, 214, 0.14)',
+  chartGrid: 'rgba(17, 18, 21, 0.08)',
   chartNeutral: '#A2A5B0',
   chartPositive: '#1FAF62',
   shadowSm: '0 1px 2px rgba(18, 38, 63, 0.04), 0 2px 10px rgba(40, 90, 180, 0.04)',
   shadowMd: '0 1px 3px rgba(18, 38, 63, 0.05), 0 10px 30px rgba(40, 90, 180, 0.08)',
 };
 
+/** Phase 11A: "Dim", the default dark style: dark grey, softer contrast, never pure black or pure white. */
 export const dark: ColorScheme = {
-  bg: '#0C1018',
-  bgElevated: '#111621',
-  surface: '#151B26',
-  surfaceMuted: '#1C2431',
-  surfacePressed: '#252E3D',
-  text: '#EEF2F8',
-  textSecondary: '#C7CFDB',
-  textTertiary: '#A3AEBF',
-  border: 'rgba(255, 255, 255, 0.07)',
-  borderStrong: 'rgba(255, 255, 255, 0.14)',
-  accent: '#6EA4FF',
-  accentText: '#071833',
-  accentSoft: 'rgba(110, 164, 255, 0.16)',
+  bg: '#18191C',
+  bgElevated: '#1E1F23',
+  surface: '#232428',
+  surfaceMuted: '#2A2B30',
+  surfacePressed: '#303237',
+  text: '#E7E8EB',
+  textSecondary: '#B9BCC2',
+  textTertiary: '#A8ABB2',
+  iconMuted: '#7F828A',
+  border: 'rgba(255, 255, 255, 0.08)',
+  borderStrong: 'rgba(255, 255, 255, 0.15)',
+  accent: '#8AABFF',
+  accentText: '#111215',
+  accentSoft: 'rgba(138, 171, 255, 0.16)',
   brand: '#2A33C7',
   onBrand: '#F3F3F6',
   onBrandMuted: '#D2D5F5',
   onBrandNegative: '#FFB0A8',
-  positive: '#45CC8A',
-  positiveSoft: 'rgba(79, 211, 148, 0.12)',
-  warning: '#F0A24C',
-  warningSoft: 'rgba(246, 179, 92, 0.13)',
-  negative: '#FF7A8A',
-  negativeSoft: 'rgba(255, 138, 128, 0.12)',
-  focus: '#8DB8FF',
-  glassFill: 'rgba(21, 27, 38, 0.72)',
+  positive: '#6BCB94',
+  positiveSoft: 'rgba(107, 203, 148, 0.13)',
+  warning: '#F0B860',
+  warningSoft: 'rgba(240, 184, 96, 0.13)',
+  negative: '#FF8F85',
+  negativeSoft: '#3A2523',
+  focus: '#A9C2FF',
+  glassFill: 'rgba(44, 46, 52, 0.70)',
   glassBorder: 'rgba(255, 255, 255, 0.12)',
-  glassShadow: '0 14px 34px rgba(0, 0, 0, 0.55)',
+  glassShadow: '0 14px 34px rgba(0, 0, 0, 0.5)',
   overlay: 'rgba(0, 0, 0, 0.55)',
-  chartLine: '#6EA4FF',
-  chartFill: 'rgba(110, 164, 255, 0.18)',
-  chartGrid: 'rgba(255, 255, 255, 0.07)',
+  chartLine: '#8AABFF',
+  chartFill: 'rgba(138, 171, 255, 0.18)',
+  chartGrid: 'rgba(255, 255, 255, 0.08)',
   chartNeutral: '#6E717C',
-  chartPositive: '#4FD394',
+  chartPositive: '#6BCB94',
   shadowSm: '0 1px 2px rgba(0, 0, 0, 0.3)',
   shadowMd: '0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.32)',
 };
+
+/** Phase 11A: "OLED", the very dark style: true black ground (pixels off), near-black groups with hairlines, brighter text. */
+export const oled: ColorScheme = {
+  ...dark,
+  bg: '#000000',
+  bgElevated: '#08080A',
+  surface: '#0D0D0F',
+  surfaceMuted: '#161618',
+  surfacePressed: '#1E1E21',
+  text: '#F4F4F6',
+  textSecondary: '#B8BAC0',
+  textTertiary: '#A6A8AF',
+  iconMuted: '#7A7D84',
+  border: 'rgba(255, 255, 255, 0.11)',
+  borderStrong: 'rgba(255, 255, 255, 0.18)',
+  accentText: '#000000',
+  positive: '#5FD08C',
+  positiveSoft: 'rgba(95, 208, 140, 0.13)',
+  warning: '#F5B95E',
+  negative: '#FF8A80',
+  negativeSoft: '#2A1311',
+  glassFill: 'rgba(22, 22, 26, 0.72)',
+  glassShadow: '0 14px 34px rgba(0, 0, 0, 0.7)',
+  chartPositive: '#5FD08C',
+};
+
+/** Which dark palette applies when the app is dark (Settings › Preferences › Dark style; Dim unless the user picks OLED). */
+export type DarkStyle = 'dim' | 'oled';
+export const darkScheme = (style: DarkStyle | undefined): ColorScheme => (style === 'oled' ? oled : dark);
 
 export const fontFamily = {
   sans: 'Inter',
@@ -163,6 +201,7 @@ export const type = {
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3: 32, x4: 40, x5: 48, x6: 64 } as const;
 
 /**
+ * Phase 11A (Budget First): grouped lists 18; controls 12, sheets 28 unchanged.
  * Phase 10I (runway direction): controls 12, cards 22, sheets 28; the tab bar is a 22 px glass capsule.
  * Phase 10H (native iOS): controls 12, grouped lists 22, sheets 28; buttons and the tab bar are capsules.
  * Phase 10G (Moonsight look): controls 12, cards 20, sheets 28; chips and the tab bar are pills.
@@ -171,7 +210,7 @@ export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3
  * Radius roles (Phase 10D): `control` 10 (buttons, inputs, segmented controls), `card` 16 (grouped panels, callouts),
  * `dialog` 20 (dialogs, sheets, floating bars, the statement panel), `badge` full rounding (count badges only).
  */
-export const radius = { control: 12, card: 22, dialog: 28, badge: 999 } as const;
+export const radius = { control: 12, card: 18, dialog: 28, badge: 999 } as const;
 
 /**
  * Motion. Short and calm: most feedback is `fast`, things that appear use `base`,
@@ -236,5 +275,5 @@ export function categoryColorFor(index: number, scheme: 'light' | 'dark'): strin
   return scheme === 'light' ? `hsl(${hue} 70% 32%)` : `hsl(${hue} 85% 72%)`;
 }
 
-export const tokens = { light, dark, fontFamily, fontSize, lineHeight, type, space, radius, motion, glass, layout } as const;
+export const tokens = { light, dark, oled, fontFamily, fontSize, lineHeight, type, space, radius, motion, glass, layout } as const;
 export type Tokens = typeof tokens;

@@ -234,6 +234,8 @@ export interface Settings {
   defaultAccountId: ID | null;
   autoLockMinutes: number;
   theme: 'system' | 'light' | 'dark';
+  /** Phase 11A: which dark palette applies when the app is dark. Missing means Dim (older workspaces, no migration). */
+  darkStyle?: 'dim' | 'oled';
   lastBackupAt: number | null;
   txSinceBackup: number;
   backupReminderDays: number;

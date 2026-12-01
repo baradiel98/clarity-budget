@@ -117,6 +117,8 @@ export function Settings() {
                 )}
               </Field>
               <Field label="Appearance">{() => <Segmented label="Theme" value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</Field>
+              {/* Phase 11A: which dark palette applies whenever Clarity is dark (Dim unless OLED is chosen) */}
+              <Field label="Dark style" hint="Used whenever Clarity is dark. OLED is true black.">{() => <Segmented label="Dark style" value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void run((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: 'Dim' }, { value: 'oled', label: 'OLED' }]} />}</Field>
               <Field label="Lock automatically after">
                 {(id) => (
                   <select id={id} className="select" value={data.settings.autoLockMinutes} onChange={(e) => void run((ctx) => updateSettings(ctx, { autoLockMinutes: Number(e.target.value) }))}>

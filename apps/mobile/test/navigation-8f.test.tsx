@@ -10,7 +10,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 const mockNavigateToTab = jest.fn();
 let mockTabIndex = 2;
 jest.mock('expo-router', () => {
-  const ROUTES = ['index', 'transactions', 'budget', 'planning', 'settings'].map((name) => ({ key: `${name}-k`, name }));
+  const ROUTES = ['index', 'transactions', 'budget', 'planning', 'reports', 'settings'].map((name) => ({ key: `${name}-k`, name }));
   const Tabs = ({ tabBar }: { tabBar: (p: unknown) => unknown }) => tabBar({ state: { index: mockTabIndex, routes: ROUTES }, navigateToTab: mockNavigateToTab });
   Tabs.Screen = () => null;
   return { router: { back: jest.fn(), push: jest.fn() }, Tabs, Stack: { Screen: () => null } };
@@ -41,24 +41,26 @@ const text = (n: unknown): string => (n == null ? '' : typeof n === 'string' ? n
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); (router.push as jest.Mock).mockClear(); });
 
 describe('tab bar', () => {
-  it('Phase 10L: Home, Transactions, Budget and Planning, then Add; the current tab is selected and each opens its screen', async () => {
+  it('Phase 11A: Home, Transactions, Budget, Planning and Reports, then Add; the current tab is selected and each opens its screen', async () => {
     mockTabIndex = 2; // Budget
     const ui = await render(<TabsLayout />);
     const tabs = ui.getAllByRole('tab');
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([TERMS.tabs.home, TERMS.tabs.transactions, 'Budget', TERMS.tabs.planning]);
-    expect(tabs.map((t) => t.props.accessibilityState)).toEqual([{ selected: false }, { selected: false }, { selected: true }, { selected: false }]);
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([TERMS.tabs.home, TERMS.tabs.transactions, 'Budget', TERMS.tabs.planning, 'Reports']);
+    expect(tabs.map((t) => t.props.accessibilityState)).toEqual([{ selected: false }, { selected: false }, { selected: true }, { selected: false }, { selected: false }]);
     expect(ui.getByLabelText(TERMS.addTransaction)).toBeTruthy();
     await act(async () => { fireEvent.press(tabs[3]!); });
     expect(mockNavigateToTab).toHaveBeenLastCalledWith('planning-k');
+    await act(async () => { fireEvent.press(tabs[4]!); });
+    expect(mockNavigateToTab).toHaveBeenLastCalledWith('reports-k');
     await act(async () => { fireEvent.press(ui.getByLabelText(TERMS.addTransaction)); });
     expect(router.push).toHaveBeenLastCalledWith('/add');
     await ui.unmount();
   });
 
   it('Phase 10L: on More (a page without a tab) no tab is selected and there is no lens; More is a top-right button', async () => {
-    mockTabIndex = 4; // settings
+    mockTabIndex = 5; // settings (More)
     const ui = await render(<TabsLayout />);
-    expect(ui.getAllByRole('tab').map((t) => t.props.accessibilityState)).toEqual([{ selected: false }, { selected: false }, { selected: false }, { selected: false }]);
+    expect(ui.getAllByRole('tab').map((t) => t.props.accessibilityState)).toEqual([{ selected: false }, { selected: false }, { selected: false }, { selected: false }, { selected: false }]);
     expect(ui.queryByTestId('tab-lens')).toBeNull();
     await ui.unmount();
     const top = await render(<TopActions />);

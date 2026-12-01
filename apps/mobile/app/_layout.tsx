@@ -55,7 +55,7 @@ function Unlocked() {
   const data = useData();
   const s = useSession();
   return (
-    <ThemeProvider preference={data.settings.theme}>
+    <ThemeProvider preference={data.settings.theme} darkStyle={data.settings.darkStyle}>
       <Chrome>
         {!data.settings.onboardingComplete || s.introActive || s.pendingRecoveryKey ? (
           <Onboarding />

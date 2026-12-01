@@ -46,7 +46,7 @@ test('category circles: the category colour with a white icon in Transactions an
   await go(page, '/transactions');
   const list = page.locator('main');
   expect(await circle(page, list.locator('.tx-item', { hasText: 'Corner Bistro' }))).toEqual([PINK, 'rgb(255, 255, 255)', '50%']);
-  expect(await circle(page, list.locator('.tx-item', { hasText: 'Paycheck' }).first())).toEqual(['rgb(18, 120, 66)', 'rgb(255, 255, 255)', '50%']);
+  expect(await circle(page, list.locator('.tx-item', { hasText: 'Paycheck' }).first())).toEqual(['rgb(21, 127, 63)', 'rgb(255, 255, 255)', '50%']);
   const box = (await list.locator('.tx-item', { hasText: 'Whole Foods' }).locator('.cat-icon').boundingBox())!;
   expect([Math.round(box.width), Math.round(box.height)]).toEqual([40, 40]);
 });
@@ -119,7 +119,7 @@ test('fix: Health is rose, not green, so only income is green; Rent is fuchsia (
   await go(page, '/transactions');
   const list = page.locator('main');
   expect(await circle(page, list.locator('.tx-item', { hasText: 'Pharmacy' }))).toEqual(['rgb(225, 29, 72)', 'rgb(255, 255, 255)', '50%']); // #E11D48
-  expect(await circle(page, list.locator('.tx-item', { hasText: 'Paycheck' }).first())).toEqual(['rgb(18, 120, 66)', 'rgb(255, 255, 255)', '50%']); // income #127842
+  expect(await circle(page, list.locator('.tx-item', { hasText: 'Paycheck' }).first())).toEqual(['rgb(21, 127, 63)', 'rgb(255, 255, 255)', '50%']); // income #157F3F (Phase 11A)
   await go(page, '/budget');
   expect(await page.getByTestId('ring-cat_housing').locator('.cat-icon').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(192, 38, 211)'); // #C026D3
 });

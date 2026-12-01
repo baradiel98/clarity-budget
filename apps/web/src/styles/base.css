@@ -1945,7 +1945,7 @@ body { background: linear-gradient(180deg, var(--wash) 0, var(--c-bg) 330px) no-
 
 /* phones: the liquid-glass tab bar (web approximation) and the Add button */
 @media (max-width: 900px) {
-  .tabnav .tabbar { position: relative; height: 64px; border-radius: 22px; padding: 5px; grid-template-columns: repeat(4, auto); justify-content: space-between;
+  .tabnav .tabbar { position: relative; height: 64px; border-radius: 22px; padding: 5px; grid-template-columns: repeat(5, auto); justify-content: space-between;
     background: var(--tabbar-fill) !important; -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.04); backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 14px 34px rgba(20, 40, 80, 0.18) !important;
     touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms; }
@@ -1980,7 +1980,7 @@ body { background: linear-gradient(180deg, var(--wash) 0, var(--c-bg) 330px) no-
 .sts .sts-low > span:first-of-type { flex: 0 1 auto; min-width: 0; }
 .sts .sts-low > .num { flex: none; white-space: nowrap; }
 @media (max-width: 389px) { .tabnav .tabbar .tab { padding: 0 5px; } }
-@media (max-width: 369px) { .tabnav .tabbar { grid-template-columns: repeat(4, 1fr); } .tabnav .tabbar .tab { padding: 0; } }
+@media (max-width: 369px) { .tabnav .tabbar { grid-template-columns: repeat(5, 1fr); } .tabnav .tabbar .tab { padding: 0; } }
 /* a long Spending figure moves under Income rather than widening the card */
 .tx-sum .sum-pair { flex-wrap: wrap; }
 .tx-sum .sum-pair .right { margin-left: auto; }
@@ -2095,3 +2095,24 @@ table.data span.cat-icon.cc.cc { width: 32px; height: 32px; }
 .utabs button.on { color: var(--c-text); box-shadow: inset 0 -2px 0 var(--c-accent); }
 .utabs button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; border-radius: 8px; }
 .by-day-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 6px; }
+
+/* ───── Phase 11A: Budget First foundations (owner-approved spec; docs/design-language.md "Phase 11") ─────
+   System grey ground (no blue wash), white grouped lists without shadows, 18 px corners (token), and the 10I glass tab
+   bar's fill and lens retuned for Light, Dim and OLED. OLED (data-dark-style="oled", only while dark) gives each
+   near-black group a hairline so it stays distinct on the true-black ground. */
+:root { --wash: var(--c-bg); --card-shadow: none; --card-edge: none;
+  --tabbar-fill: rgba(255, 255, 255, 0.72); --lens-fill: rgba(36, 87, 214, 0.12); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --wash: var(--c-bg); --card-shadow: none; --card-edge: none; --tabbar-fill: rgba(44, 46, 52, 0.7); --lens-fill: rgba(138, 171, 255, 0.16); }
+  :root:not([data-theme='light'])[data-dark-style='oled'] { --card-edge: inset 0 0 0 1px var(--c-border); --tabbar-fill: rgba(22, 22, 26, 0.72); }
+}
+:root[data-theme='dark'] { --wash: var(--c-bg); --card-shadow: none; --card-edge: none; --tabbar-fill: rgba(44, 46, 52, 0.7); --lens-fill: rgba(138, 171, 255, 0.16); }
+:root[data-theme='dark'][data-dark-style='oled'] { --card-edge: inset 0 0 0 1px var(--c-border); --tabbar-fill: rgba(22, 22, 26, 0.72); }
+body { background: var(--c-bg); }
+:root[data-dark-style='oled'] .card, :root[data-dark-style='oled'] .tile, :root[data-dark-style='oled'] .statement { box-shadow: var(--card-edge) !important; }
+/* Phase 11A (owner): headline cents smaller, in the same colour as the dollars (red stays red); was grey since 10F/10L */
+.money .cents { color: inherit !important; opacity: 1 !important; }
+/* Phase 11A: five tabs (Reports joins) fit the glass capsule on phones. Labels keep the 13 px floor (Phase 10A); each
+   tab is as wide as its label, with tighter padding and tracking on narrow phones (labels hide under 370 px, as before). */
+@media (max-width: 900px) { .tabnav .tabbar .tab { padding: 0 5px; font-size: 13px; min-width: 44px; } }
+@media (max-width: 419px) { .tabnav .tabbar { padding: 4px; } .tabnav .tabbar .tab { padding: 0 2px; letter-spacing: -0.03em; } .tabnav { gap: 8px; } }

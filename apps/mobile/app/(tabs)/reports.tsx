@@ -5,16 +5,16 @@ import { Pressable, View } from 'react-native';
 import { buildReportsView, categoryColorIndex, REPORTS_UI } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
 import { formatCents, formatMonthYear, monthNameShort, TERMS } from '@clarity/shared';
-import { setAddPrefill } from '../src/state/nav';
-import { useData, useSession } from '../src/state/session';
-import { Button } from '../src/ui/Button';
-import { Card } from '../src/ui/Card';
-import { Money } from '../src/ui/Money';
-import { Note } from '../src/ui/Note';
-import { Segmented } from '../src/ui/Segmented';
-import { SubScreen } from '../src/ui/SubScreen';
-import { T } from '../src/ui/Text';
-import { FONT, useTheme } from '../src/ui/theme';
+import { setAddPrefill } from '../../src/state/nav';
+import { useData, useSession } from '../../src/state/session';
+import { Button } from '../../src/ui/Button';
+import { Card } from '../../src/ui/Card';
+import { Money } from '../../src/ui/Money';
+import { Note } from '../../src/ui/Note';
+import { Segmented } from '../../src/ui/Segmented';
+import { Screen } from '../../src/ui/Screen';
+import { T } from '../../src/ui/Text';
+import { FONT, useTheme } from '../../src/ui/theme';
 
 /**
  * Phase 8G: Reports on mobile. Every figure comes from the shared `buildReportsView` (packages/data), the same one the
@@ -42,7 +42,7 @@ export default function ReportsScreen() {
   const year = (m: string) => { const k = labelled.indexOf(m); return k === 0 || (k > 0 && labelled[k - 1]!.slice(0, 4) !== m.slice(0, 4)) ? `’${m.slice(2, 4)}` : ''; };
 
   return (
-    <SubScreen title={REPORTS_UI.title}>
+    <Screen title={REPORTS_UI.title}>
       <T variant="callout" color="textSecondary">{REPORTS_UI.intro}</T>
       <Segmented label="Period" value={span} onChange={setSpan} options={[{ value: '6', label: '6 months' }, { value: '12', label: '12 months' }]} />
       <T variant="footnote" color="textTertiary" testID="report-currency">Amounts in {cur}</T>
@@ -153,7 +153,7 @@ export default function ReportsScreen() {
           </Card>
         </>
       )}
-    </SubScreen>
+    </Screen>
   );
 
   function Legend() {

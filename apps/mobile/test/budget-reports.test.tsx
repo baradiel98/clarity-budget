@@ -36,7 +36,7 @@ jest.mock('../src/state/session', () => {
 import { router } from 'expo-router';
 import MoreTab from '../app/(tabs)/settings';
 import BudgetScreen from '../app/(tabs)/budget';
-import ReportsScreen from '../app/reports';
+import ReportsScreen from '../app/(tabs)/reports';
 import { ThemeProvider } from '../src/ui/theme';
 import { buildMixedCurrencyWorkspace, MIXED_TODAY } from '../../../packages/data/test/fixtures/mixed-currency';
 
@@ -54,17 +54,18 @@ const withBudget = (d: WorkspaceData, id: string, cents: number | null): Workspa
 beforeEach(() => { mockData = buildMixedCurrencyWorkspace(); (router.push as jest.Mock).mockClear(); });
 
 describe('navigation', () => {
-  it('Phase 10L: Budget is a tab (not in More, no Back); More lists Reports after Clarity Capture and Reports says "Back to More"', async () => {
+  it('Phase 11A: Budget and Reports are tabs (neither in More, no Back); More ends with Clarity Capture', async () => {
     const ui = await render(<MoreTab />);
     const json = JSON.stringify(ui.toJSON());
     const at = (id: string) => json.indexOf(`"testID":"${id}"`);
     expect(ui.queryByTestId('more-budget')).toBeNull();
-    expect([at('more-capture') > -1, at('more-capture') < at('more-reports')]).toEqual([true, true]);
-    await press(ui.getByTestId('more-reports'));
-    expect((router.push as jest.Mock).mock.calls).toEqual([['/reports']]);
+    expect(ui.queryByTestId('more-reports')).toBeNull();
+    expect(ui.queryByText('Reports')).toBeNull();
+    expect([at('more-ask') > -1, at('more-ask') < at('more-capture')]).toEqual([true, true]);
     await ui.unmount();
     const r = await render(<ReportsScreen />);
-    expect(r.getByLabelText('Back to More')).toBeTruthy();
+    expect(r.queryByLabelText('Back to More')).toBeNull();
+    expect(r.getByRole('header', { name: 'Reports' })).toBeTruthy();
     await r.unmount();
     const bud = await render(<BudgetScreen />);
     expect(bud.queryByLabelText('Back to More')).toBeNull();

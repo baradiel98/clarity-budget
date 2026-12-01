@@ -1,5 +1,6 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { buildDemoWorkspace } from '@clarity/data';
+import { light } from '@clarity/design-system';
 import type { WorkspaceData } from '@clarity/shared';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)), digestStringAsync: async () => 'hash', CryptoDigestAlgorithm: { SHA256: 'SHA256' } }));
@@ -8,7 +9,7 @@ jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }))
 jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: any) => children }));
 jest.mock('expo-router', () => {
-  const ROUTES = ['index', 'transactions', 'budget', 'planning', 'settings'].map((name) => ({ key: `${name}-k`, name }));
+  const ROUTES = ['index', 'transactions', 'budget', 'planning', 'reports', 'settings'].map((name) => ({ key: `${name}-k`, name }));
   const Tabs = ({ tabBar }: { tabBar: (p: unknown) => unknown }) => tabBar({ state: { index: 0, routes: ROUTES }, navigateToTab: jest.fn() });
   Tabs.Screen = () => null;
   return { router: { back: jest.fn(), push: jest.fn() }, Tabs, Stack: { Screen: () => null } };
@@ -163,14 +164,21 @@ describe('fixes: sample-data banner and headline cents', () => {
     expect(bar.queryByTestId('demo-pill')).toBeNull();
   });
 
-  it('headline figures show the cents smaller and grey; the spoken amount is whole', async () => {
+  it('headline figures show the cents smaller, in the same colour as the dollars (Phase 11A, owner); the spoken amount is whole', async () => {
     const ui = await render(<Money cents={242142} currency="USD" variant="hero" splitCents testID="m" />);
     const m = ui.getByTestId('m');
     expect(m).toHaveTextContent('$2,421.42');
     expect(m.props.accessibilityLabel).toBe('$2,421.42');
     const cents = ui.getByText('.42');
     const size = (el: { props: { style?: unknown } }) => [el.props.style].flat(3).reduce<number | undefined>((v, st) => (st && typeof st === 'object' && 'fontSize' in st ? (st as { fontSize: number }).fontSize : v), undefined);
+    const colour = (el: { props: { style?: unknown } }) => [el.props.style].flat(3).reduce<string | undefined>((v, st) => (st && typeof st === 'object' && 'color' in st ? (st as { color: string }).color : v), undefined);
     expect(size(cents)).toBeLessThan(size(m)!);
+    expect(colour(cents)).toBe(colour(m));
+    expect(colour(cents)).toBe(light.text);
+    // a red figure ("Short by") keeps red cents
+    const neg = await render(<Money cents={57858} currency="USD" variant="hero" color="negative" splitCents testID="n" />);
+    expect(colour(neg.getByText('.58'))).toBe(light.negative);
+    expect(colour(neg.getByTestId('n'))).toBe(light.negative);
     const plain = await render(<Money cents={242142} currency="USD" testID="p" />);
     expect(plain.queryByText('.42')).toBeNull(); // only headline figures split
   });

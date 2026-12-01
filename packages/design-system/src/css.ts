@@ -1,12 +1,13 @@
-import { categorical, dark, light, radius, space, type ColorScheme, fontFamily, fontSize, lineHeight, motion, glass } from './tokens';
+import { categorical, dark, light, oled, radius, space, type ColorScheme, fontFamily, fontSize, lineHeight, motion, glass } from './tokens';
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
-const colors = (c: ColorScheme, indent: string, cats: readonly string[] = c === dark ? categorical.dark : categorical.light) =>
+const colors = (c: ColorScheme, indent: string, cats: readonly string[] = c === light ? categorical.light : categorical.dark) =>
   [...Object.entries(c).map(([k, v]) => `${indent}--c-${kebab(k)}: ${v};`), ...cats.map((v, i) => `${indent}--cat-${i + 1}: ${v};`)].join('\n');
 
 /**
- * CSS custom properties for the web app. Light by default; dark under
- * prefers-color-scheme (unless data-theme="light") and under data-theme="dark".
+ * CSS custom properties for the web app. Light by default; dark (Dim) under
+ * prefers-color-scheme (unless data-theme="light") and under data-theme="dark"; Phase 11A: OLED replaces Dim wherever
+ * the app is dark and the root carries data-dark-style="oled" (Settings › Preferences › Dark style).
  */
 export function tokensCss(): string {
   const scalars = [
@@ -42,6 +43,14 @@ ${colors(dark, '    ')}
 :root[data-theme='dark'] {
 ${colors(dark, '  ')}
   color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-dark-style='oled'] {
+${colors(oled, '    ')}
+  }
+}
+:root[data-theme='dark'][data-dark-style='oled'] {
+${colors(oled, '  ')}
 }
 `;
 }

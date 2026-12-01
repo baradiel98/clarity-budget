@@ -45,7 +45,7 @@ test('Home on phones: Safe to Spend, Upcoming, Accounts, Budget, then what happe
   const ys = [];
   for (const sel of ['.overview > .sts', '.overview > .upcoming-card', '.overview > .balance-card', '.overview > .budget-glance', '.overview > .outlook']) ys.push((await page.locator(sel).boundingBox())!.y);
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-  expect(await page.locator('.overview > .sts').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).paddingLeft])).toEqual(['rgb(255, 255, 255)', '22px', '18px']);
+  expect(await page.locator('.overview > .sts').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).paddingLeft])).toEqual(['rgb(255, 255, 255)', '18px', '18px']); // Phase 11A: 18 px groups
   // the date sits above the title; the title stays the page's heading
   const [date, h1] = [(await page.locator('.page-head .sub').boundingBox())!, (await page.locator('.page-head h1').boundingBox())!];
   expect(date.y).toBeLessThan(h1.y);
