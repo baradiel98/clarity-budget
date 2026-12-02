@@ -2272,24 +2272,24 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .home11 .h12-afford:active { transform: scale(0.98); transition-duration: var(--motion-instant); }
 .home11 .h12-afford:focus-visible, .home11 button.why.why-pill:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
 
-.home11 .pace { position: relative; margin: 8px 0 2px; }
-.home11 .pace svg { display: block; overflow: visible; }
-.home11 .pace path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.home11 .pace .pace-even { stroke: var(--c-text-tertiary); stroke-width: 1.6; stroke-dasharray: 1 5; }
-.home11 .pace .pace-last { stroke: var(--c-border-strong); stroke-width: 2; }
-.home11 .pace .pace-now { stroke: var(--c-positive); stroke-width: 3.5; }
-.home11 .pace.over .pace-now { stroke: var(--c-negative); }
-.home11 .pace .pace-dot { fill: var(--c-surface); stroke: var(--c-positive); stroke-width: 3; }
-.home11 .pace.over .pace-dot { stroke: var(--c-negative); }
-.home11 .pace-flag { position: absolute; height: 28px; line-height: 28px; text-align: center; border-radius: 8px; background: var(--c-positive); color: var(--c-surface); font-size: 14px; font-weight: 800; pointer-events: none; font-variant-numeric: tabular-nums; }
-.home11 .pace.over .pace-flag { background: var(--c-negative); }
-.home11 .h12-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 600; color: var(--c-text-secondary); }
-.home11 .h12-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.home11 .h12-legend i { width: 16px; height: 0; border-top: 3px solid var(--c-positive); border-radius: 2px; }
-.home11 .h12-legend i.k-last { border-top: 2px solid var(--c-border-strong); }
-.home11 .h12-legend i.k-even { border-top: 2px dotted var(--c-text-tertiary); }
-.home11 .h12-paceline { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--c-positive-soft); color: var(--c-text); font-size: 14px; line-height: 20px; font-weight: 600; }
-.home11 .h12-paceline.over { background: var(--c-negative-soft); }
+:is(.home11, .h13-pace) .pace { position: relative; margin: 8px 0 2px; }
+:is(.home11, .h13-pace) .pace svg { display: block; overflow: visible; }
+:is(.home11, .h13-pace) .pace path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+:is(.home11, .h13-pace) .pace .pace-even { stroke: var(--c-text-tertiary); stroke-width: 1.6; stroke-dasharray: 1 5; }
+:is(.home11, .h13-pace) .pace .pace-last { stroke: var(--c-border-strong); stroke-width: 2; }
+:is(.home11, .h13-pace) .pace .pace-now { stroke: var(--c-positive); stroke-width: 3.5; }
+:is(.home11, .h13-pace) .pace.over .pace-now { stroke: var(--c-negative); }
+:is(.home11, .h13-pace) .pace .pace-dot { fill: var(--c-surface); stroke: var(--c-positive); stroke-width: 3; }
+:is(.home11, .h13-pace) .pace.over .pace-dot { stroke: var(--c-negative); }
+:is(.home11, .h13-pace) .pace-flag { position: absolute; height: 28px; line-height: 28px; text-align: center; border-radius: 8px; background: var(--c-positive); color: var(--c-surface); font-size: 14px; font-weight: 800; pointer-events: none; font-variant-numeric: tabular-nums; }
+:is(.home11, .h13-pace) .pace.over .pace-flag { background: var(--c-negative); }
+:is(.home11, .h13-pace) .h12-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 600; color: var(--c-text-secondary); }
+:is(.home11, .h13-pace) .h12-legend span { display: inline-flex; align-items: center; gap: 6px; }
+:is(.home11, .h13-pace) .h12-legend i { width: 16px; height: 0; border-top: 3px solid var(--c-positive); border-radius: 2px; }
+:is(.home11, .h13-pace) .h12-legend i.k-last { border-top: 2px solid var(--c-border-strong); }
+:is(.home11, .h13-pace) .h12-legend i.k-even { border-top: 2px dotted var(--c-text-tertiary); }
+:is(.home11, .h13-pace) .h12-paceline { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--c-positive-soft); color: var(--c-text); font-size: 14px; line-height: 20px; font-weight: 600; }
+:is(.home11, .h13-pace) .h12-paceline.over { background: var(--c-negative-soft); }
 .home11 .h12-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; padding: 10px 10px 12px; border-top: 1px solid var(--c-border); }
 .home11 .h12-ring { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 6px 0; border: 0; border-radius: 14px; background: none; color: var(--c-text); font: inherit; cursor: pointer; }
 .home11 .h12-ring:hover { background: var(--c-surface-pressed); }
@@ -2303,9 +2303,9 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .home11 .h12-ring.over .h12-ring-amt { color: var(--c-negative); }
 .home11 .h12-ring-word { font-size: 13px; color: var(--c-text-secondary); margin-top: -2px; }
 .home11 .h12-rel { font-weight: 700; color: var(--c-text-secondary); }
-.home11 .h12-pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--cc, var(--c-text-tertiary)) 15%, transparent); color: var(--c-text); font-weight: 700; line-height: 20px; }
-.home11 .h12-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--cc, var(--c-text-tertiary)); }
-.home11 .h12-pill.plain { background: var(--c-surface-muted); }
+.h12-pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--cc, var(--c-text-tertiary)) 15%, transparent); color: var(--c-text); font-weight: 700; line-height: 20px; }
+.h12-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--cc, var(--c-text-tertiary)); }
+.h12-pill.plain { background: var(--c-surface-muted); }
 
 /* ═════════ Phase 12D (owner-approved combined design): Reports, this month by week ═════════ */
 .r12 { display: flex; flex-direction: column; gap: 12px; }
@@ -2332,3 +2332,6 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .mh12-month:first-of-type { border-top: 0; }
 .mh12-head { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 800; }
 .mh12-row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--c-text-secondary); padding-top: 3px; }
+/* Phase 13: the pace chart takes its card's width, never more (it is drawn once measured) */
+:is(.home11, .h13-pace) .pace { min-width: 0; width: 100%; height: 150px; }
+.h13-pace { min-width: 0; }

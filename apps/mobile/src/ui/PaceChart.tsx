@@ -40,3 +40,19 @@ export function PaceChart({ pace, flag, under, label, testID }: { pace: BudgetPa
     </View>
   );
 }
+
+/** Phase 13: the pace chart's legend (this month, last month, even pace). Decorative: the chart's label says it. */
+export function PaceLegend({ month, lastMonth }: { month: string; lastMonth: string }) {
+  const { c } = useTheme();
+  const key = (color: string, label: string, dotted?: boolean) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 16, height: 0, borderTopWidth: dotted ? 2 : 3, borderStyle: dotted ? 'dotted' : 'solid', borderColor: color }} />
+      <T variant="caption" color="textSecondary">{label}</T>
+    </View>
+  );
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {key(c.positive, month)}{key(c.borderStrong, lastMonth)}{key(c.textTertiary, 'Even pace', true)}
+    </View>
+  );
+}

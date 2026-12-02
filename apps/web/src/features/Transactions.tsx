@@ -397,7 +397,7 @@ export function Transactions() {
             <span className={`tx-amt num ${inflow ? 'pos' : ''}`}>{amount}</span>
           </span>
           <span className="tx-l2">
-            <span>{formatShortDate(t.date)} · {catName}</span>
+            <span>{formatShortDate(t.date)} · <span className={`h12-pill ${ccStyle(t, inflow) ? '' : 'plain'}`} style={ccStyle(t, inflow)}>{catName}</span></span>
             {badges(t)}
           </span>
           <span className="sr-only" id={`acct-${t.id}`}>Account: {acct?.name ?? 'unknown'}. Opens details to view or edit.</span>
@@ -434,8 +434,8 @@ export function Transactions() {
           </div>
         </td>
         <td className="col-cat">
-          <span className="cat-cell">
-            {t.kind !== 'transfer' && t.kind !== 'adjustment' && !t.splits?.length && <span className="dot" style={{ background: t.categoryId ? colors.get(t.categoryId) : undefined }} />}
+          {/* Phase 13: the category as a pill (a coloured dot, body-colour text), as on Home */}
+          <span className={`cat-cell h12-pill ${ccStyle(t, t.amountCents > 0 && t.kind !== 'transfer') ? '' : 'plain'}`} style={ccStyle(t, t.amountCents > 0 && t.kind !== 'transfer')}>
             {t.kind === 'transfer' || cat || t.splits?.length ? catName : <span className="faint">Uncategorized</span>}
           </span>
         </td>

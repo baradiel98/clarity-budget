@@ -1,12 +1,12 @@
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { BUDGET_UI, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
+import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
 
 const RING_TAB = { planned: 'Planned', spent: 'Spent', left: 'Left' } as const;
 const RING_TITLE = { planned: 'How it’s planned', spent: 'Where it went', left: 'What’s left' } as const;
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatCents, formatMonthYear, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
 import { useData, useRun, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
@@ -20,6 +20,7 @@ import { BudgetRing, SpendingRing } from '../../src/ui/Charts';
 import { T } from '../../src/ui/Text';
 import { FONT, useTheme } from '../../src/ui/theme';
 import { AmountNote } from '../../src/ui/AmountNote';
+import { PaceChart, PaceLegend } from '../../src/ui/PaceChart';
 
 /**
  * Phase 8G: Budget on mobile. Every figure comes from the shared `buildBudgetView` (packages/data), the same one the web
@@ -43,6 +44,9 @@ export default function BudgetScreen() {
   const icons = useMemo(() => new Map(data.categories.map((x) => [x.id, x.icon])), [data.categories]);
   const b = v.summary;
   const mark = v.isCurrent && v.anyBudget ? v.monthPct : null;
+  // Phase 13 (owner-approved combined design): this month's pace, as on Home (current month only)
+  const pace = useMemo(() => (v.isCurrent ? budgetPace(data, today) : null), [v.isCurrent, data, today]);
+  const words = pace ? paceWords(pace, cur) : null;
   // Phase 10L (the web's 10C/10J Budget): budgeted categories first, then spending without a budget (never hidden), then
   // the categories with neither, collapsed; "Where it went" comes after the lists (owner: budgets first)
   const all = v.groups.flatMap(([, rows]) => rows);
@@ -83,6 +87,16 @@ export default function BudgetScreen() {
         {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
         {v.plannedCents !== 0 && <T variant="footnote" color="textSecondary" style={{ marginTop: 10 }} testID="budget-planned">{BUDGET_UI.plannedTotal(formatCents(v.plannedCents, cur))} {BUDGET_UI.plannedRule}</T>}
       </Card>
+
+      {pace && words && (
+        <Card title="This month’s pace" testID="budget-pace">
+          <PaceChart pace={pace} flag={words.flag} under={words.under} testID="budget-pace-chart" label={`This month’s pace: ${words.line}`} />
+          <PaceLegend month={formatMonthYear(today).split(' ')[0]!} lastMonth={monthNameLong(pace.lastMonthLabel.m)} />
+          <View style={{ marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: words.under ? c.positiveSoft : c.negativeSoft }}>
+            <T variant="footnote" testID="budget-pace-line" style={{ fontFamily: 'Inter_500Medium' }}>{words.line}</T>
+          </View>
+        </Card>
+      )}
 
       {!v.anyBudget && <Note>{BUDGET_UI.howToMobile}</Note>}
 

@@ -1412,3 +1412,13 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   Nunito on Safari.
 - **[Open]** "Without bills" for spending by week (the rent dominates week 1); a "to review" queue for imported or
   captured transactions; Transactions desktop list with a detail panel (11C idea). All are proposals, not requirements.
+
+## Phase 13 (2026-12-02): Budget and Transactions in the combined design (owner: "Push and do the budget and transactions")
+- **[Verified implementation]**
+  - Budget pace card on web and iPhone (current month only), with testids `budget-pace`, `budget-pace-chart` and
+    `budget-pace-line`. The pace CSS is now shared via `:is(.home11, .h13-pace)`.
+  - Category pills in Transactions: web phone rows and the desktop table (`.h12-pill` is global now); iPhone uses
+    the shared `src/ui/CatPill.tsx`.
+  - Tests: mobile `phase13.test.tsx`, web `phase13.spec.ts`.
+- **[Confirmed]** The five Phase 12 commits were pushed with the owner's OK (`phase-1` at 0a14d27).
+- **[Open]** Transactions desktop list with a detail panel, and a "to review" queue: proposals only.

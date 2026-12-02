@@ -437,6 +437,12 @@ Bright Reports, transaction sheet).
 - Not taken from the references: net worth, budget rules (50/30/10/10), a "to review" queue, AI recategorizing,
   investments, emoji, greetings with a name.
 
+### Phase 13: Budget and Transactions in the combined design
+- **Budget:** a "This month’s pace" card (current month only) before the budgets: the same chart, flag and sentence as
+  Home. The summary bar with its Today mark stays; past months show no pace card.
+- **Transactions:** the category is the same pill as on Home's Recent (coloured dot, body-colour text), on phone rows
+  and in the desktop table. On iPhone the account name follows the pill.
+
 ## Phase 10M: Balance by day, paychecks, table cards (web and mobile)
 
 The owner's EveryDollar screenshot was used for **look only, not features**: table cards, a month dropdown and the

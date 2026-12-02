@@ -11,6 +11,7 @@ import { useData, useRun, useSession, useStore } from '../../src/state/session';
 import { Badge } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
+import { CatPill } from '../../src/ui/CatPill';
 import { cardShadow } from '../../src/ui/Card';
 import { DemoBanner, TopActions, Wash } from '../../src/ui/Screen';
 import { reportScroll } from '../../src/state/tabBar';
@@ -129,7 +130,8 @@ export default function Transactions() {
               <View style={{ flex: 1, gap: 2 }}>
                 <T numberOfLines={1} style={{ fontFamily: 'Inter_500Medium' }}>{title}</T>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <T variant="caption" color="textTertiary">{t.splits?.length ? 'Split' : t.kind === 'transfer' ? 'Transfer' : cat?.name ?? 'Uncategorized'} · {accts.get(t.accountId)?.name}</T>
+                  <CatPill small label={t.splits?.length ? 'Split' : t.kind === 'transfer' ? 'Transfer' : cat?.name ?? 'Uncategorized'} color={!t.splits?.length && t.kind !== 'transfer' && t.amountCents < 0 && t.categoryId ? colors.get(t.categoryId) : undefined} />
+                  <T variant="caption" color="textTertiary">{accts.get(t.accountId)?.name}</T>
                   {hist && <Badge label={hist.kind === 'included' ? `${HISTORY_ONLY_BADGE} · ${formatShortDate(hist.asOf)}` : BEFORE_OPENING_BADGE} />}
                   {settle ? <Badge label={settle} tone="warn" /> : t.status === 'pending' && <Badge label="Pending" tone="warn" />}
                   {t.statementMatch && <Badge label="Matched to statement" />}

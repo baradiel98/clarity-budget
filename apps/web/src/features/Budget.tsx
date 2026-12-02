@@ -1,11 +1,11 @@
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { BUDGET_UI, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
+import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
 
 const RING_TAB = { planned: 'Planned', spent: 'Spent', left: 'Left' } as const;
 const RING_TITLE = { planned: 'How it’s planned', spent: 'Where it went', left: 'What’s left' } as const;
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatCents, formatMonthYear, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useRun, useSession } from '../state/session';
 import { categoryColors } from '../ui/categoryColor';
@@ -15,6 +15,7 @@ import { useToast } from '../ui/Toast';
 import { PageHero } from '../ui/PageHero';
 import { fitChars } from '../ui/fit';
 import { SpendingRing } from '../ui/SpendingRing';
+import { PaceChart } from '../ui/PaceChart';
 
 /** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
 export function Budget() {
@@ -35,6 +36,9 @@ export function Budget() {
   const [ringTab, setRingTab] = useState<BudgetRingTab>('spent');
   const ring = useMemo(() => budgetRingSlices(view, share, ringTab), [view, share, ringTab]);
   const open = (categoryId: string) => navigate(`/transactions?category=${categoryId}&from=${from}&to=${to}`);
+  // Phase 13 (owner-approved combined design): this month's pace, as on Home (current month only)
+  const pace = useMemo(() => (isCurrent ? budgetPace(data, today) : null), [isCurrent, data, today]);
+  const words = pace ? paceWords(pace, cur) : null;
 
   // Phase 10C: budgeted categories first; then the ones with spending but no budget (never hidden); categories with
   // neither are collapsed. Same rows and figures as before, organised by what needs attention.
@@ -86,6 +90,15 @@ export function Budget() {
             <span data-testid="budget-planned">{BUDGET_UI.plannedTotal(formatCents(view.plannedCents, cur))}</span>
             <details className="inline-more"><summary>How spending is counted</summary><p>{BUDGET_UI.plannedRule}</p></details>
           </div>
+        )}
+
+        {pace && words && (
+          <section className="card h13-pace" aria-labelledby="h-pace" data-testid="budget-pace">
+            <div className="card-head"><h2 className="card-title" id="h-pace">This month’s pace</h2></div>
+            <PaceChart pace={pace} flag={words.flag} under={words.under} testId="budget-pace-chart" label={`This month’s pace: ${words.line}`} />
+            <div className="h12-legend" aria-hidden><span><i className="k-now" />{formatMonthYear(from).split(' ')[0]}</span><span><i className="k-last" />{monthNameLong(pace.lastMonthLabel.m)}</span><span><i className="k-even" />Even pace</span></div>
+            <p className={`h12-paceline ${words.under ? 'under' : 'over'}`} data-testid="budget-pace-line">{words.line}</p>
+          </section>
         )}
 
         <section className="card" aria-labelledby="h-budgeted">

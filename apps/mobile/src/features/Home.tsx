@@ -11,6 +11,7 @@ import { CatCircle, useCategoryColors } from '../ui/CatCircle';
 import { Group, GroupRow } from '../ui/Group';
 import { Money } from '../ui/Money';
 import { PaceChart } from '../ui/PaceChart';
+import { CatPill } from '../ui/CatPill';
 import { CategoryIcon } from '../ui/icons';
 import Svg, { Circle } from 'react-native-svg';
 import { StatusBadge } from '../ui/status';
@@ -468,13 +469,3 @@ function Legend({ color, label, dotted }: { color: string; label: string; dotted
   );
 }
 
-/** Phase 12C: the category as a pill on Recent (a coloured dot, body-colour text, a light tint). */
-function CatPill({ label, color }: { label: string; color: string | undefined }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, borderRadius: 999, backgroundColor: color ? rgba(color, 0.15) : c.surfaceMuted }}>
-      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color ?? c.textTertiary }} />
-      <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>{label}</T>
-    </View>
-  );
-}

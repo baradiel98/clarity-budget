@@ -8,11 +8,11 @@ import type { BudgetPace } from '@clarity/data';
  */
 export function PaceChart({ pace, flag, under, label, testId }: { pace: BudgetPace; flag: string; under: boolean; label: string; testId?: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(320);
+  const [w, setW] = useState(0); // drawn once measured, so it never pushes a narrow card wider
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const measure = () => setW(Math.max(200, Math.round(el.getBoundingClientRect().width)));
+    const measure = () => setW(Math.round(el.getBoundingClientRect().width));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -29,6 +29,7 @@ export function PaceChart({ pace, flag, under, label, testId }: { pace: BudgetPa
   const flagLeft = Math.min(Math.max(tx - flagW / 2, 0), w - flagW);
   return (
     <div className={`pace ${under ? 'under' : 'over'}`} ref={box} role="img" aria-label={label} data-testid={testId}>
+      {w > 0 && <>
       <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} aria-hidden="true">
         <path className="pace-even" d={`M${x(1).toFixed(1)} ${y(pace.budgetedCents / pace.daysInMonth).toFixed(1)} L${x(pace.daysInMonth).toFixed(1)} ${y(pace.budgetedCents).toFixed(1)}`} />
         <path className="pace-last" d={line(pace.lastMonth)} />
@@ -36,6 +37,7 @@ export function PaceChart({ pace, flag, under, label, testId }: { pace: BudgetPa
         <circle className="pace-dot" cx={tx} cy={ty} r={6} />
       </svg>
       <span className="pace-flag" style={{ left: flagLeft, top: Math.max(0, ty - 46), width: flagW }} data-testid="pace-flag">{flag}</span>
+      </>}
     </div>
   );
 }
