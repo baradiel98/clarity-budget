@@ -26,6 +26,14 @@ describe('Home, combined design', () => {
     const card = ui.getByTestId('sts-card');
     expect(bg(card)).toBe('#2457D6');
     expect(within(card).getByTestId('sts-per-day')).toHaveTextContent('$49.41 a day', { exact: true });
+    // the whole figure is white, the smaller cents too (they used to stay dark on the blue)
+    const fig = within(card).getByTestId('safe-to-spend');
+    const col = (el: { props: { style?: unknown } } | null) => (StyleSheet.flatten(el?.props.style as never) as { color?: string } | undefined)?.color;
+    const cents = within(fig).getByText('.42');
+    expect(col(cents)).toBe('#FFFFFF');
+    let outer = cents.parent;
+    while (outer && !(typeof outer.type === 'string' && outer.type === 'Text')) outer = outer.parent;
+    expect(col(outer as never)).toBe('#FFFFFF');
     await act(async () => { fireEvent.press(within(card).getByLabelText('Why this number? Safe to Spend')); });
     expect(a.explain).toHaveBeenCalledTimes(1);
     expect(within(card).getByTestId('why-sts')).toHaveTextContent('Why?', { exact: true });

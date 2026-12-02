@@ -412,6 +412,31 @@ the stagger.
 Moved off Home, unchanged: the runway and the cash chart → Planning ("Cash over time", first after the header; web
 keeps the Month-end / 30 / 90 days range and the next income); "This week" → Reports (first section).
 
+## Phase 12: the combined design (current; owner-approved, after the Copilot, "Track Your Money" and "Overview" references)
+
+The owner approved one design combining principles from several reference apps. Their layouts, colours, emoji and
+logos were not copied. Prototype: https://claude.ai/artifact/KtjW67LjyQzJP7PeA6tith (Combined · Home,
+Bright Reports, transaction sheet).
+
+- **Type:** rounded. Web: Nunito (self-hosted, Latin and Latin Extended), Inter behind it. iPhone: the system rounded
+  face (SF Pro Rounded, `ui-rounded`), with every Inter weight mapped centrally (bold one step heavier). Android keeps
+  Inter.
+- **Safe to Spend** is the one blue card: #2457D6 in Light, #2A55C4 in Dim and OLED, red (#C0261B / #A8231B) when Short
+  by. All text on it is white (≥ 4.5:1, tested). It shows "$49.41 a day" (Safe to Spend spread over the days it
+  covers, rounded down), a "Why?" pill (Why this number?), and Can I afford this? as its white button.
+- **Budgets:** what is left, then the pace chart. It shows this month's budgeted spending added up day by day (green;
+  red when over), last month's (faint) and an even pace through the budget (dotted), with a flag at today ("$176.75
+  under") and one sentence ("$176.75 under an even pace. $14.00 less than October by the 13th."). Then one ring per
+  budget, with what is left under it (60 px ring, 44 px+ target, no arc when nothing is spent).
+- **Bills and income:** each row says how far away it is ("In 5 days · Wed, Nov 18").
+- **Recent:** the category as a pill (a coloured dot, body-colour text on a light tint).
+- **Reports:** starts with "<Month> so far": the total, spending by week (1–7 … 29–end) with last month's weeks as
+  dashed outlines, the started weeks listed with last month beside them, and one comparison line.
+- **Edit transaction:** that merchant's recorded history by month (same currency only), three months then the rest.
+  It sits in the existing Edit screen rather than a separate sheet.
+- Not taken from the references: net worth, budget rules (50/30/10/10), a "to review" queue, AI recategorizing,
+  investments, emoji, greetings with a name.
+
 ## Phase 10M: Balance by day, paychecks, table cards (web and mobile)
 
 The owner's EveryDollar screenshot was used for **look only, not features**: table cards, a month dropdown and the

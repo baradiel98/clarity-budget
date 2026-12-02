@@ -1379,3 +1379,36 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Lesson]** Never start a second Playwright run while one is still running (a "wait until the output file is non-empty" check fired early). Two runs share the CPU, run 4× slower and fail motion and timing tests that pass alone. Check `pgrep -f "playwright test"` first.
 - **[Lesson]** The first web Home rewrite broke established type rules (hero 34 px on phones, 12.5 px legends, a 28 px tap target, no press feedback, no stagger). The older Phase 10A/10H tests caught each one. Keep those rules when restyling; change a rule only with a reason recorded here.
 
+## Phase 12 (2026-12-01/02): combined design (owner-approved; Home, Reports, Edit history, rounded type)
+- **[Confirmed decisions, owner]**
+  - The combined direction: blue Safe to Spend card, pace chart with flag, budget rings, "In N days", category pills,
+    Reports by week, merchant history.
+  - The new figures: a day, budget pace, weekly spending with last-month comparison, merchant history.
+  - A rounded font: Nunito on the web (new dependency `@fontsource-variable/nunito`, approved); system rounded on
+    iPhone; Android keeps Inter (only iPhone was asked).
+  - Pushing the four Phase 10M–11B commits (done: `phase-1` at 05b4573). Tag pushes were refused (403) by the
+    session's GitHub access; tags are local only.
+- **[Verified implementation]**
+  - Data, `packages/data/src/paceView.ts`: `safeToSpendPerDay` (floor), `budgetPace` (Budget's own `budgetSummary`
+    per day), `paceWords`, `weeklySpending`, `weeklyWords`, `merchantHistory`.
+  - Shared: `relativeDay`.
+  - UI: web `ui/PaceChart.tsx`, `ui/WeeklyBars.tsx`, `ui/MerchantHistory.tsx`; native twins in `apps/mobile/src/ui/`.
+  - iPhone font: `font()` and `withFont()` in `src/ui/theme.tsx`, applied in `T`. React Native maps `ui-rounded` to
+    `UIFontDescriptorSystemDesignRounded` (checked in RN source); never seen on a device.
+  - Tests: data `phase12a-pace` (13), shared `phase12c-relative-day`; mobile `phase12b-font`, `phase12c`, `phase12d`;
+    web `phase12c.spec`, `phase12d.spec`, and older Home tests moved to the new look with equal strictness.
+- **[Lesson]** A comment claimed Inter renders ≈. Inter's bundled faces don't contain it; ≈ falls back to the system
+  font. The font test caught it. Check glyph coverage before writing a fallback claim.
+- **[Lesson]** Testids must be unique per screen: `report-month` already existed on mobile Reports; the new section
+  is `report-by-week`.
+- **[Lesson]** On the web, the sample data is rebuilt for "today", so a later clock date doesn't create a shortfall.
+  Shortfall e2e tests use the onboarding setup (phase10b: $1,200 balance, $1,400 rent before payday).
+- **[Lesson]** A "Why" component defined inside Home remounted on every render and lost focus return (11B). Keep
+  components at module level.
+- **[Lesson]** Native `Money` with `splitCents` coloured the cents from its `color` key only. A white `style` left the
+  cents dark on the blue card. The native preview screenshot caught it (no test did). Cents now follow a `style`
+  colour too, with a test that fails without the fix. Screenshot the native preview after colour changes.
+- **[Open]** Not checked on a device: SF Pro Rounded rendering and weights, the pace chart and rings on iPhone,
+  Nunito on Safari.
+- **[Open]** "Without bills" for spending by week (the rent dominates week 1); a "to review" queue for imported or
+  captured transactions; Transactions desktop list with a detail panel (11C idea). All are proposals, not requirements.
