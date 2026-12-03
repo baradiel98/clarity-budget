@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
 import { withRecordedActivity, catchUp, nextPaydays, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
 import { annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence } from '@clarity/engine';
-import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE } from '@clarity/shared';
+import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, relativeDay, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE } from '@clarity/shared';
 import { LowPointPanel } from '../../src/features/LowPoint';
 import { Runway } from '../../src/ui/Charts';
 import { ForecastChart } from '../../src/ui/ForecastChart';
@@ -14,6 +14,7 @@ import { Button, LinkButton } from '../../src/ui/Button';
 import { Badge, Card } from '../../src/ui/Card';
 import { DateField } from '../../src/ui/DateField';
 import { IconBubble, ListRow } from '../../src/ui/ListRow';
+import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
 import { Money } from '../../src/ui/Money';
 import { Screen } from '../../src/ui/Screen';
 import { T } from '../../src/ui/Text';
@@ -42,6 +43,9 @@ export default function Planning() {
   const toast = useToast();
   const { c } = useTheme();
   const cur = data.settings.baseCurrency;
+  // Phase 14 (owner-approved combined design): scheduled items show their category's coloured circle
+  const colors = useCategoryColors(data.categories);
+  const catById = useMemo(() => new Map(data.categories.map((x) => [x.id, x])), [data.categories]);
   const [target, setTarget] = useState(endOfMonth(today));
   const [paidOpen, setPaidOpen] = useState(false);
   const paid = useMemo(() => paidThisMonth(data, today), [data, today]);
@@ -124,13 +128,15 @@ export default function Planning() {
           const next = nextScheduleDate(r.schedule, today);
           const v = recurringAmountView(r, data.transactions);
           const amt = v.kind === 'unknown' ? 'Unknown' : v.kind === 'card_full_balance' ? 'Full balance' : null;
-          const sched = `${describeSchedule(r.schedule)}${next && !r.paused ? ` · next ${formatShortDate(applyWeekendRule(next, r.weekendRule))}` : ''}${r.paused ? ' · Paused' : ''}`;
+          const nextEff = next ? applyWeekendRule(next, r.weekendRule) : null;
+          const sched = `${describeSchedule(r.schedule)}${nextEff && !r.paused ? ` · next ${formatShortDate(nextEff)} · ${relativeDay(nextEff, today)}` : ''}${r.paused ? ' · Paused' : ''}`;
+          const rc = r.categoryId ? catById.get(r.categoryId) : undefined;
           return (
             <ListRow
               key={r.id}
               last={i === items.length - 1}
               onPress={() => itemActions(r)}
-              icon={<IconBubble tone={r.kind === 'income' ? 'inflow' : 'neutral'}>{r.kind === 'income' ? <ArrowDownLeft size={16} color={c.positive} /> : r.kind === 'transfer' || r.kind === 'savings' ? <ArrowLeftRight size={16} color={c.textSecondary} /> : <ArrowUpRight size={16} color={c.textSecondary} />}</IconBubble>}
+              icon={r.kind !== 'income' && rc ? <CatCircle icon={rc.icon} color={colors.get(rc.id)} size={36} /> : <IconBubble tone={r.kind === 'income' ? 'inflow' : 'neutral'}>{r.kind === 'income' ? <ArrowDownLeft size={16} color={c.positive} /> : r.kind === 'transfer' || r.kind === 'savings' ? <ArrowLeftRight size={16} color={c.textSecondary} /> : <ArrowUpRight size={16} color={c.textSecondary} />}</IconBubble>}
               title={r.name}
               subtitle={v.kind === 'estimate' ? (
                 <View style={{ gap: 2 }}>
@@ -246,6 +252,7 @@ export default function Planning() {
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, flexShrink: 1, opacity: pressed ? 0.6 : 1 })}>
                 <T style={{ fontFamily: 'Inter_600SemiBold' }} color="accent">{formatWeekdayDate(d.date)}</T>
                 <ChevronRight size={16} color={c.accent} />
+                <T variant="footnote" color="textSecondary" testID="tl-day-when" style={{ fontFamily: 'Inter_700Bold', marginLeft: 6 }}>{relativeDay(d.date, today)}</T>
               </Pressable>
               {ledger.isCard ? (
                 <T variant="headline" num testID="tl-day-end" accessibilityLabel={`Owed at end of day: ${formatCents(-d.end, ledger.currency)}`}><T variant="footnote" color="textSecondary">Owed </T>{formatCents(-d.end, ledger.currency)}</T>
@@ -333,7 +340,7 @@ export default function Planning() {
         <Card title="Next paydays" right={<T variant="footnote" color="textTertiary">Amount</T>} testID="next-paydays">
           {paydays.map((p, i) => (
             <View key={`${p.recurringId}|${p.date}`} testID="payday-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
-              <View style={{ flex: 1 }}><T>{formatWeekdayDate(p.date)}</T><T variant="footnote" color="textTertiary">{p.name}</T></View>
+              <View style={{ flex: 1 }}><T>{formatWeekdayDate(p.date)}</T><T variant="footnote" color="textTertiary">{p.name} · <T variant="footnote" color="textTertiary" testID="payday-when">{relativeDay(p.date, today)}</T></T></View>
               {p.basis === 'unknown' ? <T color="textTertiary">Not set</T> : <T color="positive" style={{ fontFamily: 'Inter_600SemiBold' }}>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" color="positive" style={{ fontFamily: 'Inter_600SemiBold' }} /></T>}
             </View>
           ))}

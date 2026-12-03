@@ -2335,3 +2335,17 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 /* Phase 13: the pace chart takes its card's width, never more (it is drawn once measured) */
 :is(.home11, .h13-pace) .pace { min-width: 0; width: 100%; height: 150px; }
 .h13-pace { min-width: 0; }
+
+/* ═════════ Phase 14 (owner-approved combined design): Planning ═════════
+   Each scheduled item has its category's coloured tile (income green, transfers an arrow); days and next dates say how
+   far away they are ("In 5 days"). */
+.h14-rel { font-size: 13px; font-weight: 700; color: var(--c-text-secondary); }
+.tl-date-h .h14-rel { margin-left: 8px; }
+/* the timeline's small tile keeps the timeline's own size; only the colour changes */
+.cat-icon.tl-icon.tl-cc { background: var(--cc) !important; color: #FFFFFF !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cat-icon.tl-icon.tl-cc { color: var(--c-bg) !important; } }
+:root[data-theme='dark'] .cat-icon.tl-icon.tl-cc { color: var(--c-bg) !important; }
+.cat-icon.tl-icon.inflow { background: var(--c-positive) !important; color: #FFFFFF !important; }
+.cat-icon.tl-icon:not(.tl-cc):not(.inflow) { background: var(--c-surface-muted) !important; color: var(--c-text-secondary) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .cat-icon.tl-icon.inflow { color: var(--c-bg) !important; } }
+:root[data-theme='dark'] .cat-icon.tl-icon.inflow { color: var(--c-bg) !important; }

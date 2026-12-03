@@ -1,5 +1,5 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CalendarPlus, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
@@ -13,7 +13,7 @@ import {
   addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
   type RecurringItem, type RecurringKind, type Schedule, type WeekendRule,
   WHATIF_ENTRY_HINT, WHATIF_TITLE,
-  FULL_BALANCE_COVERED,
+  FULL_BALANCE_COVERED, relativeDay,
 } from '@clarity/shared';
 import { LowPointPanel } from './LowPoint';
 import { CashOutlook } from './CashOutlook';
@@ -27,6 +27,8 @@ import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
 import { Money } from '../ui/Money';
+import { categoryColors } from '../ui/categoryColor';
+import { CategoryIcon } from '../ui/icons';
 import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 import { AccountSelect, CategorySelect } from './AddTransaction';
@@ -53,6 +55,10 @@ export function Planning() {
   const run = useRun();
   const toast = useToast();
   const cur = data.settings.baseCurrency;
+  // Phase 14 (owner-approved combined design): each scheduled item shows its category's coloured icon tile
+  const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
+  const recurringById = useMemo(() => new Map(data.recurring.map((r) => [r.id, r])), [data.recurring]);
+  const catById = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
   const [target, setTarget] = useState(endOfMonth(today));
   const [edit, setEdit] = useState<{ item?: RecurringItem; kind: RecurringKind; once?: boolean } | null>(null);
   const [occAction, setOccAction] = useState<{ occ: Occurrence; action: 'move' | 'override' } | null>(null);
@@ -312,6 +318,7 @@ export function Planning() {
                       <button type="button" className="tl-date" data-testid="day-details" aria-label={LEDGER_DAY_LABEL(formatWeekdayDate(d.date), scopeName)} onClick={() => dayDetails(d.date)}>
                         {formatWeekdayDate(d.date)}<ChevronRight size={14} aria-hidden className="tl-chev" />
                       </button>
+                      <span className="h14-rel" data-testid="tl-day-when">{relativeDay(d.date, today)}</span>
                     </h3>
                     <span className={`tl-end num ${!isCard && d.end < 0 ? 'neg' : ''}`} data-testid="tl-day-end"><span className="sr-only">{isCard ? 'Owed at end of day: ' : 'Projected balance at end of day: '}</span>{isCard && <span className="tl-end-k" aria-hidden>Owed </span>}<Money cents={isCard ? -d.end : d.end} currency={scopeCur} /></span>
                   </div>
@@ -328,7 +335,7 @@ export function Planning() {
                   )}
                   {d.items.map((it) => (
                     <div key={it.key} className="tl-item" data-testid="tl-item">
-                      <span className={`cat-icon tl-icon ${it.isIncome ? 'inflow' : ''}`} aria-hidden>{it.isIncome ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}</span>
+                      <Tile r={it.occ ? recurringById.get(it.occ.recurringId) : undefined} isIncome={it.isIncome} small />
                       <span className="tl-label">
                         <span style={{ textDecoration: it.status === 'skipped' ? 'line-through' : undefined }} className={`tl-name ${it.status === 'skipped' ? 'faint' : ''}`}>{it.label}</span>
                         <span className="tl-meta">
@@ -405,7 +412,7 @@ export function Planning() {
               <div className="thead"><h2 className="t" id="h-paydays">Next paydays</h2><span className="c">Amount</span></div>
               {paydays.map((p) => (
                 <div className="tr" key={`${p.recurringId}|${p.date}`}>
-                  <span className="n">{formatWeekdayDate(p.date)}<small>{p.name}</small></span>
+                  <span className="n">{formatWeekdayDate(p.date)}<small>{p.name} · <span data-testid="payday-when">{relativeDay(p.date, today)}</span></small></span>
                   <span className="c num pos">{p.basis === 'unknown' ? <span className="q">Not set</span> : <>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" /></>}</span>
                 </div>
               ))}
@@ -476,6 +483,18 @@ export function Planning() {
     );
   }
 
+  /** Phase 14: a scheduled item's tile: income green, a category's icon in its colour, else a transfer or outflow arrow. */
+  function Tile({ r, isIncome, small }: { r: RecurringItem | undefined; isIncome: boolean; small?: boolean }) {
+    const cat = r?.categoryId ? catById.get(r.categoryId) : undefined;
+    const color = !isIncome && cat ? colors.get(cat.id) : undefined;
+    const size = small ? 14 : 16;
+    return (
+      <span className={`cat-icon ${small ? 'tl-icon' : ''} ${isIncome ? 'inflow' : ''} ${color ? (small ? 'tl-cc' : 'cc') : ''}`} style={color ? ({ '--cc': color } as CSSProperties) : undefined} aria-hidden data-testid="plan-tile">
+        {isIncome ? <ArrowDownLeft size={size} /> : cat ? <CategoryIcon name={cat.icon} size={size} /> : r && (r.kind === 'transfer' || r.kind === 'savings') ? <ArrowLeftRight size={size} /> : <ArrowUpRight size={size} />}
+      </span>
+    );
+  }
+
   function ItemRow({ r }: { r: RecurringItem }) {
     const next = nextScheduleDate(r.schedule, today);
     const effective = next ? applyWeekendRule(next, r.weekendRule) : null;
@@ -483,10 +502,10 @@ export function Planning() {
     const view = recurringAmountView(r, data.transactions);
     return (
       <div className="item-row">
-        <div className={`cat-icon ${isIncome ? 'inflow' : ''}`}>{isIncome ? <ArrowDownLeft size={16} /> : r.kind === 'transfer' || r.kind === 'savings' ? <ArrowLeftRight size={16} /> : <ArrowUpRight size={16} />}</div>
+        <Tile r={r} isIncome={isIncome} />
         <div>
           <div className="title" style={{ fontWeight: 500 }}>{r.name} {r.paused && <span className="badge">Paused</span>}</div>
-          <div className="hint">{describeSchedule(r.schedule)}{effective && !r.paused ? <> · <span className="nowrap">next {formatShortDate(effective)}</span></> : ''}</div>
+          <div className="hint">{describeSchedule(r.schedule)}{effective && !r.paused ? <> · <span className="nowrap">next {formatShortDate(effective)}</span> <span className="h14-rel nowrap" data-testid="item-next-when">· {relativeDay(effective, today)}</span></> : ''}</div>
           {view.kind === 'estimate' && <div className="hint" data-testid="estimate-note">{estimateNote(view, (c) => formatCents(c, cur))}</div>}
         </div>
         <div>

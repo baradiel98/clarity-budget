@@ -83,8 +83,9 @@ test('two paychecks: add the second, see its next paydays before saving, then bo
   await expect(dlg).toHaveCount(0);
   const next = page.getByTestId('next-paydays').locator('.tr');
   await expect(next).toHaveText([
-    /Thu, Nov 19Paycheck\+\$1,860\.00/, /Fri, Nov 20Wife’s paycheck\+\$1,450\.00/, /Thu, Dec 3Paycheck\+\$1,860\.00/,
-    /Sat, Dec 5Wife’s paycheck\+\$1,450\.00/, /Thu, Dec 17Paycheck\+\$1,860\.00/, /Sun, Dec 20Wife’s paycheck\+\$1,450\.00/,
+    // Phase 14: each payday also says how far away it is (from Fri, Nov 13)
+    /Thu, Nov 19Paycheck · In 6 days\+\$1,860\.00/, /Fri, Nov 20Wife’s paycheck · In 7 days\+\$1,450\.00/, /Thu, Dec 3Paycheck · In 20 days\+\$1,860\.00/,
+    /Sat, Dec 5Wife’s paycheck · In 22 days\+\$1,450\.00/, /Thu, Dec 17Paycheck · In 34 days\+\$1,860\.00/, /Sun, Dec 20Wife’s paycheck · In 37 days\+\$1,450\.00/,
   ]);
   // and Balance by day counts both: Nov 19 +1,860.00 → $4,639.83, Nov 20 +1,450.00 → $6,089.83
   await page.getByTestId('plan-by-day').click();

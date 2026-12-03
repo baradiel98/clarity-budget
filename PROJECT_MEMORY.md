@@ -1422,3 +1422,11 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   - Tests: mobile `phase13.test.tsx`, web `phase13.spec.ts`.
 - **[Confirmed]** The five Phase 12 commits were pushed with the owner's OK (`phase-1` at 0a14d27).
 - **[Open]** Transactions desktop list with a detail panel, and a "to review" queue: proposals only.
+
+## Phase 14 (2026-12-03): Planning in the combined design (owner: "Now do Planning in the same style")
+- **[Verified implementation]** Web and iPhone Planning: category-coloured tiles on scheduled items and timeline
+  items (web small tiles use `.tl-cc`, not `.cc`, which is 40 px and broke the timeline grid); "In N days" after next
+  dates (`item-next-when`), paydays (`payday-when`) and timeline day headers (`tl-day-when`). The old
+  `.cat-icon { background: transparent !important }` rule needs `!important` overrides for new tile styles.
+- Tests: mobile `phase14.test.tsx`, web `phase14.spec.ts` (390 and 1280 px, no sideways scroll).
+- **[Needs verification]** iPhone look on a device (unit tests and bundle export only).

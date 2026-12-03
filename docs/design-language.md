@@ -443,6 +443,13 @@ Bright Reports, transaction sheet).
 - **Transactions:** the category is the same pill as on Home's Recent (coloured dot, body-colour text), on phone rows
   and in the desktop table. On iPhone the account name follows the pill.
 
+### Phase 14: Planning in the combined design
+- **Tiles:** scheduled bills and their timeline items show their category's coloured circle (the same colours as
+  Home and Budget); paychecks keep the green inflow tile; items without a category keep the arrow tile.
+- **How far away, in words:** each next date reads "next Nov 18 · In 5 days"; Next paydays add "· In 6 days"; the
+  timeline's day headers add "Today", "Tomorrow" or "In N days" (shared `relativeDay`). Dates stay; the words are extra.
+- Figures, warnings, the forecast and every financial qualification are unchanged.
+
 ## Phase 10M: Balance by day, paychecks, table cards (web and mobile)
 
 The owner's EveryDollar screenshot was used for **look only, not features**: table cards, a month dropdown and the
