@@ -1430,3 +1430,6 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   `.cat-icon { background: transparent !important }` rule needs `!important` overrides for new tile styles.
 - Tests: mobile `phase14.test.tsx`, web `phase14.spec.ts` (390 and 1280 px, no sideways scroll).
 - **[Needs verification]** iPhone look on a device (unit tests and bundle export only).
+- **[Fixed bug, owner-reported]** Desktop Transactions' month row ("November 2026") was squeezed into the checkbox
+  column: the global `.group` flex rule (Home sections) also matched `tr.group`. Now `.group:not(tr)`; Reports'
+  total row had the same fault. Lesson: don't reuse generic class names across layout contexts. Test in `phase14.spec.ts`.

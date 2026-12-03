@@ -1506,7 +1506,7 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 
 /* tiles and groups: a group is a title row above one or more tiles */
 .tile { background: var(--c-surface); border-radius: var(--radius-card); padding: 20px; }
-.group { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.group:not(tr) { min-width: 0; display: flex; flex-direction: column; gap: 12px; } /* not table rows: tr.group is a month or total row */
 .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; min-height: 28px; }
 .group-title { margin: 0; font-size: var(--fs-lg); line-height: var(--lh-lg); }
 .group-sub { font-weight: 500; font-size: var(--fs-sm); }

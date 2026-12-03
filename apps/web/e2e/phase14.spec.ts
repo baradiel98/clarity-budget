@@ -33,3 +33,19 @@ for (const width of [390, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test('Transactions and Reports › month and total rows are real table rows on desktop (not squeezed into the first column)', async ({ page }) => {
+  await sample(page, 1440);
+  await go(page, '/transactions');
+  const month = page.locator('table.data tr.group').first();
+  await expect(month).toContainText('November 2026');
+  expect(await month.evaluate((e) => getComputedStyle(e).display)).toBe('table-row');
+  // the month label sits under the Date heading, on one line, and the row stays one line tall
+  const [label, dateHead] = [(await month.locator('td').nth(1).boundingBox())!, (await page.getByRole('columnheader', { name: /Date/ }).boundingBox())!];
+  expect(Math.abs(label.x - dateHead.x)).toBeLessThanOrEqual(2);
+  expect((await month.boundingBox())!.height).toBeLessThan(48);
+  await go(page, '/reports');
+  const total = page.locator('table.data tr.group.total').first();
+  await expect(total).toContainText('Total,');
+  expect(await total.evaluate((e) => getComputedStyle(e).display)).toBe('table-row');
+});
