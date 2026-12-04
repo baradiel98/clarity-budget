@@ -496,7 +496,10 @@ colours are kept.
   the bar on the right; when the bar hides on scroll, Add drops to the bottom. Below 370 px the tabs are icon-only.
   Phone (16c, owner: "too basic" → option A "floating dock" with Apple's Liquid Glass; supersedes the 16b look): the
   bar floats 10 px in from the sides and bottom, 24 px corners, frosted glass (backdrop blur 24 px + saturation, an
-  86 % white fill, bright inset top edge, hairline rim, soft drop shadow); Dim/OLED use smoked glass (86 % #171717).
+  86 % white fill, bright inset top edge, hairline rim, soft drop shadow). Dark (owner: "looks matte … blend with the
+  background … like liquid"): clear glass tinted with the page ground itself (70 % #121212, OLED 70 % #000), blur 20 px +
+  saturate 220 %, a top sheen and bright rim; labels on the dock are #D4D4D4 and the current tab rgb(202,217,255) so they
+  keep 4.5:1 over white content beneath the clearer fill (hand check: 4.8:1 and 5.1:1).
   The 86 % fill is what keeps 13 px labels at 4.5:1 over any content (over black it composites to rgb(219,219,219)).
   The current tab is a glass "lens" pill (18 px corners, faint accent tint, inset highlight) in accent at weight 600.
   Add is 56 px, 18 px corners, accent gradient with a glass top highlight, 96 px above the bottom. More contrast or

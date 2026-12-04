@@ -88,8 +88,10 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
 
 test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(23, 23, 23, 0.86)'); // Phase 16c: smoked glass over the Dim surface #171717
-  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^blur\(24px\)/);
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(18, 18, 18, 0.7)'); // Phase 16c: clear liquid glass tinted with the Dim ground #121212
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^blur\(20px\) saturate\(/);
+  expect(await page.locator('.tabbar .tab:not([aria-current])').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(212, 212, 212)'); // brighter labels pay for the clearer glass
+  expect(await page.locator('.tabbar .tab[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(202, 217, 255)'); // pale accent: 5.07:1 over white content under the glass
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16: the Safe to Spend card is a surface like the rest
   expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717
