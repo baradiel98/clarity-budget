@@ -54,7 +54,7 @@ test('Home: section titles sit above their groups; accounts and the bills checkl
 
 test('shape and colour (Phase 11A): capsule buttons, 18 px groups, headlines in white groups; the main action is the blue', async ({ page }) => {
   await sample(page);
-  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('999px');
+  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('10px'); // Phase 15 (owner-approved, BoardUI reference): 10 px corners, not capsules
   expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 11A #2457D6
   expect(await css(page, '.h11-accounts .g11', 'border-radius')).toBe('18px'); // Phase 11A grouped lists
   expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('18px');

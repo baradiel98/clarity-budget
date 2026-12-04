@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View, type PressableProps, type ViewStyle } from 'react-native';
 import { T } from './Text';
-import { radius, useTheme } from './theme';
+import { useTheme } from './theme';
 
 type Kind = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -23,7 +23,10 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
         {
           minHeight: small ? 36 : 50,
           paddingHorizontal: small ? 14 : 20,
-          borderRadius: radius.control,
+          // Phase 15 (owner-approved, BoardUI reference): 10 px corners (8 small) and a hairline shadow on the primary.
+          // No gradient on iPhone: React Native draws one only with a new package (not approved).
+          borderRadius: small ? 8 : 10,
+          ...(kind === 'primary' && !disabled ? { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 1, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : null),
           backgroundColor: bg,
           borderWidth: kind === 'secondary' ? 1 : 0,
           borderColor: c.borderStrong,
