@@ -87,27 +87,29 @@ html body input, html body select, html body .search input { border-radius: 8px 
 html body .h12-pill { border-radius: 6px !important; font-weight: 500 !important; }
 html body .seg, html body .segmented { border-radius: 8px !important; }
 
-/* Phone navigation (Phase 16c, owner: option A "floating dock" with Apple's Liquid Glass). A floating rounded dock of
-   frosted glass: blur + saturation over the page, an 86 % fill so 13 px labels keep 4.5:1 over anything beneath (black
-   or white content included), a bright specular top edge and hairline rim. The current tab is a glass "lens" pill that
-   the finger can drag (TabBar.tsx). Add is a tinted-glass square floating above the dock. More contrast or reduced
-   transparency turns both solid. Backdrop filters are written unprefixed only (the minifier drops the unprefixed one
-   when the -webkit- form comes first; it adds the prefix itself). */
+/* Phone navigation (Phase 16c, owner: option A "floating dock" with Apple's Liquid Glass; reference: the App Store's iOS 26
+   tab bar). A floating pill of glass: light blur so the page stays recognisable through it, a tint that darkens (dark) or
+   lightens (light) what is beneath, and a bright rim drawn with a gradient whose light catches the curved ends. The
+   current tab sits in a lighter translucent pill (TabBar.tsx "lens", draggable). Add is a glass-tinted circle above the
+   dock. Tint levels are set by contrast, not taste: 13 px labels keep 4.5:1 over even white content under the glass
+   (hand checks below; e2e/helpers.ts tabLabelWorstContrast also layers the lens under the current label). More contrast
+   or reduced transparency makes it solid. backdrop-filter is written unprefixed only (the minifier adds the prefix). */
 @media (max-width: 900px) {
   html body .tabnav { left: 0; right: 0; bottom: 0; display: block; gap: 0; }
-  html body .tabnav .tabbar { display: flex !important; justify-content: space-around; align-items: stretch; width: auto; height: auto;
-    margin: 0 10px calc(10px + env(safe-area-inset-bottom)); padding: 6px !important; border-radius: 24px !important;
-    border: 1px solid rgb(255 255 255 / 0.6) !important;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.82)), rgb(255 255 255 / 0.86) !important;
-    background-color: rgb(255 255 255 / 0.86) !important;
-    backdrop-filter: blur(24px) saturate(180%) !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.08),
-      0 2px 6px rgb(0 0 0 / 0.05), 0 16px 36px -10px rgb(20 30 60 / 0.25) !important; }
+  html body .tabnav .tabbar { position: relative; display: flex !important; justify-content: space-around; align-items: stretch; width: auto; height: auto;
+    margin: 0 10px calc(10px + env(safe-area-inset-bottom)); padding: 6px 8px !important; border-radius: 999px !important;
+    border: 1px solid rgb(0 0 0 / 0.06) !important; background: none !important; background-color: rgb(255 255 255 / 0.86) !important;
+    backdrop-filter: blur(12px) saturate(180%) !important;
+    box-shadow: inset 0 0 14px rgb(255 255 255 / 0.6), 0 2px 6px rgb(0 0 0 / 0.05), 0 16px 36px -10px rgb(20 30 60 / 0.25) !important; }
+  /* the rim: a 1.5 px gradient ring (mask keeps only the edge) */
+  html body .tabnav .tabbar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+    background: linear-gradient(125deg, #fff, rgb(255 255 255 / 0.5) 30%, rgb(255 255 255 / 0.2) 60%, #fff);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   html body .tabnav .tabbar .tab { flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    min-width: 48px; min-height: 50px; padding: 0 6px !important; border-radius: 18px; font-size: 13px !important; line-height: 16px;
+    min-width: 48px; min-height: 50px; padding: 0 6px !important; border-radius: 999px; font-size: 13px !important; line-height: 16px;
     font-weight: 500 !important; letter-spacing: 0 !important; color: var(--c-text-secondary); }
   html body .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); font-weight: 600 !important; }
-  html body .tabnav .tab-lens { top: 6px; bottom: 6px; border-radius: 18px !important;
+  html body .tabnav .tab-lens { top: 6px; bottom: 6px; border-radius: 999px !important;
     background: linear-gradient(180deg, rgb(255 255 255 / 0.95), color-mix(in srgb, var(--c-accent) 10%, rgb(255 255 255 / 0.7))) !important;
     box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px color-mix(in srgb, var(--c-accent) 25%, transparent),
       0 2px 8px -2px color-mix(in srgb, var(--c-accent) 35%, transparent) !important;
@@ -115,10 +117,10 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
   html body .tabnav .tabbar.dragging .tab-lens { transition: none; scale: 1.06; }
   html body .tabnav.tabs-hidden .tabbar { transform: translateY(calc(100% + 24px)); opacity: 0; }
   html body .tabnav .fab.tab-add { position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 56px; height: 56px;
-    border-radius: 18px !important; color: var(--c-accent-text); border: 1px solid rgb(255 255 255 / 0.35) !important;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 78%, #fff), var(--c-accent)) !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.12),
-      0 12px 24px -8px color-mix(in srgb, var(--c-accent) 55%, transparent) !important;
+    border-radius: 50% !important; color: var(--c-accent-text); border: 0 !important;
+    background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--c-accent) 70%, #fff), var(--c-accent) 70%) !important;
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.25), inset 0 -2px 4px rgb(0 0 0 / 0.12),
+      0 2px 4px rgb(0 0 0 / 0.12), 0 12px 24px -8px color-mix(in srgb, var(--c-accent) 55%, transparent) !important;
     transition: transform 320ms cubic-bezier(0.2, 0.9, 0.25, 1.15); }
   html body .tabnav.tabs-hidden .fab.tab-add { transform: translateY(80px); } /* drops toward the bottom; never hides */
   html body .tabnav .fab.tab-add:active { scale: 0.95; }
@@ -126,45 +128,43 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
   html body .toast-host { bottom: calc(160px + env(safe-area-inset-bottom)) !important; }
   html body .icon-btn { background: var(--c-surface) !important; border: 1px solid var(--c-border) !important; border-radius: 10px !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06) !important; }
 }
-/* Dark (Dim and OLED): clear liquid glass tinted with the page ground itself (#121212, or #000 on OLED) at 70 %, so the
-   dock blends with the page instead of sitting on it as a grey slab. Saturation lets colour underneath bleed through;
-   a top sheen and bright rim give the liquid edge. To keep 13 px labels at 4.5:1 over even white content under a 70 %
-   fill, the dock's labels are brighter than the page's secondary text: #D4D4D4, and the current tab a pale accent
-   (45 % accent in white). Hand check over #FAFAFA: fill composites to rgb(87.6,…), labels 4.8:1 and 5.1:1. */
+/* Dark (Dim and OLED), after the App Store bar: clear glass, a dark veil of the page ground (68 % #121212, OLED #000) with
+   light blur, so colour and pictures beneath stay visible. Hand check over #FAFAFA content: the veil composites to
+   rgb(92,92,92); labels rgb(235,235,235) reach 5.6:1; the current label is white on the lens (14 % white over the veil,
+   rgb(115,115,115)) at 4.7:1, so it stays white and the accent goes on its icon. */
 @media (max-width: 900px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.14) !important;
-    background: radial-gradient(120% 140% at 50% -30%, rgb(255 255 255 / 0.10), transparent 55%) !important;
-    background-color: rgb(18 18 18 / 0.7) !important; backdrop-filter: blur(20px) saturate(220%) brightness(0.92) !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.06), inset 0 0 18px rgb(255 255 255 / 0.04),
-      0 10px 30px -8px rgb(0 0 0 / 0.6) !important; }
-  :root:not([data-theme='light'])[data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.7) !important; }
-  :root:not([data-theme='light']) body .tabnav .tabbar .tab { color: rgb(212 212 212); }
-  :root:not([data-theme='light']) body .tabnav .tabbar .tab[aria-current='page'] { color: rgb(202 217 255); } /* 45 % #8AABFF in white, as rgb so it computes to rgb() */
-  :root:not([data-theme='light']) body .tabnav .tab-lens { background: radial-gradient(90% 120% at 50% 0%, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.04) 70%),
-      color-mix(in srgb, var(--c-accent) 14%, transparent) !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 1px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.1),
-      0 4px 12px -4px rgb(0 0 0 / 0.5) !important; }
+  :root:not([data-theme='light']) body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.06) !important; background: none !important;
+    background-color: rgb(18 18 18 / 0.68) !important; backdrop-filter: blur(8px) saturate(150%) !important;
+    box-shadow: inset 0 0 14px rgb(255 255 255 / 0.05), 0 10px 30px -8px rgb(0 0 0 / 0.55) !important; }
+  :root:not([data-theme='light'])[data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.68) !important; }
+  :root:not([data-theme='light']) body .tabnav .tabbar .tab { color: rgb(235 235 235); }
+  :root:not([data-theme='light']) body .tabnav .tabbar .tab[aria-current='page'] { color: rgb(255 255 255); }
+  :root:not([data-theme='light']) body .tabnav .tabbar .tab[aria-current='page'] svg { color: var(--c-accent); }
+  :root:not([data-theme='light']) body .tabnav .tab-lens { background: none !important; background-color: rgb(255 255 255 / 0.14) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 0.5px rgb(255 255 255 / 0.1) !important; }
+  :root:not([data-theme='light']) body .tabnav .tabbar::after { background: linear-gradient(125deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.08) 30%,
+    rgb(255 255 255 / 0.03) 60%, rgb(255 255 255 / 0.3)); }
 }
 @media (max-width: 900px) {
-  :root[data-theme='dark'] body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.14) !important;
-    background: radial-gradient(120% 140% at 50% -30%, rgb(255 255 255 / 0.10), transparent 55%) !important;
-    background-color: rgb(18 18 18 / 0.7) !important; backdrop-filter: blur(20px) saturate(220%) brightness(0.92) !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.06), inset 0 0 18px rgb(255 255 255 / 0.04),
-      0 10px 30px -8px rgb(0 0 0 / 0.6) !important; }
-  :root[data-theme='dark'][data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.7) !important; }
-  :root[data-theme='dark'] body .tabnav .tabbar .tab { color: rgb(212 212 212); }
-  :root[data-theme='dark'] body .tabnav .tabbar .tab[aria-current='page'] { color: rgb(202 217 255); } /* 45 % #8AABFF in white, as rgb so it computes to rgb() */
-  :root[data-theme='dark'] body .tabnav .tab-lens { background: radial-gradient(90% 120% at 50% 0%, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.04) 70%),
-      color-mix(in srgb, var(--c-accent) 14%, transparent) !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 1px rgb(0 0 0 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.1),
-      0 4px 12px -4px rgb(0 0 0 / 0.5) !important; }
+  :root[data-theme='dark'] body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.06) !important; background: none !important;
+    background-color: rgb(18 18 18 / 0.68) !important; backdrop-filter: blur(8px) saturate(150%) !important;
+    box-shadow: inset 0 0 14px rgb(255 255 255 / 0.05), 0 10px 30px -8px rgb(0 0 0 / 0.55) !important; }
+  :root[data-theme='dark'][data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.68) !important; }
+  :root[data-theme='dark'] body .tabnav .tabbar .tab { color: rgb(235 235 235); }
+  :root[data-theme='dark'] body .tabnav .tabbar .tab[aria-current='page'] { color: rgb(255 255 255); }
+  :root[data-theme='dark'] body .tabnav .tabbar .tab[aria-current='page'] svg { color: var(--c-accent); }
+  :root[data-theme='dark'] body .tabnav .tab-lens { background: none !important; background-color: rgb(255 255 255 / 0.14) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 0.5px rgb(255 255 255 / 0.1) !important; }
+  :root[data-theme='dark'] body .tabnav .tabbar::after { background: linear-gradient(125deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.08) 30%,
+    rgb(255 255 255 / 0.03) 60%, rgb(255 255 255 / 0.3)); }
 }
-/* More contrast or reduced transparency: solid surfaces, plain border */
+/* More contrast or reduced transparency: solid surfaces, plain border, no rim */
 @media (max-width: 900px) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
   html body .tabnav .tabbar, :root body .tabnav .tabbar { background: var(--c-surface) !important; background-color: var(--c-surface) !important;
     backdrop-filter: none !important; border-color: var(--c-border-strong) !important; }
+  html body .tabnav .tabbar::after { display: none; }
 }
-@media (max-width: 369px) { html body .tabnav .tabbar { margin-left: 6px; margin-right: 6px; padding: 4px !important; }
+@media (max-width: 369px) { html body .tabnav .tabbar { margin-left: 6px; margin-right: 6px; padding: 4px 6px !important; }
   html body .tabnav .tabbar .tab { padding: 0 !important; flex: 1 1 0; min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { html body .tabnav .tab-lens, html body .tabnav .fab.tab-add { transition: none !important; } }
 

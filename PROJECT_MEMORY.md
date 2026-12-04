@@ -1461,9 +1461,11 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   more contrast / reduced transparency (own `html body` rule, since base's fallback loses to boardui's !important).
   Fill opacity is a contrast decision, not taste: lower than ~86 % fails 4.5:1 for labels over black/white content.
   Verified in Chromium only (tests + screenshots 390/370/320, light and dark); real iOS Safari glass not verified.
-- **[Verified implementation, 16c dark]** Owner: dark dock "looks matte", wants it to "blend … like liquid". Dark dock now
-  70 % of the page ground (#121212 / OLED #000) with saturate 220 %; brighter dock labels (#D4D4D4, current rgb(202,217,255))
-  buy the lower opacity at 4.5:1. Lesson: `color-mix()` computes to `color(srgb 0–1 …)`, which the tests' contrast helper
-  parses as near-black; write label colours that tests measure as rgb().
+- **[Verified implementation, 16c, current]** Reference = owner's screenshot of the iOS 26 App Store tab bar (not
+  Reddit's: its screenshots could not be fetched here). Glass pill, gradient rim, light blur (12 px light / 8 px dark),
+  veils 86 % white / 68 % ground, lighter lens pill, white current label + accent icon in dark, Add a glass circle.
+  Superseded within 16c: 24 px-corner dock, 70 % dark veil, pale-accent current label. Lessons: contrast must include the
+  lens under the current label (helper now layers it); `color-mix()` computes to color(srgb …), so measured label colours
+  are written as rgb(). Refraction needs SVG backdrop filters (Chromium only): not used.
 - **[Rejected]** Installing `@base-ui/react` (refused); `@animate-ui/cli animate all` (no-op for this codebase).
 - **[Not done]** iPhone app keeps the Phase 12–14 look. **[Needs verification]** real devices / Safari.

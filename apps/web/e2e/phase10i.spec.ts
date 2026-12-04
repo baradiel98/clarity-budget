@@ -125,14 +125,14 @@ test('tab bar hides on scroll down and returns on scroll up or keyboard focus; A
   await expect(n.locator('.tabbar')).toBeInViewport();
 });
 
-test('glass tab bar: labels at least 4.5:1 over anything beneath it; Add is a blue rounded square', async ({ page }) => {
+test('glass tab bar: labels at least 4.5:1 over anything beneath it; Add is a blue glass circle', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 390, scheme);
     expect(await tabLabelWorstContrast(page), scheme).toBeGreaterThanOrEqual(4.5);
     const add = nav(page).getByRole('button', { name: 'Add Transaction' });
     const r = (await add.boundingBox())!;
-    expect([Math.round(r.width), Math.round(r.height)]).toEqual([56, 56]); // Phase 16c: floating glass-tinted Add above the dock
-    expect(await add.evaluate((e) => getComputedStyle(e).borderRadius)).toBe('18px');
+    expect([Math.round(r.width), Math.round(r.height)]).toEqual([56, 56]); // Phase 16c: a glass-tinted circle above the dock
+    expect(await add.evaluate((e) => getComputedStyle(e).borderRadius)).toBe('50%');
     // it floats above the docked bar, never over it
     const bar = (await nav(page).locator('.tabbar').boundingBox())!;
     expect(r.y + r.height).toBeLessThanOrEqual(bar.y);

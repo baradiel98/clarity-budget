@@ -494,6 +494,260 @@ colours are kept.
   safe-area padding) with the five tabs spread across the full width (13 px labels, about 20 px apart at 370 px); the
   current tab is a soft accent tile (10 px corners). Add is a 52 px, 14 px-corner gradient square floating 16 px above
   the bar on the right; when the bar hides on scroll, Add drops to the bottom. Below 370 px the tabs are icon-only.
+  Phone (16c, owner: "too basic" → option A floating dock + Apple's Liquid Glass; then "looks matte", "like liquid", and
+  a screenshot of the iOS 26 App Store tab bar as the reference; supersedes the 16b look): a floating glass pill (10 px
+  inset, fully round ends) with light blur so the page stays recognisable through it, a bright gradient rim (a masked
+  1.5 px ring) that catches light on the curved ends, and the current tab in a lighter translucent pill (draggable lens).
+  Light: 86 % white veil, blur 12 px. Dark (Dim/OLED): 68 % veil of the page ground (#121212 / #000), blur 8 px; labels
+  rgb(235,235,235), the current label white with the accent on its icon (a blue label on the lighter pill would fall
+  under 4.5:1 over bright content). Add is a 56 px glass-tinted accent circle above the dock. More contrast / reduced
+  transparency: solid, no rim. Not possible on iPhone Safari: true refraction (bending what is beneath); the rim and
+  highlights stand in for it. Below 370 px labels still do not fit (as in 16b; the 13 px rule applies from 370 px).
+- **Controls:** 12 px corners; the primary action is the accent blue.
+
+## Phase 10H: native iOS look (superseded by 10I)
+
+From the owner-approved prototype ("looks better") and the owner's choice of font (option 6 of six free faces).
+Supersedes the 10G look; the 10G phone structure (top actions, four tabs plus the add button) and every copy and
+qualification rule stay.
+
+- **Type:** **Inter** for all text and numbers on every device (SIL Open Font License; Schibsted Grotesk removed).
+  Large titles 34/41 weight 700; section headers 13 px uppercase in the secondary grey; headline figures weight 600.
+- **Colour (iOS):** ground #F2F2F7 / #000000, groups #FFFFFF / #1C1C1E, text #000000 / #FFFFFF, secondary text
+  #57575D / #B8B8BD (darker than iOS's own greys so they keep 5.5:1), system blue #0066D6 / #74B1FF (darkened /
+  lightened from #007AFF / #0A84FF to pass 4.5:1 as text), green #1E7A35 / #30D158, orange #C93400 / #FF9F0A.
+- **Surfaces:** flat grouped lists (radius 22, no outline, no shadow); values right-aligned; no icon squares
+  (category icons are plain grey glyphs; income glyphs green); Settings sections without icons.
+- **Buttons:** capsules; the primary is the system blue. Phones: Ask, Capture and More are 44 px glass circles at the
+  top right (no wordmark; Home is a tab); the add button is a glass circle beside the four-tab glass capsule.
+- **Home order:** Safe to Spend (with its low point and caveats), What happens next (the month's figures in one split
+  box, next income, the chart), Upcoming, Accounts, **this month's budget** (new on Home: left to spend, spent of
+  budgeted, a Today mark; only when a budget is set), then Needs attention and Recent. Wide screens: Safe to Spend and
+  the forecast on the left; Upcoming, Accounts and the budget on the right.
+- **Upcoming rows:** a calendar date block ("18 NOV"; the full date stays for screen readers), the name and status, the
+  amount with Mark paid or Record under it.
+
+## Phase 10I: the "runway" direction and the glass tab bar (current; 10J adds colour and charts)
+
+From the owner-approved prototype ("That looks a lot better"), chosen after the owner rejected looking too much like
+Copilot (no centred title in a coloured band, no pill tabs in the header, no raised $ sign, no uppercase tinted category
+pills, no TOTAL SPENT / INCOME / NET strip). Supersedes the 10H look; Inter, the phone structure and every copy and
+qualification rule stay.
+
+- **Ground:** a soft blue wash at the top of each page fading into #F3F5F9 (dark: #14213A into #0C1018).
+- **Page head:** the date above a left-aligned title (30/36 on phones); the title stays the h1.
+- **Cards:** white, radius 22, a soft shadow (none in dark mode). Headline panels (Safe to Spend, Budget, Transactions
+  and the other statements) are cards again.
+- **Colour:** text #0F1B2D / #EEF2F8; secondary greys #3A4558, #4F596A / #C7CFDB, #A3AEBF; blue #1A5BC8 / #6EA4FF;
+  green #127842 / #45CC8A; orange #A94E0A / #F0A24C; red #C4314B / #FF7A8A. Contrast tests unchanged.
+- **The runway (signature visual):** Safe to Spend's period as a line from today to its last day; paydays are green
+  marks above it, cash bills and transfers grey marks below, the lowest point a ring (red when below zero). It draws
+  only the dashboard's own items and Safe to Spend's own low point, and is described in one sentence for screen
+  readers. The low-point line under it carries the same ring; its amount and date stay in words.
+- **Home order:** Safe to Spend (with the runway), Upcoming, Accounts, this month's budget, then What happens next,
+  Needs attention and Recent. Wide screens keep Safe to Spend and the forecast on the left.
+- **Upcoming:** soft blue calendar tiles. **Recent:** a category dot before the date instead of an icon.
+- **Transactions summary:** Income and Spending side by side, one split bar in proportion (decorative; the figures say
+  it), the Net under it.
+- **Tab bar (phones):** a liquid-glass capsule (web approximation: 86 % fill / 86 % in dark, blur and saturation, bright
+  inner edge) with a lighter glass lens on the current tab. Press and slide left or right to move the lens; letting go
+  opens that tab; tapping still works. Scrolling down slides the tabs away; scrolling up, the top or end of the page, a
+  page change or keyboard focus brings them back. **Add never hides:** a 58 px blue rounded square beside the bar.
+  Readability rule (replaces "at least 90 % opaque"): every label is at least 4.5:1 against the fill composited over
+  the background, a card, the blue and body text.
+
+## Phase 10J: colour and charts (current, on top of 10I)
+
+From the owner-approved prototype ("That looks way better"), drawn from reference apps the owner shared; the solid
+blue header band from those references was left out (it conflicts with the 10I decision against a coloured band).
+
+- **Category circles:** a 40 px circle in the category's colour (the existing per-category palette, `--cat-1…8`)
+  with a white glyph (the dark ground colour in dark mode) in Transactions and Recent; income green; transfers, splits
+  and uncategorized neutral grey. Decorative (`aria-hidden`): the category name is always in the row.
+- **This week (Home, before Recent):** "Spent in the last 7 days" (spending = purchases − refunds) with one bar per day
+  stacked by category in its colour (bars are purchases); today marked in blue; one sentence names the largest day;
+  "Recorded spending only" (and the refunds when there are any). Described day by day for screen readers.
+- **Where it went (Budget, after the Budgets and Not budgeted lists; owner: budgets first):** the month's recorded purchases by category as a ring, largest first, the
+  month's spending in the centre, the five largest listed with "% of purchases" (the Reports rule), the rest in a
+  disclosure. The ring is decorative; the list says it in words.
+- **Budget rows on phones:** a progress ring around the category circle (spent of budget; red when over; a dot for
+  today). The bar stays in the row for assistive technology and is the visible progress on wide screens.
+- **One colour per category (owner: "do not share colours"):** 24 colours per theme (the first 8 unchanged; 16 more
+  picked from standard hue families to be as different as possible, closest pair ΔE ≈ 14), at least 3:1 on the card.
+  Categories past 24 get a generated colour (golden-angle hue, fixed lightness), so none repeat. Colours follow the
+  category's position, so reordering categories changes them (as before).
+- **No category looks like income (Phase 10K fix):** the palette has no greens or teals (every colour at least ΔE 30
+  from the positive green; generated colours skip that hue range), so green always means money coming in. The 12
+  defaults get the vivid colours (Rent fuchsia, Health rose, Other slate); muted greys and browns come last.
+- **Low point on phones:** the date sits on its own line under "Lowest through …" (the "·" is hidden there only).
+- **Phase 10K, default categories (owner: "do not record too many categories, take the most famous"):** new workspaces
+  start with 12 spending categories: Groceries, Dining out, Transport, Shopping, Entertainment, Health, Rent &
+  mortgage, Utilities, Internet & phone, Insurance, Subscriptions, Other (income: Paycheck, Other income). Existing
+  workspaces keep theirs; anyone can add more in Settings.
+
+## Phase 10L: the mobile app in the same design (superseded in part by Phase 11: wash, card shadow, grey cents, four tabs)
+
+The Expo app now follows the web's 10I–10K design with native components (no new dependencies: React Native
+`Animated` and `PanResponder`, and `react-native-svg`, already used).
+
+- **Shell:** the blue wash at the top of each tab page; the date above a left-aligned 30 pt title; white cards (radius
+  22, soft shadow; flat with a hairline in dark mode); 13 pt uppercase section titles.
+- **Top actions:** Ask Clarity, Clarity Capture and More as 44 pt glass circles at the top right of every tab page.
+- **Tab bar:** Home, Transactions, Budget, Planning in a glass capsule (native Liquid Glass on iOS 26, blur on earlier
+  iOS, a translucent surface on Android) with a lighter lens on the current tab. Press and slide left or right to move
+  the lens; letting go opens that tab; tapping still works. Scrolling down slides the tabs (and the sample-data note)
+  away; scrolling up, the top or end of the page, or a page change brings them back. The Add button never hides. With a
+  screen reader on, the tabs never hide; with Reduce Motion, nothing animates. More is a tab route without a tab.
+- **Sample data:** a banner at the top of each page ("Sample data. Fictional numbers…" and Exit demo), as the web;
+  headline figures show the cents smaller and grey, as the web.
+- **Home:** Safe to Spend with the runway and the low point (its date on its own line), Upcoming with calendar tiles and
+  Mark paid / Record under the amount, Accounts, this month's budget, What happens next, Needs attention, This week
+  (last 7 days by category), Recent with category circles.
+- **Transactions:** Income and Spending side by side, the split bar, the Net; category circles in the list.
+- **Budget (now a tab, not in More):** Left to spend; Budgets with a progress ring per category (today's dot); Not
+  budgeted; categories with no spending collapsed; Where it went after the lists.
+- **Same numbers:** every figure comes from the same shared view models as the web (`buildHomeView`, `buildBudgetView`,
+  `buildWeekSpending`, `buildSpendingShare`, `balanceRows`), and the category colours from `categoryColorFor`.
+
+## Phase 11: Budget First (current; owner-approved spec, built in phases)
+
+The owner chose direction B, "Budget First", after two rounds of prototypes, and approved the full specification
+(every screen, web and native). Implementation runs in phases: 11A foundations, 11B Home, 11C Budget and
+Transactions, 11D Planning, Reports and Balance by day, 11E sheets and the remaining screens.
+
+### 11A: foundations (done)
+- **Colour (tokens.ts):** Light: system grey ground #F2F2F7, white groups, ink #111215, blue #2457D6, green #157F3F
+  (income, Paid, Received only), red #C0261B (over, Short by, Overdue), amber #A84B05 (Estimated). Text greys
+  #4C4F57 / #55585F keep the Phase 10A rule (≥ 5.5:1 on every surface, pressed rows included), so they are a little
+  darker than the spec draft's #6C6F77, which was about 5.0:1. New `iconMuted` grey for icons, chevrons and
+  borders only, never text.
+- **Two dark styles:** Settings › Preferences › Dark style: **Dim** (default) or **OLED**, used whenever the app is dark
+  (Theme Dark, or System while the device is dark).
+  - Dim: ground #18191C, groups #232428, text #E7E8EB; never pure black or white.
+  - OLED: ground #000000, groups #0D0D0F with a hairline, text #F4F4F6.
+  - Both use the existing dark category colours (dark icons inside).
+  - Web: `data-dark-style="oled"` on the root swaps the OLED variables in only while dark.
+  - Native: `ThemeProvider darkStyle`, `useTheme().oled`.
+- **Groups:** grouped lists with no shadow, 18 px corners (`radius.card`), and a hairline in OLED only. The blue page
+  wash is gone (plain system-grey ground).
+- **Headline cents:** smaller, same colour as the dollars (owner); red figures stay red. Replaces the grey cents of
+  10F/10L.
+- **Navigation:** the 10I liquid-glass tab bar, unchanged in look and behaviour, now with five tabs: Home ·
+  Transactions · Budget · Planning · Reports. Each tab is as wide as its label; labels are 12 px, and 11 px under
+  390 px. Reports left More (More: Ask Clarity, Insights, Clarity Capture, then Settings). The desktop sidebar and
+  shortcuts are unchanged.
+
+### 11B: Home (done; web and native)
+Home is five grouped lists, in this order (web phones and the native app; the web desktop splits them into two
+columns from 1100 px):
+1. **Safe to Spend:** the figure (cents smaller, same colour), its ⓘ "Why this number?", the caption, its own low
+   point, the next payment after the horizon, income not counted, and "Can I afford this?" as a row. A shortfall reads
+   "Short by" in red inside the figure. Then **Needs attention**: the first 2 warnings, "N more in Planning".
+2. **Budgets:** what is left of the month's budgets, one pace bar (fill = share of the budget spent, a mark = share of
+   the month gone, "25% spent" · "43% of November gone"), then one row per budgeted category (remaining amount in
+   bold, "left" or "over", a thin bar with the same month mark, "spent of budget"). Categories without a budget are
+   folded ("Not budgeted · N").
+3. **Bills and income · <Month>:** a checklist for the calendar month (`buildMonthChecklist`, packages/data): "x of y
+   done", an open circle per item still to come (tap: Mark paid / Record), the weekday date and its status label, the
+   amount (≈ for estimates). Done items (Paid, Received, Skipped) are folded under "Done · N"; past-due items are one
+   line that opens the Planning review; "Later · also counted in Safe to Spend" is folded. The qualification "Nothing
+   here is recorded until you record it or mark it paid. Estimated amounts (≈) may change." stays visible under the
+   list.
+4. **Accounts:** each account's balance, the recorded balance, the projected month-end balance (with its change),
+   the low points that are not repeats, "Balance by day".
+5. **Insights** (only when there are findings, one link row) and **Recent** (the 3 latest, "View all").
+
+Type and targets on Home: the Safe to Spend figure keeps the 10H/10I sizes (64 px wide, 13.5 vw up to 50 px on phones)
+and only shrinks, by its group's width, for a long figure; its label 14 px; section titles 13/18 semibold in sentence
+case above each group; list figures 17 px, the budget total 26 px; meta lines 14 px tertiary grey; nothing under 13 px.
+The checklist circle is 28 px with a 44 px target. Group rows answer a press in 80 ms. Each column's groups enter with
+the stagger.
+
+Moved off Home, unchanged: the runway and the cash chart → Planning ("Cash over time", first after the header; web
+keeps the Month-end / 30 / 90 days range and the next income); "This week" → Reports (first section).
+
+## Phase 12: the combined design (current; owner-approved, after the Copilot, "Track Your Money" and "Overview" references)
+
+The owner approved one design combining principles from several reference apps. Their layouts, colours, emoji and
+logos were not copied. Prototype: https://claude.ai/artifact/KtjW67LjyQzJP7PeA6tith (Combined · Home,
+Bright Reports, transaction sheet).
+
+- **Type:** rounded. Web: Nunito (self-hosted, Latin and Latin Extended), Inter behind it. iPhone: the system rounded
+  face (SF Pro Rounded, `ui-rounded`), with every Inter weight mapped centrally (bold one step heavier). Android keeps
+  Inter.
+- **Safe to Spend** is the one blue card: #2457D6 in Light, #2A55C4 in Dim and OLED, red (#C0261B / #A8231B) when Short
+  by. All text on it is white (≥ 4.5:1, tested). It shows "$49.41 a day" (Safe to Spend spread over the days it
+  covers, rounded down), a "Why?" pill (Why this number?), and Can I afford this? as its white button.
+- **Budgets:** what is left, then the pace chart. It shows this month's budgeted spending added up day by day (green;
+  red when over), last month's (faint) and an even pace through the budget (dotted), with a flag at today ("$176.75
+  under") and one sentence ("$176.75 under an even pace. $14.00 less than October by the 13th."). Then one ring per
+  budget, with what is left under it (60 px ring, 44 px+ target, no arc when nothing is spent).
+- **Bills and income:** each row says how far away it is ("In 5 days · Wed, Nov 18").
+- **Recent:** the category as a pill (a coloured dot, body-colour text on a light tint).
+- **Reports:** starts with "<Month> so far": the total, spending by week (1–7 … 29–end) with last month's weeks as
+  dashed outlines, the started weeks listed with last month beside them, and one comparison line.
+- **Edit transaction:** that merchant's recorded history by month (same currency only), three months then the rest.
+  It sits in the existing Edit screen rather than a separate sheet.
+- Not taken from the references: net worth, budget rules (50/30/10/10), a "to review" queue, AI recategorizing,
+  investments, emoji, greetings with a name.
+
+### Phase 13: Budget and Transactions in the combined design
+- **Budget:** a "This month’s pace" card (current month only) before the budgets: the same chart, flag and sentence as
+  Home. The summary bar with its Today mark stays; past months show no pace card.
+- **Transactions:** the category is the same pill as on Home's Recent (coloured dot, body-colour text), on phone rows
+  and in the desktop table. On iPhone the account name follows the pill.
+
+### Phase 14: Planning in the combined design
+- **Tiles:** scheduled bills and their timeline items show their category's coloured circle (the same colours as
+  Home and Budget); paychecks keep the green inflow tile; items without a category keep the arrow tile.
+- **How far away, in words:** each next date reads "next Nov 18 · In 5 days"; Next paydays add "· In 6 days"; the
+  timeline's day headers add "Today", "Tomorrow" or "In N days" (shared `relativeDay`). Dates stay; the words are extra.
+- Figures, warnings, the forecast and every financial qualification are unchanged.
+
+## Phase 10M: Balance by day, paychecks, table cards (web and mobile)
+
+The owner's EveryDollar screenshot was used for **look only, not features**: table cards, a month dropdown and the
+Planned / Spent / Left ring tabs. Copilot Money and Rocket Money were named as ideas; nothing was copied from them.
+
+- **Table card** (`.tcard` on web, `Card` with a right-aligned column label on mobile): an uppercase title row with
+  column labels at the right, hairline rows, and an optional footer action in accent blue ("+ Add paycheck").
+- **Balance by day** ("Your bank should show"): ‹ date › with a date picker and a Today button; a Recorded pill
+  (blue) for today and past days, a Projected pill (amber) for future days; the spendable cash as the headline figure;
+  "Should be in your bank" per bank or cash account (credit cards are not listed: money owed is not money in the
+  bank; paying the card shows in the paying account's rows) (Posted and Pending for recorded days, Projected otherwise); the day-by-day rows
+  (date and what changed, the change, the running balance in bold). Before an account's opening date it says "Not
+  known", never a guessed figure; beyond the Planning window it says how far projections run.
+- **Budget ring tabs:** PLANNED · SPENT · LEFT under the ring card title (uppercase, an accent underline on the chosen
+  tab; Phase 16: sentence case "Planned / Spent / Left", 14 px medium); the same ring and category circles, with the centre reading "budgeted", "spent in …" or "left to spend". Spent
+  is the default. Web: the month name is also a dropdown ("November 2026 ▾") beside the arrows.
+- **Paydays:** "Next paydays" (date, paycheck name, +amount in green) after Income on Planning; the scheduled-item form
+  and onboarding show the next three dates as you choose them ("Next paydays: Fri, Nov 20 · Sat, Dec 5 · …"). Twice a
+  month takes any two days (chips 1st–28th and Last day on mobile; for a bill the labels say "date", not "payday").
+- **Entry points:** Home › Accounts "See by day"; Planning › a "Balance by day" link on the forecast summary card (not
+  in the header, which keeps its two actions: Planned expense and Add bill).
+- **Onboarding:** the first question asks for today's balance: "Today, Thu, Sep 3" above "How much is in your
+  checking account today?".
+- **Phone fit:** short card titles so the column label stays on one line ("The days before", "Until then" with the
+  account name at the right).
+
+## Phase 16 (2026-12-04): BoardUI look + Animate UI motion (web; owner-approved)
+
+Owner: "use BoardUI for a complete restyle of the app" and "I want you to use Animate UI" (core slice). BoardUI's
+values (boardui.com theme.css / typography.css) are applied as a CSS layer, `apps/web/src/styles/boardui.css`, loaded
+after `base.css`; Clarity's accent (#2457D6 light, #8AABFF Dim), meaning colours (green/red/amber) and category
+colours are kept.
+
+- **Ground and surfaces:** page #F7F7F7 (neutral-100), white panels with a 1 px #EBEBEB border and a faint xs shadow,
+  12 px corners; dialogs 16 px, solid white (no frosted glass). Dim: #121212 / #171717 / #262626 borders; OLED: #000.
+- **Type:** Inter (already self-hosted) everywhere, letter-spacing 0; page title 24/34 semibold; card and section
+  titles 14/20 semibold in sentence case (no small caps); body 14 px (line height kept at 1.5, 21 px); Safe to Spend keeps
+  its 64 px headline (50 px on phones); cents stay smaller (10F/11A rule kept). Home section titles stay 13/18.
+- **Safe to Spend:** a white card like the rest (no blue slab); the figure is text colour, red when short.
+- **Navigation:** white sidebar with a hairline edge, 36 px items with 8 px corners, the current page an 8 % accent tint.
+  Phone (16b, owner: "the bottom bar looks cramped"): a docked, edge-to-edge bottom bar (white, hairline top edge,
+  safe-area padding) with the five tabs spread across the full width (13 px labels, about 20 px apart at 370 px); the
+  current tab is a soft accent tile (10 px corners). Add is a 52 px, 14 px-corner gradient square floating 16 px above
+  the bar on the right; when the bar hides on scroll, Add drops to the bottom. Below 370 px the tabs are icon-only.
   Phone (16c, owner: "too basic" → option A "floating dock" with Apple's Liquid Glass; supersedes the 16b look): the
   bar floats 10 px in from the sides and bottom, 24 px corners, frosted glass (backdrop blur 24 px + saturation, an
   86 % white fill, bright inset top edge, hairline rim, soft drop shadow). Dark (owner: "looks matte … blend with the

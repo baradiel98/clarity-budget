@@ -66,9 +66,15 @@ export async function tabLabelWorstContrast(page: Page): Promise<number> {
     const backdrops = ['--c-bg', '--c-surface', '--c-accent', '--c-text'].map((k) => resolve(root.getPropertyValue(k).trim()));
     probe.remove();
     const fill = parse(getComputedStyle(document.querySelector('.tabbar')!).backgroundColor);
-    const labels = [...document.querySelectorAll('.tabbar .tab')].map((t) => parse(getComputedStyle(t).color));
+    // the current tab's label also sits on the lens: layer its fill (when it has a plain colour) over the bar's
+    const lensEl = document.querySelector('.tabbar .tab-lens');
+    const lens = lensEl ? parse(getComputedStyle(lensEl).backgroundColor) : null;
+    const labels = [...document.querySelectorAll('.tabbar .tab')].map((t) => ({ c: parse(getComputedStyle(t).color), current: t.getAttribute('aria-current') === 'page' }));
     let worst = Infinity;
-    for (const bd of backdrops) for (const l of labels) worst = Math.min(worst, ratio(l, over(fill, bd)));
+    for (const bd of backdrops) for (const l of labels) {
+      const under = over(fill, bd);
+      worst = Math.min(worst, ratio(l.c, l.current && lens && lens.a > 0 ? over(lens, under) : under));
+    }
     return worst;
   });
 }
