@@ -56,10 +56,11 @@ test.describe('Phase 10A type foundation', () => {
     });
   }
 
-  test('type roles (Phase 10H): body 16/24, page title 34/41, section title 13/18 small caps, figure label 14, headline 64 wide, 13.5 vw (max 50, Phase 10I card) on phones', async ({ page }) => {
+  test('type roles (Phase 16): body 14/21, page title 24/34, section title 13/18 small caps, figure label 14, headline 64 wide, 13.5 vw (max 50, Phase 10I card) on phones', async ({ page }) => {
     await sample(page, 1440);
-    expect(await px(page, 'body')).toBe(16);
-    expect(await px(page, 'body', 'lineHeight')).toBe(24);
+    // Phase 16 (BoardUI): body 14 px (BoardUI body 14/20; Clarity keeps its 1.5 line height: 21 px)
+    expect(await px(page, 'body')).toBe(14);
+    expect(await px(page, 'body', 'lineHeight')).toBe(21);
     expect(await px(page, '[data-testid="safe-to-spend"]')).toBe(64); // Phase 10G: the Moonsight-size headline
     expect(await px(page, '#h-sts')).toBe(14); // the "Safe to Spend" label: read, not decoration
     expect(await px(page, '[data-testid="month-end"]')).toBe(17); // Phase 11B: Accounts figures in list rows, 17 px (were 22 px tiles; phase10b.spec.ts)
@@ -72,8 +73,8 @@ test.describe('Phase 10A type foundation', () => {
     await expect(page.locator('.g11-title h2').first()).toHaveText('Budgets');
     expect(await px(page, '.list-row .meta')).toBe(14);
     await go(page, '/transactions');
-    expect(await px(page, 'main h1')).toBe(34); // Phase 10H: iOS large titles, 34/41
-    expect(await px(page, 'main h1', 'lineHeight')).toBe(41);
+    expect(await px(page, 'main h1')).toBe(24); // Phase 16: BoardUI title-1, 24/34 (were iOS large titles 34/41)
+    expect(await px(page, 'main h1', 'lineHeight')).toBe(34);
     expect(await px(page, 'table.data th')).toBe(13);
     await page.setViewportSize({ width: 390, height: 844 });
     await go(page, '/');
@@ -83,11 +84,11 @@ test.describe('Phase 10A type foundation', () => {
     for (const w of weights) expect(['400', '500', '600', '700', '800']).toContain(w); // Phase 10G, Schibsted Grotesk: body 400, labels 500, emphasis 600, figures 700, titles and headlines 800
   });
 
-  test('secondary greys: #55585F in light, #A8ABB2 in Dim (Phase 11A Budget First palette, ≥ 5.5:1)', async ({ page }) => {
+  test('secondary greys: #5F5F5F in light, #A3A3A3 in Dim (Phase 16 BoardUI neutrals, ≥ 5.5:1)', async ({ page }) => {
     await sample(page, 1440, 'light');
-    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(85, 88, 95)');
+    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(95, 95, 95)'); // Phase 16: #5F5F5F, 6.4:1 on white, 6.0:1 on #F7F7F7
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(168, 171, 178)');
+    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(163, 163, 163)'); // Phase 16: #A3A3A3 (neutral-400), 7.1:1 on #171717
   });
 
   test('Budget on a phone: what is left leads the row; the editable amount does not outweigh it', async ({ page }) => {

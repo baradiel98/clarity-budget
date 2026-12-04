@@ -40,6 +40,7 @@ test('the date opens Day details; no separate Day details link; figures and reco
   await expect(page.getByRole('heading', { level: 3, name: 'Wed, Nov 18' })).toBeVisible();
   await expect(tl.getByText('Day details', { exact: true })).toHaveCount(0);
   await expect(tl.getByTestId('day-details')).toHaveCount(CASH_ENDS.length);
+  await page.getByTestId('forecast-about-toggle').click(); // Phase 16: the note renders when "About this forecast" is opened
   await expect(page.getByTestId('tl-what')).toContainText('Select a date to see Day details');
   // start and lowest come from the same ledger as Day details
   await expect(day(page, 'Wed, Nov 18').getByTestId('tl-day-range')).toHaveText('Start Start of day: $2,871.23');
@@ -172,6 +173,7 @@ test('one account chosen: the same figures as its own view; a card shows what is
   await expect(page.getByRole('button', { name: 'Day details: Wed, Nov 18, Everyday Checking' })).toHaveText('Wed, Nov 18');
   await expect(day(page, 'Wed, Nov 18').getByTestId('tl-day-start')).toContainText('$2,871.23');
   await expect(day(page, 'Wed, Nov 18').getByTestId('tl-day-end')).toContainText('$2,779.83');
+  await page.getByTestId('forecast-about-toggle').click(); // Phase 16: the note renders when "About this forecast" is opened
   await expect(page.getByTestId('tl-what')).toContainText('Projected balance of Everyday Checking at the end of each day.');
   await page.getByTestId('ledger-scope').selectOption({ label: 'Visa Card' });
   await expect(page.getByTestId('ledger-card-note')).toBeVisible();

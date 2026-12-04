@@ -1,3 +1,4 @@
+import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CalendarPlus, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
@@ -297,11 +298,14 @@ export function Planning() {
               : `Safe to Spend counts items through ${formatShortDate(stsScope.horizonEnd)}; items after that are shown here but not counted.`}
             {stsScope.nextAfterNote && horizon === stsScope.horizonEnd ? ` ${stsScope.nextAfterNote}` : ''}
           </p>
-          <details className="inline-more forecast-about" data-testid="forecast-about">
-            <summary>About this forecast</summary>
+          {/* Phase 16 (owner-approved): Animate UI's Collapsible instead of <details>, so the text opens with a height spring */}
+          <Collapsible.Root className="inline-more forecast-about" data-testid="forecast-about">
+            <Collapsible.Trigger className="inline-more-toggle" data-testid="forecast-about-toggle"><ChevronRight size={14} className="chev" aria-hidden /> About this forecast</Collapsible.Trigger>
+            <Collapsible.Content>
             <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? 'Balance shown is projected available cash at the end of each day.' : isCard ? `Amount owed on ${scopeName} at the end of each day.` : `Projected balance of ${scopeName} at the end of each day.`} {LEDGER_DAY_HINT('Select')}</p>
             <p className="hint">{LOW_SOURCE}</p>
-          </details>
+            </Collapsible.Content>
+          </Collapsible.Root>
           {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
           <LowPointPanel v={low} scopeName={scopeName} onDayDetails={dayDetails} />
           {!timeline.some((d) => d.items.length) && <div className="empty"><div>Nothing scheduled yet.</div></div>}

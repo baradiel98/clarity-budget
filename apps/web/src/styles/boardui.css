@@ -1,0 +1,105 @@
+/* Phase 16 (owner-approved): the BoardUI look, layered after base.css. Values from BoardUI's theme.css and
+   typography.css (Tailwind v4 neutrals, Inter, 14/20 body, 24/34 titles, 8–12 px corners, hairline borders, xs shadows).
+   Kept from Clarity: the accent blue #2457D6 (brand), green/red/amber meaning colours, category colours. */
+:root, :root[data-theme='light'] {
+  --c-bg: #F7F7F7 !important;              /* neutral-100: the page ground */
+  --c-bg-elevated: #FFFFFF !important;
+  --c-surface: #FFFFFF !important;          /* background/primary/default */
+  --c-surface-muted: #F7F7F7 !important;    /* background/secondary */
+  --c-surface-pressed: #EBEBEB !important;  /* neutral-200 */
+  --c-text: #0A0A0A !important;             /* neutral-950 */
+  --c-text-secondary: #525252 !important;   /* neutral-600 (BoardUI uses 500; 600 keeps 4.5:1 on the grey ground) */
+  --c-text-tertiary: #5F5F5F !important;
+  --c-icon-muted: #A3A3A3 !important;       /* neutral-400 */
+  --c-border: #EBEBEB !important;           /* neutral-200: separators, cards */
+  --c-border-strong: #D4D4D4 !important;    /* neutral-300: inputs, buttons */
+  --c-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06) !important;
+  --c-shadow-md: 0 2px 4px -1px rgb(0 0 0 / 0.06), 0 4px 6px -1px rgb(0 0 0 / 0.10) !important;
+  --radius-control: 8px !important;
+  --radius-card: 12px !important;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif !important;
+  --font-num: 'Inter Variable', ui-sans-serif, system-ui, sans-serif !important;
+}
+/* Dim (default dark): BoardUI's neutral-925 ground and neutral-900 panels */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --c-bg: #121212 !important; --c-bg-elevated: #171717 !important; --c-surface: #171717 !important;
+    --c-surface-muted: #1F1F1F !important; --c-surface-pressed: #262626 !important;
+    --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
+    --c-border: #262626 !important; --c-border-strong: #404040 !important;
+  }
+  :root:not([data-theme='light'])[data-dark-style='oled'] {
+    --c-bg: #000000 !important; --c-bg-elevated: #0A0A0A !important; --c-surface: #0A0A0A !important;
+    --c-surface-muted: #171717 !important; --c-surface-pressed: #262626 !important;
+    --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
+    --c-border: #262626 !important; --c-border-strong: #404040 !important;
+  }
+}
+:root[data-theme='dark'] {
+  --c-bg: #121212 !important; --c-bg-elevated: #171717 !important; --c-surface: #171717 !important;
+  --c-surface-muted: #1F1F1F !important; --c-surface-pressed: #262626 !important;
+  --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
+  --c-border: #262626 !important; --c-border-strong: #404040 !important;
+}
+:root[data-theme='dark'][data-dark-style='oled'] {
+  --c-bg: #000000 !important; --c-bg-elevated: #0A0A0A !important; --c-surface: #0A0A0A !important;
+  --c-surface-muted: #171717 !important; --c-surface-pressed: #262626 !important;
+  --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
+  --c-border: #262626 !important; --c-border-strong: #404040 !important;
+}
+html body, html body * { font-family: var(--font-sans) !important; letter-spacing: 0 !important; }
+html body .money, html body .num, html body .fig .v, html body .t-hero, html body .hero-figure .v { font-family: var(--font-num) !important; font-variant-numeric: tabular-nums; }
+html body { background: var(--c-bg) !important; font-size: 14px; }
+
+/* Type: BoardUI title-1 24/34 for the page, 14/20 semibold section titles in sentence case (no small caps) */
+html body .page-head h1 { font-size: 24px !important; line-height: 34px !important; font-weight: 600 !important; }
+html body .card-title, html body .group-title, html body .tcard .t, html body .thead .t { font-size: 14px !important; line-height: 20px !important; font-weight: 600 !important; text-transform: none !important; color: var(--c-text) !important; }
+html body .t-hero, html body .hero-figure .v, html body .fig .v, html body .hero-figures .v { font-weight: 600 !important; }
+html body .t-hero { font-size: 36px !important; line-height: 44px !important; }
+
+/* Surfaces: white panels with a hairline border and an xs shadow on the grey ground; 12 px corners */
+html body .card, html body .tile, html body .g11, html body .tcard, html body .balance-card .bal-rows, html body .up-stack,
+html body .home-bottom > .group > .tile, html body .metric-tiles, html body [data-testid="sts-group"] {
+  border-radius: 12px !important; border: 1px solid var(--c-border) !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04) !important;
+}
+/* Safe to Spend: a white panel like the rest; the figure carries the meaning, not a blue slab. A shortfall keeps the
+   red card (Phase 12C alarm, kept on purpose). */
+html body .home11 .g11.h12-hero:not(.short) { background: var(--c-surface) !important; color: var(--c-text) !important; }
+html body .home11 .h12-hero:not(.short) :is(h2, .h11-hero, .h11-hero .money, .h11-low, .h11-low .num, .h12-perday .money, .h11-cap, .h11-cap span) { color: var(--c-text) !important; }
+html body .home11 .h12-hero:not(.short) .h11-low .num.neg { color: var(--c-negative) !important; }
+html body .home11 .h12-hero:not(.short) :is(.h11-note, .h11-low .sub) { color: var(--c-text-secondary) !important; }
+html body .home11 .h12-hero .h11-k h2 { font-weight: 600 !important; }
+html body .home11 .h12-hero:not(.short) .h11-low { border-top-color: var(--c-border) !important; }
+html body .home11 .h12-hero:not(.short) .h12-perday { background: var(--c-surface-muted) !important; font-weight: 600 !important; border-radius: 6px !important; }
+html body .home11 .h12-hero:not(.short) button.why.why-pill { border: 1px solid var(--c-border) !important; color: var(--c-text) !important; border-radius: 8px !important; height: 32px !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06); }
+html body .home11 .h12-hero:not(.short) .h12-afford { background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 90%, #fff), var(--c-accent)) !important; color: var(--c-accent-text) !important; border-radius: 10px !important; height: 40px !important; font-weight: 500 !important; font-size: 14px !important; }
+html body .home11 .h12-hero:not(.short) .h12-afford svg { color: var(--c-accent-text) !important; }
+
+/* Sidebar: white, a hairline edge, compact 14 px items; the selected item is a soft accent tint */
+html body .sidebar { background: var(--c-surface) !important; border: 0 !important; border-right: 1px solid var(--c-border) !important; border-radius: 0 !important; box-shadow: none !important; }
+html body .nav-item { font-size: 14px !important; height: 36px !important; border-radius: 8px !important; }
+html body .nav-item[aria-current='page'] { background: color-mix(in srgb, var(--c-accent) 8%, transparent) !important; color: var(--c-accent) !important; font-weight: 500 !important; }
+
+/* Controls: 36 px, 8–10 px corners, neutral-200 borders (BoardUI secondary), xs shadow */
+html body .btn { border-radius: 10px !important; font-weight: 500 !important; }
+html body .btn-secondary { border-color: var(--c-border) !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06) !important; }
+html body input, html body select, html body .search input { border-radius: 8px !important; } /* borders come from base.css so focus keeps its accent */
+html body .h12-pill { border-radius: 6px !important; font-weight: 500 !important; }
+html body .seg, html body .segmented { border-radius: 8px !important; }
+
+/* Phone tab bar: a solid white bar with a hairline edge and 12 px corners instead of frosted glass */
+@media (max-width: 900px) {
+  html body .tabbar, html body .tabnav .tabbar { border-radius: 12px !important; background: var(--c-surface) !important; border: 1px solid var(--c-border) !important; box-shadow: 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 10px 15px -3px rgb(0 0 0 / 0.10) !important; backdrop-filter: none !important; }
+  html body .tabbar .tab, html body .tabbar .tab *, html body .tabnav .tabbar .tab { font-weight: 500 !important; } /* size stays 13 px: the 10A minimum */
+  html body .tab-lens { border-radius: 8px !important; background: color-mix(in srgb, var(--c-accent) 8%, transparent) !important; box-shadow: none !important; }
+  html body .tab-add { border-radius: 12px !important; background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 90%, #fff), var(--c-accent)) !important; }
+  html body .icon-btn { background: var(--c-surface) !important; border: 1px solid var(--c-border) !important; border-radius: 10px !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06) !important; }
+}
+
+/* Tabs under a title: sentence case, 14 px medium (BoardUI tabs), the underline comes from Animate UI's Highlight */
+html body .utabs button { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--c-text-secondary); }
+html body .utabs button.on { color: var(--c-text) !important; }
+/* Dialogs and drawers: a solid white panel, 16 px corners, hairline border, BoardUI's lg shadow (no frosted glass) */
+html body .dialog { border-radius: 16px !important; background: var(--c-surface) !important; backdrop-filter: none !important; border: 1px solid var(--c-border) !important; box-shadow: 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 10px 15px -3px rgb(0 0 0 / 0.10) !important; }
+/* Focus stays visible on panels that act as fields (the panel border rule above is !important) */
+html body .capture-input:focus-within { border-color: var(--c-accent) !important; }

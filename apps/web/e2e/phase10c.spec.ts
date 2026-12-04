@@ -26,15 +26,15 @@ test.describe('brand surface', () => {
     await sample(page, 1440, 'light');
     expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
     // Phase 10I (owner, runway prototype): the headline sits in a white card, never a coloured box
-    expect(await bg(page, '[data-testid="sts-group"]')).toBe('rgb(36, 87, 214)'); // Phase 12C (owner-approved): Home's Safe to Spend is the one blue card (#2457D6); other screens keep white headline cards
+    expect(await bg(page, '[data-testid="sts-group"]')).toBe('rgb(255, 255, 255)'); // Phase 16 (owner: BoardUI restyle): Safe to Spend is a white card too (was the Phase 12C blue card)
     await go(page, '/budget');
     expect(await bg(page, '.statement')).toBe('rgb(255, 255, 255)');
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(17, 18, 21)'); // Phase 11A text #111215
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(10, 10, 10)'); // Phase 16 text #0A0A0A (neutral-950)
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(231, 232, 235)'); // Phase 11A Dim text #E7E8EB
-    expect(await bg(page, '.statement')).toBe('rgb(35, 36, 40)'); // Phase 11A Dim group #232428
-    expect(await bg(page, '.sidebar')).toBe('rgb(35, 36, 40)'); // Phase 11A Dim surface #232428
+    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(250, 250, 250)'); // Phase 16 Dim text #FAFAFA
+    expect(await bg(page, '.statement')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717
+    expect(await bg(page, '.sidebar')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
     expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(138, 171, 255)'); // Phase 11A Dim accent #8AABFF

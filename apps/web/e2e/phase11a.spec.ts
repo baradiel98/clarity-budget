@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 11A in Chromium (production build, sample data, Fri, Nov 13, 2026): the Budget First foundations.
- * Light ground #F2F2F7 (242, 242, 247), Dim #18191C (24, 25, 28), OLED #000000; groups have no shadow; headline cents
+ * Phase 16 (BoardUI): light ground #F7F7F7, Dim #121212, OLED #000000; panels share one faint shadow; headline cents
  * are smaller but the same colour as the dollars; Reports is a tab on phones (and stays in the desktop sidebar).
  */
 async function sample(page: Page, width: number) {
@@ -39,14 +39,14 @@ test('phones: five tabs (Home, Transactions, Budget, Planning, Reports) in the g
   await expect(more.getByRole('link', { name: 'Reports' })).toHaveCount(0);
 });
 
-test('desktop: Reports stays in the sidebar; the ground is system grey with no wash; groups have no shadow', async ({ page }) => {
+test('desktop: Reports stays in the sidebar; the ground is BoardUI grey with no wash; panels share one faint shadow (Phase 16)', async ({ page }) => {
   await sample(page, 1280);
   await expect(page.locator('.sidebar').getByRole('link', { name: /Reports/ })).toBeVisible();
-  expect(await bodyBg(page)).toBe('rgb(242, 242, 247)');
+  expect(await bodyBg(page)).toBe('rgb(247, 247, 247)'); // Phase 16: BoardUI #F7F7F7
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toBe('none');
   const shadows = await page.locator('.card, .g11').evaluateAll((els) => els.map((e) => getComputedStyle(e).boxShadow)); // Phase 11B: Home's groups are .g11
   expect(shadows.length).toBeGreaterThan(0);
-  for (const s of shadows) expect(s).toBe('none');
+  for (const s of shadows) expect(s).toBe('rgba(0, 0, 0, 0.04) 0px 1px 2px 0px'); // Phase 16 (BoardUI): one faint xs shadow under every panel
 });
 
 test('headline cents: smaller, same colour as the dollars', async ({ page }) => {
@@ -66,14 +66,14 @@ test('Settings › Dark style: Dim by default when dark; OLED is true black; Lig
   const style = page.getByRole('group', { name: 'Dark style' });
   await expect(style.getByRole('button', { name: 'Dim' })).toHaveAttribute('aria-pressed', 'true');
   await theme.getByRole('button', { name: 'Dark' }).click();
-  await expect.poll(() => bodyBg(page)).toBe('rgb(24, 25, 28)'); // Dim #18191C
+  await expect.poll(() => bodyBg(page)).toBe('rgb(18, 18, 18)'); // Phase 16 Dim #121212
   await style.getByRole('button', { name: 'OLED' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-dark-style', 'oled');
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)'); // OLED #000000
   // OLED groups carry a hairline so they stay distinct on black
   expect(await page.locator('.card').first().evaluate((e) => getComputedStyle(e).boxShadow)).toMatch(/inset/);
   await theme.getByRole('button', { name: 'Light' }).click();
-  await expect.poll(() => bodyBg(page)).toBe('rgb(242, 242, 247)'); // OLED only applies while dark
+  await expect.poll(() => bodyBg(page)).toBe('rgb(247, 247, 247)'); // OLED only applies while dark (Phase 16 light ground #F7F7F7)
   await style.getByRole('button', { name: 'Dim' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-dark-style', /.+/);
 });
@@ -81,7 +81,7 @@ test('Settings › Dark style: Dim by default when dark; OLED is true black; Lig
 test('System theme: the phone or computer in dark mode gets Dim, or OLED when chosen', async ({ page }) => {
   await sample(page, 1280);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => bodyBg(page)).toBe('rgb(24, 25, 28)');
+  await expect.poll(() => bodyBg(page)).toBe('rgb(18, 18, 18)'); // Phase 16 Dim #121212
   await page.locator('.sidebar').getByRole('link', { name: /Settings/ }).click();
   await page.getByRole('group', { name: 'Dark style' }).getByRole('button', { name: 'OLED' }).click();
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)');

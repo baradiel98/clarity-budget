@@ -65,14 +65,22 @@ test.describe('motion system', () => {
     const target = seg.getByRole('button').nth(1);
     await target.click();
     await expect(target).toHaveAttribute('aria-pressed', 'true');
+    // Phase 16: Animate UI's Highlight moves one thumb by animating its left/width from script (not a CSS transition)
     const measure = () => seg.evaluate((el) => {
-      const t = el.querySelector<HTMLElement>('.seg-thumb')!;
-      const b = el.querySelector<HTMLElement>('button[aria-pressed="true"]')!;
-      return { x: Math.round(new DOMMatrix(getComputedStyle(t).transform).m41), target: b.offsetLeft, moving: t.getAnimations().length > 0 };
+      const t = el.querySelector<HTMLElement>('.seg-thumb')!.getBoundingClientRect();
+      const b = el.querySelector<HTMLElement>('button[aria-pressed="true"]')!.getBoundingClientRect();
+      return { x: Math.round(t.left * 10) / 10, w: Math.round(t.width * 10) / 10, target: Math.round(b.left * 10) / 10, targetW: Math.round(b.width * 10) / 10 };
     });
-    // it is a transition (moving right after the click), and it lands exactly under the chosen option
-    expect((await measure()).moving).toBe(true);
-    await expect.poll(async () => { const m = await measure(); return m.x === m.target && !m.moving; }).toBe(true);
+    const frames = () => seg.evaluate(() => new Promise<number[]>((done) => {
+      const xs: number[] = [];
+      const step = () => { xs.push(document.querySelector('[aria-label="Chart range"] .seg-thumb')!.getBoundingClientRect().left); if (xs.length < 4) requestAnimationFrame(step); else done(xs); };
+      requestAnimationFrame(step);
+    }));
+    // it is moving right after the click (not yet at the option, and changing between frames), then lands exactly under it
+    const first = await measure();
+    expect(first.x).not.toBe(first.target);
+    expect(new Set(await frames()).size).toBeGreaterThan(1);
+    await expect.poll(async () => { const m = await measure(); return m.x === m.target && m.w === m.targetW; }).toBe(true);
   });
 
   test('budget: month changes slide in the direction of travel', async ({ page }) => {

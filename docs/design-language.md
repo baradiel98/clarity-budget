@@ -464,7 +464,7 @@ Planned / Spent / Left ring tabs. Copilot Money and Rocket Money were named as i
   (date and what changed, the change, the running balance in bold). Before an account's opening date it says "Not
   known", never a guessed figure; beyond the Planning window it says how far projections run.
 - **Budget ring tabs:** PLANNED · SPENT · LEFT under the ring card title (uppercase, an accent underline on the chosen
-  tab); the same ring and category circles, with the centre reading "budgeted", "spent in …" or "left to spend". Spent
+  tab; Phase 16: sentence case "Planned / Spent / Left", 14 px medium); the same ring and category circles, with the centre reading "budgeted", "spent in …" or "left to spend". Spent
   is the default. Web: the month name is also a dropdown ("November 2026 ▾") beside the arrows.
 - **Paydays:** "Next paydays" (date, paycheck name, +amount in green) after Income on Planning; the scheduled-item form
   and onboarding show the next three dates as you choose them ("Next paydays: Fri, Nov 20 · Sat, Dec 5 · …"). Twice a
@@ -475,6 +475,36 @@ Planned / Spent / Left ring tabs. Copilot Money and Rocket Money were named as i
   checking account today?".
 - **Phone fit:** short card titles so the column label stays on one line ("The days before", "Until then" with the
   account name at the right).
+
+## Phase 16 (2026-12-04): BoardUI look + Animate UI motion (web; owner-approved)
+
+Owner: "use BoardUI for a complete restyle of the app" and "I want you to use Animate UI" (core slice). BoardUI's
+values (boardui.com theme.css / typography.css) are applied as a CSS layer, `apps/web/src/styles/boardui.css`, loaded
+after `base.css`; Clarity's accent (#2457D6 light, #8AABFF Dim), meaning colours (green/red/amber) and category
+colours are kept.
+
+- **Ground and surfaces:** page #F7F7F7 (neutral-100), white panels with a 1 px #EBEBEB border and a faint xs shadow,
+  12 px corners; dialogs 16 px, solid white (no frosted glass). Dim: #121212 / #171717 / #262626 borders; OLED: #000.
+- **Type:** Inter (already self-hosted) everywhere, letter-spacing 0; page title 24/34 semibold; card and section
+  titles 14/20 semibold in sentence case (no small caps); body 14 px (line height kept at 1.5, 21 px); Safe to Spend keeps
+  its 64 px headline (50 px on phones); cents stay smaller (10F/11A rule kept). Home section titles stay 13/18.
+- **Safe to Spend:** a white card like the rest (no blue slab); the figure is text colour, red when short.
+- **Navigation:** white sidebar with a hairline edge, 36 px items with 8 px corners, the current page an 8 % accent tint.
+  Phone tab bar: solid white, 12 px corners, hairline border (no glass).
+- **Controls:** buttons 10 px corners, 500 weight (Phase 15 primary recipe); inputs 8 px; tabs under a title
+  ("Planned / Spent / Left") 14 px medium sentence case.
+- **Motion (Animate UI):** segmented controls and the Budget tabs move one highlight to the chosen item (Highlight,
+  parent mode: it wraps the buttons in a track; children mode was rejected because it nests a copy of the button inside
+  the button); the dialog zooms in from 96 % and the drawer slides in 24 px (exit stays the CSS fade); folds ("Done",
+  "Later", "About this forecast") open and close with height (Collapsible; closed content is not in the DOM).
+- **Safe to Spend roll:** when the figure changes, its digits roll from the old value to the new one for about a
+  second, then the plain exact text returns. This **supersedes the Phase 10A "never counting through other values"
+  rule for this one figure only**, at the owner's choice; every other headline figure keeps the exact settle-in. While
+  rolling, assistive tech reads the exact new value (rolling digits are aria-hidden). Not on first render, not for a
+  change of sign or format ("Short by"), not under reduced motion.
+- **Reduced motion:** `MotionConfig reducedMotion="user"` wraps the app, so every Animate UI piece is instant.
+- **Not done:** the iPhone app keeps the Phase 12–14 look (Animate UI is web-only; a BoardUI look for native would be
+  a separate phase).
 
 ## Not yet done (later phases)
 

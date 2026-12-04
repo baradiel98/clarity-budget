@@ -37,7 +37,7 @@ test('Transactions › the category as a pill on phones and in the desktop table
   await go(page, '/transactions');
   const pill = page.locator('.tx-l2 .h12-pill').first();
   await expect(pill).toBeVisible();
-  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(17, 18, 21)');
+  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(10, 10, 10)'); // Phase 16 body text #0A0A0A
   await page.setViewportSize({ width: 1440, height: 900 });
   const cell = page.locator('table.data td.col-cat .h12-pill').filter({ hasText: 'Groceries' }).first();
   await expect(cell).toBeVisible();

@@ -1,10 +1,12 @@
 import { Component, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MotionConfig } from 'motion/react';
 import { App, StartupProblem } from './App';
 import { SessionProvider } from './state/session';
 import { ToastProvider } from './ui/Toast';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/boardui.css'; // Phase 16: the BoardUI look, after base.css
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
 import { UpdateBanner } from './ui/UpdateBanner';
@@ -27,6 +29,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {/* Phase 16: Animate UI (Motion) follows the reduced-motion setting: no movement, values change at once */}
+    <MotionConfig reducedMotion="user">
     <ErrorBoundary>
       <SessionProvider>
         <ToastProvider>
@@ -35,5 +39,6 @@ createRoot(document.getElementById('root')!).render(
         </ToastProvider>
       </SessionProvider>
     </ErrorBoundary>
+    </MotionConfig>
   </StrictMode>,
 );

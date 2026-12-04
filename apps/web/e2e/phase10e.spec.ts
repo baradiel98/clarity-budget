@@ -34,7 +34,7 @@ test.describe('Planning', () => {
     await expect(s.getByTestId('plan-today')).toHaveText('$2,871.23');
     await expect(s).toContainText('ThroughDec 31');
     expect(await s.getByTestId('plan-low').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(64); // Phase 10G headline size (wide)
-    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(17, 18, 21)'); // Phase 11A text #111215
+    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(10, 10, 10)'); // Phase 16 text #0A0A0A
     // the same figure as the schedule's own day
     await expect(page.getByTestId('tl-day').filter({ has: page.getByRole('button', { name: /^Day details: Tue, Dec 1,/ }) }).getByTestId('tl-day-end')).toContainText('$2,621.42');
   });
@@ -46,9 +46,12 @@ test.describe('Planning', () => {
     await expect(page.getByTestId('timeline-scope')).toContainText('Next after Dec 31: Rent $1,450.00 on Jan 1, not included.');
     await expect(page.getByTestId('ledger-scope')).toBeVisible();
     const about = page.getByTestId('forecast-about');
-    await expect(about).not.toHaveAttribute('open', '');
+    // Phase 16: an Animate UI Collapsible (was <details>): closed by default, its button reports the state
+    const aboutToggle = page.getByTestId('forecast-about-toggle');
+    await expect(aboutToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('tl-what')).toBeHidden();
-    await about.locator('summary').click();
+    await aboutToggle.click();
+    await expect(aboutToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByTestId('tl-what')).toBeVisible();
     await expect(page.getByTestId('tl-what')).toContainText('Balance shown is projected available cash at the end of each day.');
     await expect(about).toContainText('From the same forecast as the schedule below: nothing is recalculated.');

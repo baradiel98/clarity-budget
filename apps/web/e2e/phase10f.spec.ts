@@ -52,41 +52,43 @@ test('Home: section titles sit above their groups; accounts and the bills checkl
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour (Phase 11A): capsule buttons, 18 px groups, headlines in white groups; the main action is the blue', async ({ page }) => {
+test('shape and colour (Phase 16): 10 px buttons, 12 px panels, headlines in white panels; the main action is the blue', async ({ page }) => {
   await sample(page);
   expect(await css(page, '.sidebar-add', 'border-radius')).toBe('10px'); // Phase 15 (owner-approved, BoardUI reference): 10 px corners, not capsules
   expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 11A #2457D6
-  expect(await css(page, '.h11-accounts .g11', 'border-radius')).toBe('18px'); // Phase 11A grouped lists
-  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('18px');
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 12C: the blue Safe to Spend card (#2457D6)
+  expect(await css(page, '.h11-accounts .g11', 'border-radius')).toBe('12px'); // Phase 16 (BoardUI): 12 px panels (were 18 px)
+  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('12px');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(255, 255, 255)'); // Phase 16: a white card (was the Phase 12C blue card)
   expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(255, 255, 255)'); // the other groups stay white
   await go(page, '/budget');
   expect(await css(page, '.statement', 'background-color')).toBe('rgb(255, 255, 255)');
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
-  expect(await css(page, '.page-head h1', 'font-size')).toBe('34px');
+  expect(await css(page, '.page-head h1', 'font-size')).toBe('24px'); // Phase 16: BoardUI title-1
 });
 
-test('glass: the phone tab bar and dialogs are blurred glass; more contrast makes them solid', async ({ page }) => {
+test('solid surfaces (Phase 16, BoardUI; was Phase 10F/11A glass): the phone tab bar and dialogs are opaque white, labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390);
-  expect(await css(page, '.tabbar', 'backdrop-filter')).toContain('blur(22px)');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.72)'); // Phase 11A glass (as the approved prototype); readability is checked as contrast (phase3c 9, phase10i)
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.tabbar', 'border-radius')).toBe('12px');
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(dlg).toBeVisible();
-  expect(await dlg.evaluate((e) => getComputedStyle(e.closest('.dialog') ?? e).backdropFilter)).toContain('blur(22px)');
+  const d = await dlg.evaluate((e) => { const c = getComputedStyle(e.closest('.dialog') ?? e); return [c.backdropFilter, c.backgroundColor, c.borderTopLeftRadius]; });
+  expect(d).toEqual(['none', 'rgb(255, 255, 255)', '16px']);
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'more' });
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none');
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none'); // more contrast: still solid
 });
 
-test('dark mode: the same structure; the glass tab bar keeps its labels at 4.5:1', async ({ page }) => {
+test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(44, 46, 52, 0.7)'); // Phase 11A: Dim glass
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16: solid Dim surface #171717
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(42, 85, 196)'); // Phase 12C: the blue card, deeper in Dim (#2A55C4)
-  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(35, 36, 40)'); // Phase 11A Dim group #232428
-  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(35, 36, 40)');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16: the Safe to Spend card is a surface like the rest
+  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717
+  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(23, 23, 23)');
 });
 
 test('phones: Ask Clarity, Clarity Capture and More are 44 px buttons in the top bar; wide screens keep the labelled buttons', async ({ page }) => {

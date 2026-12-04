@@ -1433,3 +1433,24 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Fixed bug, owner-reported]** Desktop Transactions' month row ("November 2026") was squeezed into the checkbox
   column: the global `.group` flex rule (Home sections) also matched `tr.group`. Now `.group:not(tr)`; Reports'
   total row had the same fault. Lesson: don't reuse generic class names across layout contexts. Test in `phase14.spec.ts`.
+
+## Phase 16 (2026-12-04): BoardUI look + Animate UI motion, web (owner: "use BoardUi for a complete restyle", "I want you to use Animate UI", core slice)
+- **[Confirmed decision]** Web gets BoardUI's look as a CSS layer (`apps/web/src/styles/boardui.css`, after `base.css`)
+  and Animate UI motion (`@animate-ui/react`, `motion`, `radix-ui`; owner-authorised). Clarity's accent, meaning
+  colours and category colours stay. Spec: `docs/design-language.md` "Phase 16".
+- **[Verified implementation]** Highlight in **parent** mode for segmented controls and Budget tabs (children mode +
+  asChild nests a copy of the button inside the button: rejected). Zoom/Slide wrap Clarity's own Dialog (Radix Dialog's
+  scroll lock injects `<style>`, blocked by the CSP). Collapsible for Home folds and "About this forecast" (closed
+  content is NOT in the DOM). `MotionConfig reducedMotion="user"` wraps the app.
+- **[Superseded, for one figure]** 10A "never counting through other values": Safe to Spend now rolls (SlidingNumber,
+  `Money roll`) at the owner's choice; exact value in `.sr-only` while rolling; all other figures unchanged.
+- **[Superseded by Phase 16, web only]** Nunito (12B) → Inter; frosted-glass tab bar and dialogs (10F/11A) → solid
+  white; blue Safe to Spend card (12C) → white card; 18 px groups → 12 px panels with one faint shadow; 34/41 page
+  titles → 24/34; body 16 → 14 px; light ground #F2F2F7 → #F7F7F7; Dim #18191C/#232428 → #121212/#171717.
+- **[Kept on purpose]** red Safe to Spend card on a shortfall (12C alarm); smaller headline cents (10F/11A); 13 px
+  minimum text (10A; a first 11 px tab-label attempt failed the sweep and was reverted); Safe to Spend 64/50 px.
+- **[Lessons]** Vite's CSS minifier drops an unprefixed `backdrop-filter` written after `-webkit-backdrop-filter`
+  in the same rule: write only the unprefixed one. `html body .x` loses to base `.tabnav .tabbar` (0,2,0) when both
+  are `!important`. A panel rule with `border … !important` kills `:focus-within` borders: re-add them.
+- **[Rejected]** Installing `@base-ui/react` (refused); `@animate-ui/cli animate all` (no-op for this codebase).
+- **[Not done]** iPhone app keeps the Phase 12–14 look. **[Needs verification]** real devices / Safari.

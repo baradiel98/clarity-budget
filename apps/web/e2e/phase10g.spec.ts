@@ -18,13 +18,13 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
 }
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test('fonts (Phase 12B, owner: rounded): Nunito for text and numbers, Inter behind it', async ({ page }) => {
+test('fonts (Phase 16, owner: BoardUI restyle; was Phase 12B Nunito): Inter for text and numbers', async ({ page }) => {
   await sample(page);
-  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Nunito Variable", "Inter Variable"/);
-  expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Nunito Variable"/);
-  expect(await page.getByTestId('safe-to-spend').locator('.money').first().evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Nunito Variable"/); // numbers too
-  // the face actually loads (no CSP block); Inter stays loadable as the fallback
-  expect(await page.evaluate(async () => (await document.fonts.load('16px "Nunito Variable"', 'Ab1234')).length)).toBe(1);
+  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Inter Variable"/);
+  expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Inter Variable"/);
+  expect(await page.getByTestId('safe-to-spend').locator('.money').first().evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"Inter Variable"/); // numbers too
+  expect(await page.getByTestId('safe-to-spend').locator('.money').first().evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toBe('tabular-nums');
+  // the face actually loads (no CSP block)
   expect(await page.evaluate(async () => (await document.fonts.load('16px "Inter Variable"', 'Ab1234')).length)).toBe(1);
 });
 

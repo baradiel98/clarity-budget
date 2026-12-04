@@ -1,3 +1,4 @@
+import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
 import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, balanceRows, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
@@ -102,7 +103,7 @@ export function Home() {
                 <Why onExplain={ui.explain} ex={view.stsExplanation} label={TERMS.safeToSpend} testId="why-sts" pill />
               </div>
               <div className={`h11-hero money fit ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
-                {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} animate splitCents /></> : <Money cents={sts.cents} currency={cur} animate splitCents />}
+                {sts.cents < 0 ? <>{TERMS.shortBy} <Money roll cents={sts.shortfallCents} currency={cur} animate splitCents /></> : <Money roll cents={sts.cents} currency={cur} animate splitCents />}
               </div>
               <p className="h11-cap">
                 {sts.cents < 0 ? <span data-testid="sts-caption">{`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`}</span> : <span className={sts.dependableIncome ? undefined : 'warn'} data-testid="sts-caption">{sts.caption}</span>}
@@ -226,10 +227,14 @@ export function Home() {
                   </div>
                   {doneCount > 0 && (
                     <>
-                      <button className="g11-row g11-fold" aria-expanded={openDone} data-testid="checklist-done-toggle" onClick={() => setOpenDone((v) => !v)}>
+                      {/* Phase 16 (owner-approved): Animate UI's Collapsible opens the fold with a height spring */}
+                      <Collapsible.Root open={openDone} onOpenChange={setOpenDone}>
+                      <Collapsible.Trigger asChild>
+                      <button className="g11-row g11-fold" data-testid="checklist-done-toggle">
                         <span className="grow">Done <span className="faint">· {doneCount}</span></span><ChevronDown size={18} className="chev" aria-hidden />
                       </button>
-                      {openDone && (
+                      </Collapsible.Trigger>
+                      <Collapsible.Content>
                         <div data-testid="checklist-done">
                           {checklist.done.map((x) => (
                             <div key={x.key} className="g11-row h11-check done">
@@ -239,15 +244,20 @@ export function Home() {
                             </div>
                           ))}
                         </div>
-                      )}
+                      </Collapsible.Content>
+                      </Collapsible.Root>
                     </>
                   )}
                   {later.shown.length > 0 && (
                     <>
-                      <button className="g11-row g11-fold" aria-expanded={openLater} data-testid="upcoming-later-toggle" onClick={() => setOpenLater((v) => !v)}>
+                      <Collapsible.Root open={openLater} onOpenChange={setOpenLater}>
+                      <Collapsible.Trigger asChild>
+                      <button className="g11-row g11-fold" data-testid="upcoming-later-toggle">
                         <span className="grow">{UPCOMING_LATER_TITLE} <span className="faint">· through {formatShortDate(later.until)}</span></span><ChevronDown size={18} className="chev" aria-hidden />
                       </button>
-                      <div className="up-later" data-testid="upcoming-later" hidden={!openLater}>
+                      </Collapsible.Trigger>
+                      <Collapsible.Content>
+                      <div className="up-later" data-testid="upcoming-later">
                         <ul className="up-later-list">
                           {later.shown.map((u) => (
                             <li key={u.id}>
@@ -262,6 +272,8 @@ export function Home() {
                           <button className="btn-link" onClick={() => navigate('/planning')}>See all in Planning</button>
                         </p>
                       </div>
+                      </Collapsible.Content>
+                      </Collapsible.Root>
                     </>
                   )}
                 </>

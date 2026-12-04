@@ -1,5 +1,6 @@
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
+import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
 
 const RING_TAB = { planned: 'Planned', spent: 'Spent', left: 'Left' } as const;
@@ -142,9 +143,14 @@ export function Budget() {
             <div className="card-head"><h2 className="card-title" id="h-where">{RING_TITLE[ringTab]}</h2></div>
             {/* Phase 10M (EveryDollar-style): the same ring shows what was planned, spent or is left */}
             <div className="utabs" role="tablist" aria-label="Show">
-              {(['planned', 'spent', 'left'] as const).map((t) => (
-                <button key={t} type="button" role="tab" aria-selected={ringTab === t} className={ringTab === t ? 'on' : ''} onClick={() => setRingTab(t)} data-testid={`ring-tab-${t}`}>{RING_TAB[t]}</button>
-              ))}
+              {/* Phase 16: Animate UI Highlight slides the underline to the chosen tab (instant under reduced motion) */}
+              <Highlight controlledItems value={ringTab} hover={false} click={false} className="utab-bar" containerClassName="utab-track" mode="parent">
+                {(['planned', 'spent', 'left'] as const).map((t) => (
+                  <HighlightItem key={t} value={t} asChild>
+                    <button type="button" role="tab" aria-selected={ringTab === t} className={ringTab === t ? 'on' : ''} onClick={() => setRingTab(t)} data-testid={`ring-tab-${t}`}>{RING_TAB[t]}</button>
+                  </HighlightItem>
+                ))}
+              </Highlight>
             </div>
             {ringTab === 'spent' ? (
               share.slices.length > 0 ? <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(from).split(' ')[0]!} /> : <p className="t-callout muted">{REPORTS_UI.noSpending}</p>

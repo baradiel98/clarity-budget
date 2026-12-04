@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Zoom } from '@animate-ui/react/primitives/effects/zoom';
+import { Slide } from '@animate-ui/react/primitives/effects/slide';
 import { exitMs } from '../lib/motion';
 
 interface Props {
@@ -20,6 +22,8 @@ interface Props {
  */
 export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title' }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  /** Animate UI's Zoom/Slide pass this to the dialog element (asChild); the focus logic reads ref.current. */
+  const setRef = useCallback((el: HTMLElement | null) => { ref.current = el as HTMLDivElement | null; }, []);
   // Keep the latest onClose without re-running the focus effect on every parent render.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -70,16 +74,35 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
   }, [requestClose, opener]);
   return (
     <div className={`overlay ${variant === 'drawer' ? 'drawer-overlay' : ''} ${closing ? 'closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
-      <div ref={ref} className={variant === 'drawer' ? 'drawer' : `dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
-        <div className="dialog-head">
-          <h2 className="t-title2" id={labelId}>{title}</h2>
-          <button className="icon-btn dlg-close" onClick={requestClose} aria-label="Close">
-            <X size={18} />
-          </button>
+      {variant === 'drawer' ? (
+        // Phase 16: the drawer slides in from the side with Animate UI's Slide
+        <Slide asChild direction="left" offset={24} ref={setRef}>
+        <div className="drawer" role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
+          <div className="dialog-head">
+            <h2 className="t-title2" id={labelId}>{title}</h2>
+            <button className="icon-btn dlg-close" onClick={requestClose} aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
+          {children}
+          {footer && <div className="dialog-foot">{footer}</div>}
         </div>
-        {children}
-        {footer && <div className="dialog-foot">{footer}</div>}
-      </div>
+        </Slide>
+      ) : (
+        // Phase 16 (owner-approved): the dialog zooms in with Animate UI's Zoom (a spring; none with reduced motion)
+        <Zoom asChild initialScale={0.96} ref={setRef}>
+          <div className={`dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
+            <div className="dialog-head">
+              <h2 className="t-title2" id={labelId}>{title}</h2>
+              <button className="icon-btn dlg-close" onClick={requestClose} aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+            {children}
+            {footer && <div className="dialog-foot">{footer}</div>}
+          </div>
+        </Zoom>
+      )}
     </div>
   );
 }

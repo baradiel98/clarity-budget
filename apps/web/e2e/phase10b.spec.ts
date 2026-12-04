@@ -267,7 +267,7 @@ test.describe('navigation', () => {
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));
     expect((await marker()).t).toBe('0.14s');
-    await expect.poll(async () => (await marker()).s).toBe('rgba(36, 87, 214, 0.12)'); // Phase 11A: the current page on the soft blue (accentSoft)
+    await expect.poll(async () => (await marker()).s).toBe('color(srgb 0.141176 0.341176 0.839216 / 0.08)'); // Phase 16 (BoardUI): an 8 % tint of #2457D6 (36/255 = 0.141176 …)
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
   });
