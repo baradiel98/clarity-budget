@@ -1452,5 +1452,8 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Lessons]** Vite's CSS minifier drops an unprefixed `backdrop-filter` written after `-webkit-backdrop-filter`
   in the same rule: write only the unprefixed one. `html body .x` loses to base `.tabnav .tabbar` (0,2,0) when both
   are `!important`. A panel rule with `border … !important` kills `:focus-within` borders: re-add them.
+- **[Verified implementation, 16b]** Phone bottom bar redone (owner: "looks cramped"): docked full-width BoardUI bar,
+  Add floats above it (52 px, 14 px corners). Cause of the cramping: the floating capsule shared one row with Add, so
+  five 13 px labels had ~4 px between them. CSS only (boardui.css); TabBar.tsx behaviour unchanged.
 - **[Rejected]** Installing `@base-ui/react` (refused); `@animate-ui/cli animate all` (no-op for this codebase).
 - **[Not done]** iPhone app keeps the Phase 12–14 look. **[Needs verification]** real devices / Safari.

@@ -131,8 +131,11 @@ test('glass tab bar: labels at least 4.5:1 over anything beneath it; Add is a bl
     expect(await tabLabelWorstContrast(page), scheme).toBeGreaterThanOrEqual(4.5);
     const add = nav(page).getByRole('button', { name: 'Add Transaction' });
     const r = (await add.boundingBox())!;
-    expect([Math.round(r.width), Math.round(r.height)]).toEqual([58, 58]);
-    expect(await add.evaluate((e) => getComputedStyle(e).borderRadius)).toBe('19px');
+    expect([Math.round(r.width), Math.round(r.height)]).toEqual([52, 52]); // Phase 16b: BoardUI-size floating Add
+    expect(await add.evaluate((e) => getComputedStyle(e).borderRadius)).toBe('14px');
+    // it floats above the docked bar, never over it
+    const bar = (await nav(page).locator('.tabbar').boundingBox())!;
+    expect(r.y + r.height).toBeLessThanOrEqual(bar.y);
   }
 });
 

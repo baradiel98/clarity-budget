@@ -490,7 +490,10 @@ colours are kept.
   its 64 px headline (50 px on phones); cents stay smaller (10F/11A rule kept). Home section titles stay 13/18.
 - **Safe to Spend:** a white card like the rest (no blue slab); the figure is text colour, red when short.
 - **Navigation:** white sidebar with a hairline edge, 36 px items with 8 px corners, the current page an 8 % accent tint.
-  Phone tab bar: solid white, 12 px corners, hairline border (no glass).
+  Phone (16b, owner: "the bottom bar looks cramped"): a docked, edge-to-edge bottom bar (white, hairline top edge,
+  safe-area padding) with the five tabs spread across the full width (13 px labels, about 20 px apart at 370 px); the
+  current tab is a soft accent tile (10 px corners). Add is a 52 px, 14 px-corner gradient square floating 16 px above
+  the bar on the right; when the bar hides on scroll, Add drops to the bottom. Below 370 px the tabs are icon-only.
 - **Controls:** buttons 10 px corners, 500 weight (Phase 15 primary recipe); inputs 8 px; tabs under a title
   ("Planned / Spent / Left") 14 px medium sentence case.
 - **Motion (Animate UI):** segmented controls and the Budget tabs move one highlight to the chosen item (Highlight,

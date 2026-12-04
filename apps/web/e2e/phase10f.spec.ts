@@ -70,7 +70,10 @@ test('solid surfaces (Phase 16, BoardUI; was Phase 10F/11A glass): the phone tab
   await sample(page, 390);
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
-  expect(await css(page, '.tabbar', 'border-radius')).toBe('12px');
+  expect(await css(page, '.tabbar', 'border-radius')).toBe('0px'); // Phase 16b: docked full-width bar with a hairline top edge
+  expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgb(235, 235, 235)');
+  const tb = (await page.locator('.tabbar').boundingBox())!;
+  expect([Math.round(tb.x), Math.round(tb.width), Math.round(tb.y + tb.height)]).toEqual([0, 390, 844]); // edge to edge, on the bottom
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
