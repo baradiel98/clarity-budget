@@ -22,19 +22,21 @@ const noSideways = (page: Page) => page.evaluate(() => document.documentElement.
 
 test.describe('brand surface', () => {
   // Phase 10D (direction B): the blue is one statement panel per screen; the sidebar is white with blue for the current page
-  test('Phase 10I: each screen’s headline is a white card (no coloured box) in both themes; the sidebar is white', async ({ page }) => {
+  test('Phase 17: Safe to Spend is the one blue card; every other screen’s headline is a white card in both themes; the sidebar is white', async ({ page }) => {
     await sample(page, 1440, 'light');
     expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
     // Phase 10I (owner, runway prototype): the headline sits in a white card, never a coloured box
-    expect(await bg(page, '[data-testid="sts-group"]')).toBe('rgb(255, 255, 255)'); // Phase 16 (owner: BoardUI restyle): Safe to Spend is a white card too (was the Phase 12C blue card)
+    // Phase 17 (owner brief: strong blue identity): Safe to Spend is the only blue card (#2457D6 → #1A44B5); white text 6.2:1 at the lighter end
+    expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))');
+    expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
     await go(page, '/budget');
     expect(await bg(page, '.statement')).toBe('rgb(255, 255, 255)');
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(10, 10, 10)'); // Phase 16 text #0A0A0A (neutral-950)
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)'); // Phase 17 text #0B1220
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(250, 250, 250)'); // Phase 16 Dim text #FAFAFA
-    expect(await bg(page, '.statement')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717
-    expect(await bg(page, '.sidebar')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717
+    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 247, 250)'); // Phase 17 Dim text #F5F7FA
+    expect(await bg(page, '.statement')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922
+    expect(await bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
     expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(138, 171, 255)'); // Phase 11A Dim accent #8AABFF

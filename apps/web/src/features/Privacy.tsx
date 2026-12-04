@@ -49,7 +49,7 @@ export function PrivacyCenter() {
       <div className="page-head">
         <div>
           <h1 className="t-title1">{TERMS.privacyCenter}</h1>
-          <div className="sub muted t-callout">Plain answers about what happens to your information.</div>
+          <div className="sub muted t-callout">What happens to your information.</div>
         </div>
       </div>
       <div className="grid dash-mid">

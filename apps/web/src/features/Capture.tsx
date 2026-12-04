@@ -104,7 +104,7 @@ export function CapturePage() {
       <div className="page-head">
         <div>
           <h1>Clarity Capture</h1>
-          <div className="sub muted t-callout">Tell Clarity what you spent. We’ll organize it for you.</div>
+          <div className="sub muted t-callout">Say what you spent. Clarity sorts it.</div>
         </div>
       </div>
 

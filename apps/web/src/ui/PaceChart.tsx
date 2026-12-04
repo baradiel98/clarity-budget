@@ -33,7 +33,7 @@ export function PaceChart({ pace, flag, under, label, testId }: { pace: BudgetPa
       <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} aria-hidden="true">
         <path className="pace-even" d={`M${x(1).toFixed(1)} ${y(pace.budgetedCents / pace.daysInMonth).toFixed(1)} L${x(pace.daysInMonth).toFixed(1)} ${y(pace.budgetedCents).toFixed(1)}`} />
         <path className="pace-last" d={line(pace.lastMonth)} />
-        <path className="pace-now" d={line(pace.thisMonth)} />
+        <path className="pace-now draw-in" pathLength={1} d={line(pace.thisMonth)} />
         <circle className="pace-dot" cx={tx} cy={ty} r={6} />
       </svg>
       <span className="pace-flag" style={{ left: flagLeft, top: Math.max(0, ty - 46), width: flagW }} data-testid="pace-flag">{flag}</span>

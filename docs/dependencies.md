@@ -20,6 +20,8 @@ Policy: as few as possible, no analytics/telemetry SDKs, nothing that sends data
 
 | @animate-ui/react, motion, radix-ui | Phase 16 (owner: "I want you to use Animate UI", core slice): Highlight (Budget tabs, segmented controls), Zoom/Slide (dialog, drawer entrance), Collapsible (Home folds, "About this forecast"), SlidingNumber (Safe to Spend only). `radix-ui` is Animate UI's peer for Collapsible. Radix **Dialog is not used**: its scroll lock injects a `<style>` tag, which the CSP (`style-src 'self'`) blocks; motion writes styles through the CSSOM, which the CSP allows. `@base-ui/react` was not installed (install was refused). |
 
+| — | Phase 17 ("Statement" redesign): **no new dependencies**. Uses the already-approved `motion` (`useReducedMotion`, screen fade) and `@animate-ui/react` Highlight (sidebar). Liquid Glass refraction is our own `src/ui/liquidGlass.ts` (MIT port, header kept). `npm audit` still reports 23 findings (1 critical in `node-forge`) that predate this phase; no package or lockfile changed. |
+
 No router, state or chart library: a small history router, `useSyncExternalStore` and an SVG chart are in the app. Animate UI supplies motion primitives only; the look is Clarity's own CSS (`src/styles/boardui.css`).
 
 ## Mobile (`apps/mobile`)

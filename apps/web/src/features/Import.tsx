@@ -201,7 +201,7 @@ export function ImportPage() {
       <div className="page-head">
         <div>
           <h1>{TERMS.importStatement}</h1>
-          <div className="sub muted t-callout">Bring in a statement from your bank instead of typing every transaction.</div>
+          <div className="sub muted t-callout">Bring in a bank statement instead of typing.</div>
         </div>
         {stage !== 'choose' && stage !== 'done' && <button className="btn btn-ghost" onClick={() => { setStage('choose'); setPreview(null); setAnalysis(null); }}>Start over</button>}
       </div>

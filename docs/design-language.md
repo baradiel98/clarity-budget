@@ -777,6 +777,36 @@ colours are kept.
 - **Not done:** the iPhone app keeps the Phase 12–14 look (Animate UI is web-only; a BoardUI look for native would be
   a separate phase).
 
+## Phase 17 (2026-12-04): "Statement" direction, full UI pass with Liquid Glass, BoardUI and motion (web)
+
+Owner brief: "Full Application UI Transformation Using Liquid Glass, boardUI, and Animation" (strong blue identity,
+fewer words, consistent screens, no logic changes). Two directions were prototyped on the real screens: A
+"Statement" (blue reserved for the Safe to Spend hero, brand touches elsewhere) and B (blue bands across screens).
+**A chosen:** strongest hierarchy, works in Dim/OLED, and keeps red/green status text on white panels readable (on blue
+they fail 4.5:1). B was not built.
+
+- **Tokens (light):** ground #F3F5F9, text #0B1220, secondary #4A5363, tertiary #586173, border #E6EAF0 / strong
+  #CFD5DF, hero gradient #2457D6 → #1A44B5. **Dim:** ground #0C0F15, surfaces #141922, muted #1B212C, border #222A36,
+  text #F5F7FA / #A6AEBD, hero #1F48B8 → #142F7E. **OLED:** #000 ground, #0B0E14 surfaces.
+- **Safe to Spend hero:** blue gradient card, all text white (notes 86 % white; warning caption #FFE2A8; negative low
+  #FFD0D0). "a day" and "Why?" are liquid-glass chips (CSS chip tier, blur 6 px). "Can I afford this?" is a white
+  button with hero-blue text. **Supersedes the Phase 16 white Safe to Spend card.** The red card on a shortfall stays.
+- **Panels:** no visible border in light (one faint two-step shadow), 14 px corners; Dim/OLED use the border, no shadow.
+- **Type:** page titles 28/34 weight 700, -0.02em; section titles 15/20 weight 600; the subtitle sits under the title.
+- **Copy:** shorter intros (Capture, Import, Privacy, demo banner "Sample data. Nothing is saved."). Text that
+  qualifies a figure (Reports, Ask, Insights, Settings sync notice, forecast notes) is kept word for word.
+- **Categories:** a coloured dot plus the name; no filled pill. **Budget amounts:** quiet inline inputs, a border on
+  hover, an accent ring on focus; "Set" in accent.
+- **Liquid Glass (plugin tiers):** tab bar and Add (refraction, Phase 16c); phone top-bar buttons (Ask, Capture, More)
+  are round glass with the plugin rim and refraction (Chromium only, plain blur elsewhere); the More sheet uses the
+  **menu tier** (blur 22 px + 55 % surface wash). Form and figure dialogs stay solid (readability first). More contrast
+  or reduced transparency: all of these turn solid.
+- **Motion:** each screen fades in and rises 8 px (220 ms; content is interactive at once); the sidebar's current item
+  is a sliding highlight (Animate UI Highlight, parent mode); buttons press to 98 %; the pace and forecast lines draw in
+  once on arrival (700 ms) and never on later renders. Reduced motion: no movement, no draw-in.
+- **Not done:** the native app keeps its look. Shareable with native: the token values and the copy changes. Web-only:
+  Liquid Glass (SVG backdrop filters), Animate UI and the CSS.
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the

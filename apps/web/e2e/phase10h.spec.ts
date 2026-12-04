@@ -69,15 +69,15 @@ test('phones: the top bar holds only the glass action buttons (no hidden focusab
   }
 });
 
-test('panels are white with a hairline border and a faint shadow on the BoardUI grey ground, no wash (Phase 16); Dim is #171717 on #121212', async ({ page }) => {
+test('panels are white with no visible border and a faint two-step shadow on the #F3F5F9 ground, no wash (Phase 17); Dim is #141922 on #0C0F15 with a border', async ({ page }) => {
   await sample(page, 390);
-  const SHADOW = 'rgba(0, 0, 0, 0.04) 0px 1px 2px 0px';
-  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(247, 247, 247)'); // #F7F7F7 neutral-100
+  const SHADOW = 'rgba(16, 24, 40, 0.04) 0px 1px 2px 0px, rgba(16, 24, 40, 0.06) 0px 2px 8px -2px';
+  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(243, 245, 249)'); // Phase 17 ground #F3F5F9
   expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('none'); // no wash
-  expect(await page.locator('.h11-accounts .g11').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow, getComputedStyle(e).borderTopColor])).toEqual(['rgb(255, 255, 255)', SHADOW, 'rgb(235, 235, 235)']);
+  expect(await page.locator('.h11-accounts .g11').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow, getComputedStyle(e).borderTopColor])).toEqual(['rgb(255, 255, 255)', SHADOW, 'rgba(0, 0, 0, 0)']); // the shadow separates; the border is transparent
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(18, 18, 18)'); // Dim #121212
-  expect(await page.locator('.h11-accounts .g11').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopColor])).toEqual(['rgb(23, 23, 23)', 'rgb(38, 38, 38)']); // #171717, border #262626
+  await expect.poll(() => page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(12, 15, 21)'); // Phase 17 Dim #0C0F15
+  expect(await page.locator('.h11-accounts .g11').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopColor])).toEqual(['rgb(20, 25, 34)', 'rgb(34, 42, 54)']); // Phase 17: #141922, border #222A36
 });
 
 test('no sideways scroll on Home at 320–1440 px in both themes', async ({ page }) => {

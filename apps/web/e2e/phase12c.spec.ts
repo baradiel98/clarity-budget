@@ -71,7 +71,7 @@ test('bills say how far away they are; Recent shows the category as a pill; noth
   await expect(page.getByTestId('upcoming').locator('.h11-check').first().locator('.meta')).toContainText('In 5 days · Wed, Nov 18 Estimated');
   const pill = page.getByTestId('recent').locator('.h12-pill').first();
   await expect(pill).toHaveText('Groceries');
-  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(10, 10, 10)'); // body text #0A0A0A (Phase 16), not the category colour
+  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)'); // body text #0B1220 (Phase 17), not the category colour
   for (const w of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width: w, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${w}`).toBeLessThanOrEqual(0);

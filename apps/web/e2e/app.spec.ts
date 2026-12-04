@@ -314,7 +314,7 @@ test.describe('demo mode', () => {
   test('sample data is labelled and not persisted', async ({ page }) => {
     await fresh(page);
     await page.getByRole('button', { name: 'Explore sample data' }).click();
-    await expect(page.getByText('Fictional numbers for exploring')).toBeVisible();
+    await expect(page.getByText('Nothing is saved.')).toBeVisible();
     await expect(money(page, 'month-end')).toBeVisible();
     await page.getByRole('button', { name: 'Exit demo' }).click();
     await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();

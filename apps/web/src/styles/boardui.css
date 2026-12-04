@@ -2,17 +2,18 @@
    typography.css (Tailwind v4 neutrals, Inter, 14/20 body, 24/34 titles, 8–12 px corners, hairline borders, xs shadows).
    Kept from Clarity: the accent blue #2457D6 (brand), green/red/amber meaning colours, category colours. */
 :root, :root[data-theme='light'] {
-  --c-bg: #F7F7F7 !important;              /* neutral-100: the page ground */
+  --hero-1: #2457D6; --hero-2: #1A44B5;   /* Phase 17: the Safe to Spend blue (white text 6.2:1 at the lightest) */
+  --c-bg: #F3F5F9 !important;              /* Phase 17: a cool neutral ground */
   --c-bg-elevated: #FFFFFF !important;
   --c-surface: #FFFFFF !important;          /* background/primary/default */
-  --c-surface-muted: #F7F7F7 !important;    /* background/secondary */
-  --c-surface-pressed: #EBEBEB !important;  /* neutral-200 */
-  --c-text: #0A0A0A !important;             /* neutral-950 */
-  --c-text-secondary: #525252 !important;   /* neutral-600 (BoardUI uses 500; 600 keeps 4.5:1 on the grey ground) */
-  --c-text-tertiary: #5F5F5F !important;
-  --c-icon-muted: #A3A3A3 !important;       /* neutral-400 */
-  --c-border: #EBEBEB !important;           /* neutral-200: separators, cards */
-  --c-border-strong: #D4D4D4 !important;    /* neutral-300: inputs, buttons */
+  --c-surface-muted: #F4F6FA !important;    /* Phase 17 */
+  --c-surface-pressed: #E9EDF3 !important;  /* Phase 17 */
+  --c-text: #0B1220 !important;             /* Phase 17: ink with a little navy */
+  --c-text-secondary: #4A5363 !important;   /* Phase 17: 7.4:1 on the ground */
+  --c-text-tertiary: #586173 !important;   /* 5.7:1 on the ground */
+  --c-icon-muted: #98A1B2 !important;
+  --c-border: #E6EAF0 !important;           /* Phase 17: hairlines */
+  --c-border-strong: #CFD5DF !important;    /* inputs, buttons */
   --c-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06) !important;
   --c-shadow-md: 0 2px 4px -1px rgb(0 0 0 / 0.06), 0 4px 6px -1px rgb(0 0 0 / 0.10) !important;
   --radius-control: 8px !important;
@@ -23,29 +24,31 @@
 /* Dim (default dark): BoardUI's neutral-925 ground and neutral-900 panels */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --c-bg: #121212 !important; --c-bg-elevated: #171717 !important; --c-surface: #171717 !important;
-    --c-surface-muted: #1F1F1F !important; --c-surface-pressed: #262626 !important;
-    --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
-    --c-border: #262626 !important; --c-border-strong: #404040 !important;
+    --hero-1: #1F48B8 !important; --hero-2: #142F7E !important;
+    --c-bg: #0C0F15 !important; --c-bg-elevated: #141922 !important; --c-surface: #141922 !important;
+    --c-surface-muted: #1B212C !important; --c-surface-pressed: #242B38 !important;
+    --c-text: #F5F7FA !important; --c-text-secondary: #A6AEBD !important; --c-text-tertiary: #A6AEBD !important;
+    --c-border: #222A36 !important; --c-border-strong: #3A4454 !important;
   }
   :root:not([data-theme='light'])[data-dark-style='oled'] {
-    --c-bg: #000000 !important; --c-bg-elevated: #0A0A0A !important; --c-surface: #0A0A0A !important;
-    --c-surface-muted: #171717 !important; --c-surface-pressed: #262626 !important;
-    --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
-    --c-border: #262626 !important; --c-border-strong: #404040 !important;
+    --c-bg: #000000 !important; --c-bg-elevated: #0B0E14 !important; --c-surface: #0B0E14 !important;
+    --c-surface-muted: #161B24 !important; --c-surface-pressed: #222936 !important;
+    --c-text: #F5F7FA !important; --c-text-secondary: #A6AEBD !important; --c-text-tertiary: #A6AEBD !important;
+    --c-border: #1E2530 !important; --c-border-strong: #3A4454 !important;
   }
 }
 :root[data-theme='dark'] {
-  --c-bg: #121212 !important; --c-bg-elevated: #171717 !important; --c-surface: #171717 !important;
-  --c-surface-muted: #1F1F1F !important; --c-surface-pressed: #262626 !important;
-  --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
-  --c-border: #262626 !important; --c-border-strong: #404040 !important;
+  --hero-1: #1F48B8 !important; --hero-2: #142F7E !important;
+  --c-bg: #0C0F15 !important; --c-bg-elevated: #141922 !important; --c-surface: #141922 !important;
+  --c-surface-muted: #1B212C !important; --c-surface-pressed: #242B38 !important;
+  --c-text: #F5F7FA !important; --c-text-secondary: #A6AEBD !important; --c-text-tertiary: #A6AEBD !important;
+  --c-border: #222A36 !important; --c-border-strong: #3A4454 !important;
 }
 :root[data-theme='dark'][data-dark-style='oled'] {
-  --c-bg: #000000 !important; --c-bg-elevated: #0A0A0A !important; --c-surface: #0A0A0A !important;
-  --c-surface-muted: #171717 !important; --c-surface-pressed: #262626 !important;
-  --c-text: #FAFAFA !important; --c-text-secondary: #A3A3A3 !important; --c-text-tertiary: #A3A3A3 !important;
-  --c-border: #262626 !important; --c-border-strong: #404040 !important;
+  --c-bg: #000000 !important; --c-bg-elevated: #0B0E14 !important; --c-surface: #0B0E14 !important;
+  --c-surface-muted: #161B24 !important; --c-surface-pressed: #222936 !important;
+  --c-text: #F5F7FA !important; --c-text-secondary: #A6AEBD !important; --c-text-tertiary: #A6AEBD !important;
+  --c-border: #1E2530 !important; --c-border-strong: #3A4454 !important;
 }
 html body, html body * { font-family: var(--font-sans) !important; letter-spacing: 0 !important; }
 html body .money, html body .num, html body .fig .v, html body .t-hero, html body .hero-figure .v { font-family: var(--font-num) !important; font-variant-numeric: tabular-nums; }
@@ -62,18 +65,26 @@ html body .card, html body .tile, html body .g11, html body .tcard, html body .b
 html body .home-bottom > .group > .tile, html body .metric-tiles, html body [data-testid="sts-group"] {
   border-radius: 12px !important; border: 1px solid var(--c-border) !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04) !important;
 }
-/* Safe to Spend: a white panel like the rest; the figure carries the meaning, not a blue slab. A shortfall keeps the
-   red card (Phase 12C alarm, kept on purpose). */
-html body .home11 .g11.h12-hero:not(.short) { background: var(--c-surface) !important; color: var(--c-text) !important; }
-html body .home11 .h12-hero:not(.short) :is(h2, .h11-hero, .h11-hero .money, .h11-low, .h11-low .num, .h12-perday .money, .h11-cap, .h11-cap span) { color: var(--c-text) !important; }
-html body .home11 .h12-hero:not(.short) .h11-low .num.neg { color: var(--c-negative) !important; }
-html body .home11 .h12-hero:not(.short) :is(.h11-note, .h11-low .sub) { color: var(--c-text-secondary) !important; }
+/* Safe to Spend (Phase 17, owner: "a strong, recognizable blue identity"): the one brand-blue statement in the app. Deep
+   blue gradient, white figure; secondary text at 86 % white (4.9:1 on the lightest blue). A shortfall keeps the red card
+   (Phase 12C alarm). Dark themes use a deeper blue so white keeps 7:1. */
+html body .home11 .g11.h12-hero:not(.short) { background: linear-gradient(155deg, var(--hero-1), var(--hero-2)) !important; color: #fff !important;
+  border: 0 !important; box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--hero-1) 75%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.14) !important; }
+html body .home11 .h12-hero:not(.short) :is(h2, .h11-hero, .h11-hero .money, .h11-low, .h11-low .num, .h12-perday .money, .h11-cap, .h11-cap span) { color: #fff !important; }
+html body .home11 .h12-hero:not(.short) .h11-low .num.neg { color: #FFD0D0 !important; }
+html body .home11 .h12-hero:not(.short) :is(.h11-note, .h11-low .sub, .h11-cap, .h11-cap span:not(.warn)) { color: rgb(255 255 255 / 0.86) !important; }
+html body .home11 .h12-hero:not(.short) .h11-cap .warn { color: #FFE2A8 !important; }
 html body .home11 .h12-hero .h11-k h2 { font-weight: 600 !important; }
-html body .home11 .h12-hero:not(.short) .h11-low { border-top-color: var(--c-border) !important; }
-html body .home11 .h12-hero:not(.short) .h12-perday { background: var(--c-surface-muted) !important; font-weight: 600 !important; border-radius: 6px !important; }
-html body .home11 .h12-hero:not(.short) button.why.why-pill { border: 1px solid var(--c-border) !important; color: var(--c-text) !important; border-radius: 8px !important; height: 32px !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06); }
-html body .home11 .h12-hero:not(.short) .h12-afford { background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 90%, #fff), var(--c-accent)) !important; color: var(--c-accent-text) !important; border-radius: 10px !important; height: 40px !important; font-weight: 500 !important; font-size: 14px !important; }
-html body .home11 .h12-hero:not(.short) .h12-afford svg { color: var(--c-accent-text) !important; }
+html body .home11 .h12-hero:not(.short) .h11-low { border-top-color: rgb(255 255 255 / 0.18) !important; }
+/* the chips on the blue are the liquid-glass plugin's chip tier: a near-clear tint, the rim, a light blur */
+html body .home11 .h12-hero:not(.short) :is(.h12-perday, button.why.why-pill) { background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.12)) !important;
+  border: 1px solid rgb(255 255 255 / 0.22) !important; color: #fff !important; border-radius: 999px !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35) !important;
+  backdrop-filter: blur(6px) saturate(125%); font-weight: 600 !important; }
+html body .home11 .h12-hero:not(.short) button.why.why-pill { height: 32px !important; }
+html body .home11 .h12-hero:not(.short) .h12-actions { background: transparent !important; border: 0 !important; }
+html body .home11 .h12-hero:not(.short) .h12-afford { background: #fff !important; color: var(--hero-2) !important; border: 0 !important; border-radius: 12px !important;
+  font-weight: 600 !important; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12) !important; }
+html body .home11 .h12-hero:not(.short) .h12-afford svg { color: var(--hero-2) !important; }
 
 /* Sidebar: white, a hairline edge, compact 14 px items; the selected item is a soft accent tint */
 html body .sidebar { background: var(--c-surface) !important; border: 0 !important; border-right: 1px solid var(--c-border) !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -134,7 +145,7 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
    rgb(115,115,115)) at 4.7:1, so it stays white and the accent goes on its icon. */
 @media (max-width: 900px) and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.08) !important; background: none !important;
-    background-color: rgb(18 18 18 / 0.68) !important; --lg-extra: blur(4px) saturate(150%); backdrop-filter: blur(4px) saturate(150%) !important;
+    background-color: rgb(12 15 21 / 0.68) !important; --lg-extra: blur(4px) saturate(150%); backdrop-filter: blur(4px) saturate(150%) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.06),
       0 18px 40px rgb(0 0 0 / 0.35) !important; }
   :root:not([data-theme='light'])[data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.68) !important; }
@@ -146,7 +157,7 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
 }
 @media (max-width: 900px) {
   :root[data-theme='dark'] body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.08) !important; background: none !important;
-    background-color: rgb(18 18 18 / 0.68) !important; --lg-extra: blur(4px) saturate(150%); backdrop-filter: blur(4px) saturate(150%) !important;
+    background-color: rgb(12 15 21 / 0.68) !important; --lg-extra: blur(4px) saturate(150%); backdrop-filter: blur(4px) saturate(150%) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.06),
       0 18px 40px rgb(0 0 0 / 0.35) !important; }
   :root[data-theme='dark'][data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.68) !important; }
@@ -175,3 +186,91 @@ html body .utabs button.on { color: var(--c-text) !important; }
 html body .dialog { border-radius: 16px !important; background: var(--c-surface) !important; backdrop-filter: none !important; border: 1px solid var(--c-border) !important; box-shadow: 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 10px 15px -3px rgb(0 0 0 / 0.10) !important; }
 /* Focus stays visible on panels that act as fields (the panel border rule above is !important) */
 html body .capture-input:focus-within { border-color: var(--c-accent) !important; }
+
+/* ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Phase 17 (owner: "take Clarity's UI to a completely higher level"): direction A "Statement". One system on top of
+   Phase 16: cool neutrals, quiet panels (no border in light, a hairline in dark), the Safe to Spend blue, fewer words,
+   liquid glass on floating controls only, motion from Animate UI / motion. Spec: docs/design-language.md "Phase 17".
+   ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Panels: no outline in light, depth from one soft two-layer shadow; dark keeps a hairline (shadows vanish there) */
+html body .card, html body .tile, html body .g11, html body .tcard, html body .balance-card .bal-rows, html body .up-stack,
+html body .home-bottom > .group > .tile, html body .metric-tiles, html body .statement, html body .card.statement {
+  border-color: transparent !important; border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 2px 8px -2px rgb(16 24 40 / 0.06) !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body :is(.card, .tile, .g11, .tcard, .up-stack, .metric-tiles, .statement) { border-color: var(--c-border) !important; box-shadow: none !important; }
+}
+:root[data-theme='dark'] body :is(.card, .tile, .g11, .tcard, .up-stack, .metric-tiles, .statement) { border-color: var(--c-border) !important; box-shadow: none !important; }
+/* statements: the page's headline figure, larger and tighter */
+html body .statement .hero-figure .v, html body .statement .hero-figures .v.lead, html body .statement .t-hero { letter-spacing: -0.02em !important; }
+
+/* Type: tighter, larger titles; section titles 15/600 in sentence case */
+html body .page-head h1 { font-size: 28px !important; line-height: 34px !important; font-weight: 700 !important; letter-spacing: -0.02em !important; }
+html body .g11-title h2, html body .card-title, html body .group-title { font-size: 15px !important; line-height: 20px !important; font-weight: 600 !important; color: var(--c-text) !important; }
+html body .h11-hero, html body .h11-hero .money { letter-spacing: -0.03em !important; }
+/* a subtitle sits under its title (it was an eyebrow above it); Home keeps the date as an eyebrow */
+html body .page-head > div:first-child:has(> h1 + .sub) { flex-direction: column !important; }
+html body .page-head .sub { margin: 4px 0 0 !important; color: var(--c-text-secondary) !important; }
+html body .home11 .page-head > div:first-child:has(> h1 + .sub) { flex-direction: column-reverse !important; }
+html body .home11 .page-head .sub { margin: 0 0 2px !important; color: var(--c-text-tertiary) !important; }
+
+/* Sample-data note: one compact line instead of a band */
+html body .demo-banner { width: fit-content; max-width: calc(100% - 24px); margin: 8px auto 0; padding: 4px 4px 4px 14px !important; border-radius: 999px !important;
+  border: 1px solid var(--c-border) !important; background: var(--c-surface) !important; font-size: 13px !important; line-height: 18px; gap: 10px !important;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05) !important; }
+html body .demo-banner .btn { height: 28px !important; border-radius: 999px !important; }
+
+/* Sidebar: the brand, then destinations; the current page is a blue-tinted pill that slides between items (Animate UI
+   Highlight in App.tsx) */
+html body .sidebar .brand { font-weight: 700 !important; font-size: 17px !important; letter-spacing: -0.01em !important; }
+html body .nav-track { position: relative; display: flex; flex-direction: column; gap: 2px; }
+html body .nav-thumb { border-radius: 10px; background: color-mix(in srgb, var(--c-accent) 10%, transparent); }
+html body .nav-track .nav-item[aria-current='page'] { background: transparent !important; }
+html body .nav-track .nav-item { position: relative; z-index: 1; }
+html body .nav-item[aria-current='page'] { font-weight: 600 !important; }
+
+/* Buttons: pressed feedback everywhere (never delays the action) */
+html body .btn { transition: transform 120ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+html body .btn:active:not(:disabled) { transform: scale(0.98); }
+html body .btn-primary { box-shadow: 0 1px 2px rgb(16 24 40 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.14) !important; }
+
+/* Phone top bar: Ask, Capture and More are small round liquid-glass controls (the plugin's rim; refraction attached in
+   App.tsx, Chromium only) */
+@media (max-width: 900px) {
+  html body .appbar .ibtn { border-radius: 50% !important; border: 1px solid rgb(30 33 45 / 0.10) !important; background: rgb(255 255 255 / 0.72) !important;
+    backdrop-filter: blur(6px) saturate(160%); --lg-extra: blur(6px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 2px 8px rgb(16 24 40 / 0.08) !important; }
+}
+@media (max-width: 900px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body .appbar .ibtn { background: rgb(20 25 34 / 0.72) !important; border-color: rgb(255 255 255 / 0.08) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 8px rgb(0 0 0 / 0.3) !important; }
+}
+@media (max-width: 900px) { :root[data-theme='dark'] body .appbar .ibtn { background: rgb(20 25 34 / 0.72) !important; border-color: rgb(255 255 255 / 0.08) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 2px 8px rgb(0 0 0 / 0.3) !important; } }
+
+/* Motion (Phase 17): charts draw in once on arrival; never on later renders. None with reduced motion. */
+@keyframes clarity-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+html body svg .draw-in { stroke-dasharray: 1; stroke-dashoffset: 0; animation: clarity-draw 700ms cubic-bezier(0.25, 0.8, 0.25, 1) both; }
+@keyframes clarity-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html body svg .draw-in { animation: none !important; } }
+
+
+/* Phase 17: categories read as a coloured dot and the name, not a filled pill */
+html body .h12-pill, html body .h12-pill.plain { background: transparent !important; padding: 0 !important; border-radius: 0 !important; font-weight: 500 !important; gap: 6px; }
+
+/* Budget amounts: quiet inline figures until hovered or focused (still a real, labelled input) */
+html body .budget-row .input.num { background: transparent !important; border-color: transparent !important; box-shadow: none !important; transition: border-color 150ms ease, background-color 150ms ease; }
+html body .budget-row .input.num:hover { border-color: var(--c-border-strong) !important; }
+html body .budget-row .input.num:focus { background: var(--c-surface) !important; border-color: var(--c-accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 18%, transparent) !important; }
+html body .budget-row .input.num::placeholder { color: var(--c-accent); }
+
+/* More: the liquid-glass menu tier (heavy blur plus a 55% wash of the surface keeps every label readable over the
+   scrim). Dialogs with forms and figures stay solid. Solid under more contrast or reduced transparency. */
+html body .dialog:has(.more-list) { background: color-mix(in srgb, var(--c-surface) 55%, transparent) !important; backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgb(255 255 255 / 0.35) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 20px 40px -12px rgb(16 24 40 / 0.28) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) body .dialog:has(.more-list) { border-color: rgb(255 255 255 / 0.08) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 20px 40px -12px rgb(0 0 0 / 0.6) !important; } }
+:root[data-theme='dark'] body .dialog:has(.more-list) { border-color: rgb(255 255 255 / 0.08) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 20px 40px -12px rgb(0 0 0 / 0.6) !important; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { html body .dialog:has(.more-list) { background: var(--c-surface) !important; backdrop-filter: none !important; } }
+
+/* Focus must survive the Phase 17 panel shadow: the Capture box keeps the fields' focus ring (Phase 3C rule 10) */
+html body .card.capture-input:focus-within { border-color: var(--c-accent) !important; box-shadow: 0 0 0 3px var(--c-accent-soft), 0 6px 20px rgb(20 40 80 / 0.06) !important; }

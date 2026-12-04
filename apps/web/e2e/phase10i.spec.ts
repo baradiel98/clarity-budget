@@ -42,12 +42,12 @@ test('the runway (Phase 11B: on Planning, Cash over time): described in words, p
   }
 });
 
-test('Home on phones (Phase 11B, Budget First): Safe to Spend, Budgets, Bills and income, Accounts, Recent; Safe to Spend is a white card (Phase 16)', async ({ page }) => {
+test('Home on phones (Phase 11B, Budget First): Safe to Spend, Budgets, Bills and income, Accounts, Recent; Safe to Spend is the blue hero (Phase 17)', async ({ page }) => {
   await sample(page);
   const ys = [];
   for (const sel of ['[data-testid="sts-group"]', '[data-testid="home-budget"]', '.upcoming-card', '.h11-accounts', '[aria-labelledby="h-recent"]']) ys.push((await page.locator(sel).boundingBox())!.y);
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-  expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).color])).toEqual(['rgb(255, 255, 255)', '12px', 'rgb(10, 10, 10)']); // Phase 16 (BoardUI): a white card, #0A0A0A text, 12 px corners (was the 12C blue card)
+  expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).borderRadius, getComputedStyle(e).color])).toEqual(['linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))', '14px', 'rgb(255, 255, 255)']); // Phase 17: the blue hero, white text (6.2:1), 14 px corners (supersedes the Phase 16 white card)
   expect(await page.locator('[data-testid="sts-group"] .g11-pad').evaluate((e) => getComputedStyle(e).paddingLeft)).toBe('18px');
   // the date sits above the title; the title stays the page's heading
   const [date, h1] = [(await page.locator('.page-head .sub').boundingBox())!, (await page.locator('.page-head h1').boundingBox())!];

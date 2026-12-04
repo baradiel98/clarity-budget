@@ -210,7 +210,7 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
           {/* the lines, markers and lowest point draw in from left to right whenever the range changes */}
           <g className="fc-reveal" key={`${points[0]?.date}-${n}`}>
           <path d={geo.area} className="fc-area" />
-          {geo.rec && <path d={geo.rec} className="fc-line recorded" />}
+          {geo.rec && <path d={geo.rec} className="fc-line recorded draw-in" pathLength={1} />}
           <path d={geo.proj} className="fc-line projected" />
           <line x1={geo.x(todayIdx)} x2={geo.x(todayIdx)} y1={pad.t} y2={H - pad.b} className="fc-today" />
           {meIdx > todayIdx && meIdx < n - 1 && <line x1={geo.x(meIdx)} x2={geo.x(meIdx)} y1={pad.t} y2={H - pad.b} className="fc-grid" />}

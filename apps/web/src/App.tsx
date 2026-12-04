@@ -1,5 +1,5 @@
 import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
@@ -10,6 +10,9 @@ import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
 import { ExplainDialog } from './ui/Explain';
 import { Dialog } from './ui/Dialog';
+import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
+import { motion, useReducedMotion } from 'motion/react';
+import { attachLiquidGlass } from './ui/liquidGlass';
 import { TabBar } from './ui/TabBar';
 import { AccountPreview } from './features/AccountPreview';
 import { Ask } from './features/Ask';
@@ -123,16 +126,28 @@ function Shell() {
   const [explain, setExplain] = useState<Explanation | null>(null);
   const [help, setHelp] = useState(false);
   const [more, setMore] = useState(false);
+  // Phase 17: the phone top bar's round controls get liquid-glass refraction (Chromium only; inert elsewhere)
+  const appbarRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion(); // reduced motion: no screen fade and no sliding highlight (MotionConfig drops only transforms)
+  useEffect(() => {
+    const els = [...(appbarRef.current?.querySelectorAll<HTMLElement>('.ibtn') ?? [])];
+    const cleanups = els.map((e) => attachLiquidGlass(e));
+    return () => cleanups.forEach((c) => c());
+  }, []);
   const data = useData();
   const demo = session.phase.kind === 'ready' && session.phase.demo;
 
   const ui = useMemo<UiApi>(() => ({ openAdd: (p) => setAdd(p ?? {}), openAfford: () => setAfford(true), explain: setExplain }), []);
   const anyOpen = add !== null || afford || explain !== null || help || more;
+  // Read through a ref set during render: the listener below is re-registered only in an effect (after paint), so a key
+  // pressed just after a dialog closed could still see the old "open" state and be dropped.
+  const anyOpenRef = useRef(anyOpen);
+  anyOpenRef.current = anyOpen;
 
   const onKey = useCallback(
     (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (anyOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (anyOpenRef.current || e.metaKey || e.ctrlKey || e.altKey) return;
       if (t.closest('input, textarea, select, [contenteditable]')) return;
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setAdd({}); }
       else if (e.key === '?') { e.preventDefault(); setHelp(true); }
@@ -143,7 +158,7 @@ function Shell() {
         if (n) navigate(n.to);
       }
     },
-    [anyOpen, navigate],
+    [navigate],
   );
   useEffect(() => {
     document.addEventListener('keydown', onKey);
@@ -189,7 +204,7 @@ function Shell() {
       )}
       {demo && (
         <div className="demo-banner" role="note">
-          <span><strong>Sample data.</strong> Fictional numbers for exploring; nothing here is saved.</span>
+          <span><strong>Sample data.</strong> Nothing is saved.</span>
           <button className="btn btn-sm btn-secondary" onClick={session.exitDemo}>Exit demo</button>
         </div>
       )}
@@ -200,7 +215,10 @@ function Shell() {
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
           <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           <div className="nav-group nav-main">
-            {NAV.slice(0, 5).map(item)}
+            {/* Phase 17: Animate UI Highlight slides one pill to the current destination (a spring; none with reduced motion) */}
+            <Highlight controlledItems value={NAV.slice(0, 5).some((n) => n.to === path) ? path : undefined} hover={false} click={false} className="nav-thumb" containerClassName="nav-track" mode="parent" transition={reduceMotion ? { duration: 0 } : undefined}>
+              {NAV.slice(0, 5).map((n) => <HighlightItem key={n.to} value={n.to}>{item(n)}</HighlightItem>)}
+            </Highlight>
           </div>
           <div className="nav-group nav-tools" role="group" aria-labelledby="nav-tools">
             <div className="nav-label" id="nav-tools">Tools</div>
@@ -217,7 +235,7 @@ function Shell() {
         </nav>
         <main className="main" id="main">
           {/* Phase 10G: phones get a solid top bar (the Moonsight look): the name, then Ask, Capture and More */}
-          <header className="appbar" aria-label="Clarity">
+          <header className="appbar" aria-label="Clarity" ref={appbarRef}>
             <Link to="/" className="wordmark">{TERMS.appName}</Link>
             <div className="appbar-actions">
               <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
@@ -225,7 +243,9 @@ function Shell() {
               <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={19} aria-hidden /></button>
             </div>
           </header>
-          <div className="main-inner" key={path}>{page}</div>
+          {/* Phase 17: each screen arrives with a short fade and rise (motion; MotionConfig reducedMotion="user" drops the
+              movement for reduced motion). Content is interactive at once: nothing waits for the animation. */}
+          <motion.div className="main-inner" key={path} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>{page}</motion.div>
         </main>
       </div>
 

@@ -1476,3 +1476,20 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   `:root:not(#lg-solid)` and the dark test checks it. Refraction verified in Chromium only; Android device untested.
 - **[Rejected]** Installing `@base-ui/react` (refused); `@animate-ui/cli animate all` (no-op for this codebase).
 - **[Not done]** iPhone app keeps the Phase 12–14 look. **[Needs verification]** real devices / Safari.
+
+## Phase 17 (2026-12-04): full UI pass, "Statement" direction (owner brief: Liquid Glass + boardUI + Animation; web)
+- **[Confirmed decision]** Direction A "Statement" chosen after prototyping A and B on real screens: blue only on the
+  Safe to Spend hero plus brand touches; other panels stay white so red/green status text keeps 4.5:1. Spec:
+  `docs/design-language.md` "Phase 17". **Supersedes** the Phase 16 white Safe to Spend card (the red shortfall card stays).
+- **[Verified implementation]** No logic, schema, security or shared-package changes; web CSS/TSX and copy only. No new
+  dependencies (uses the already-approved motion / @animate-ui/react).
+- **[Confirmed decision]** Qualifying text is never trimmed (Reports, Ask, Insights, Settings sync notice, forecast notes).
+- **[Lesson]** Never `pkill -f "vite preview"` broadly: it killed a running Playwright suite's servers. Kill only your
+  own port (`pkill -f "port 4180"`). Run the baseline in a clean worktree of the checkpoint tag.
+- **[Lesson]** Gallery screenshots taken < 1 s after load can catch the Safe to Spend roll mid-way (looks smaller);
+  the figure is 50 px in both themes. Wait ≥ 1.5 s.
+- **[Resolved, see below]** `app.spec.ts` "keyboard: navigate, edit and delete in the table" failed in the baseline
+  at the checkpoint (shortcut "2" did not reach Transactions in time).
+- **[Verified fix]** Keyboard shortcuts could be dropped right after a dialog closed: `App.tsx`'s listener read
+  `anyOpen` from a closure only replaced in an effect (after paint). It now reads a ref set during render. This was the cause of
+  the flaky `app.spec.ts` keyboard and backup tests (shortcut "2"/"6"); 16/16 repeated runs pass after the fix.

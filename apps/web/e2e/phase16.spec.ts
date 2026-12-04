@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Phase 16 (owner-approved): BoardUI's look (src/styles/boardui.css) and Animate UI motion pieces.
- * Hand-checked values: BoardUI neutral-100 #F7F7F7 = rgb(247, 247, 247); neutral-200 #EBEBEB = rgb(235, 235, 235);
- * Dim ground #121212 = rgb(18, 18, 18). Sample data on Nov 13: Safe to Spend $2,421.42; minus a $43.21 expense = $2,378.21.
+ * Hand-checked values (Phase 17 tokens): ground #F3F5F9 = rgb(243, 245, 249); hero #2457D6 → #1A44B5;
+ * Dim ground #0C0F15 = rgb(12, 15, 21); Dim hero #1F48B8 → #142F7E. Sample data on Nov 13: Safe to Spend $2,421.42; minus a $43.21 expense = $2,378.21.
  */
 async function sample(page: Page, opts: { scheme?: 'light' | 'dark'; motion?: 'reduce' | 'no-preference'; width?: number } = {}) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -30,23 +30,23 @@ test('BoardUI ground, panels and type (light) and the Dim ground (dark)', async 
     const body = getComputedStyle(document.body);
     const hero = document.querySelector('.h12-hero')!;
     const h = getComputedStyle(hero);
-    return { bg: body.backgroundColor, font: body.fontFamily, heroBg: h.backgroundColor, heroBorder: h.borderTopColor, heroRadius: h.borderTopLeftRadius };
+    return { bg: body.backgroundColor, font: body.fontFamily, heroBg: h.backgroundImage, heroBorder: h.borderTopWidth, heroRadius: h.borderTopLeftRadius };
   });
-  expect(look.bg).toBe('rgb(247, 247, 247)');
+  expect(look.bg).toBe('rgb(243, 245, 249)');
   expect(look.font.startsWith('"Inter Variable"')).toBe(true);
-  expect(look.heroBg).toBe('rgb(255, 255, 255)'); // Safe to Spend is a white panel, not a blue slab
-  expect(look.heroBorder).toBe('rgb(235, 235, 235)');
-  expect(look.heroRadius).toBe('12px');
+  expect(look.heroBg).toBe('linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))'); // Phase 17: Safe to Spend is the blue hero (supersedes the Phase 16 white panel)
+  expect(look.heroBorder).toBe('0px');
+  expect(look.heroRadius).toBe('14px');
   const fig = await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color);
-  expect(fig).toBe('rgb(10, 10, 10)'); // neutral-950 text, not white
+  expect(fig).toBe('rgb(255, 255, 255)'); // white on blue: 6.2:1 on #2457D6, 8.3:1 on #1A44B5
 
-  expect(await page.getByTestId('home-afford').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)'); // white on #2457D6
+  expect(await page.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(26, 68, 181)', 'rgb(255, 255, 255)']); // hero blue #1A44B5 on white: 8.3:1
 
   const dark = await page.context().newPage();
   await sample(dark, { scheme: 'dark' });
-  expect(await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(18, 18, 18)');
-  // Dim accent #8AABFF is light, so the Afford button's text is the dark accent text #111215 (white would be ~2:1)
-  expect(await dark.getByTestId('home-afford').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(17, 18, 21)');
+  expect(await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(12, 15, 21)');
+  // Phase 17: the Afford button stays white on the blue hero in Dim; its text is the Dim hero blue #142F7E (12.1:1)
+  expect(await dark.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(20, 47, 126)', 'rgb(255, 255, 255)']);
 });
 
 test('no console errors (CSP) and no nested buttons from the Animate UI pieces', async ({ page }) => {
@@ -138,6 +138,8 @@ test('reduced motion: Safe to Spend changes at once, no roll', async ({ page }) 
 
 test('Liquid Glass refraction (Phase 16c): the bar and Add bend the backdrop in Chromium through a baked displacement filter', async ({ page }) => {
   await sample(page, { width: 390 });
+  // refraction is attached on the next frame after layout (ResizeObserver → rAF): wait for it, then check the filter itself
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)).toMatch(/^url\("#liquid-glass-\d+"\)/);
   const f = await page.evaluate(() => {
     const id = /#([\w-]+)/.exec(getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)?.[1];
     const filter = id ? document.getElementById(id) : null;

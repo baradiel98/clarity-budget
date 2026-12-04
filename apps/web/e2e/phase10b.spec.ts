@@ -258,7 +258,8 @@ test.describe('navigation', () => {
     }
   });
 
-  // Phase 10F: the current page is an ink pill (no side marker); the fill changes in 140 ms, instantly with reduced motion
+  // Phase 10F: the current page is marked in the sidebar; Phase 17: the marker is one highlight (.nav-thumb) that slides
+  // to the current item; with reduced motion it jumps there at once
   test('selection motion: the current page fills in (140 ms); with reduced motion it is instant', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -266,10 +267,26 @@ test.describe('navigation', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));
+    const thumb = page.locator('.nav-main .nav-thumb');
+    // the thumb covers the current item (within 1 px) once settled
+    const aligned = () => page.evaluate(() => {
+      const t = document.querySelector('.nav-main .nav-thumb')!.getBoundingClientRect();
+      const i = document.querySelector('.nav-main .nav-item[aria-current="page"]')!.getBoundingClientRect();
+      return Math.abs(t.top - i.top) <= 1 && Math.abs(t.height - i.height) <= 1;
+    });
     expect((await marker()).t).toBe('0.14s');
-    await expect.poll(async () => (await marker()).s).toBe('color(srgb 0.141176 0.341176 0.839216 / 0.08)'); // Phase 16 (BoardUI): an 8 % tint of #2457D6 (36/255 = 0.141176 …)
+    expect((await marker()).s).toBe('rgba(0, 0, 0, 0)'); // the item itself paints nothing: the thumb is the marker
+    // a 10 % tint of #2457D6: channels 36/255, 87/255, 214/255 (= 0.141176, 0.341176, 0.839216), alpha 0.1; compared to 5 decimals
+    // because Chromium's color-mix() rounds the last digit differently between builds
+    await expect.poll(() => thumb.evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/^color\(srgb /);
+    const tint = (await thumb.evaluate((e) => getComputedStyle(e).backgroundColor)).match(/[\d.]+/g)!.map(Number);
+    expect(tint.map((v) => v.toFixed(5))).toEqual([36 / 255, 87 / 255, 214 / 255, 0.1].map((v) => v.toFixed(5)));
+    await expect.poll(aligned).toBe(true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
+    await page.locator('.nav-main').getByRole('link', { name: 'Budget' }).click();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect(await aligned()).toBe(true); // no slide: on the new item within two frames
   });
 
   test('both themes, every main destination: no sideways scroll at 375–1440 px', async ({ page }) => {
