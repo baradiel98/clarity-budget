@@ -87,38 +87,67 @@ html body input, html body select, html body .search input { border-radius: 8px 
 html body .h12-pill { border-radius: 6px !important; font-weight: 500 !important; }
 html body .seg, html body .segmented { border-radius: 8px !important; }
 
-/* Phone navigation (Phase 16b, owner: "the bottom bar looks cramped"): BoardUI's docked bottom bar instead of a
-   floating capsule shared with Add. The bar spans the screen with a hairline top edge and the safe area below; the five
-   tabs get the whole width (about 20 px between labels at 370 px, labels stay 13 px); the current tab is a soft accent
-   tile. Add is a 52 px rounded square floating just above the bar on the right. Drag-to-switch and hide-on-scroll are
-   unchanged (TabBar.tsx). */
+/* Phone navigation (Phase 16c, owner: option A "floating dock" with Apple's Liquid Glass). A floating rounded dock of
+   frosted glass: blur + saturation over the page, an 86 % fill so 13 px labels keep 4.5:1 over anything beneath (black
+   or white content included), a bright specular top edge and hairline rim. The current tab is a glass "lens" pill that
+   the finger can drag (TabBar.tsx). Add is a tinted-glass square floating above the dock. More contrast or reduced
+   transparency turns both solid. Backdrop filters are written unprefixed only (the minifier drops the unprefixed one
+   when the -webkit- form comes first; it adds the prefix itself). */
 @media (max-width: 900px) {
   html body .tabnav { left: 0; right: 0; bottom: 0; display: block; gap: 0; }
-  html body .tabnav .tabbar { display: flex !important; justify-content: space-around; align-items: stretch; width: 100%; height: auto;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important; border: 0 !important; border-top: 1px solid var(--c-border) !important;
-    border-radius: 0 !important; background: var(--c-surface) !important; backdrop-filter: none !important;
-    box-shadow: 0 -1px 3px rgb(0 0 0 / 0.04) !important; }
+  html body .tabnav .tabbar { display: flex !important; justify-content: space-around; align-items: stretch; width: auto; height: auto;
+    margin: 0 10px calc(10px + env(safe-area-inset-bottom)); padding: 6px !important; border-radius: 24px !important;
+    border: 1px solid rgb(255 255 255 / 0.6) !important;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.82)), rgb(255 255 255 / 0.86) !important;
+    background-color: rgb(255 255 255 / 0.86) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.08),
+      0 2px 6px rgb(0 0 0 / 0.05), 0 16px 36px -10px rgb(20 30 60 / 0.25) !important; }
   html body .tabnav .tabbar .tab { flex: 0 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    min-width: 48px; min-height: 50px; padding: 0 6px !important; border-radius: 10px; font-size: 13px !important; line-height: 16px;
-    font-weight: 500 !important; letter-spacing: 0 !important; color: var(--c-text-tertiary); }
-  html body .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); }
-  html body .tabnav .tab-lens { top: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); border-radius: 10px !important;
-    background: color-mix(in srgb, var(--c-accent) 9%, transparent) !important; box-shadow: none !important;
-    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), width 200ms; }
-  html body .tabnav .tabbar.dragging .tab-lens { scale: 1; }
-  html body .tabnav.tabs-hidden .tabbar { transform: translateY(100%); opacity: 0; }
-  html body .tabnav .fab.tab-add { position: fixed; right: 16px; bottom: calc(62px + 16px + env(safe-area-inset-bottom)); width: 52px; height: 52px;
-    border-radius: 14px !important; color: var(--c-accent-text);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 90%, #fff), var(--c-accent)) !important;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 8px 16px -4px color-mix(in srgb, var(--c-accent) 45%, transparent) !important;
-    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  html body .tabnav.tabs-hidden .fab.tab-add { transform: translateY(62px); } /* follows the bar down; never hides */
-  html body .tabnav .fab.tab-add:active { scale: 0.96; }
-  html body .main { padding-bottom: calc(140px + env(safe-area-inset-bottom)); } /* room for the bar and Add */
-  html body .toast-host { bottom: calc(140px + env(safe-area-inset-bottom)) !important; }
+    min-width: 48px; min-height: 50px; padding: 0 6px !important; border-radius: 18px; font-size: 13px !important; line-height: 16px;
+    font-weight: 500 !important; letter-spacing: 0 !important; color: var(--c-text-secondary); }
+  html body .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); font-weight: 600 !important; }
+  html body .tabnav .tab-lens { top: 6px; bottom: 6px; border-radius: 18px !important;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.95), color-mix(in srgb, var(--c-accent) 10%, rgb(255 255 255 / 0.7))) !important;
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px color-mix(in srgb, var(--c-accent) 25%, transparent),
+      0 2px 8px -2px color-mix(in srgb, var(--c-accent) 35%, transparent) !important;
+    transition: transform 320ms cubic-bezier(0.2, 0.9, 0.25, 1.15), width 220ms; }
+  html body .tabnav .tabbar.dragging .tab-lens { transition: none; scale: 1.06; }
+  html body .tabnav.tabs-hidden .tabbar { transform: translateY(calc(100% + 24px)); opacity: 0; }
+  html body .tabnav .fab.tab-add { position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 56px; height: 56px;
+    border-radius: 18px !important; color: var(--c-accent-text); border: 1px solid rgb(255 255 255 / 0.35) !important;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 78%, #fff), var(--c-accent)) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.12),
+      0 12px 24px -8px color-mix(in srgb, var(--c-accent) 55%, transparent) !important;
+    transition: transform 320ms cubic-bezier(0.2, 0.9, 0.25, 1.15); }
+  html body .tabnav.tabs-hidden .fab.tab-add { transform: translateY(80px); } /* drops toward the bottom; never hides */
+  html body .tabnav .fab.tab-add:active { scale: 0.95; }
+  html body .main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+  html body .toast-host { bottom: calc(160px + env(safe-area-inset-bottom)) !important; }
   html body .icon-btn { background: var(--c-surface) !important; border: 1px solid var(--c-border) !important; border-radius: 10px !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06) !important; }
 }
-@media (max-width: 369px) { html body .tabnav .tabbar .tab { padding: 0 !important; flex: 1 1 0; } }
+/* Dark (Dim and OLED): smoked glass */
+@media (max-width: 900px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.1) !important;
+    background: linear-gradient(180deg, rgb(38 38 38 / 0.9), rgb(23 23 23 / 0.86)) !important; background-color: rgb(23 23 23 / 0.86) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 16px 36px -10px rgb(0 0 0 / 0.7) !important; }
+  :root:not([data-theme='light']) body .tabnav .tab-lens { background: linear-gradient(180deg, rgb(255 255 255 / 0.16), color-mix(in srgb, var(--c-accent) 16%, rgb(255 255 255 / 0.06))) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.08) !important; }
+}
+@media (max-width: 900px) {
+  :root[data-theme='dark'] body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.1) !important;
+    background: linear-gradient(180deg, rgb(38 38 38 / 0.9), rgb(23 23 23 / 0.86)) !important; background-color: rgb(23 23 23 / 0.86) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 16px 36px -10px rgb(0 0 0 / 0.7) !important; }
+  :root[data-theme='dark'] body .tabnav .tab-lens { background: linear-gradient(180deg, rgb(255 255 255 / 0.16), color-mix(in srgb, var(--c-accent) 16%, rgb(255 255 255 / 0.06))) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.08) !important; }
+}
+/* More contrast or reduced transparency: solid surfaces, plain border */
+@media (max-width: 900px) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+  html body .tabnav .tabbar, :root body .tabnav .tabbar { background: var(--c-surface) !important; background-color: var(--c-surface) !important;
+    backdrop-filter: none !important; border-color: var(--c-border-strong) !important; }
+}
+@media (max-width: 369px) { html body .tabnav .tabbar { margin-left: 6px; margin-right: 6px; padding: 4px !important; }
+  html body .tabnav .tabbar .tab { padding: 0 !important; flex: 1 1 0; min-width: 0; } }
 @media (prefers-reduced-motion: reduce) { html body .tabnav .tab-lens, html body .tabnav .fab.tab-add { transition: none !important; } }
 
 /* Tabs under a title: sentence case, 14 px medium (BoardUI tabs), the underline comes from Animate UI's Highlight */

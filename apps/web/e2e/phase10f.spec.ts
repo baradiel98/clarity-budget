@@ -66,14 +66,13 @@ test('shape and colour (Phase 16): 10 px buttons, 12 px panels, headlines in whi
   expect(await css(page, '.page-head h1', 'font-size')).toBe('24px'); // Phase 16: BoardUI title-1
 });
 
-test('solid surfaces (Phase 16, BoardUI; was Phase 10F/11A glass): the phone tab bar and dialogs are opaque white, labels ≥ 4.5:1', async ({ page }) => {
+test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under more contrast), dialogs are opaque white, labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390);
-  expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
-  expect(await css(page, '.tabbar', 'border-radius')).toBe('0px'); // Phase 16b: docked full-width bar with a hairline top edge
-  expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgb(235, 235, 235)');
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^blur\(24px\) saturate\(/); // frosted glass
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.86)'); // 86 % fill: over black it is rgb(219,219,219), labels still ≥ 4.5:1
+  expect(await css(page, '.tabbar', 'border-radius')).toBe('24px');
   const tb = (await page.locator('.tabbar').boundingBox())!;
-  expect([Math.round(tb.x), Math.round(tb.width), Math.round(tb.y + tb.height)]).toEqual([0, 390, 844]); // edge to edge, on the bottom
+  expect([Math.round(tb.x), Math.round(tb.width), Math.round(tb.y + tb.height)]).toEqual([10, 370, 834]); // floats 10 px in from each side and the bottom
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
@@ -82,12 +81,15 @@ test('solid surfaces (Phase 16, BoardUI; was Phase 10F/11A glass): the phone tab
   expect(d).toEqual(['none', 'rgb(255, 255, 255)', '16px']);
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'more' });
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none'); // more contrast: still solid
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none'); // more contrast: solid, no glass
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
 
 test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16: solid Dim surface #171717
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(23, 23, 23, 0.86)'); // Phase 16c: smoked glass over the Dim surface #171717
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^blur\(24px\)/);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16: the Safe to Spend card is a surface like the rest
   expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717

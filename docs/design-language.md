@@ -494,6 +494,14 @@ colours are kept.
   safe-area padding) with the five tabs spread across the full width (13 px labels, about 20 px apart at 370 px); the
   current tab is a soft accent tile (10 px corners). Add is a 52 px, 14 px-corner gradient square floating 16 px above
   the bar on the right; when the bar hides on scroll, Add drops to the bottom. Below 370 px the tabs are icon-only.
+  Phone (16c, owner: "too basic" → option A "floating dock" with Apple's Liquid Glass; supersedes the 16b look): the
+  bar floats 10 px in from the sides and bottom, 24 px corners, frosted glass (backdrop blur 24 px + saturation, an
+  86 % white fill, bright inset top edge, hairline rim, soft drop shadow); Dim/OLED use smoked glass (86 % #171717).
+  The 86 % fill is what keeps 13 px labels at 4.5:1 over any content (over black it composites to rgb(219,219,219)).
+  The current tab is a glass "lens" pill (18 px corners, faint accent tint, inset highlight) in accent at weight 600.
+  Add is 56 px, 18 px corners, accent gradient with a glass top highlight, 96 px above the bottom. More contrast or
+  reduced transparency: the bar turns solid surface with a strong border. Below 370 px the dock narrows to 6 px margins;
+  labels at 320 px still do not fit (same as 16b; the 13 px rule is enforced from 370 px).
 - **Controls:** buttons 10 px corners, 500 weight (Phase 15 primary recipe); inputs 8 px; tabs under a title
   ("Planned / Spent / Left") 14 px medium sentence case.
 - **Motion (Animate UI):** segmented controls and the Budget tabs move one highlight to the chosen item (Highlight,

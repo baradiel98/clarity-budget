@@ -1455,5 +1455,11 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified implementation, 16b]** Phone bottom bar redone (owner: "looks cramped"): docked full-width BoardUI bar,
   Add floats above it (52 px, 14 px corners). Cause of the cramping: the floating capsule shared one row with Add, so
   five 13 px labels had ~4 px between them. CSS only (boardui.css); TabBar.tsx behaviour unchanged.
+- **[Superseded by 16c]** the 16b docked white bar's look (owner: "It looks too basic").
+- **[Verified implementation, 16c]** Owner chose option A + "Liquid Glass from Apple": floating glass dock (10 px inset,
+  24 px corners, blur 24 px + saturate, 86 % fill; Dim 86 % #171717), glass lens pill, 56 px / 18 px Add. Solid under
+  more contrast / reduced transparency (own `html body` rule, since base's fallback loses to boardui's !important).
+  Fill opacity is a contrast decision, not taste: lower than ~86 % fails 4.5:1 for labels over black/white content.
+  Verified in Chromium only (tests + screenshots 390/370/320, light and dark); real iOS Safari glass not verified.
 - **[Rejected]** Installing `@base-ui/react` (refused); `@animate-ui/cli animate all` (no-op for this codebase).
 - **[Not done]** iPhone app keeps the Phase 12–14 look. **[Needs verification]** real devices / Safari.
