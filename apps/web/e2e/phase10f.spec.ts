@@ -68,7 +68,7 @@ test('shape and colour (Phase 16): 10 px buttons, 12 px panels, headlines in whi
 
 test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under more contrast), dialogs are opaque white, labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390);
-  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^blur\(12px\) saturate\(/); // glass: light blur
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(6px\) saturate\(/); // glass: rim refraction (Chromium) + light blur
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.86)'); // 86 % fill: over black it is rgb(219,219,219), labels still ≥ 4.5:1
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px'); // a pill, like the iOS 26 App Store bar
   const tb = (await page.locator('.tabbar').boundingBox())!;
@@ -89,10 +89,15 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
 test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(18, 18, 18, 0.68)'); // Phase 16c: clear glass, a 68 % veil of the Dim ground #121212
-  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^blur\(8px\) saturate\(/);
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(4px\) saturate\(/);
   expect(await page.locator('.tabbar .tab:not([aria-current])').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(235, 235, 235)'); // brighter labels pay for the clearer glass
   expect(await page.locator('.tabbar .tab[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)'); // white on the lens: 4.7:1 over white content under the glass (the accent is on the icon)
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
+  await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none'); // more contrast in dark: solid too
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(23, 23, 23)'); // the Dim surface #171717
+  expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
+  await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
   expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16: the Safe to Spend card is a surface like the rest
   expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(23, 23, 23)'); // Phase 16 Dim surface #171717
   expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(23, 23, 23)');

@@ -1466,6 +1466,13 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   veils 86 % white / 68 % ground, lighter lens pill, white current label + accent icon in dark, Add a glass circle.
   Superseded within 16c: 24 px-corner dock, 70 % dark veil, pale-accent current label. Lessons: contrast must include the
   lens under the current label (helper now layers it); `color-mix()` computes to color(srgb …), so measured label colours
-  are written as rgb(). Refraction needs SVG backdrop filters (Chromium only): not used.
+  are written as rgb().
+- **[Verified implementation, 16c plugin]** Liquid-glass plugin applied per owner ("go with your recommendation"):
+  refraction ported (src/ui/liquidGlass.ts, MIT notice of liquid-glass-js kept) on the tab bar and Add; plugin rim
+  recipe; our tint kept. **[Rejected]** plugin 6 % tint (fails 4.5:1) and app-wide coloured glow (changes every screen).
+  Facts: inline backdrop-filter must be set with !important (boardui.css uses !important); engine-gated (Safari parses
+  url() and paints nothing); detached under more contrast / reduced transparency. Bug fixed: in dark, the glass rules
+  (`:root:not([data-theme='light']) …`) outranked the more-contrast solid fallback since 84ff4b3; fallback now uses
+  `:root:not(#lg-solid)` and the dark test checks it. Refraction verified in Chromium only; Android device untested.
 - **[Rejected]** Installing `@base-ui/react` (refused); `@animate-ui/cli animate all` (no-op for this codebase).
 - **[Not done]** iPhone app keeps the Phase 12–14 look. **[Needs verification]** real devices / Safari.

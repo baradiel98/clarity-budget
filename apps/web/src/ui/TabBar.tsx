@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { attachLiquidGlass } from './liquidGlass';
 
 /**
  * Phase 10I: the phone tab bar. A liquid-glass capsule (web approximation) with a lighter glass "lens" on the current
@@ -14,6 +15,7 @@ export function TabBar({ path, tabs, onPick, after, label }: {
   label: string;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const [hidden, setHidden] = useState(false);
   const [lens, setLens] = useState<{ x: number; w: number } | null>(null);
   const [dragX, setDragX] = useState<number | null>(null);
@@ -57,6 +59,14 @@ export function TabBar({ path, tabs, onPick, after, label }: {
   }, []);
   useEffect(() => setHidden(false), [path]);
 
+  // Phase 16c: rim refraction on the bar and on Add (Chromium only; elsewhere the stylesheet's glass stays as is)
+  useEffect(() => {
+    const cleanups = [barRef.current, navRef.current?.querySelector<HTMLElement>('.tab-add')]
+      .filter((e): e is HTMLElement => !!e)
+      .map((e) => attachLiquidGlass(e));
+    return () => cleanups.forEach((c) => c());
+  }, []);
+
   const onDown = (e: React.PointerEvent) => { drag.current = { x0: e.clientX, moved: false }; };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -81,7 +91,7 @@ export function TabBar({ path, tabs, onPick, after, label }: {
     : lens ? { transform: `translateX(${lens.x}px)`, width: lens.w } : null;
 
   return (
-    <nav className={`tabnav ${hidden ? 'tabs-hidden' : ''}`} aria-label={label} onFocus={() => setHidden(false)}>
+    <nav ref={navRef} className={`tabnav ${hidden ? 'tabs-hidden' : ''}`} aria-label={label} onFocus={() => setHidden(false)}>
       <div
         ref={barRef}
         className={`tabbar ${dragX !== null ? 'dragging' : ''}`}

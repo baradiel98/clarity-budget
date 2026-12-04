@@ -501,8 +501,11 @@ colours are kept.
   Light: 86 % white veil, blur 12 px. Dark (Dim/OLED): 68 % veil of the page ground (#121212 / #000), blur 8 px; labels
   rgb(235,235,235), the current label white with the accent on its icon (a blue label on the lighter pill would fall
   under 4.5:1 over bright content). Add is a 56 px glass-tinted accent circle above the dock. More contrast / reduced
-  transparency: solid, no rim. Not possible on iPhone Safari: true refraction (bending what is beneath); the rim and
-  highlights stand in for it. Below 370 px labels still do not fit (as in 16b; the 13 px rule applies from 370 px).
+  transparency: solid. Liquid-glass plugin (owner: "go with your recommendation"): its rim recipe (three inset
+  highlights + hairline border) and its refraction, ported to src/ui/liquidGlass.ts, on the bar and Add: the page bends
+  at the rim through a baked displacement map (SVG backdrop filter). Chromium/Android only; iPhone Safari keeps the
+  plain glass (blur 6 px light / 4 px dark), never blank. Not adopted from the plugin: its 6 % tint (labels would fail
+  4.5:1) and its coloured ambient glow behind the app (would replace BoardUI's flat ground on every screen). Below 370 px labels still do not fit (as in 16b; the 13 px rule applies from 370 px).
 - **Controls:** 12 px corners; the primary action is the accent blue.
 
 ## Phase 10H: native iOS look (superseded by 10I)

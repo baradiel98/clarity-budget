@@ -135,3 +135,30 @@ test('reduced motion: Safe to Spend changes at once, no roll', async ({ page }) 
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,378.21');
   expect(await page.evaluate(() => (window as unknown as { __rolled: boolean }).__rolled)).toBe(false);
 });
+
+test('Liquid Glass refraction (Phase 16c): the bar and Add bend the backdrop in Chromium through a baked displacement filter', async ({ page }) => {
+  await sample(page, { width: 390 });
+  const f = await page.evaluate(() => {
+    const id = /#([\w-]+)/.exec(getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)?.[1];
+    const filter = id ? document.getElementById(id) : null;
+    const disp = filter?.querySelector('feDisplacementMap');
+    return { inDefs: !!filter?.closest('.liquid-glass-defs'), map: filter?.querySelector('feImage')?.getAttribute('href')?.slice(0, 22),
+      scale: Number(disp?.getAttribute('scale')), add: getComputedStyle(document.querySelector('.tab-add')!).backdropFilter };
+  });
+  expect(f.inDefs).toBe(true);
+  expect(f.map).toBe('data:image/png;base64,'); // CSP allows data: images
+  expect(f.scale).toBeGreaterThan(0);
+  expect(f.add).toMatch(/^url\("#liquid-glass-\d+"\)/);
+});
+
+test('Liquid Glass refraction is Chromium-only: an iPhone (Safari) keeps the plain glass, nothing blank', async ({ browser }) => {
+  const ctx = await browser.newContext({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  });
+  await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }));
+  const page = await ctx.newPage();
+  await sample(page, { width: 390 });
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)).toBe('blur(6px) saturate(1.8)');
+  expect(await page.locator('.liquid-glass-defs filter').count()).toBe(0);
+  await ctx.close();
+});

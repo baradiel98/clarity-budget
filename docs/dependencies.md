@@ -46,3 +46,7 @@ Dev only: jest-expo, @testing-library/react-native, and react-native-web (browse
   None of these packages is included in the shipped web bundle or the mobile JS bundle.
 - typescript-eslint pulls a flagged `minimatch` (dev only).
 - Revisit when Expo/jest-expo publish updates. Do not use `npm audit fix --force`: it would break Expo's pinned versions.
+
+**Vendored code (no package):** `apps/web/src/ui/liquidGlass.ts`: a port of the liquid-glass plugin's refraction
+directive, whose field formulas come from liquid-glass-js (dashersw/liquid-glass-js, MIT, © 2025 Armagan Amcalar).
+The MIT notice is kept at the top of the file. No network use; runs only in Chromium; adds no npm dependency.
