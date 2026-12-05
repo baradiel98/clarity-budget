@@ -2,7 +2,7 @@
 
 Nothing below could be tested in the development container: it has no iPhone or Android simulator, and no Safari or Edge. A platform is **not** considered supported until this script passes on it. Record results in the table at the end. Use a test passphrase and fictional numbers.
 
-## QA status at a glance (updated 2026-11-16)
+## QA status at a glance (updated 2026-11-16; §2e added 2026-12-05)
 Only what is listed as done has evidence. Everything else has **not been performed**. Browser automation is not device testing.
 
 | Kind of testing | Status | Evidence / where |
@@ -212,6 +212,40 @@ None of these steps has been run on a real iPhone, a real Android phone, a simul
 | WS2 | iPhone Safari, portrait: W2 | Results stack (Now / With changes / Change on separate lines); no sideways scrolling | NOT RUN |
 | WS3 | Mac Safari, on the What-if screen: press **N**; close it; click **Add Transaction** in the sidebar. Then do the same on Planning | On What-if both forms show "This records a real transaction. It isn't part of the what-if." and save normally; on Planning the note is absent | NOT RUN |
 | WS4 | Mac Safari with VoiceOver: W2, then with the keyboard Remove the first of two changes, then the last | The result is announced; after the first Remove, focus is on the remaining change's **Edit**; after the last, on **Add a change**. Safari moves to buttons with Tab only when Safari → Settings → Advanced → "Press Tab to highlight each item" is on; otherwise use Option-Tab | NOT RUN |
+
+## 2e. Phases 17–18: new look on iPhone (about 15 minutes; NOT RUN)
+Checks only the visual and touch changes of Phases 17, 17b and 18 (tab bar, Safe to Spend card, glass, panels). Use
+**sample data** throughout (nothing is saved). Never use real data. The browser and component tests at the top of this
+file do not cover any of these steps. Record PASS or FAIL and a screenshot of anything that looks wrong.
+
+**Web app, iPhone Safari.** Open the hosted app → **Explore sample data**.
+
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| V1 | More (top right) → Settings → Privacy & data → **App version** | Shows `b55304f` or newer. If older, tap **Check for updates**, then **Reload** | NOT RUN |
+| V2 | Tap each of the 5 tabs at the bottom | Icons only; the current tab shows its icon and name inside a light pill, with space on both sides (the name never touches the pill's edge). The pill slides to the tapped tab | NOT RUN |
+| V3 | Press on the bar at Home and slide your finger to Budget; let go | The pill follows your finger; letting go opens Budget | NOT RUN |
+| V4 | Transactions: scroll down, then up a little | Scrolling down slides the tab bar away and the **+** drops lower but stays visible; scrolling up brings the bar back | NOT RUN |
+| V5 | Scroll to the very bottom of Transactions and of Home | The last row is fully visible above the bar and **+**; the bar sits above the home indicator, not on it | NOT RUN |
+| V6 | Scroll slowly so colourful rows (category circles) pass under the bar | Content shows through the bar as frosted glass; tab icons and the current name stay easy to read. (No bending of the background at the edge: that effect is Chrome-only, expected) | NOT RUN |
+| V7 | Home: the blue Safe to Spend card. Tap **Why?**, close; tap **Can I afford this?**, go back | Blue gradient; all text white and readable; "a day" and "Why?" are translucent chips; both buttons open the right screen | NOT RUN |
+| V8 | Switch the iPhone to Dark Mode (Control Centre); repeat V2, V6 and V7 quickly | Same, in dark: the bar is a dark veil, the current name is white with a blue icon | NOT RUN |
+| V9 | iPhone Settings → Accessibility → Display & Text Size → **Increase Contrast** on; back to the app; then turn it off | The tab bar becomes a solid surface with a visible border | NOT RUN |
+
+**Native app, iPhone (Expo Go).** On a computer with this repository: `cd apps/mobile && npx expo start`; scan the QR
+code with the iPhone camera (Expo Go installed). If Expo Go says the project's SDK is not supported, stop and record
+that. On the first screen tap **Sample data**.
+
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| N1 | Home | The Safe to Spend card is a blue gradient with white text; "a day" and "Why?" are translucent chips; "Can I afford this?" is a white button with deep-blue text | NOT RUN |
+| N2 | Tap each tab | A rounded glass bar (on iOS 26, Apple's Liquid Glass). Icons only; the current tab's icon and name sit side by side inside the pill with room on both sides; a light tap is felt. A round blue **+** sits above the bar on the right | NOT RUN |
+| N3 | Press on the bar and slide from Home to Budget; let go | The pill follows your finger; letting go opens Budget | NOT RUN |
+| N4 | Transactions: scroll down, then up. Then scroll to the very bottom | Down: the bar slides away, **+** drops but stays. Up: the bar returns. At the bottom the last row is fully visible above the bar | NOT RUN |
+| N5 | Add a purchase with **+**, save | The Undo message appears above the **+** and the bar, not behind them | NOT RUN |
+| N6 | Dark Mode on; repeat N1 and N2. Then More (top right) → Preferences → **Dark style** → OLED | Cards have a thin outline instead of a shadow; text readable; OLED makes the background pure black | NOT RUN |
+| N7 | iPhone Settings → Accessibility → Display & Text Size → **Larger Text** at the maximum; reopen Home and the tab bar | Text grows (the tab name is capped at 1.2×); the current tab name still fits inside its pill; no clipped amounts on Home | NOT RUN |
+| N8 | VoiceOver on: swipe across the tab bar and the **+** | Each tab reads its name; the current one adds "selected"; **+** reads "Add Transaction" | NOT RUN |
 
 ## 3. Desktop web only
 | # | Step | Expected |
