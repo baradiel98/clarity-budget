@@ -176,7 +176,7 @@ test.describe('Home states', () => {
 
 test.describe('navigation', () => {
   // Phase 10G (owner): tabs in a capsule with Add beside it; More moved to the top bar. Labels ≥ 13 px from 370 px. Phase 11A (owner): Reports is the fifth tab.
-  test('phones: Home, Transactions, Budget, Planning, Reports, then Add; every slot a 44 px target; labels ≥ 13 px from 370 px', async ({ page }) => {
+  test('phones: Home, Transactions, Budget, Planning, Reports, then Add; every slot a 44 px target; the current name ≥ 13 px from 370 px', async ({ page }) => {
     for (const w of [370, 375, 390, 430]) {
       await sample(page, w, 'light', 844);
       const bar = page.getByRole('navigation', { name: 'Main (compact)' });
@@ -185,8 +185,13 @@ test.describe('navigation', () => {
       expect(names).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Reports', 'Add Transaction']);
       await expect(page.getByRole('button', { name: 'More' })).toBeVisible(); // in the top bar
       for (const b of await slots.all()) { const r = (await b.boundingBox())!; expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44); }
-      const labels = bar.locator('.tab-label');
-      for (const l of await labels.all()) { await expect(l).toBeVisible(); expect(await l.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13); }
+      // Phase 17b (owner chose B): only the current tab shows its name (≥ 13 px); the others are icon-only but keep the name as text
+      const shown = bar.locator('.tab[aria-current="page"] .tab-label');
+      await expect(shown).toHaveText('Home');
+      await expect(shown).toBeVisible();
+      expect(await shown.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13);
+      expect(await bar.locator('.tab:not([aria-current="page"]) .tab-label').evaluateAll((els) => els.map((e) => [e.textContent, e.getBoundingClientRect().width <= 1])))
+        .toEqual([['Transactions', true], ['Budget', true], ['Planning', true], ['Reports', true]]);
       const b = (await bar.boundingBox())!;
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(w);

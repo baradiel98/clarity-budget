@@ -1493,3 +1493,16 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified fix]** Keyboard shortcuts could be dropped right after a dialog closed: `App.tsx`'s listener read
   `anyOpen` from a closure only replaced in an effect (after paint). It now reads a ref set during render. This was the cause of
   the flaky `app.spec.ts` keyboard and backup tests (shortcut "2"/"6"); 16/16 repeated runs pass after the fix.
+
+## Phase 17b (2026-12-05): phone tab bar (web)
+- **[Confirmed decision, owner]** "The bottom bar still doesn't convince me, also the words are not nicely inside the
+  circle when chosen" → chose **B: icons + current name** (over A: all labels, wider tabs). Only the current tab shows its
+  name, beside the icon, inside the lens. **Supersedes** the all-labels phone bar (10G/11A "labels ≥ 13 px from 370 px").
+  Spec: `docs/design-language.md` "Phase 17b".
+- **[Verified fix]** The lens could sit up to 1 px off its tab: `TabBar.tsx` used rounded `offsetLeft/offsetWidth` and
+  only re-measured when the bar resized. Now sub-pixel rects, and every tab is observed (a font-weight face loading
+  after first measure widened the current tab by ~0.5 px).
+- **[Verified implementation]** Tests updated with equal strictness (`phase10b`, `phase11a`: the current name ≥ 13 px,
+  unclipped; the others present as text) plus `phase17` "≥ 12 px clearance either side of icon+name in the lens".
+- **[Open]** Native app tab bar unchanged; not device-tested.
+

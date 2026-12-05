@@ -807,6 +807,17 @@ they fail 4.5:1). B was not built.
 - **Not done:** the native app keeps its look. Shareable with native: the token values and the copy changes. Web-only:
   Liquid Glass (SVG backdrop filters), Animate UI and the CSS.
 
+### Phase 17b (2026-12-05): phone tab bar, icons + current name (owner chose option B)
+
+- **Rule:** the five tabs show icons only (24 px); the **current** tab shows its icon and name side by side (name 13 px,
+  weight 600, accent) inside the lens, with 16 px padding, so the name never touches the lens edge (≥ 12 px clearance
+  each side, tested at 375 and 430 px). Other tabs keep the name as visually hidden text plus `aria-label`; every tab
+  stays a 44 px target. Under 370 px the bar stays icon-only (existing rule).
+- **Why:** with five labelled tabs the lens was exactly as wide as the text, so "Transactions" touched its edges
+  (owner: "the words are not nicely inside the circle"). Option A (all labels, wider tabs) was offered and declined.
+- **Lens geometry:** measured with sub-pixel rects and re-measured when any tab resizes (font load), so it sits exactly
+  on the tab. **Supersedes** "labels ≥ 13 px on every tab from 370 px" (Phase 10G/11A).
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the

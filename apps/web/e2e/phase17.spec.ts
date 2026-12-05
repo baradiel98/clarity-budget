@@ -102,3 +102,26 @@ test('shorter copy keeps the qualifications: sample data is labelled; Reports st
   await go(page, '/reports');
   await expect(page.locator('.page-head')).toContainText('Spending is purchases minus refunds. Transfers between your accounts are never counted.');
 });
+
+test('phone bar (owner chose B): icons only; the current tab shows icon and name inside the lens with ≥ 12 px either side', async ({ page }) => {
+  for (const w of [375, 430]) {
+    await sample(page, w);
+    const bar = page.locator('.tabnav .tabbar');
+    for (const [name, path] of [['Home', '/'], ['Transactions', '/transactions'], ['Budget', '/budget'], ['Planning', '/planning'], ['Reports', '/reports']] as const) {
+      await go(page, path);
+      await expect(bar.locator('.tab[aria-current="page"]')).toHaveAttribute('aria-label', name);
+      const fit = () => bar.evaluate((b) => {
+        const lens = b.querySelector('.tab-lens')!.getBoundingClientRect(), bar = b.getBoundingClientRect();
+        const cur = b.querySelector('.tab[aria-current="page"]')!;
+        const icon = cur.querySelector('svg')!.getBoundingClientRect(), label = cur.querySelector('.tab-label')!.getBoundingClientRect();
+        return { left: Math.round(icon.left - lens.left), right: Math.round(lens.right - label.right), inBar: lens.left >= bar.left - 0.5 && lens.right <= bar.right + 0.5,
+          sideBySide: label.left > icon.right && Math.abs((label.top + label.bottom) / 2 - (icon.top + icon.bottom) / 2) < 3 };
+      });
+      await expect.poll(async () => { const f = await fit(); return f.left >= 12 && f.right >= 12 && f.inBar && f.sideBySide; }, { message: `${name} at ${w}px` }).toBe(true);
+    }
+    // the other tabs still have names for assistive tech and stay 44 px targets
+    for (const t of await bar.locator('.tab').all()) { const r = (await t.boundingBox())!; expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44); }
+    await expect(page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('link', { name: 'Budget' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+  }
+});

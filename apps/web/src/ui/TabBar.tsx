@@ -23,7 +23,13 @@ export function TabBar({ path, tabs, onPick, after, label }: {
   const suppressClick = useRef(false);
   const active = tabs.findIndex((t) => t.to === path || (t.to !== '/' && path.startsWith(t.to)));
 
-  const rects = () => [...(barRef.current?.querySelectorAll<HTMLElement>('.tab') ?? [])].map((e) => ({ x: e.offsetLeft, w: e.offsetWidth }));
+  // sub-pixel geometry (offsetLeft/offsetWidth round, which left the lens up to 1 px off tabs of fractional width)
+  const rects = () => {
+    const bar = barRef.current;
+    if (!bar) return [];
+    const left = bar.getBoundingClientRect().left + bar.clientLeft;
+    return [...bar.querySelectorAll<HTMLElement>('.tab')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left - left, w: r.width }; });
+  };
   const nearest = (x: number) => {
     const r = rects();
     let best = 0;
@@ -36,7 +42,8 @@ export function TabBar({ path, tabs, onPick, after, label }: {
     const measure = () => { const r = rects(); setLens(active >= 0 && r[active] ? r[active]! : null); };
     measure();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    if (barRef.current) ro?.observe(barRef.current);
+    // the tabs too: a tab can change width without the bar changing (e.g. the current name's font weight finishing loading)
+    if (barRef.current) [barRef.current, ...barRef.current.querySelectorAll('.tab')].forEach((e) => ro?.observe(e));
     return () => ro?.disconnect();
   }, [active]);
 

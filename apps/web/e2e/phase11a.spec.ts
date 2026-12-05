@@ -20,12 +20,14 @@ test('phones: five tabs (Home, Transactions, Budget, Planning, Reports) in the g
   const tabs = page.locator('.tabnav .tabbar .tab');
   await expect(tabs).toHaveCount(5);
   expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Reports']);
-  // every label is shown whole at 13 px or more from 390 down to 370 (no clipping), and nothing scrolls sideways
+  // Phase 17b: the current tab's name is shown whole at 13 px or more from 390 down to 370 (no clipping), and nothing scrolls sideways
   for (const w of [390, 375, 370]) {
     await page.setViewportSize({ width: w, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(w);
-    expect(await page.locator('.tabnav .tabbar .tab-label').evaluateAll((els) => els.filter((e) => e.scrollWidth > (e as HTMLElement).offsetWidth + 0.5).length)).toBe(0);
-    expect(await page.locator('.tabnav .tabbar .tab-label').evaluateAll((els) => Math.min(...els.map((e) => parseFloat(getComputedStyle(e).fontSize))))).toBeGreaterThanOrEqual(13);
+    const shown = page.locator('.tabnav .tabbar .tab[aria-current="page"] .tab-label');
+    await expect(shown).toHaveCount(1);
+    expect(await shown.evaluate((e) => e.scrollWidth > (e as HTMLElement).offsetWidth + 0.5)).toBe(false);
+    expect(await shown.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13);
     // the capsule's tabs stay inside it
     expect(await page.locator('.tabnav .tabbar').evaluate((bar) => { const b = bar.getBoundingClientRect(); return [...bar.querySelectorAll('.tab')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= b.left - 0.5 && r.right <= b.right + 0.5; }); })).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
