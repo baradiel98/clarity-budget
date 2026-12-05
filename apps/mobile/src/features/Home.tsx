@@ -13,7 +13,7 @@ import { Money } from '../ui/Money';
 import { PaceChart } from '../ui/PaceChart';
 import { CatPill } from '../ui/CatPill';
 import { CategoryIcon } from '../ui/icons';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
 import { rgba, useTheme } from '../ui/theme';
@@ -60,8 +60,11 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const month = formatMonthYear(today).split(' ')[0]!;
   // Phase 12C (owner-approved combined design)
+  // Phase 18 (the web's Phase 17 "Statement" hero): the shared hero blue as a diagonal gradient; red stays for Short by
   const { scheme } = useTheme();
-  const hero = scheme === 'dark' ? { bg: '#2A55C4', short: '#A8231B', ink: '#1D3F9E' } : { bg: '#2457D6', short: '#C0261B', ink: '#1E46B0' };
+  const short = sts.cents < 0;
+  const hero = { bg: c.hero, end: c.heroEnd, short: scheme === 'dark' ? '#A8231B' : '#C0261B', ink: c.heroEnd };
+  const chip = { backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', borderRadius: 999 } as const;
   const perDay = safeToSpendPerDay(sts, today);
   const pace = useMemo(() => budgetPace(data, today), [data, today]);
   const words = pace ? paceWords(pace, cur) : null;
@@ -76,17 +79,30 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       )}
 
       {/* 1. Safe to Spend (Phase 12C: the blue card; red when Short by). White text at ≥ 5:1 on both blues and reds. */}
-      <View testID="sts-card" style={{ backgroundColor: sts.cents < 0 ? hero.short : hero.bg, borderRadius: 22, padding: 18, gap: 4 }}>
+      <View testID="sts-card" style={{ backgroundColor: short ? hero.short : hero.bg, borderRadius: 22, padding: 18, gap: 4, overflow: 'hidden',
+        shadowColor: short ? hero.short : hero.bg, shadowOpacity: scheme === 'dark' ? 0 : 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: scheme === 'dark' ? 0 : 4 }}>
+        {!short && (
+          <Svg testID="sts-gradient" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%">
+            <Defs>
+              {/* 155° as on the web: from the top left toward the bottom right */}
+              <LinearGradient id="stsHero" x1="0.29" y1="0" x2="0.71" y2="1">
+                <Stop offset="0" stopColor={hero.bg} />
+                <Stop offset="1" stopColor={hero.end} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#stsHero)" />
+          </Svg>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T variant="callout" accessibilityRole="header" style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold', flexShrink: 1 }}>{TERMS.safeToSpend}</T>
           <View style={{ flex: 1 }} />
           {perDay && (
-            <View testID="sts-per-day" style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' }}>
+            <View testID="sts-per-day" style={{ ...chip, paddingHorizontal: 10, paddingVertical: 3 }}>
               <T variant="footnote" num style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>{formatCents(perDay.cents, cur)} a day</T>
             </View>
           )}
           <Pressable testID="why-sts" onPress={() => actions.explain(view.stsExplanation)} accessibilityRole="button" accessibilityLabel={`${TERMS.whyThisNumber} ${TERMS.safeToSpend}`} hitSlop={4}
-            style={({ pressed }) => ({ minHeight: 40, minWidth: 56, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            style={({ pressed }) => ({ ...chip, minHeight: 40, minWidth: 56, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
             <T variant="footnote" style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>Why?</T>
           </Pressable>
         </View>
@@ -99,7 +115,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : sts.caption}
         </T>
         {view.show.stsLow && (
-          <View testID="sts-low" accessible accessibilityLabel={`${LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} · ${formatShortDate(sts.lowPoint.date)}, ${formatCents(sts.lowPoint.cents, cur)}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.28)' }}>
+          <View testID="sts-low" accessible accessibilityLabel={`${LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} · ${formatShortDate(sts.lowPoint.date)}, ${formatCents(sts.lowPoint.cents, cur)}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.22)' }}>
             <View style={{ flex: 1 }}>
               <T variant="footnote" style={{ color: '#FFFFFF' }}>{LOWEST_THROUGH(formatShortDate(sts.horizonEnd))}</T>
               <T variant="footnote" testID="sts-low-date" style={{ color: '#FFFFFF' }}>{formatShortDate(sts.lowPoint.date)}</T>
@@ -112,7 +128,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           <T variant="footnote" testID="sts-excluded" style={{ marginTop: 4, color: '#FFFFFF' }}>{sts.excludedIncome.length} income item{sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.</T>
         )}
         <Pressable testID="home-afford" onPress={() => actions.open('/afford')} accessibilityRole="button" accessibilityLabel={TERMS.canIAfford}
-          style={({ pressed }) => ({ marginTop: 12, minHeight: 48, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          style={({ pressed }) => ({ marginTop: 12, minHeight: 48, borderRadius: 14, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Scale size={18} color={hero.ink} />
           <T style={{ color: hero.ink, fontFamily: 'Inter_700Bold' }}>{TERMS.canIAfford}</T>
         </Pressable>

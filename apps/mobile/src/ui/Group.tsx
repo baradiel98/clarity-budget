@@ -1,24 +1,28 @@
 import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { T } from './Text';
+import { cardShadow } from './Card';
 import { radius, useTheme } from './theme';
 
 /**
  * Phase 11B (Budget First): an iOS grouped list. A small grey title (and one link) above a surface on the system grey
- * ground: white in Light, grey in Dim, near-black with a hairline in OLED; no shadow; 18 pt corners. Rows inside are
- * separated by hairlines (`GroupRow`).
+ * ground. Phase 18 (the web's Phase 17 panels): 14 pt corners; Light has one soft shadow and no outline, Dim and OLED
+ * a hairline; the title is 15 pt semibold in the text colour (sentence case). Rows inside are separated by hairlines
+ * (`GroupRow`). The shadow sits on an outer view because the inner one clips its corners.
  */
 export function Group({ title, right, children, testID, style }: { title?: string; right?: ReactNode; children: ReactNode; testID?: string; style?: ViewStyle }) {
-  const { c, oled } = useTheme();
+  const { c, scheme, oled } = useTheme();
   return (
     <View testID={testID} style={style}>
       {(title || right) && (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 6, minHeight: 28 }}>
-          {title ? <T variant="footnote" color="textSecondary" accessibilityRole="header" style={{ fontFamily: 'Inter_600SemiBold', fontSize: 13, flexShrink: 1 }}>{title}</T> : <View />}
+          {title ? <T variant="footnote" color="text" accessibilityRole="header" style={{ fontFamily: 'Inter_600SemiBold', fontSize: 15, lineHeight: 20, flexShrink: 1 }}>{title}</T> : <View />}
           {right}
         </View>
       )}
-      <View style={{ backgroundColor: c.surface, borderRadius: radius.card, overflow: 'hidden', ...(oled ? { borderWidth: 1, borderColor: c.border } : {}) }}>{children}</View>
+      <View style={[{ backgroundColor: c.surface, borderRadius: radius.card }, cardShadow(scheme, oled, c.border)]}>
+        <View style={{ borderRadius: radius.card, overflow: 'hidden' }}>{children}</View>
+      </View>
     </View>
   );
 }

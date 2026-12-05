@@ -30,6 +30,9 @@ export interface ColorScheme {
   brand: string;
   onBrand: string;
   onBrandMuted: string;
+  /** Phase 17: the Safe to Spend hero gradient (top-left → bottom-right); all text on it is white (≥ 4.5:1 at `hero`). */
+  hero: string;
+  heroEnd: string;
   /** Fills on the brand surface that mean "over" or "short" (bars, icons; large figures only). */
   onBrandNegative: string;
   positive: string;
@@ -58,23 +61,25 @@ export interface ColorScheme {
  * Greys meet the Phase 10A rules (≥ 5.5:1 everywhere, three distinct steps); green means income, red over or short.
  */
 export const light: ColorScheme = {
-  bg: '#F2F2F7',
-  bgElevated: '#F7F7FA',
+  bg: '#F3F5F9',
+  bgElevated: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F2F2F7',
-  surfacePressed: '#E5E5EA',
-  text: '#111215',
-  textSecondary: '#4C4F57',
-  textTertiary: '#55585F',
-  iconMuted: '#83868E',
-  border: 'rgba(17, 18, 21, 0.10)',
-  borderStrong: 'rgba(17, 18, 21, 0.18)',
+  surfaceMuted: '#F4F6FA',
+  surfacePressed: '#E9EDF3',
+  text: '#0B1220',
+  textSecondary: '#4A5363',
+  textTertiary: '#545D6F',
+  iconMuted: '#808999',
+  border: '#E6EAF0',
+  borderStrong: '#CFD5DF',
   accent: '#2457D6',
   accentText: '#FFFFFF',
   accentSoft: 'rgba(36, 87, 214, 0.12)',
   brand: '#1F28C9',
   onBrand: '#FFFFFF',
   onBrandMuted: '#D5D8F7',
+  hero: '#2457D6',
+  heroEnd: '#1A44B5',
   onBrandNegative: '#FFB0A8',
   positive: '#157F3F',
   positiveSoft: 'rgba(21, 127, 63, 0.10)',
@@ -98,23 +103,25 @@ export const light: ColorScheme = {
 
 /** Phase 11A: "Dim", the default dark style: dark grey, softer contrast, never pure black or pure white. */
 export const dark: ColorScheme = {
-  bg: '#18191C',
-  bgElevated: '#1E1F23',
-  surface: '#232428',
-  surfaceMuted: '#2A2B30',
-  surfacePressed: '#303237',
-  text: '#E7E8EB',
-  textSecondary: '#B9BCC2',
-  textTertiary: '#A8ABB2',
+  bg: '#0C0F15',
+  bgElevated: '#141922',
+  surface: '#141922',
+  surfaceMuted: '#1B212C',
+  surfacePressed: '#242B38',
+  text: '#F5F7FA',
+  textSecondary: '#A6AEBD',
+  textTertiary: '#9AA2B1',
   iconMuted: '#7F828A',
-  border: 'rgba(255, 255, 255, 0.08)',
-  borderStrong: 'rgba(255, 255, 255, 0.15)',
+  border: '#222A36',
+  borderStrong: '#3A4454',
   accent: '#8AABFF',
   accentText: '#111215',
   accentSoft: 'rgba(138, 171, 255, 0.16)',
   brand: '#2A33C7',
   onBrand: '#F3F3F6',
   onBrandMuted: '#D2D5F5',
+  hero: '#1F48B8',
+  heroEnd: '#142F7E',
   onBrandNegative: '#FFB0A8',
   positive: '#6BCB94',
   positiveSoft: 'rgba(107, 203, 148, 0.13)',
@@ -140,16 +147,16 @@ export const dark: ColorScheme = {
 export const oled: ColorScheme = {
   ...dark,
   bg: '#000000',
-  bgElevated: '#08080A',
-  surface: '#0D0D0F',
-  surfaceMuted: '#161618',
-  surfacePressed: '#1E1E21',
-  text: '#F4F4F6',
-  textSecondary: '#B8BAC0',
-  textTertiary: '#A6A8AF',
+  bgElevated: '#0B0E14',
+  surface: '#0B0E14',
+  surfaceMuted: '#161B24',
+  surfacePressed: '#222936',
+  text: '#F5F7FA',
+  textSecondary: '#A6AEBD',
+  textTertiary: '#9AA2B1',
   iconMuted: '#7A7D84',
-  border: 'rgba(255, 255, 255, 0.11)',
-  borderStrong: 'rgba(255, 255, 255, 0.18)',
+  border: '#1E2530',
+  borderStrong: '#3A4454',
   accentText: '#000000',
   positive: '#5FD08C',
   positiveSoft: 'rgba(95, 208, 140, 0.13)',
@@ -213,7 +220,8 @@ export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, x3
  * Radius roles (Phase 10D): `control` 10 (buttons, inputs, segmented controls), `card` 16 (grouped panels, callouts),
  * `dialog` 20 (dialogs, sheets, floating bars, the statement panel), `badge` full rounding (count badges only).
  */
-export const radius = { control: 12, card: 18, dialog: 28, badge: 999 } as const;
+/** Phase 18: cards 14 (the web's Phase 17 panels; was 18). */
+export const radius = { control: 12, card: 14, dialog: 28, badge: 999 } as const;
 
 /**
  * Motion. Short and calm: most feedback is `fast`, things that appear use `base`,

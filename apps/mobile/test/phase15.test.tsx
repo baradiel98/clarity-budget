@@ -6,7 +6,7 @@ jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: 
 import { Button } from '../src/ui/Button';
 
 /** Phase 15 (owner-approved, BoardUI reference): 10 px corners (8 small), a hairline shadow on an enabled primary only. */
-const style = (ui: ReturnType<typeof render>) => StyleSheet.flatten(ui.getByRole('button').props.style);
+const style = (ui: Awaited<ReturnType<typeof render>>) => StyleSheet.flatten(ui.getByRole('button').props.style);
 
 describe('Button › BoardUI shape', () => {
   it('primary: 10 px corners and a hairline shadow', async () => {

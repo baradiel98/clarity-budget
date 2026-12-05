@@ -804,8 +804,7 @@ they fail 4.5:1). B was not built.
 - **Motion:** each screen fades in and rises 8 px (220 ms; content is interactive at once); the sidebar's current item
   is a sliding highlight (Animate UI Highlight, parent mode); buttons press to 98 %; the pace and forecast lines draw in
   once on arrival (700 ms) and never on later renders. Reduced motion: no movement, no draw-in.
-- **Not done:** the native app keeps its look. Shareable with native: the token values and the copy changes. Web-only:
-  Liquid Glass (SVG backdrop filters), Animate UI and the CSS.
+- **Native:** brought to this look in Phase 18 (below). Web-only: Liquid Glass SVG refraction, Animate UI and the CSS.
 
 ### Phase 17b (2026-12-05): phone tab bar, icons + current name (owner chose option B)
 
@@ -817,6 +816,27 @@ they fail 4.5:1). B was not built.
   (owner: "the words are not nicely inside the circle"). Option A (all labels, wider tabs) was offered and declined.
 - **Lens geometry:** measured with sub-pixel rects and re-measured when any tab resizes (font load), so it sits exactly
   on the tab. **Supersedes** "labels ≥ 13 px on every tab from 370 px" (Phase 10G/11A).
+
+## Phase 18 (2026-12-05): the native app in the Phase 17 look
+
+Owner: "Go ahead with 1" (bring the native app up to the web's Phase 17 / 17b look).
+
+- **Shared tokens now carry the Phase 17 palette** (`packages/design-system/src/tokens.ts`): light ground #F3F5F9,
+  text #0B1220 / #4A5363 / **#545D6F**, icon grey **#808999**, border #E6EAF0 / #CFD5DF; Dim #0C0F15 / #141922 /
+  #1B212C, text #F5F7FA / #A6AEBD / **#9AA2B1**; OLED #000 / #0B0E14; new `hero` / `heroEnd` (light #2457D6 →
+  #1A44B5, dark #1F48B8 → #142F7E); `radius.card` 14. The web's overrides use the same values, so both apps match.
+- **Three web values changed to pass the existing contrast rules** (bold above). The third grey was 5.3:1 on pressed
+  rows (rule ≥ 5.5:1); the icon grey 2.4:1 (rule ≥ 3:1); Dim's second and third greys were identical (rule: three
+  distinct steps). The new values meet all three; the web's look barely changes.
+- **Native tab bar** = the web's 17b bar: a full-width pill, icons only, the current tab's icon and name side by side
+  in the lens (16 pt padding), Add a 56 pt round accent button above the bar on the right (never hides; drops when
+  the tabs slide away). iOS 26 native glass, earlier iOS blur, Android a solid surface (unchanged `Glass`).
+- **Native Safe to Spend:** the shared hero gradient (react-native-svg, 155°), glass-style chips for "a day" and
+  "Why?" (Why? keeps a 40 pt target), a white "Can I afford this?" in the deep blue; the red card on a shortfall is
+  unchanged. **Panels:** 14 pt corners, a soft shadow in Light, a hairline in Dim and OLED. **Section titles:** 15 pt
+  semibold, text colour, sentence case (was 13 pt uppercase). **Page titles:** 28/34 bold. **Sample-data note:** one
+  pill line, "Sample data. Nothing is saved."
+- **Not done on native:** motion (screen fade, chart draw-in) and the Liquid Glass menu tier for More.
 
 ## Not yet done (later phases)
 

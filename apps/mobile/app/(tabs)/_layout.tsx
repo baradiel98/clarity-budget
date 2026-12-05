@@ -11,11 +11,12 @@ import { useSession } from '../../src/state/session';
 import { nearestTab, tabBar, useTabBarHidden } from '../../src/state/tabBar';
 import { Glass } from '../../src/ui/Glass';
 import { T } from '../../src/ui/Text';
-import { rgba, useTheme } from '../../src/ui/theme';
+import { mixHex, rgba, useTheme } from '../../src/ui/theme';
 
 /**
  * Phase 10L (the web's 10I/10J phone bar): Home, Transactions, Budget and Planning in a glass capsule with a lighter
- * lens on the current tab, and the Add button beside it. More is a top-right button on each tab page; its screen is
+ * lens on the current tab. Phase 18 (the web's 16c/17b bar, owner chose option B): a full-width glass pill, icons only;
+ * the current tab shows its icon and name side by side inside the lens; Add is a round button above the bar on the right. More is a top-right button on each tab page; its screen is
  * still a tab route (`settings`), so it keeps the bar but has no tab of its own.
  */
 const ORDER = ['index', 'transactions', 'budget', 'planning', 'reports'] as const; // Phase 11A: Reports is a tab (owner)
@@ -44,6 +45,7 @@ type Rect = { x: number; w: number };
  */
 export function GlassTabBar({ state, navigateToTab }: { state: { index: number; routes: { key: string; name: string }[] }; navigateToTab: (routeKey: string) => void }) {
   const { c, scheme } = useTheme();
+  const dark = scheme === 'dark';
   const insets = useSafeAreaInsets();
   const s = useSession();
   const demo = s.phase.kind === 'ready' && s.phase.demo;
@@ -72,8 +74,8 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const lensX = useRef(new Animated.Value(0)).current;
   const [lensW, setLensW] = useState(0);
   const [dragging, setDragging] = useState(false);
-  // the capsule starts 12 pt from the screen edge, inside a 1 pt glass border; tab rectangles are measured in its row
-  const BAR_LEFT = 13;
+  // the capsule starts 10 pt from the screen edge, inside a 1 pt glass border; tab rectangles are measured in its row
+  const BAR_LEFT = 11;
   const place = (r: Rect | undefined, animate: boolean) => {
     if (!r) return;
     setLensW(r.w);
@@ -111,20 +113,24 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   };
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom, 12) }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} pointerEvents="box-none">
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 10, right: 10, bottom: Math.max(insets.bottom, 10) }}>
+      <View style={{ alignItems: 'stretch', gap: 12 }} pointerEvents="box-none">
+        <AddButton slide={slide} />
         <Animated.View
           testID="tab-capsule"
           pointerEvents={hidden ? 'none' : 'auto'}
           accessibilityElementsHidden={hidden}
           importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
-          style={{ flex: 1, opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 110] }) }] }}
+          style={{ opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 110] }) }] }}
         >
-          <Glass style={{ borderRadius: 22, height: 64 }}>
-            <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', padding: 5 }} accessibilityRole="tablist">
+          <Glass style={{ borderRadius: 999, height: 64 }}>
+            <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', padding: 6 }} accessibilityRole="tablist">
               {active >= 0 && lensW > 0 && (
                 <Animated.View pointerEvents="none" testID="tab-lens"
-                  style={{ position: 'absolute', top: 5, bottom: 5, left: 0, width: lensW, borderRadius: 17, backgroundColor: rgba(c.accent, scheme === 'dark' ? 0.16 : 0.12), borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.6)', transform: [{ translateX: lensX }, { scale: dragging ? 1.06 : 1 }] }} />
+                  style={{ position: 'absolute', top: 6, bottom: 6, left: 0, width: lensW, borderRadius: 999,
+                    backgroundColor: dark ? 'rgba(255,255,255,0.14)' : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.8)',
+                    shadowColor: c.accent, shadowOpacity: dark ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+                    transform: [{ translateX: lensX }, { scale: dragging ? 1.06 : 1 }] }} />
               )}
               {routes.map((r, i) => {
                 const name = r.name as keyof typeof ICONS;
@@ -138,26 +144,39 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={LABELS[name]}
                     onPress={() => pick(i)}
-                    style={{ flexGrow: 1, flexShrink: 1, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+                    style={on
+                      ? { flexGrow: 0, flexShrink: 0, minWidth: 48, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }
+                      : { flexGrow: 1, flexShrink: 1, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Icon size={22} color={on ? c.accent : c.textSecondary} strokeWidth={on ? 2.2 : 1.8} />
-                    <T variant="caption" color={on ? 'accent' : 'textSecondary'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.92} maxFontSizeMultiplier={1.2} style={{ fontFamily: 'Inter_600SemiBold', fontSize: 12, letterSpacing: -0.2 }}>{LABELS[name]}</T>
+                    <Icon size={24} color={on ? c.accent : dark ? '#EBEBEB' : c.textSecondary} strokeWidth={on ? 2.2 : 1.8} />
+                    {/* only the current tab shows its name; every tab keeps it as its accessibility label */}
+                    {on && <T testID="tab-current-label" variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.2} importantForAccessibility="no" accessibilityElementsHidden
+                      style={{ fontFamily: 'Inter_600SemiBold', fontSize: 13, color: dark ? '#FFFFFF' : c.accent }}>{LABELS[name]}</T>}
                   </Pressable>
                 );
               })}
             </View>
           </Glass>
         </Animated.View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={TERMS.addTransaction}
-          onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setAddPrefill(null); router.push('/add'); }}
-          style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 19, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }],
-            shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 })}
-        >
-          <Plus size={28} color={c.accentText} strokeWidth={2.4} />
-        </Pressable>
       </View>
     </View>
+  );
+}
+
+/** Add: a round accent button above the bar on the right (the web's 16c Add). It never hides; when the tabs slide away it drops toward them. */
+function AddButton({ slide }: { slide: Animated.Value }) {
+  const { c } = useTheme();
+  return (
+    <Animated.View pointerEvents="box-none" style={{ alignSelf: 'flex-end', marginRight: 6, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 76] }) }] }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={TERMS.addTransaction}
+        onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setAddPrefill(null); router.push('/add'); }}
+        style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }],
+          borderWidth: 1, borderColor: rgba('#FFFFFF', 0.25), shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 })}
+      >
+        <Plus size={28} color={c.accentText} strokeWidth={2.4} />
+      </Pressable>
+    </Animated.View>
   );
 }

@@ -21,6 +21,9 @@ describe.each([['light', light], ['dark (Dim)', dark], ['OLED', oled]] as const)
     expect(contrastRatio(c.onBrandMuted, c.brand)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(c.onBrandNegative, c.brand)).toBeGreaterThanOrEqual(3);
   });
+  it('Phase 17: white text on the Safe to Spend hero ≥ 4.5:1 at both ends of the gradient', () => {
+    for (const h of [c.hero, c.heroEnd]) expect(contrastRatio('#FFFFFF', h)).toBeGreaterThanOrEqual(4.5);
+  });
   it('accent button text ≥ 4.5:1', () => {
     expect(contrastRatio(c.accentText, c.accent)).toBeGreaterThanOrEqual(4.5);
   });
@@ -34,10 +37,10 @@ describe.each([['light', light], ['dark (Dim)', dark], ['OLED', oled]] as const)
 });
 
 describe('Phase 11A: Light, Dim and OLED', () => {
-  it('the owner-approved grounds and groups: Light system grey / white, Dim dark grey, OLED true black', () => {
-    expect([light.bg, light.surface]).toEqual(['#F2F2F7', '#FFFFFF']);
-    expect([dark.bg, dark.surface, dark.text]).toEqual(['#18191C', '#232428', '#E7E8EB']);
-    expect([oled.bg, oled.surface, oled.text]).toEqual(['#000000', '#0D0D0F', '#F4F4F6']);
+  it('the owner-approved grounds and groups (Phase 17 "Statement"): Light cool neutral / white, Dim blue-black, OLED true black', () => {
+    expect([light.bg, light.surface, light.text]).toEqual(['#F3F5F9', '#FFFFFF', '#0B1220']);
+    expect([dark.bg, dark.surface, dark.text]).toEqual(['#0C0F15', '#141922', '#F5F7FA']);
+    expect([oled.bg, oled.surface, oled.text]).toEqual(['#000000', '#0B0E14', '#F5F7FA']);
   });
   it('Dim is never pure black or pure white; OLED is darker than Dim everywhere and brighter in text', () => {
     for (const k of ['bg', 'surface', 'text'] as const) expect([dark[k].toUpperCase()]).not.toContain('#000000');

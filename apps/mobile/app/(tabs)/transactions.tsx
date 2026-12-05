@@ -62,7 +62,7 @@ export default function Transactions() {
         stickySectionHeadersEnabled
         onScroll={reportScroll}
         scrollEventThrottle={32}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: insets.bottom + 170 }}
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 8 }}>
             <Wash />
@@ -79,7 +79,7 @@ export default function Transactions() {
             </View>
             <Segmented label="Period" value={period} onChange={setPeriod} options={[{ value: 'this', label: 'This month' }, { value: 'last', label: 'Last month' }, { value: '90', label: '90 days' }, { value: 'all', label: 'All' }]} />
             {/* Phase 10L (the web's 10I summary): income and spending side by side, one split bar in proportion, the net */}
-            <View testID="tx-summary" style={[{ backgroundColor: c.surface, borderRadius: radius.card, padding: 18 }, cardShadow(scheme, oled)]}>
+            <View testID="tx-summary" style={[{ backgroundColor: c.surface, borderRadius: radius.card, padding: 18 }, cardShadow(scheme, oled, c.border)]}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
                 <View><T variant="callout" color="textTertiary">Income</T><Money cents={totals.incomeCents} currency={cur} variant="title2" splitCents testID="tx-income" style={{ fontFamily: 'Inter_700Bold' }} /></View>
                 <View style={{ alignItems: 'flex-end', marginLeft: 'auto' }}><T variant="callout" color="textTertiary">Spending</T><Money cents={totals.spendingCents} currency={cur} variant="title2" splitCents testID="tx-spending" style={{ fontFamily: 'Inter_700Bold' }} /></View>

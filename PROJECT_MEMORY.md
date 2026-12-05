@@ -1506,3 +1506,18 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   unclipped; the others present as text) plus `phase17` "≥ 12 px clearance either side of icon+name in the lens".
 - **[Open]** Native app tab bar unchanged; not device-tested.
 
+## Phase 18 (2026-12-05): native app in the Phase 17 look
+- **[Confirmed decision, owner]** "Go ahead with 1": bring the native app to the web's Phase 17 + 17b look. Spec:
+  `docs/design-language.md` "Phase 18". **Supersedes** the native Phase 10L/11A tab bar (labels on every tab, Add
+  beside the bar), the 18 pt / no-shadow groups, uppercase section titles and the long sample-data note.
+- **[Confirmed decision]** The Phase 17 palette now lives in the shared tokens (was web-only CSS overrides). Shared
+  token tests pin the new grounds (#F3F5F9 / #0C0F15 / #000) and check white on both hero ends ≥ 4.5:1.
+- **[Verified fix]** Three Phase 17 web values broke existing token rules (third grey 5.3:1 on pressed rows, icon grey
+  2.4:1, Dim second = third grey). Replaced on both apps with #545D6F, #808999 and #9AA2B1 (hand-checked: 5.6:1,
+  ≥ 3.2:1, 5.5:1). Web test `phase10a` updated to the new exact colours.
+- **[Verified implementation]** Mobile: 294 jest tests (new `phase18.test.tsx`: 11), typecheck clean (fixed 5
+  pre-existing type errors in `phase15.test.tsx`: helper typed as the Promise), iOS/Android export OK. Browser preview
+  (react-native-web, Chromium 390 px, light and dark): Home, Transactions, Budget render, no page errors. **Not**
+  checked on a device or simulator.
+- **[Open]** Native motion (screen fade, chart draw-in) and a menu-tier glass More screen are not done.
+

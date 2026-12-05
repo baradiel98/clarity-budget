@@ -27,7 +27,7 @@ import { ThemeProvider, useTheme } from '../src/ui/theme';
 /**
  * Phase 11A on mobile (component tests in Node; not a simulator or a device): the Budget First foundations.
  * Light, Dim (the default dark) and OLED come from the shared tokens; OLED applies only while the app is dark; groups
- * have no shadow, and a hairline only in OLED; the page has no blue wash; Preferences › Dark style saves the choice.
+ * (Phase 18) have a soft shadow in Light and a hairline in dark; the page has no blue wash; Preferences › Dark style saves the choice.
  */
 const style = (el: { props: { style?: unknown } }) => Object.assign({}, ...[el.props.style].flat(3).filter((s) => s && typeof s === 'object')) as Record<string, unknown>;
 function Probe() { const t = useTheme(); return <Text testID="probe">{JSON.stringify({ bg: t.c.bg, surface: t.c.surface, scheme: t.scheme, oled: t.oled })}</Text>; }
@@ -41,18 +41,19 @@ const probe = async (preference: 'system' | 'light' | 'dark', darkStyle?: 'dim' 
 describe('Light, Dim and OLED', () => {
   it('dark is Dim unless OLED is chosen; OLED never applies in Light', async () => {
     expect(await probe('dark')).toEqual({ bg: dark.bg, surface: dark.surface, scheme: 'dark', oled: false });
-    expect(await probe('dark', 'dim')).toEqual({ bg: '#18191C', surface: '#232428', scheme: 'dark', oled: false });
+    expect(await probe('dark', 'dim')).toEqual({ bg: '#0C0F15', surface: '#141922', scheme: 'dark', oled: false }); // Phase 18: the web's Phase 17 Dim
     expect(await probe('dark', 'oled')).toEqual({ bg: '#000000', surface: oled.surface, scheme: 'dark', oled: true });
     expect(await probe('light', 'oled')).toEqual({ bg: light.bg, surface: '#FFFFFF', scheme: 'light', oled: false });
   });
 
-  it('groups: no shadow in Light or Dim; in OLED a hairline; 18 pt corners', async () => {
-    for (const [pref, ds, hair] of [['light', undefined, false], ['dark', 'dim', false], ['dark', 'oled', true]] as const) {
+  it('groups (Phase 18, the web\'s Phase 17 panels): Light one soft shadow and no outline; Dim and OLED a hairline in the border colour and no shadow; 14 pt corners', async () => {
+    for (const [pref, ds, hair, border] of [['light', undefined, false, undefined], ['dark', 'dim', true, dark.border], ['dark', 'oled', true, oled.border]] as const) {
       const ui = await render(<ThemeProvider preference={pref} darkStyle={ds}><Card testID="g"><Text>x</Text></Card></ThemeProvider>);
       const st = style(ui.getByTestId('g'));
-      expect(st.shadowOpacity).toBeUndefined();
-      expect(st.borderRadius).toBe(18);
+      expect(st.shadowOpacity).toBe(hair ? undefined : 0.07);
+      expect(st.borderRadius).toBe(14);
       expect(st.borderWidth === 1).toBe(hair);
+      expect(st.borderColor).toBe(border);
       await ui.unmount();
     }
   });

@@ -168,7 +168,7 @@ describe('fixes: sample-data banner and headline cents', () => {
     await off.unmount();
     await act(async () => { demoBanner.set(true, exit); });
     const ui = await render(<DemoBanner />);
-    expect(ui.getByTestId('demo-banner')).toHaveTextContent('Sample data. Fictional numbers for exploring; nothing here is saved.Exit demo');
+    expect(ui.getByTestId('demo-banner')).toHaveTextContent('Sample data. Nothing is saved.Exit demo'); // Phase 18: the web's Phase 17 wording
     await act(async () => { fireEvent.press(ui.getByTestId('demo-exit')); });
     expect(exit).toHaveBeenCalledTimes(1);
     await ui.unmount();

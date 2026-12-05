@@ -43,7 +43,7 @@ describe('Home, combined design', () => {
 
   it('dark: a deeper blue, still white text', async () => {
     const ui = await render(<ThemeProvider preference="dark"><HomeView data={data} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} /></ThemeProvider>);
-    expect(bg(ui.getByTestId('sts-card'))).toBe('#2A55C4');
+    expect(bg(ui.getByTestId('sts-card'))).toBe('#1F48B8'); // Phase 18: the web's Phase 17 dark hero (#1F48B8 → #142F7E)
   });
 
   it('a shortfall: the card turns red, no "a day"', async () => {

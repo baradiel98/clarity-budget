@@ -85,11 +85,11 @@ test.describe('Phase 10A type foundation', () => {
     for (const w of weights) expect(['400', '500', '600', '700', '800']).toContain(w); // Phase 10G, Schibsted Grotesk: body 400, labels 500, emphasis 600, figures 700, titles and headlines 800
   });
 
-  test('secondary greys: #586173 in light, #A6AEBD in Dim (Phase 17 blue-grey neutrals, ≥ 5.5:1)', async ({ page }) => {
+  test('secondary greys: #545D6F in light, #9AA2B1 in Dim (Phase 17 neutrals, Phase 18 shared tokens, ≥ 5.5:1)', async ({ page }) => {
     await sample(page, 1440, 'light');
-    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(88, 97, 115)'); // Phase 17: #586173, 6.2:1 on white, 5.7:1 on the #F3F5F9 ground (hand-calculated)
+    expect(await page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(84, 93, 111)'); // Phase 18: #545D6F, 6.6:1 on white, 6.1:1 on the #F3F5F9 ground, 5.6:1 on #E9EDF3 pressed (hand-calculated)
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(166, 174, 189)'); // Phase 17: #A6AEBD, 7.9:1 on the #141922 Dim surface (hand-calculated)
+    await expect.poll(() => page.locator('.list-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(154, 162, 177)'); // Phase 18: #9AA2B1, 6.9:1 on the #141922 Dim surface, 5.5:1 on #242B38 pressed (hand-calculated)
   });
 
   test('Budget on a phone: what is left leads the row; the editable amount does not outweigh it', async ({ page }) => {

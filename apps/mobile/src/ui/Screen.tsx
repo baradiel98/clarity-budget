@@ -24,8 +24,9 @@ export function DemoBanner() {
   const d = useDemoBanner();
   if (!d.on) return null;
   return (
-    <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 14, paddingVertical: 8, paddingLeft: 14, paddingRight: 8 }}>
-      <T variant="footnote" color="textSecondary" style={{ flex: 1 }}><T variant="footnote" color="warning" style={{ fontFamily: 'Inter_700Bold' }}>Sample data.</T> Fictional numbers for exploring; nothing here is saved.</T>
+    // Phase 18 (the web's Phase 17 note): one compact line in a pill
+    <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 999, borderWidth: 1, borderColor: c.border, paddingVertical: 2, paddingLeft: 14, paddingRight: 2 }}>
+      <T variant="footnote" color="textSecondary" style={{ flexShrink: 1 }}><T variant="footnote" color="warning" style={{ fontFamily: 'Inter_700Bold' }}>Sample data.</T> Nothing is saved.</T>
       {d.exit && (
         <Pressable accessibilityRole="button" onPress={d.exit} testID="demo-exit" style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.borderStrong, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
           <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>Exit demo</T>
@@ -67,7 +68,7 @@ export function Screen({ title, subtitle, kicker, right, children, tabBar = true
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}
         {...(tabBar ? { onScroll: reportScroll } : {})}
-        contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, paddingBottom: insets.bottom + (tabBar ? 120 : 40), gap: space.lg }}
+        contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, paddingBottom: insets.bottom + (tabBar ? 170 : 40), gap: space.lg }}
         {...rest}
       >
         <Wash />
@@ -77,7 +78,7 @@ export function Screen({ title, subtitle, kicker, right, children, tabBar = true
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: space.xs, marginTop: tabBar ? -4 : space.sm }}>
             <View style={{ flex: 1 }}>
               {kicker ? <T variant="callout" color="textTertiary" style={{ fontFamily: 'Inter_500Medium' }} testID="page-kicker">{kicker}</T> : null}
-              <T variant="display" accessibilityRole="header" style={{ fontSize: 30, lineHeight: 36, fontFamily: 'Inter_700Bold', letterSpacing: -0.6 }}>{title}</T>
+              <T variant="display" accessibilityRole="header" style={{ fontSize: 28, lineHeight: 34, fontFamily: 'Inter_700Bold', letterSpacing: -0.56 }}>{title}</T>
               {subtitle ? <T variant="callout" color="textSecondary">{subtitle}</T> : null}
             </View>
             {right}
