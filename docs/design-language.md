@@ -881,6 +881,14 @@ only" bar (option B)** and Phase 18b's current-name-only layout.
   current tab; at 320–430 px); `phase10b`, `phase11a`, `phase17` updated from the
   17b rule. Verified in Chromium only.
 
+## Phase 18d (2026-12-05): the sample-data note on phones
+
+Owner (iPhone): the "Sample data" note "goes down but its mixed with the settings and capture" buttons. Both were pinned
+to the top, so after scrolling the note sat under the round Ask, Capture and More buttons. On phones (≤ 900 px) the
+note now sits at the top of each page and scrolls away with it; only the round buttons stay pinned. Desktop keeps the
+note pinned. The note's wording is unchanged and it still opens every screen. The update notice moves to the top on
+phones, as without the note. The native app already scrolled its note with the page. Test: `e2e/phase18d.spec.ts`.
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the

@@ -234,6 +234,13 @@ html body .demo-banner { width: fit-content; max-width: calc(100% - 24px); margi
   border: 1px solid var(--c-border) !important; background: var(--c-surface) !important; font-size: 13px !important; line-height: 18px; gap: 10px !important;
   box-shadow: 0 1px 2px rgb(16 24 40 / 0.05) !important; }
 html body .demo-banner .btn { height: 28px !important; border-radius: 999px !important; }
+/* Phase 18d (owner: on the phone the note "goes down but its mixed with the settings and capture" buttons): on phones the
+   note sits at the top of each page and scrolls away with it; only the round top-bar buttons stay pinned, so the two never
+   overlap. Desktop keeps the note pinned (nothing else is up there). */
+@media (max-width: 900px) {
+  html body .demo-banner { position: relative; top: auto; }
+  body:has(.demo-banner) .update-banner { top: calc(12px + env(safe-area-inset-top)); }
+}
 
 /* Sidebar: the brand, then destinations; the current page is a blue-tinted pill that slides between items (Animate UI
    Highlight in App.tsx) */

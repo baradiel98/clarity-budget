@@ -1548,3 +1548,9 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   **12 px**, the only exception to the 13 px floor (named in `phase10a`). The real cause was the lens's rounded ends:
   the current tab now always has ≥ 12 px either side of its name (tested against the capsule shape).
 - **Needs verification:** owner's iPhone re-check (V2–V4). Native bar not changed (still the Phase 18 current-name look).
+
+## Phase 18d (2026-12-05): sample-data note on phones
+- **Owner feedback (confirmed):** on the iPhone the pinned "Sample data" note overlapped the pinned top-bar buttons when
+  scrolling. **Verified implementation:** on phones the note scrolls away with the page; the buttons stay pinned;
+  desktop unchanged (`boardui.css`, `e2e/phase18d.spec.ts`: no overlap at 0–800 px of scroll, 375/440 px, both themes).
+- **Lesson:** two `position: sticky; top: 0` layers at the same edge always collide; check scrolled states in screenshots.
