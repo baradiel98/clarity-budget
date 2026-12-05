@@ -1537,3 +1537,14 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Lesson:** an overshooting curve and mismatched durations read as "sloppy" on a phone even when tests pass; check
   frame-by-frame motion (phase18b spec), not only end states.
 - **Needs verification:** owner re-check of V2–V4 on the iPhone (Safari). Native bar not changed yet.
+
+## Phase 18c (2026-12-05): web tab bar shows every name
+- **Owner decision (confirmed):** "I want the name to always appear, on All of them, not when choosing it". Supersedes
+  17b option B (icons only) and 18b's current-name-only layout. My earlier reading ("always" = at every screen width,
+  current tab only) was wrong; when the owner says "always", check whether they mean every tab.
+- **Verified implementation:** icon above name on all five tabs (12 px, below); widths from each name (+8 px a side, ≥ 44 px,
+  shrinking to 2 px a side at 320 px); tabs no longer clip (overflow visible) so glyph edges are never trimmed.
+- **Owner decision (confirmed):** "maybe make the font smaller it some words are out of the bubble": tab bar names are
+  **12 px**, the only exception to the 13 px floor (named in `phase10a`). The real cause was the lens's rounded ends:
+  the current tab now always has ≥ 12 px either side of its name (tested against the capsule shape).
+- **Needs verification:** owner's iPhone re-check (V2–V4). Native bar not changed (still the Phase 18 current-name look).

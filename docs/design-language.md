@@ -861,6 +861,26 @@ smaller"; V3 "they look so sloppy, I want them smooth"; V4 "It worked but its no
   Verified in Chromium only; Safari on the iPhone still needs the owner's re-check (V2–V4).
 - **Not done:** the native tab bar has not been given the same motion (owner has not tested it yet).
 
+## Phase 18c (2026-12-05): web tab bar, every name always shown
+
+Owner: "I want the name to always appear, on All of them, not when choosing it". **Supersedes the Phase 17b "icons
+only" bar (option B)** and Phase 18b's current-name-only layout.
+
+- Every tab shows its icon with its whole name under it; the current tab is accent, the others the second text grey.
+  Five names side by side with their icons do not fit a phone, so they sit under the icons.
+- **Tab names are 12 px** (owner: "maybe make the font smaller it some words are out of the bubble"). This is the one
+  exception to the 13 px floor; everything else stays ≥ 13 px (`phase10a` names the exception and still checks it is
+  never under 12 px).
+- `TabBar.tsx` sets each tab's width: its name's width + side space (at least 44 px), plus an equal share of the space
+  left. The current tab always gets ≥ 12 px either side (14 when there is room) so its name stays inside the lens's
+  rounded ends (the words poked out at the corners before); the other tabs' side space shrinks first (8 → 2 px).
+  Tabs do not clip, so a name is never cut. Checked at 320, 344, 360, 375, 390 and 430 px.
+- The lens is exactly the current tab (icon and name inside it) and keeps Phase 18b's one smooth curve.
+- Tests: `e2e/phase18b.spec.ts` (all five names visible, whole, inside their tab, under their icon, 12 px; the current
+  name's four corners inside the lens's capsule shape with ≥ 12 px either side; tabs ≥ 44 px and inside the bar; lens =
+  current tab; at 320–430 px); `phase10b`, `phase11a`, `phase17` updated from the
+  17b rule. Verified in Chromium only.
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the

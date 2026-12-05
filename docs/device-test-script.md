@@ -223,7 +223,7 @@ file do not cover any of these steps. Record PASS or FAIL and a screenshot of an
 | # | Steps | Expected | Status |
 |---|---|---|---|
 | V1 | More (top right) → Settings → Privacy & data → **App version** | Shows `b55304f` or newer. If older, tap **Check for updates**, then **Reload** | 2026-12-05: PASS (b55304f) |
-| V2 | Tap each of the 5 tabs at the bottom | Icons only; the current tab shows its icon and its **whole** name inside a light pill, with space on both sides. The pill glides to the tapped tab and changes size in one smooth movement, with no bounce | 2026-12-05 at b55304f: FAIL (owner wanted the full name in the pill). Phase 18b: RE-TEST |
+| V2 | Tap each of the 5 tabs at the bottom | Every tab shows its icon with its **whole** name under it; the current tab sits in a light pill. The pill glides to the tapped tab and changes size in one smooth movement, with no bounce | 2026-12-05 at b55304f: FAIL (owner wanted the full name in the pill). Phase 18b: RE-TEST |
 | V3 | Press on the bar at Home and slide your finger to Budget; let go | The pill follows your finger smoothly; letting go opens Budget and the pill settles on it without a jump or bounce | 2026-12-05 at b55304f: FAIL ("sloppy"). Phase 18b: RE-TEST |
 | V4 | Transactions: scroll down, then up a little | Scrolling down slides the tab bar away and the **+** drops lower but stays visible, both moving together smoothly; scrolling up brings the bar back | 2026-12-05 at b55304f: FAIL ("not smooth"). Phase 18b: RE-TEST |
 | V5 | Scroll to the very bottom of Transactions and of Home | The last row is fully visible above the bar and **+**; the bar sits above the home indicator, not on it | NOT RUN |

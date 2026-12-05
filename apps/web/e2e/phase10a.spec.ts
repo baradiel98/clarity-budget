@@ -20,7 +20,7 @@ async function sample(page: Page, width: number, scheme: 'light' | 'dark' = 'lig
 const px = (page: Page, selector: string, prop: 'fontSize' | 'lineHeight' | 'fontWeight' = 'fontSize') =>
   page.locator(selector).first().evaluate((e, p) => parseFloat(getComputedStyle(e)[p as 'fontSize']), prop);
 
-/** Visible text smaller than 13 px (element, size), ignoring hidden and aria-hidden content. */
+/** Visible text smaller than 13 px (element, size), ignoring hidden and aria-hidden content; tab bar names may be 12 px. */
 const tinyText = (page: Page) => page.evaluate(() => {
   const out: string[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -29,6 +29,8 @@ const tinyText = (page: Page) => page.evaluate(() => {
     if (!el || !n.textContent?.trim() || el.closest('[aria-hidden="true"],[inert]')) continue;
     if (!el.checkVisibility({ visibilityProperty: true }) || el.getBoundingClientRect().width === 0) continue;
     const fs = parseFloat(getComputedStyle(el).fontSize);
+    // one owner-approved exception (Phase 18c, "maybe make the font smaller"): the phone tab bar's names are 12 px, never less
+    if (el.matches('.tabnav .tab-label') && fs >= 12) continue;
     if (fs < 13) out.push(`${el.tagName.toLowerCase()}.${el.className} "${n.textContent.trim().slice(0, 30)}" ${fs}px`);
   }
   return out;

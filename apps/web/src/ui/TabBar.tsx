@@ -35,9 +35,11 @@ export function TabBar({ path, tabs, onPick, after, label }: {
     return best;
   };
 
-  // Widths: the current tab is as wide as its icon, the gap, its whole name and 16 px either side; the others share the
-  // rest. The owner wants the whole name always, so on narrow screens the side space and the gap shrink first (16 → 6 px,
-  // 6 → 4 px) to keep the other tabs ≥ 44 px; the name itself is never cut or hidden.
+  // Widths (Phase 18c, owner: "I want the name to always appear, on all of them", then "some words are out of the
+  // bubble"): every tab shows its icon with its whole name under it. Each tab gets its name's width plus some side space
+  // (at least 44 px) and an equal share of what is left. The current tab always gets ≥ 12 px either side, so its name
+  // stays clear of the lens's rounded ends; the other tabs' side space shrinks first (8 → 2 px) on narrow screens. A
+  // name is never cut or hidden.
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
@@ -48,18 +50,18 @@ export function TabBar({ path, tabs, onPick, after, label }: {
       const cs = getComputedStyle(bar);
       const pad = parseFloat(cs.paddingLeft) || 0;
       const inner = bar.clientWidth - pad - (parseFloat(cs.paddingRight) || 0);
-      let w = tabs.map(() => inner / n);
-      const label = active >= 0 ? tabs[active]!.querySelector<HTMLElement>('.tab-label') : null;
-      if (label) {
-        const lw = Math.ceil(label.scrollWidth) + 1; // the name's natural width (it is clipped while it opens)
-        const fits = (side: number, gap: number) => ({ side, gap, want: side * 2 + 24 + gap + lw });
-        const tries = [fits(16, 6), fits(14, 6), fits(12, 6), fits(10, 4), fits(8, 4), fits(6, 4)];
-        const pick = tries.find((t) => (inner - t.want) / (n - 1) >= 44) ?? tries[tries.length - 1]!;
-        const rest = (inner - pick.want) / (n - 1);
-        w = tabs.map((_, i) => (i === active ? pick.want : rest));
-        tabs[active]!.style.setProperty('--lw', `${lw}px`);
-        tabs[active]!.style.setProperty('--tab-gap', `${pick.gap}px`);
+      const lw = tabs.map((t) => { const l = t.querySelector<HTMLElement>('.tab-label'); return l ? Math.ceil(l.scrollWidth) + 1 : 24; });
+      const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+      let w: number[] | null = null;
+      search: for (const cur of [14, 12]) {
+        for (const side of [8, 6, 4, 2]) {
+          const b = lw.map((v, i) => Math.max(44, v + 2 * (i === active ? cur : side)));
+          const slack = inner - sum(b);
+          if (slack >= 0) { w = b.map((v) => v + slack / n); break search; }
+        }
       }
+      // narrower than any phone we know of: the names still fit whole; the tabs share what is left
+      w ??= lw.map((v) => v + (inner - sum(lw)) / n);
       const x: number[] = [];
       w.reduce((acc, wi) => { x.push(acc); return acc + wi; }, pad);
       tabs.forEach((t, i) => { t.style.width = `${w[i]}px`; });

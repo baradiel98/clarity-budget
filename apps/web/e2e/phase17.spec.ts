@@ -103,7 +103,7 @@ test('shorter copy keeps the qualifications: sample data is labelled; Reports st
   await expect(page.locator('.page-head')).toContainText('Spending is purchases minus refunds. Transfers between your accounts are never counted.');
 });
 
-test('phone bar (owner chose B): icons only; the current tab shows icon and name inside the lens with ≥ 12 px either side', async ({ page }) => {
+test('phone bar (Phase 18c, owner: names on all tabs): every tab shows its icon with its name under it; the lens holds the current tab with ≥ 12 px either side of the name', async ({ page }) => {
   for (const w of [375, 430]) {
     await sample(page, w);
     const bar = page.locator('.tabnav .tabbar');
@@ -114,12 +114,13 @@ test('phone bar (owner chose B): icons only; the current tab shows icon and name
         const lens = b.querySelector('.tab-lens')!.getBoundingClientRect(), bar = b.getBoundingClientRect();
         const cur = b.querySelector('.tab[aria-current="page"]')!;
         const icon = cur.querySelector('svg')!.getBoundingClientRect(), label = cur.querySelector('.tab-label')!.getBoundingClientRect();
-        return { left: Math.round(icon.left - lens.left), right: Math.round(lens.right - label.right), inBar: lens.left >= bar.left - 0.5 && lens.right <= bar.right + 0.5,
-          sideBySide: label.left > icon.right && Math.abs((label.top + label.bottom) / 2 - (icon.top + icon.bottom) / 2) < 3 };
+        return { left: Math.round(label.left - lens.left), right: Math.round(lens.right - label.right), inBar: lens.left >= bar.left - 0.5 && lens.right <= bar.right + 0.5,
+          iconInLens: icon.left >= lens.left && icon.right <= lens.right && icon.top >= lens.top - 0.5,
+          stacked: label.top >= icon.bottom - 0.5 && Math.abs((label.left + label.right) / 2 - (icon.left + icon.right) / 2) < 1.5 };
       });
-      await expect.poll(async () => { const f = await fit(); return f.left >= 12 && f.right >= 12 && f.inBar && f.sideBySide; }, { message: `${name} at ${w}px` }).toBe(true);
+      await expect.poll(async () => { const f = await fit(); return f.left >= 12 && f.right >= 12 && f.inBar && f.iconInLens && f.stacked; }, { message: `${name} at ${w}px` }).toBe(true);
     }
-    // the other tabs still have names for assistive tech and stay 44 px targets
+    // every tab has its name (shown and for assistive tech) and stays a 44 px target
     for (const t of await bar.locator('.tab').all()) { const r = (await t.boundingBox())!; expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44); }
     await expect(page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('link', { name: 'Budget' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);

@@ -119,20 +119,16 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
     min-width: 48px; min-height: 50px; padding: 0 8px !important; border-radius: 999px; font-size: 13px !important; line-height: 16px;
     font-weight: 500 !important; letter-spacing: 0 !important; color: var(--c-text-secondary); }
   html body .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); font-weight: 600 !important; }
-  /* Phase 17b (owner chose option B): icons only; the current tab shows its icon and its whole name side by side in the
-     lens. Phase 18b (owner: "smooth", "the full name inside the pill"): TabBar.tsx sets every tab's width (the current
-     one fits icon + 6 px + the name + 16 px either side) and the name's width (--lw); widths, the name and the lens all
-     move on one curve with no overshoot. Hidden names keep their text for assistive tech; every tab keeps its aria-label. */
+  /* Phase 18c (owner: "I want the name to always appear, on all of them"; supersedes 17b's icons-only bar): every tab
+     shows its icon with its whole name under it, 12 px (owner asked for smaller tab names; the rest of the app keeps 13 px). TabBar.tsx sets each tab's width from its name (see there); the
+     widths and the lens move on one curve with no overshoot (Phase 18b). Every tab keeps its aria-label. */
   html body .tabnav .tabbar { --tab-ease: cubic-bezier(0.32, 0.72, 0, 1); --tab-dur: 380ms; }
-  html body .tabnav .tabbar .tab { flex: 0 0 auto; flex-direction: row; gap: 0; padding: 0 !important; min-width: 0; overflow: hidden;
+  html body .tabnav .tabbar .tab { flex: 0 0 auto; flex-direction: column; gap: 2px; padding: 0 !important; min-width: 0; overflow: visible;
     transition: width var(--tab-dur) var(--tab-ease), color 200ms ease; }
   html body .tabnav .tabbar .tab svg { width: 24px; height: 24px; padding: 0 !important; flex: none; }
-  html body .tabnav .tabbar .tab .tab-label { display: block; max-width: 0; margin-left: 0; opacity: 0; overflow: hidden; white-space: nowrap;
-    transition: max-width var(--tab-dur) var(--tab-ease), margin-left var(--tab-dur) var(--tab-ease), opacity 160ms ease; }
-  /* the current name is never hidden, at any width (overrides the older narrow-screen rules in base.css) */
-  html body .tabnav .tabbar .tab[aria-current='page'] .tab-label { position: static; width: auto; height: auto; clip: auto;
-    max-width: var(--lw, 120px); margin-left: var(--tab-gap, 6px); opacity: 1;
-    transition: max-width var(--tab-dur) var(--tab-ease), margin-left var(--tab-dur) var(--tab-ease), opacity 220ms ease 120ms; }
+  /* every name is shown, at any width (overrides the older narrow-screen rules in base.css that hid them) */
+  html body .tabnav .tabbar .tab .tab-label { display: block; position: static; width: auto; height: auto; clip: auto; overflow: visible;
+    white-space: nowrap; font-size: 12px !important; line-height: 15px; }
   html body .tabnav .tab-lens { top: 6px; bottom: 6px; border-radius: 999px !important;
     background: linear-gradient(180deg, rgb(255 255 255 / 0.95), color-mix(in srgb, var(--c-accent) 10%, rgb(255 255 255 / 0.7))) !important;
     box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px color-mix(in srgb, var(--c-accent) 25%, transparent),

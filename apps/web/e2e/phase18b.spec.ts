@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Phase 18b (owner's phone check, V2–V4: "the full name inside the pill", "smooth", "not sloppy"). The current tab is
- * exactly as wide as its icon, a 6 px gap, its whole name and 16 px either side; the lens is exactly that tab; the tab
- * widths, the name and the lens all move on one curve, cubic-bezier(0.32, 0.72, 0, 1), which never goes past its end
- * (both control-point y values are ≤ 1), so nothing bounces. The name stays 13 px (the app's floor).
+ * Phase 18b/18c (owner's phone check, V2–V4: "the full name", "smooth", "not sloppy"; then "I want the name to always
+ * appear, on all of them"; "some words are out of the bubble"). Every tab shows its icon with its whole name under it,
+ * 12 px (owner asked for smaller tab names; the rest of the app keeps 13 px); the current name sits inside the lens's
+ * rounded shape with ≥ 12 px either side; the lens is
+ * exactly the current tab; the tab widths and the lens move on one curve, cubic-bezier(0.32, 0.72, 0, 1), which never
+ * goes past its end (both control-point y values are ≤ 1), so nothing bounces.
  */
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const TABS = [['Home', '/'], ['Transactions', '/transactions'], ['Budget', '/budget'], ['Planning', '/planning'], ['Reports', '/reports']] as const;
@@ -21,7 +23,7 @@ async function go(page: Page, path: string) {
   await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 }
 
-test('the whole name fits: the lens is exactly the current tab, the name is not clipped and is 13 px, at every phone width (320–430 px)', async ({ page }) => {
+test('every name is shown whole, under its icon, 12 px, the current one inside the lens\'s rounded shape; the lens is exactly the current tab; at every phone width (320–430 px)', async ({ page }) => {
   for (const w of [320, 344, 360, 375, 390, 430]) {
     await sample(page, w, 'reduce');
     const bar = page.locator('.tabnav .tabbar');
@@ -29,24 +31,42 @@ test('the whole name fits: the lens is exactly the current tab, the name is not 
       await go(page, path);
       await expect(bar.locator('.tab[aria-current="page"]')).toHaveAttribute('aria-label', name);
       const m = () => bar.evaluate((b) => {
-        const cur = b.querySelector<HTMLElement>('.tab[aria-current="page"]')!, label = cur.querySelector<HTMLElement>('.tab-label')!;
+        // all four corners of the name's box lie inside the lens's capsule (a rectangle with fully rounded ends)
+        const inCapsule = (r: DOMRect, c: DOMRect) => {
+          const rad = Math.min(c.width, c.height) / 2;
+          return [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].every(([x, y]) => {
+            const cx = Math.min(Math.max(x!, c.left + rad), c.right - rad), cy = Math.min(Math.max(y!, c.top + rad), c.bottom - rad);
+            return Math.hypot(x! - cx, y! - cy) <= rad + 0.5;
+          });
+        };
+        const cur = b.querySelector<HTMLElement>('.tab[aria-current="page"]')!;
         const lens = b.querySelector('.tab-lens')!.getBoundingClientRect(), tab = cur.getBoundingClientRect(), bar = b.getBoundingClientRect();
-        const tabs = [...b.querySelectorAll('.tab')].map((t) => t.getBoundingClientRect());
-        return { dl: Math.abs(lens.left - tab.left), dw: Math.abs(lens.width - tab.width), clipped: label.scrollWidth > label.clientWidth,
-          text: label.textContent, size: parseFloat(getComputedStyle(label).fontSize), opacity: getComputedStyle(label).opacity,
-          inBar: tabs[0]!.left >= bar.left && tabs[tabs.length - 1]!.right <= bar.right + 0.5, minW: Math.min(...tabs.map((t) => t.width)) };
+        const tabs = [...b.querySelectorAll<HTMLElement>('.tab')];
+        const each = tabs.map((t) => {
+          const r = t.getBoundingClientRect(), l = t.querySelector<HTMLElement>('.tab-label')!, lr = l.getBoundingClientRect(), ir = t.querySelector('svg')!.getBoundingClientRect();
+          const cs = getComputedStyle(l);
+          return { text: l.textContent, w: r.width, h: r.height, size: parseFloat(cs.fontSize), visible: cs.visibility === 'visible' && cs.opacity === '1' && lr.width > 1,
+            inside: lr.left >= r.left - 0.5 && lr.right <= r.right + 0.5, under: lr.top >= ir.bottom - 0.5 && Math.abs((lr.left + lr.right) / 2 - (ir.left + ir.right) / 2) < 1.5,
+            inBar: r.left >= bar.left - 0.5 && r.right <= bar.right + 0.5, inLens: t !== cur || (lr.left >= lens.left + 12 - 0.5 && lr.right <= lens.right - 12 + 0.5 && inCapsule(lr, lens)) };
+        });
+        return { dl: Math.abs(lens.left - tab.left), dw: Math.abs(lens.width - tab.width), each };
       });
-      await expect.poll(async () => { const r = await m(); return r.dl < 0.5 && r.dw < 0.5 && !r.clipped && r.opacity === '1' ? 'ok' : JSON.stringify(r); }, { message: `${name} at ${w}px` }).toBe('ok');
+      await expect.poll(async () => { const r = await m(); return r.dl < 0.5 && r.dw < 0.5 && r.each.every((e) => e.visible && e.inside && e.inBar && e.inLens) ? 'ok' : JSON.stringify(r); },
+        { message: `${name} at ${w}px` }).toBe('ok');
       const r = await m();
-      expect(r.text).toBe(name);
-      expect(r.size).toBeGreaterThanOrEqual(13);
-      expect(r.inBar).toBe(true);
-      expect(r.minW).toBeGreaterThanOrEqual(44);
+      expect(r.each.map((e) => e.text)).toEqual(TABS.map(([n]) => n));
+      for (const e of r.each) {
+        expect(e.size, e.text!).toBe(12);
+        expect(e.under, `${e.text} under its icon`).toBe(true);
+        expect(e.w, `${e.text} at ${w}px`).toBeGreaterThanOrEqual(44);
+        expect(e.h).toBeGreaterThanOrEqual(44);
+      }
     }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
   }
 });
 
-test('one curve with no overshoot for the lens, the tab widths, the name, the bar hiding and Add', async ({ page }) => {
+test('one curve with no overshoot for the lens, the tab widths, the bar hiding and Add', async ({ page }) => {
   await sample(page, 390, 'no-preference');
   const t = await page.evaluate(() => {
     const q = (s: string) => getComputedStyle(document.querySelector(s)!);
@@ -57,11 +77,11 @@ test('one curve with no overshoot for the lens, the tab widths, the name, the ba
     };
     return {
       lensT: pick(q('.tab-lens'), 'transform'), lensW: pick(q('.tab-lens'), 'width'), tabW: pick(q('.tabbar .tab'), 'width'),
-      label: pick(q('.tabbar .tab .tab-label'), 'max-width'), bar: pick(q('.tabnav .tabbar'), 'transform'), add: pick(q('.fab.tab-add'), 'transform'),
+      bar: pick(q('.tabnav .tabbar'), 'transform'), add: pick(q('.fab.tab-add'), 'transform'),
       all: [...document.querySelectorAll('.tabnav, .tabnav *')].flatMap((e) => getComputedStyle(e).transitionTimingFunction.split(/,\s*(?![^(]*\))/)),
     };
   });
-  for (const k of ['lensT', 'lensW', 'tabW', 'label', 'bar', 'add'] as const) expect(t[k], k).toBe(EASE);
+  for (const k of ['lensT', 'lensW', 'tabW', 'bar', 'add'] as const) expect(t[k], k).toBe(EASE);
   // no curve anywhere in the tab bar goes past its end point (the old one used 1.15, a bounce)
   for (const f of t.all) {
     const m = f.match(/cubic-bezier\(([^)]+)\)/);
