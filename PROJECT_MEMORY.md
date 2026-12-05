@@ -1521,3 +1521,19 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   checked on a device or simulator.
 - **[Open]** Native motion (screen fade, chart draw-in) and a menu-tier glass More screen are not done.
 
+
+## Phase 18b (2026-12-05): web tab bar, full name and smooth motion
+- **Owner feedback (confirmed, phone check V2–V4):** wants the full name inside the pill and smooth motion; V3/V4
+  worked but felt "sloppy" / "not smooth". Owner suggested a smaller font: **declined, 13 px floor kept**; the
+  widths are computed so the name fits instead.
+- **Owner follow-up (confirmed):** "I want the whole name to appear always": the current tab's name is never hidden or
+  clipped at any width (supersedes "names hidden under 370 px" for the current tab). At narrow widths the pill's side
+  space shrinks to 6 px and, under 350 px, the bar's margins/padding shrink; other tabs stay ≥ 44 px down to 320 px.
+- **Mistake not to repeat:** a measuring script that only checked "clipped" missed tabs overflowing the bar at 320 px;
+  always check that the tabs stay inside the bar too (now in phase18b spec).
+- **Verified implementation:** `apps/web/src/ui/TabBar.tsx` computes tab widths (current = 16+24+6+name+16, others
+  share the rest, ≥ 44 px); the lens equals the current tab. One curve cubic-bezier(0.32, 0.72, 0, 1) for lens,
+  widths, name, bar hide and Add; no overshoot anywhere in the bar (tested). **Supersedes** 17b lens behaviour.
+- **Lesson:** an overshooting curve and mismatched durations read as "sloppy" on a phone even when tests pass; check
+  frame-by-frame motion (phase18b spec), not only end states.
+- **Needs verification:** owner re-check of V2–V4 on the iPhone (Safari). Native bar not changed yet.

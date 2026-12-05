@@ -222,10 +222,10 @@ file do not cover any of these steps. Record PASS or FAIL and a screenshot of an
 
 | # | Steps | Expected | Status |
 |---|---|---|---|
-| V1 | More (top right) → Settings → Privacy & data → **App version** | Shows `b55304f` or newer. If older, tap **Check for updates**, then **Reload** | NOT RUN |
-| V2 | Tap each of the 5 tabs at the bottom | Icons only; the current tab shows its icon and name inside a light pill, with space on both sides (the name never touches the pill's edge). The pill slides to the tapped tab | NOT RUN |
-| V3 | Press on the bar at Home and slide your finger to Budget; let go | The pill follows your finger; letting go opens Budget | NOT RUN |
-| V4 | Transactions: scroll down, then up a little | Scrolling down slides the tab bar away and the **+** drops lower but stays visible; scrolling up brings the bar back | NOT RUN |
+| V1 | More (top right) → Settings → Privacy & data → **App version** | Shows `b55304f` or newer. If older, tap **Check for updates**, then **Reload** | 2026-12-05: PASS (b55304f) |
+| V2 | Tap each of the 5 tabs at the bottom | Icons only; the current tab shows its icon and its **whole** name inside a light pill, with space on both sides. The pill glides to the tapped tab and changes size in one smooth movement, with no bounce | 2026-12-05 at b55304f: FAIL (owner wanted the full name in the pill). Phase 18b: RE-TEST |
+| V3 | Press on the bar at Home and slide your finger to Budget; let go | The pill follows your finger smoothly; letting go opens Budget and the pill settles on it without a jump or bounce | 2026-12-05 at b55304f: FAIL ("sloppy"). Phase 18b: RE-TEST |
+| V4 | Transactions: scroll down, then up a little | Scrolling down slides the tab bar away and the **+** drops lower but stays visible, both moving together smoothly; scrolling up brings the bar back | 2026-12-05 at b55304f: FAIL ("not smooth"). Phase 18b: RE-TEST |
 | V5 | Scroll to the very bottom of Transactions and of Home | The last row is fully visible above the bar and **+**; the bar sits above the home indicator, not on it | NOT RUN |
 | V6 | Scroll slowly so colourful rows (category circles) pass under the bar | Content shows through the bar as frosted glass; tab icons and the current name stay easy to read. (No bending of the background at the edge: that effect is Chrome-only, expected) | NOT RUN |
 | V7 | Home: the blue Safe to Spend card. Tap **Why?**, close; tap **Can I afford this?**, go back | Blue gradient; all text white and readable; "a day" and "Why?" are translucent chips; both buttons open the right screen | NOT RUN |

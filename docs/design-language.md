@@ -838,6 +838,29 @@ Owner: "Go ahead with 1" (bring the native app up to the web's Phase 17 / 17b lo
   pill line, "Sample data. Nothing is saved."
 - **Not done on native:** motion (screen fade, chart draw-in) and the Liquid Glass menu tier for More.
 
+## Phase 18b (2026-12-05): web tab bar, the whole name and one smooth curve
+
+Owner's phone check (iPhone, Safari): V2 "I want the full name to show inside the pill, maybe make the font a bit
+smaller"; V3 "they look so sloppy, I want them smooth"; V4 "It worked but its not smooth".
+
+- **Font kept at 13 px.** 13 px is the app's minimum text size, so the name is not made smaller. Instead
+  `TabBar.tsx` works out every tab's width: the current tab = 16 + 24 (icon) + 6 + the name's own width + 16 px; the
+  other four share the rest (each ≥ 44 px). The lens is exactly the current tab. Owner (follow-up): "I want the whole
+  name to appear always", so there is no case where it is hidden or cut: on narrow screens the side space shrinks
+  (16 → 6 px) and the gap (6 → 4 px), and under 350 px the bar sits 4 px from the screen edges with 3 px inner side
+  padding. Measured: "Transactions" (the longest, 83 px) fits whole at 320 px with the other tabs at 44 px.
+  Supersedes the older rule that hid every name under 370 px (the other tabs' names stay hidden, as icons).
+- **One curve, no bounce:** cubic-bezier(0.32, 0.72, 0, 1), 380 ms, for the lens (position and width together), the tab
+  widths and the name opening. The old lens curve (y 1.15) overshot, and its position and width ran at different
+  speeds; the tabs jumped to their new widths. Hiding on scroll: the bar and Add both use the same curve (360 ms),
+  with no bounce on Add. Dragging: the lens follows the finger with one fixed width, slightly enlarged, and settles
+  on the curve when let go. Reduced motion: no tab bar transitions.
+- **Supersedes** Phase 17b's lens rules (browser-sized tabs, the 1.15 overshoot curve, different durations).
+- Tests: `e2e/phase18b.spec.ts` (lens = current tab ± 0.5 px, name unclipped and ≥ 13 px, tabs inside the bar, others ≥ 44 px, at 320/344/360/375/390/430; every curve in
+  the bar has y ≤ 1; the lens moves frame by frame in one direction without passing its target; reduced motion).
+  Verified in Chromium only; Safari on the iPhone still needs the owner's re-check (V2–V4).
+- **Not done:** the native tab bar has not been given the same motion (owner has not tested it yet).
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the

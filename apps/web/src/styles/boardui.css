@@ -119,18 +119,29 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
     min-width: 48px; min-height: 50px; padding: 0 8px !important; border-radius: 999px; font-size: 13px !important; line-height: 16px;
     font-weight: 500 !important; letter-spacing: 0 !important; color: var(--c-text-secondary); }
   html body .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); font-weight: 600 !important; }
-  /* Phase 17b (owner chose option B): icons only; the current tab shows its icon and name side by side in the lens, with
-     room on both sides. Other names stay in the accessibility tree (visually hidden), and every tab keeps its aria-label. */
-  html body .tabnav .tabbar .tab:not([aria-current='page']) .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip: rect(0, 0, 0, 0); white-space: nowrap; }
-  html body .tabnav .tabbar .tab[aria-current='page'] { flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 0 16px !important; }
-  html body .tabnav .tabbar .tab svg { width: 24px; height: 24px; }
+  /* Phase 17b (owner chose option B): icons only; the current tab shows its icon and its whole name side by side in the
+     lens. Phase 18b (owner: "smooth", "the full name inside the pill"): TabBar.tsx sets every tab's width (the current
+     one fits icon + 6 px + the name + 16 px either side) and the name's width (--lw); widths, the name and the lens all
+     move on one curve with no overshoot. Hidden names keep their text for assistive tech; every tab keeps its aria-label. */
+  html body .tabnav .tabbar { --tab-ease: cubic-bezier(0.32, 0.72, 0, 1); --tab-dur: 380ms; }
+  html body .tabnav .tabbar .tab { flex: 0 0 auto; flex-direction: row; gap: 0; padding: 0 !important; min-width: 0; overflow: hidden;
+    transition: width var(--tab-dur) var(--tab-ease), color 200ms ease; }
+  html body .tabnav .tabbar .tab svg { width: 24px; height: 24px; padding: 0 !important; flex: none; }
+  html body .tabnav .tabbar .tab .tab-label { display: block; max-width: 0; margin-left: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+    transition: max-width var(--tab-dur) var(--tab-ease), margin-left var(--tab-dur) var(--tab-ease), opacity 160ms ease; }
+  /* the current name is never hidden, at any width (overrides the older narrow-screen rules in base.css) */
+  html body .tabnav .tabbar .tab[aria-current='page'] .tab-label { position: static; width: auto; height: auto; clip: auto;
+    max-width: var(--lw, 120px); margin-left: var(--tab-gap, 6px); opacity: 1;
+    transition: max-width var(--tab-dur) var(--tab-ease), margin-left var(--tab-dur) var(--tab-ease), opacity 220ms ease 120ms; }
   html body .tabnav .tab-lens { top: 6px; bottom: 6px; border-radius: 999px !important;
     background: linear-gradient(180deg, rgb(255 255 255 / 0.95), color-mix(in srgb, var(--c-accent) 10%, rgb(255 255 255 / 0.7))) !important;
     box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px color-mix(in srgb, var(--c-accent) 25%, transparent),
       0 2px 8px -2px color-mix(in srgb, var(--c-accent) 35%, transparent) !important;
-    transition: transform 320ms cubic-bezier(0.2, 0.9, 0.25, 1.15), width 220ms; }
-  html body .tabnav .tabbar.dragging .tab-lens { transition: none; scale: 1.06; }
+    transition: transform var(--tab-dur) var(--tab-ease), width var(--tab-dur) var(--tab-ease), scale 200ms ease; }
+  /* dragging: the lens follows the finger at once (one width), slightly enlarged; letting go settles it on the curve */
+  html body .tabnav .tabbar.dragging .tab-lens { transition: width 200ms var(--tab-ease), scale 200ms ease; scale: 1.08; }
+  /* hiding on scroll: the bar and Add move together on the same curve, no bounce */
+  html body .tabnav .tabbar { transition: transform 360ms var(--tab-ease), opacity 260ms ease; }
   html body .tabnav.tabs-hidden .tabbar { transform: translateY(calc(100% + 24px)); opacity: 0; }
   html body .tabnav .fab.tab-add { position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 56px; height: 56px;
     border-radius: 50% !important; color: var(--c-accent-text); border: 1px solid color-mix(in srgb, var(--c-accent) 50%, transparent) !important;
@@ -138,7 +149,7 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
     background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--c-accent) 70%, #fff), var(--c-accent) 70%) !important;
     box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.25), inset 0 -2px 4px rgb(0 0 0 / 0.12),
       0 2px 4px rgb(0 0 0 / 0.12), 0 12px 24px -8px color-mix(in srgb, var(--c-accent) 55%, transparent) !important;
-    transition: transform 320ms cubic-bezier(0.2, 0.9, 0.25, 1.15); }
+    transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), scale 160ms ease; }
   html body .tabnav.tabs-hidden .fab.tab-add { transform: translateY(80px); } /* drops toward the bottom; never hides */
   html body .tabnav .fab.tab-add:active { scale: 0.95; }
   html body .main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
@@ -179,9 +190,11 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
   :root:not(#lg-solid) body .tabnav .tabbar { background: var(--c-surface) !important; background-color: var(--c-surface) !important;
     backdrop-filter: none !important; border-color: var(--c-border-strong) !important; }
 }
-@media (max-width: 369px) { html body .tabnav .tabbar { margin-left: 6px; margin-right: 6px; padding: 4px 6px !important; }
-  html body .tabnav .tabbar .tab { padding: 0 !important; flex: 1 1 0; min-width: 0; } }
-@media (prefers-reduced-motion: reduce) { html body .tabnav .tab-lens, html body .tabnav .fab.tab-add { transition: none !important; } }
+@media (max-width: 369px) { html body .tabnav .tabbar { margin-left: 6px; margin-right: 6px; padding: 4px 6px !important; } }
+/* the smallest phones (320 px): a little more room so the whole current name fits with every other tab ≥ 44 px */
+@media (max-width: 349px) { html body .tabnav .tabbar { margin-left: 4px; margin-right: 4px; padding: 4px 3px !important; } }
+@media (prefers-reduced-motion: reduce) { html body .tabnav .tab-lens, html body .tabnav .fab.tab-add, html body .tabnav .tabbar, html body .tabnav .tabbar .tab,
+  html body .tabnav .tabbar .tab .tab-label { transition: none !important; } }
 
 .liquid-glass-defs { position: fixed; pointer-events: none; } /* the shared <svg><defs> of the refraction filters */
 
