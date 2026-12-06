@@ -4,6 +4,7 @@ import {
 } from '@clarity/shared';
 import { balanceSummary } from '@clarity/engine';
 import { CommandError, type Ctx } from './commands';
+import { checkOwner, matchesOwner, ownerName, type OwnerFilter } from './household';
 import type { Op } from './ops';
 
 /**
@@ -37,6 +38,8 @@ export interface HoldingInput {
   valueCents: Cents;
   /** Defaults to today. */
   date?: ISODate;
+  /** Phase 19b: a household member's id; absent or null = shared. */
+  ownerId?: ID | null;
 }
 
 export function createHolding(ctx: Ctx, input: HoldingInput): { ops: Op[]; holding: Holding } {
@@ -45,6 +48,7 @@ export function createHolding(ctx: Ctx, input: HoldingInput): { ops: Op[]; holdi
   if (!(input.kind in HOLDING_KIND_LABEL)) fail('Choose what it is.', 'kind');
   const date = input.date ?? ctx.today;
   checkValue(input.valueCents, date, ctx.today, isDebtKind(input.kind));
+  const owner = checkOwner(ctx.data, input.ownerId);
   const holding: Holding = {
     id: ctx.newId('hold'),
     name,
@@ -52,6 +56,7 @@ export function createHolding(ctx: Ctx, input: HoldingInput): { ops: Op[]; holdi
     currency: ctx.data.settings.baseCurrency,
     values: [{ date, cents: input.valueCents, at: ctx.now }],
     archived: false,
+    ...(owner ? { ownerId: owner } : {}),
     createdAt: ctx.now,
     updatedAt: ctx.now,
   };
@@ -130,6 +135,8 @@ export interface NetWorthItem {
   /** Holdings: the value is more than 90 days old. */
   stale?: boolean;
   archived?: boolean;
+  /** Phase 19b: "Shared" or the person's name; only set once someone has been added to the household. */
+  owner?: string;
 }
 
 export interface NetWorthGroup {
@@ -148,6 +155,8 @@ export interface NetWorthPoint {
 export interface NetWorthView {
   currency: CurrencyCode;
   today: ISODate;
+  /** Phase 19b: whose net worth this is. */
+  owner: OwnerFilter;
   netCents: Cents;
   assetsCents: Cents;
   debtsCents: Cents;
@@ -217,14 +226,22 @@ function trendDates(since: ISODate, today: ISODate): ISODate[] {
   return out;
 }
 
-export function netWorthView(data: WorkspaceData, today: ISODate): NetWorthView {
+/**
+ * Phase 19b: `owner` limits everything (totals, groups, trend, the closed list, the currency note) to one person's
+ * accounts and holdings, or to the shared ones. 'all' (the default) is the whole household, exactly as before.
+ * Shared items are never divided between people.
+ */
+export function netWorthView(data: WorkspaceData, today: ISODate, owner: OwnerFilter = 'all'): NetWorthView {
   const currency = data.settings.baseCurrency;
-  const accounts = data.accounts.filter((a) => a.currency === currency);
-  const holdings = data.holdings.filter((h) => h.currency === currency && h.values.length > 0);
+  const mine = <T extends { ownerId?: ID }>(x: T) => matchesOwner(data, x, owner);
+  const named = data.people.length > 0;
+  const accounts = data.accounts.filter((a) => a.currency === currency && mine(a));
+  const holdings = data.holdings.filter((h) => h.currency === currency && h.values.length > 0 && mine(h));
   const otherCurrency = [
-    ...data.accounts.filter((a) => a.currency !== currency && !a.archived).map((a) => a.name),
-    ...data.holdings.filter((h) => h.currency !== currency && !h.archived).map((h) => h.name),
+    ...data.accounts.filter((a) => a.currency !== currency && !a.archived && mine(a)).map((a) => a.name),
+    ...data.holdings.filter((h) => h.currency !== currency && !h.archived && mine(h)).map((h) => h.name),
   ];
+  const ownerOfAccount = (id: ID) => (named ? { owner: ownerName(data, accounts.find((a) => a.id === id)!) } : {});
 
   const summary = balanceSummary(accounts, data.transactions, today, currency);
   const groups = new Map<NetWorthGroupKey, NetWorthGroup>();
@@ -237,7 +254,7 @@ export function netWorthView(data: WorkspaceData, today: ISODate): NetWorthView 
   };
   for (const l of summary.lines) {
     const card = l.type === 'credit_card';
-    add(card ? 'cards' : 'cash', { id: l.accountId, source: 'account', name: l.name, cents: card ? 0 - l.balanceCents : l.balanceCents, ...(l.archived ? { archived: true } : {}) });
+    add(card ? 'cards' : 'cash', { id: l.accountId, source: 'account', name: l.name, cents: card ? 0 - l.balanceCents : l.balanceCents, ...(l.archived ? { archived: true } : {}), ...ownerOfAccount(l.accountId) });
   }
   let holdingAssets = 0;
   let holdingDebts = 0;
@@ -247,7 +264,7 @@ export function netWorthView(data: WorkspaceData, today: ISODate): NetWorthView 
     const last = h.values.filter((x) => x.date <= today).at(-1);
     if (isDebtKind(h.kind)) holdingDebts += v;
     else holdingAssets += v;
-    add(h.kind, { id: h.id, source: 'holding', name: h.name, cents: v, ...(last ? { asOf: last.date, stale: diffDays(today, last.date) > STALE_DAYS } : {}) });
+    add(h.kind, { id: h.id, source: 'holding', name: h.name, cents: v, ...(last ? { asOf: last.date, stale: diffDays(today, last.date) > STALE_DAYS } : {}), ...(named ? { owner: ownerName(data, h) } : {}) });
   }
   // a closed holding is 0 from its closing date, but a later value (entered after closing) would still count: keep totals exact
   for (const h of holdings) {
@@ -275,13 +292,14 @@ export function netWorthView(data: WorkspaceData, today: ISODate): NetWorthView 
   return {
     currency,
     today,
+    owner,
     netCents: assetsCents - debtsCents,
     assetsCents,
     debtsCents,
     liquidCents: summary.netCents,
     groups: sorted,
     otherCurrency,
-    closed: data.holdings.filter((h) => h.archived),
+    closed: data.holdings.filter((h) => h.archived && mine(h)),
     trend: { points, since: points.length ? points[0]!.date : null, changeCents: points.length ? points[points.length - 1]!.netCents - points[0]!.netCents : null },
     empty: data.accounts.length === 0 && data.holdings.length === 0,
   };

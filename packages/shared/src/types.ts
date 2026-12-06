@@ -40,6 +40,19 @@ export interface Account {
    * Never used in any calculation; balances still come from the opening balance plus transactions and adjustments.
    */
   balanceConfirmation?: { date: ISODate; postedCents: Cents; at: number };
+  /** Phase 19b: the household member it belongs to (`Person.id`). Absent = shared. Only net worth reads it. */
+  ownerId?: ID;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/**
+ * Phase 19b (owner: "household owners"): a person in the household, so accounts and assets can be marked as theirs or
+ * shared and net worth can be seen per person. A label only: no login, no permissions, nothing is split or divided.
+ */
+export interface Person {
+  id: ID;
+  name: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -70,6 +83,8 @@ export interface Holding {
   values: HoldingValue[];
   /** "Sold or paid off": hidden from the list; its history still counts in the net worth trend. */
   archived: boolean;
+  /** Phase 19b: the household member it belongs to (`Person.id`). Absent = shared. */
+  ownerId?: ID;
   createdAt: number;
   updatedAt: number;
 }
@@ -423,6 +438,8 @@ export interface WorkspaceData {
   stsSnapshots: StsSnapshot[];
   /** Phase 19a. Added like `insightStates`: no schema version change; older apps skip this table and keep its rows. */
   holdings: Holding[];
+  /** Phase 19b. Added like `holdings`: no schema version change; older apps skip this table and keep its rows. */
+  people: Person[];
 }
 
 export type TableName =
@@ -436,7 +453,8 @@ export type TableName =
   | 'mappingProfiles'
   | 'insightStates'
   | 'stsSnapshots'
-  | 'holdings';
+  | 'holdings'
+  | 'people';
 
 export const TABLES: readonly TableName[] = [
   'accounts',
@@ -450,4 +468,5 @@ export const TABLES: readonly TableName[] = [
   'insightStates',
   'stsSnapshots',
   'holdings',
+  'people',
 ] as const;

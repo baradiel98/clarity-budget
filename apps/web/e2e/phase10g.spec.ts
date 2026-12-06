@@ -60,7 +60,7 @@ test('Settings on phones: the sections are one grouped list (no icon squares, Ph
   await sample(page, 390);
   await go(page, '/settings');
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
-  await expect(nav.getByRole('link')).toHaveText(['Accounts', 'Categories', 'Preferences', 'Security', 'Backup & export', 'Import history', 'Privacy & data']);
+  await expect(nav.getByRole('link')).toHaveText(['Accounts', 'Household', 'Categories', 'Preferences', 'Security', 'Backup & export', 'Import history', 'Privacy & data']); // Phase 19b: Household after Accounts
   for (const sq of await nav.locator('.sq').all()) await expect(sq).toBeHidden();
   const xs = await nav.getByRole('link').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
   expect(new Set(xs).size).toBe(1); // one column

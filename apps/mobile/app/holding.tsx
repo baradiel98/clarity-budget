@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { closeHolding, createHolding, deleteHolding, NET_WORTH_UI as UI, removeHoldingValue, renameHolding, setHoldingValue } from '@clarity/data';
+import { closeHolding, createHolding, deleteHolding, NET_WORTH_UI as UI, removeHoldingValue, renameHolding, setHoldingOwner, setHoldingValue } from '@clarity/data';
+import { OwnerChips, ownerValue } from '../src/ui/OwnerChips';
 import { centsToDecimalString, formatShortDate, HOLDING_ASSET_KINDS, HOLDING_DEBT_KINDS, HOLDING_KIND_LABEL, isDebtKind, parseAmountDetailed, type Holding, type HoldingKind } from '@clarity/shared';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { AmountNote } from '../src/ui/AmountNote';
@@ -20,13 +21,13 @@ import { FONT, useTheme } from '../src/ui/theme';
  * Rename / Sold or Paid off / Remove. Every change is a shared command, so it can be undone.
  */
 export default function HoldingScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, owner } = useLocalSearchParams<{ id?: string; owner?: string }>();
   const data = useData();
   const h = id ? data.holdings.find((x) => x.id === id) : undefined;
   const insets = useSafeAreaInsets();
   return (
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32, gap: 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-      {id && !h ? <T color="textSecondary">This item was removed.</T> : h ? <Update h={h} /> : <Add />}
+      {id && !h ? <T color="textSecondary">This item was removed.</T> : h ? <Update h={h} /> : <Add defaultOwner={ownerValue(data, owner)} />}
     </ScrollView>
   );
 }
@@ -40,7 +41,7 @@ function Header({ title }: { title: string }) {
   );
 }
 
-function Add() {
+function Add({ defaultOwner }: { defaultOwner: string }) {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
@@ -49,12 +50,13 @@ function Add() {
   const [name, setName] = useState('');
   const [value, setValue] = useState('');
   const [date, setDate] = useState(today);
+  const [owner, setOwner] = useState(defaultOwner);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const debt = isDebtKind(kind);
   const save = async () => {
     const p = parseAmountDetailed(value, cur);
     if (!p.ok) return setErrors({ value: p.message });
-    const r = await run((ctx) => createHolding(ctx, { name, kind, valueCents: p.cents, date }), { undoLabel: debt ? 'Add debt' : 'Add asset' });
+    const r = await run((ctx) => createHolding(ctx, { name, kind, valueCents: p.cents, date, ownerId: owner || null }), { undoLabel: debt ? 'Add debt' : 'Add asset' });
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((e) => [e.field, e.message])));
     else router.back();
   };
@@ -76,6 +78,7 @@ function Add() {
         <AmountNote text={value} currency={cur} />
       </Field>
       <Field label="As of" hint={UI.dateHint} error={errors.date}><DateField label="As of" value={date} onChange={setDate} maximum={today} testID="nw-date" /></Field>
+      <OwnerChips data={data} value={owner} onChange={setOwner} testID="nw-owner" />
       <T variant="footnote" color="textSecondary">{UI.addCallout}</T>
       {errors.form && <T color="negative">{errors.form}</T>}
       <Button title="Add" onPress={() => void save()} testID="nw-save" />
@@ -84,6 +87,7 @@ function Add() {
 }
 
 function Update({ h }: { h: Holding }) {
+  const data = useData();
   const { today } = useSession();
   const run = useRun();
   const { store } = useStore();
@@ -125,6 +129,7 @@ function Update({ h }: { h: Holding }) {
       </Field>
       <Field label="As of"><DateField label="As of" value={date} onChange={setDate} maximum={today} /></Field>
       <Button title="Save" onPress={() => void save()} testID="nw-value-save" />
+      <OwnerChips data={data} value={ownerValue(data, h.ownerId)} onChange={(o) => void run((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: 'Change owner' })} testID="nw-owner" />
       <View testID="nw-history">
         <T variant="footnote" color="textSecondary" style={{ fontFamily: FONT.semibold, marginBottom: 4 }}>History</T>
         {[...h.values].reverse().map((x, i) => (

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { accountUsage, adjustBalance, archiveAccount, archiveBalanceReview, createAccount, markTransactionPosted, previewBalanceUpdate, updateAccount } from '@clarity/data';
+import { accountUsage, adjustBalance, archiveAccount, archiveBalanceReview, createAccount, markTransactionPosted, ownerName, previewBalanceUpdate, updateAccount } from '@clarity/data';
+import { OwnerChips, ownerValue } from '../../src/ui/OwnerChips';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatCents, formatShortDate, parseBalanceEntry, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type CardBalanceMode } from '@clarity/shared';
 import { useToast } from '../../src/ui/Toast';
@@ -32,12 +33,14 @@ export default function Accounts() {
   const [error, setError] = useState<string | null>(null);
   const [cardMode, setCardMode] = useState<CardBalanceMode>('owed');
   const [adjust, setAdjust] = useState<{ id: string } | null>(null);
+  const [owning, setOwning] = useState<string | null>(null); // Phase 19b: account whose owner is being chosen
+  const [owner, setOwner] = useState('');
 
   const add = async () => {
     // Phase 4A.5.8: signed balances; cards as Owed / In credit (same parser as web)
     const parsed = parseBalanceEntry(balance, cur, type === 'credit_card' ? cardMode : undefined, true);
     if (!parsed.ok) return setError(parsed.message);
-    const r = await run((ctx) => createAccount(ctx, { name, type, currentBalanceCents: parsed.cents, spendable: type === 'credit_card' ? false : spendable }));
+    const r = await run((ctx) => createAccount(ctx, { name, type, currentBalanceCents: parsed.cents, spendable: type === 'credit_card' ? false : spendable, ownerId: owner || null }));
     if (!r.ok) return setError(r.errors[0]?.message ?? '');
     setAdding(false);
     setName('');
@@ -52,13 +55,15 @@ export default function Accounts() {
           return (
             <View key={a.id}>
               <ListRow
-                last={i === data.accounts.length - 1 && adjust?.id !== a.id}
+                last={i === data.accounts.length - 1 && adjust?.id !== a.id && owning !== a.id}
                 title={`${a.name}${a.archived ? ' (archived)' : ''}`}
-                subtitle={`${TYPE[a.type]}${a.type !== 'credit_card' ? (a.spendable ? ' · counts as available cash' : ' · not counted as cash') : bal > 0 ? ' · in credit' : ' · owed'}`}
+                subtitle={`${TYPE[a.type]}${a.type !== 'credit_card' ? (a.spendable ? ' · counts as available cash' : ' · not counted as cash') : bal > 0 ? ' · in credit' : ' · owed'}${data.people.length ? ` · ${ownerName(data, a)}` : ''}`}
+                testID={`account-row-${a.id}`}
                 right={<Money cents={a.type === 'credit_card' ? Math.abs(bal) : bal} currency={cur} style={{ fontFamily: 'Inter_600SemiBold' }} />}
                 onPress={() =>
                   Alert.alert(a.name, undefined, [
                     { text: 'Update balance', onPress: () => setAdjust({ id: a.id }) },
+                    ...(data.people.length ? [{ text: 'Belongs to…', onPress: () => setOwning(a.id) }] : []),
                     ...(a.type !== 'credit_card' ? [{ text: a.spendable ? 'Don’t count as available cash' : 'Count as available cash', onPress: () => void run((ctx) => updateAccount(ctx, a.id, { spendable: !a.spendable })) }] : []),
                     {
                       text: a.archived ? 'Restore' : 'Archive',
@@ -75,6 +80,11 @@ export default function Accounts() {
                 }
               />
               {adjust?.id === a.id && <UpdateBalancePanel account={a} onDone={() => setAdjust(null)} />}
+              {owning === a.id && (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
+                  <OwnerChips data={data} value={ownerValue(data, a.ownerId)} testID="account-owner" onChange={(o) => void run((ctx) => updateAccount(ctx, a.id, { ownerId: o || null }), { undoLabel: 'Change owner' }).then((r) => { if (r.ok) setOwning(null); })} />
+                </View>
+              )}
             </View>
           );
         })}
@@ -87,6 +97,7 @@ export default function Accounts() {
             {type === 'credit_card' && <Segmented label="Card balance" value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: 'Owed' }, { value: 'credit', label: 'In credit' }]} />}
             <Field label={type === 'credit_card' ? (cardMode === 'owed' ? 'Amount owed today' : 'Credit on the card today') : 'Balance today'} hint={type === 'credit_card' ? CARD_BALANCE_ENTRY_HINT : BALANCE_ENTRY_HINT}><Input testID="new-account-balance" value={balance} onChangeText={(t) => setBalance(t.replace(/[^\d.,\-\u2212]/g, ''))} keyboardType="numbers-and-punctuation" placeholder="0.00" /><AmountNote text={balance} currency={cur} signed={type !== 'credit_card'} /></Field>
             {type !== 'credit_card' && <Check label="Count toward available cash and Safe to Spend" value={spendable} onChange={setSpendable} />}
+            <OwnerChips data={data} value={owner} onChange={setOwner} testID="new-account-owner" />
             {type === 'credit_card' && <T variant="footnote" color="textSecondary">Card purchases count as spending when they happen; paying the card is a transfer, so nothing is counted twice.</T>}
             {error && <T color="negative">{error}</T>}
             <Button title="Add account" onPress={() => void add()} />

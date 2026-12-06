@@ -3,7 +3,8 @@ import { Landmark } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { NET_WORTH_UI as UI, netWorthChangeLine, netWorthView, restoreHolding, deleteHolding, type NetWorthGroup, type NetWorthPoint } from '@clarity/data';
+import { HOUSEHOLD_UI, NET_WORTH_UI as UI, netWorthChangeLine, netWorthView, ownerFilters, restoreHolding, deleteHolding, type NetWorthGroup, type NetWorthPoint, type OwnerFilter } from '@clarity/data';
+import { Chip } from '../src/ui/Chip';
 import { DESTINATIONS, formatCents, formatShortDate, HOLDING_KIND_LABEL } from '@clarity/shared';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
@@ -23,13 +24,18 @@ import { FONT, useTheme } from '../src/ui/theme';
 export default function NetWorthScreen() {
   const data = useData();
   const { today } = useSession();
-  const v = useMemo(() => netWorthView(data, today), [data, today]);
+  // Phase 19b: whose net worth (offered once someone is in the household)
+  const filters = useMemo(() => ownerFilters(data), [data]);
+  const [picked, setPicked] = useState<OwnerFilter>('all');
+  const owner: OwnerFilter = filters.some((f) => f.value === picked) ? picked : 'all';
+  const ownerLabel = filters.find((f) => f.value === owner)?.label;
+  const v = useMemo(() => netWorthView(data, today, owner), [data, today, owner]);
   const cur = v.currency;
   const [showClosed, setShowClosed] = useState(false);
   const run = useRun();
   const { store } = useStore();
   const toast = useToast();
-  const add = () => router.push('/holding' as never);
+  const add = () => router.push(owner === 'all' || owner === 'shared' ? ('/holding' as never) : ({ pathname: '/holding', params: { owner } } as never));
   const edit = (id: string) => router.push({ pathname: '/holding', params: { id } } as never);
   const remove = (id: string, name: string) => Alert.alert(UI.removeConfirm(name), undefined, [
     { text: 'Cancel', style: 'cancel' },
@@ -38,8 +44,16 @@ export default function NetWorthScreen() {
 
   return (
     <SubScreen title={DESTINATIONS.netWorth.title} backLabel={null}>
+      {filters.length > 0 && (
+        <View style={{ gap: 6 }} testID="nw-filter" accessibilityLabel={HOUSEHOLD_UI.filterLabel}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {filters.map((f) => <Chip key={f.value} label={f.label} on={f.value === owner} onPress={() => setPicked(f.value)} />)}
+          </View>
+          {owner !== 'all' && <T variant="footnote" color="textSecondary" testID="nw-filter-note">{HOUSEHOLD_UI.filteredNote(ownerLabel!)}</T>}
+        </View>
+      )}
       <Card testID="nw-hero">
-        <T variant="callout" color="textTertiary">Net worth</T>
+        <T variant="callout" color="textTertiary" testID="nw-whose">{owner === 'all' ? 'Net worth' : `Net worth · ${ownerLabel}`}</T>
         <Money cents={v.netCents} currency={cur} variant="hero" splitCents testID="nw-total" numberOfLines={1} adjustsFontSizeToFit />
         <T variant="footnote" color="textSecondary" testID="nw-change">{netWorthChangeLine(v)}</T>
         {v.trend.points.length > 1 && <Chart points={v.trend.points} currency={cur} />}
@@ -61,8 +75,8 @@ export default function NetWorthScreen() {
         </Card>
       ) : (
         <>
-          <Side title="What you own" testID="nw-own" total={v.assetsCents} groups={v.groups.filter((g) => g.side === 'asset')} cur={cur} today={today} onUpdate={edit} />
-          <Side title="What you owe" testID="nw-owe" total={v.debtsCents} groups={v.groups.filter((g) => g.side === 'debt')} cur={cur} today={today} onUpdate={edit} />
+          <Side title="What you own" testID="nw-own" total={v.assetsCents} groups={v.groups.filter((g) => g.side === 'asset')} cur={cur} today={today} onUpdate={edit} showOwner={owner === 'all'} />
+          <Side title="What you owe" testID="nw-owe" total={v.debtsCents} groups={v.groups.filter((g) => g.side === 'debt')} cur={cur} today={today} onUpdate={edit} showOwner={owner === 'all'} />
         </>
       )}
       {v.closed.length > 0 && (
@@ -93,7 +107,7 @@ function Figure({ k, cents, cur, testID }: { k: string; cents: number; cur: stri
   );
 }
 
-function Side({ title, testID, total, groups, cur, today, onUpdate }: { title: string; testID: string; total: number; groups: NetWorthGroup[]; cur: string; today: string; onUpdate: (id: string) => void }) {
+function Side({ title, testID, total, groups, cur, today, onUpdate, showOwner }: { title: string; testID: string; total: number; groups: NetWorthGroup[]; cur: string; today: string; onUpdate: (id: string) => void; showOwner: boolean }) {
   const { c } = useTheme();
   return (
     <Card title={title} right={<Money cents={total} currency={cur} style={{ fontFamily: FONT.semibold }} />} testID={testID}>
@@ -110,7 +124,7 @@ function Side({ title, testID, total, groups, cur, today, onUpdate }: { title: s
               <>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T numberOfLines={1} style={{ flexShrink: 1 }}>{it.name}</T>{it.archived && <Badge label="Archived" />}</View>
-                  <T variant="footnote" color={it.stale ? 'warning' : 'textTertiary'}>{holding ? UI.asOf(it.asOf!, today, !!it.stale) : 'Account balance'}</T>
+                  <T variant="footnote" color={it.stale ? 'warning' : 'textTertiary'}>{holding ? UI.asOf(it.asOf!, today, !!it.stale) : 'Account balance'}{showOwner && it.owner ? ` · ${it.owner}` : ''}</T>
                 </View>
                 <Money cents={it.cents} currency={cur} style={{ fontFamily: FONT.semibold }} />
                 {holding && <T color="accent" style={{ fontFamily: FONT.semibold }}>Update</T>}

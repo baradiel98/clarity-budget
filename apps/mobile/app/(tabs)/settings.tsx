@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Activity, Database, FileUp, KeyRound, Landmark, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Wallet } from 'lucide-react-native';
+import { Activity, Database, FileUp, KeyRound, Landmark, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Users, Wallet } from 'lucide-react-native';
+import { householdPeople, HOUSEHOLD_UI } from '@clarity/data';
 import { DESTINATIONS, NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
 import { confirmWipe } from '../../src/features/Lock';
-import { useSession, useStore } from '../../src/state/session';
+import { useData, useSession, useStore } from '../../src/state/session';
 import { Card } from '../../src/ui/Card';
 import { IconBubble, ListRow } from '../../src/ui/ListRow';
 import { Screen } from '../../src/ui/Screen';
@@ -11,6 +12,7 @@ import { useTheme } from '../../src/ui/theme';
 
 export default function SettingsTab() {
   const s = useSession();
+  const data = useData();
   const { demo } = useStore();
   const { c } = useTheme();
   const ic = (I: typeof Wallet, color = c.textSecondary) => <IconBubble><I size={17} color={color} /></IconBubble>;
@@ -29,6 +31,7 @@ export default function SettingsTab() {
       <T variant="footnote" color="textSecondary">{NO_SYNC_NOTICE}</T>
       <Card>
         <ListRow icon={ic(Wallet)} title="Accounts" onPress={go('/manage/accounts')} chevron />
+        <ListRow icon={ic(Users)} title={HOUSEHOLD_UI.title} subtitle={data.people.length ? householdPeople(data).map((p) => p.name).join(', ') : 'Who owns what, for net worth'} onPress={go('/manage/household')} chevron testID="more-household" />
         <ListRow icon={ic(Tags)} title="Categories" onPress={go('/manage/categories')} chevron />
         <ListRow icon={ic(SlidersHorizontal)} title="Preferences" subtitle="Reserve, appearance, auto-lock" onPress={go('/manage/preferences')} chevron last />
       </Card>

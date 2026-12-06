@@ -1,7 +1,7 @@
-import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, Fingerprint, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, Fingerprint, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { passkeySupport } from '../platform/passkey';
-import { accountUsage, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, PAUSE_NOTE, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
+import { accountUsage, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
 import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
@@ -22,13 +22,14 @@ import { DeleteEverything } from './Lock';
 import { PassphraseFields, passphraseValid } from './Passphrase';
 import { RecoveryKeyStep } from './RecoveryKey';
 import { Spinner } from '../ui/Spinner';
+import { OwnerSelect } from '../ui/OwnerSelect';
 
 const SECTIONS = [
-  ['accounts', 'Accounts'], ['categories', 'Categories'], ['preferences', 'Preferences'], ['security', 'Security'],
+  ['accounts', 'Accounts'], ['household', 'Household'], ['categories', 'Categories'], ['preferences', 'Preferences'], ['security', 'Security'],
   ['backup', 'Backup & export'], ['imports', 'Import history'], ['data', 'Privacy & data'],
 ] as const;
 /** Phase 10G: an iOS-style icon square per section (Settings reads like a grouped list on phones). */
-const SECTION_ICON: Record<(typeof SECTIONS)[number][0], LucideIcon> = { accounts: Landmark, categories: Tags, preferences: SlidersHorizontal, security: Lock, backup: Download, imports: FileClock, data: ShieldCheck };
+const SECTION_ICON: Record<(typeof SECTIONS)[number][0], LucideIcon> = { accounts: Landmark, household: Users, categories: Tags, preferences: SlidersHorizontal, security: Lock, backup: Download, imports: FileClock, data: ShieldCheck };
 
 const TYPE_LABEL: Record<AccountType, string> = { checking: 'Checking', savings: 'Savings', cash: 'Cash', credit_card: 'Credit card' };
 
@@ -70,7 +71,7 @@ export function Settings() {
                   <div key={a.id} className="kv">
                     <div>
                       <div style={{ fontWeight: 500 }}>{a.name} {a.archived && <span className="badge">Archived</span>} {data.settings.defaultAccountId === a.id && <span className="badge accent">Default</span>}</div>
-                      <div className="hint">{TYPE_LABEL[a.type]}{a.type !== 'credit_card' ? (a.spendable ? ' · counts as available cash' : ' · not counted as available cash') : ''}</div>
+                      <div className="hint">{TYPE_LABEL[a.type]}{a.type !== 'credit_card' ? (a.spendable ? ' · counts as available cash' : ' · not counted as available cash') : ''}{data.people.length > 0 && <span data-testid={`account-owner-${a.id}`}> · {ownerName(data, a)}</span>}</div>
                     </div>
                     <div className="row">
                       <span className="num" style={{ fontWeight: 600 }}>{a.type === 'credit_card' ? (bal > 0 ? <>In credit <Money cents={bal} currency={cur} /></> : <>Owed <Money cents={-bal} currency={cur} /></>) : <Money cents={bal} currency={cur} />}</span>
@@ -89,6 +90,8 @@ export function Settings() {
               })}
             </div>
           </section>
+
+          <HouseholdCard />
 
           <section className="card" id="categories">
             <div className="card-head"><h2 className="t-title2">Categories</h2><button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'category' })}><Plus size={14} /> Add category</button></div>
@@ -289,12 +292,13 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
   const [balance, setBalance] = useState('');
   const [cardMode, setCardMode] = useState<CardBalanceMode>('owed');
   const [spendable, setSpendable] = useState(account?.spendable ?? true);
+  const [owner, setOwner] = useState<string>(account?.ownerId && data.people.some((p) => p.id === account.ownerId) ? account.ownerId : '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = async () => {
     // Phase 4A.5.8: signed balances (overdrawn accounts are negative); cards are entered as Owed / In credit.
     const parsed = parseBalanceEntry(balance, cur, type === 'credit_card' ? cardMode : undefined, true);
     if (!account && !parsed.ok) return setErrors({ balance: parsed.message });
-    const r = await run((ctx) => (account ? updateAccount(ctx, account.id, { name, ...(type !== 'credit_card' ? { spendable } : {}) }) : createAccount(ctx, { name, type, currentBalanceCents: parsed.ok ? parsed.cents : 0, spendable: type === 'credit_card' ? false : spendable })));
+    const r = await run((ctx) => (account ? updateAccount(ctx, account.id, { name, ...(type !== 'credit_card' ? { spendable } : {}), ...(data.people.length ? { ownerId: owner || null } : {}) }) : createAccount(ctx, { name, type, currentBalanceCents: parsed.ok ? parsed.cents : 0, spendable: type === 'credit_card' ? false : spendable, ownerId: owner || null })));
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((e) => [e.field, e.message])));
     else onClose();
   };
@@ -308,9 +312,65 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
         {type !== 'credit_card' && (
           <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>Count toward available cash and Safe to Spend<br /><span className="hint">Turn off for savings you don't want to spend from.</span></span></label>
         )}
+        {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
         {type === 'credit_card' && <div className="callout">Card purchases are tracked as spending when they happen. Paying the card is a transfer, so it's never counted twice. Schedule a card payment in Planning so Safe to Spend accounts for it.</div>}
       </form>
     </Dialog>
+  );
+}
+
+/** Phase 19b: the people in the household (labels only). */
+function HouseholdCard() {
+  const data = useData();
+  const run = useRun();
+  const { store } = useStore();
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const people = householdPeople(data);
+  const owns = (id: string) => data.accounts.filter((a) => a.ownerId === id).length + data.holdings.filter((h) => h.ownerId === id).length;
+  const add = async () => {
+    const r = await run((ctx) => addPerson(ctx, name), { undoLabel: 'Add person' });
+    if (!r.ok) return setError(r.errors[0]?.message ?? 'Could not add');
+    setName('');
+    setError(null);
+  };
+  return (
+    <section className="card" id="household" data-testid="household">
+      <div className="card-head"><h2 className="t-title2">{HOUSEHOLD_UI.title}</h2></div>
+      <p className="hint" style={{ marginTop: 0 }}>{HOUSEHOLD_UI.intro}</p>
+      <div className="list">
+        {people.length === 0 && <div className="hint" data-testid="household-empty">{HOUSEHOLD_UI.empty}</div>}
+        {people.map((p) => {
+          const n = owns(p.id);
+          return (
+            <div key={p.id} className="kv" data-testid="household-person">
+              <div>
+                <div style={{ fontWeight: 500 }}>{p.name}</div>
+                <div className="hint">{n === 0 ? 'Nothing marked as theirs yet' : `${n} account${n === 1 ? '' : 's'} or asset${n === 1 ? '' : 's'}`}</div>
+              </div>
+              <div className="row">
+                <button className="icon-btn" aria-label={`Rename ${p.name}`} onClick={() => {
+                  const next = window.prompt('Rename', p.name);
+                  if (next !== null) void run((ctx) => renamePerson(ctx, p.id, next), { undoLabel: 'Rename' }).then((r) => { if (!r.ok) toast({ message: r.errors[0]?.message ?? 'Could not rename' }); });
+                }}><Pencil size={15} /></button>
+                <button className="icon-btn" aria-label={`Remove ${p.name}`} onClick={() => {
+                  if (!window.confirm(HOUSEHOLD_UI.removeConfirm(p.name))) return;
+                  void run((ctx) => removePerson(ctx, p.id), { undoLabel: `Removed ${p.name}` }).then((r) => { if (r.ok) toast({ message: `Removed ${p.name}`, action: { label: 'Undo', run: () => void store.undo() } }); });
+                }}><Trash2 size={15} /></button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <form className="row" style={{ gap: 8, marginTop: 12, alignItems: 'flex-start' }} onSubmit={(e) => { e.preventDefault(); void add(); }}>
+        <div className="grow">
+          <input className="input" aria-label="Name of a person in your household" placeholder={HOUSEHOLD_UI.placeholder} value={name} onChange={(e) => { setName(e.target.value); setError(null); }} data-testid="household-name" />
+          {error && <div className="hint neg" role="alert" data-testid="household-error">{error}</div>}
+        </div>
+        <button className="btn btn-secondary" type="submit" data-testid="household-add"><Plus size={14} /> {HOUSEHOLD_UI.add}</button>
+      </form>
+    </section>
   );
 }
 

@@ -1641,10 +1641,32 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Tests:** e2e `phase19c.spec.ts` (3), mobile `home-bank-today.test.tsx` (2), unit `phase19c-bank-today.test.ts` (2).
   Device checks: docs/device-test-script.md 2h (NOT RUN).
 
+## Phase 19b (2026-12-06): Household owners (web + native)
+- **Owner request:** "Start with net worth, then the household owners" (19a done first).
+- **Verified implementation:**
+  - New `people` table (`Person`: id, name). Added like `holdings`: no schema version change, so older apps skip it.
+  - Optional `ownerId` on `Account` and `Holding`; absent = **Shared**. Commands in `packages/data/src/household.ts`:
+    addPerson, renamePerson, removePerson (their things become Shared, one undoable step), setAccountOwner,
+    setHoldingOwner; `updateAccount`, `createAccount` and `createHolding` take `ownerId` (null = shared).
+  - Rules: names trimmed, unique (any case), not "Shared", up to 40 characters, at most 8 people; an owner that isn't a
+    person is refused. People sort by when they were added.
+  - `netWorthView(data, today, owner)`: 'all' (default, unchanged), 'shared' or a person's id. Totals, groups, trend,
+    closed list and currency note all follow the filter. Each person + Shared always adds up to Everyone.
+  - Web: Settings → Household (add, rename, remove with Undo); "Belongs to" in the account dialog and the asset
+    add/update dialogs (update saves at once); a filter (Everyone · each person · Shared) between the Net worth title
+    and its panel; " · Alex" / " · Shared" on each item when viewing Everyone. Nothing shows until someone is added.
+  - Mobile: More → Household; "Belongs to…" in an account's menu; owner chips in the new-account form and the
+    asset modal; filter chips on Net worth.
+- **Decisions (mine, reversible):** owners are labels only: Safe to Spend, budgets, forecasts and Home include
+  everything (tested: unchanged). No splitting of shared items (as agreed). Up to 8 people.
+- **Tests:** unit `phase19b-household.test.ts` (11), e2e `phase19b.spec.ts` (5), mobile `household.test.tsx` (8), all
+  hand-worked. Device checks: docs/device-test-script.md 2i (NOT RUN).
+- **Not done:** Ask doesn't answer "Alex's net worth"; transactions have no owner (not requested).
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners → Spanish (infra + landing + shell/Home, then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → Spanish (infra + landing + shell/Home, then the rest).

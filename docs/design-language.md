@@ -924,3 +924,10 @@ A plain grouped list right after Safe to Spend: account name on the left, posted
 row style as Home's Accounts list), a 13 px pending line under the name only when something is pending, and one 13 px
 note at the end. Heading on the left, the "Check against my bank" link on the right, as the other Home section titles.
 No total row and no hero figure: Safe to Spend stays the one large number on Home.
+
+## Phase 19b: Household owners
+
+Owners stay out of the way until someone is added: no filter, no "Shared" labels, no owner field before that. Net worth
+puts the filter (segmented on web, chips on the phone) between the page title and the figure it changes, with one
+13 px line saying what is left out. Item rows add " · Name" to their existing hint line instead of a badge. The owner
+field is a select on web and chips on the phone, with Shared last.

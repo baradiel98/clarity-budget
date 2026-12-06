@@ -280,6 +280,15 @@ be locked). Do it on one phone and one computer.
 | B2 | Compare with your real bank app | Each amount matches; if not, record which account and both amounts (a missing or pending transaction is the usual cause) | NOT RUN |
 | B3 | Tap **Check against my bank** | Balance by day opens for today | NOT RUN |
 
+## 2i. Household owners (about 5 minutes; NOT RUN)
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| H1 | Settings (web) or More → Household (phone): add two names | Both listed; the same name again is refused | NOT RUN |
+| H2 | Mark one account as the first person's (web: edit the account; phone: tap it → Belongs to…) | The account row ends with that name | NOT RUN |
+| H3 | Net worth → tap each name, then Shared | The amounts for each name plus Shared add up to Everyone | NOT RUN |
+| H4 | Remove a person, then Undo | Their things become Shared; Undo brings the person and their things back | NOT RUN |
+| H5 | Check Home | Safe to Spend is the same as before any owners were set | NOT RUN |
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|

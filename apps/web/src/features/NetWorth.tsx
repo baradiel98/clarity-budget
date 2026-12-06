@@ -1,7 +1,7 @@
 import { Archive, ArchiveRestore, Landmark, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  closeHolding, createHolding, deleteHolding, NET_WORTH_UI as UI, netWorthChangeLine, netWorthView, removeHoldingValue, renameHolding, restoreHolding, setHoldingValue,
+  closeHolding, createHolding, deleteHolding, HOUSEHOLD_UI, NET_WORTH_UI as UI, ownerFilters, setHoldingOwner, type OwnerFilter, netWorthChangeLine, netWorthView, removeHoldingValue, renameHolding, restoreHolding, setHoldingValue,
   type NetWorthGroup, type NetWorthPoint,
 } from '@clarity/data';
 import {
@@ -16,6 +16,8 @@ import { Field } from '../ui/Field';
 import { fitChars } from '../ui/fit';
 import { Money } from '../ui/Money';
 import { PageHero } from '../ui/PageHero';
+import { OwnerSelect } from '../ui/OwnerSelect';
+import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 
 /**
@@ -30,7 +32,12 @@ export function NetWorth() {
   const { store } = useStore();
   const toast = useToast();
   const undoable = (message: string) => toast({ message, action: { label: 'Undo', run: () => void store.undo() } });
-  const v = useMemo(() => netWorthView(data, today), [data, today]);
+  // Phase 19b: whose net worth (offered once someone is in the household)
+  const filters = useMemo(() => ownerFilters(data), [data]);
+  const [picked, setPicked] = useState<OwnerFilter>('all');
+  const owner: OwnerFilter = filters.some((f) => f.value === picked) ? picked : 'all';
+  const ownerLabel = filters.find((f) => f.value === owner)?.label;
+  const v = useMemo(() => netWorthView(data, today, owner), [data, today, owner]);
   const cur = v.currency;
   const [dialog, setDialog] = useState<{ kind: 'add' } | { kind: 'value'; holding: Holding } | null>(null);
   const holdingOf = (id: string) => data.holdings.find((h) => h.id === id)!;
@@ -57,11 +64,17 @@ export function NetWorth() {
     <div>
       <PageHero
         title={DESTINATIONS.netWorth.title}
+        controls={filters.length > 0 && (
+          <div className="nw-filter" data-testid="nw-filter">
+            <Segmented label={HOUSEHOLD_UI.filterLabel} value={owner} onChange={setPicked} options={filters} />
+            {owner !== 'all' && <p className="hint" style={{ margin: 0 }} data-testid="nw-filter-note">{HOUSEHOLD_UI.filteredNote(ownerLabel!)}</p>}
+          </div>
+        )}
         actions={<button className="btn btn-primary btn-sm" onClick={() => setDialog({ kind: 'add' })} data-testid="nw-add"><Plus size={15} /> {UI.add}</button>}
         label="Net worth summary"
       >
         <div className="hero-figure">
-          <div className="k">Net worth</div>
+          <div className="k" data-testid="nw-whose">{owner === 'all' ? 'Net worth' : `Net worth · ${ownerLabel}`}</div>
           <div className="v money" data-testid="nw-total" style={fitChars(formatCents(v.netCents, cur))}><Money cents={v.netCents} currency={cur} animate splitCents tone="none" /></div>
         </div>
         <p className="hero-sub" data-testid="nw-change">{netWorthChangeLine(v)}</p>
@@ -88,8 +101,8 @@ export function NetWorth() {
           </div>
         ) : (
           <div className="grid nw-cols">
-            <Side title="What you own" id="nw-own" total={v.assetsCents} groups={own} currency={cur} today={today} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
-            <Side title="What you owe" id="nw-owe" total={v.debtsCents} groups={owe} currency={cur} today={today} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
+            <Side title="What you own" id="nw-own" total={v.assetsCents} groups={own} currency={cur} today={today} showOwner={owner === 'all'} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
+            <Side title="What you owe" id="nw-owe" total={v.debtsCents} groups={owe} currency={cur} today={today} showOwner={owner === 'all'} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
           </div>
         )}
         {v.closed.length > 0 && (
@@ -113,7 +126,7 @@ export function NetWorth() {
         </p>
       </div>
 
-      {dialog?.kind === 'add' && <AddHoldingDialog onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'add' && <AddHoldingDialog onClose={() => setDialog(null)} defaultOwner={owner === 'all' || owner === 'shared' ? '' : owner} />}
       {dialog?.kind === 'value' && <ValueDialog holding={dialog.holding} onClose={() => setDialog(null)} onRename={rename} onSoldOrPaid={(h) => { if (close(h)) setDialog(null); }} onRemove={(h) => { if (remove(h)) setDialog(null); }} />}
     </div>
   );
@@ -121,7 +134,7 @@ export function NetWorth() {
 
 interface RowActions { update: (id: string) => void }
 
-function Side({ title, id, total, groups, currency, today, actions }: { title: string; id: string; total: number; groups: NetWorthGroup[]; currency: string; today: string; actions: RowActions }) {
+function Side({ title, id, total, groups, currency, today, actions, showOwner }: { title: string; id: string; total: number; groups: NetWorthGroup[]; currency: string; today: string; actions: RowActions; showOwner: boolean }) {
   return (
     <section className="card nw-side" aria-labelledby={id} data-testid={id}>
       <div className="card-head"><h2 className="card-title" id={id}>{title}</h2><b className="num"><Money cents={total} currency={currency} tone="none" /></b></div>
@@ -135,9 +148,9 @@ function Side({ title, id, total, groups, currency, today, actions }: { title: s
                 <div>
                   <div style={{ fontWeight: 500 }}>{it.name} {it.archived && <span className="badge">Archived</span>}</div>
                   {it.source === 'account' ? (
-                    <div className="hint"><Link to="/settings">Account balance</Link></div>
+                    <div className="hint"><Link to="/settings">Account balance</Link>{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
                   ) : (
-                    <div className={`hint ${it.stale ? 'warn' : ''}`}>{UI.asOf(it.asOf!, today, !!it.stale)}</div>
+                    <div className={`hint ${it.stale ? 'warn' : ''}`}>{UI.asOf(it.asOf!, today, !!it.stale)}{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
                   )}
                 </div>
                 <div className="row">
@@ -153,7 +166,7 @@ function Side({ title, id, total, groups, currency, today, actions }: { title: s
   );
 }
 
-function AddHoldingDialog({ onClose }: { onClose: () => void }) {
+function AddHoldingDialog({ onClose, defaultOwner }: { onClose: () => void; defaultOwner: string }) {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
@@ -162,12 +175,13 @@ function AddHoldingDialog({ onClose }: { onClose: () => void }) {
   const [kind, setKind] = useState<HoldingKind>('home');
   const [value, setValue] = useState('');
   const [date, setDate] = useState(today);
+  const [owner, setOwner] = useState(defaultOwner);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const debt = isDebtKind(kind);
   const save = async () => {
     const p = parseAmountDetailed(value, cur);
     if (!p.ok) return setErrors({ value: p.message });
-    const r = await run((ctx) => createHolding(ctx, { name, kind, valueCents: p.cents, date }), { undoLabel: debt ? 'Add debt' : 'Add asset' });
+    const r = await run((ctx) => createHolding(ctx, { name, kind, valueCents: p.cents, date, ownerId: owner || null }), { undoLabel: debt ? 'Add debt' : 'Add asset' });
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((e) => [e.field, e.message])));
     else onClose();
   };
@@ -183,6 +197,7 @@ function AddHoldingDialog({ onClose }: { onClose: () => void }) {
         <Field label="Name" error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={UI.placeholder[kind]} autoFocus data-testid="nw-name" />}</Field>
         <Field label={UI.valueLabel(debt)} hint={UI.valueHint(debt)} error={errors.value}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} data-testid="nw-value" />}</Field>
         <Field label="As of" hint={UI.dateHint} error={errors.date}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} data-testid="nw-date" />}</Field>
+        {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
         <div className="callout">{UI.addCallout}</div>
       </form>
     </Dialog>
@@ -212,6 +227,7 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={UI.updateLabel(debt)} error={error}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} autoFocus data-testid="nw-update-value" />}</Field>
         <Field label="As of">{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+        {data.people.length > 0 && <OwnerSelect value={h.ownerId && data.people.some((p) => p.id === h.ownerId) ? h.ownerId : ''} onChange={(o) => void run((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: 'Change owner' })} hint="Saved as soon as you choose." />}
         <div>
           <div className="t-subhead" style={{ marginBottom: 6 }}>History</div>
           <div className="list" data-testid="nw-history">

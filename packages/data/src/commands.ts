@@ -6,6 +6,7 @@ import {
 import { accountBalance, balanceAsOfDate, expandOccurrences, inclusionProblem, occurrenceEligible, occurrenceEvidence, occurrenceLinkProblem, paymentReturnStatus, suggestOccurrenceLink, type OccurrenceSuggestion, pendingMatches, pendingPartialMatches, postedBalance, validateTransaction, validateTransferPair, type InclusionProblem, type Occurrence, type ValidationIssue } from '@clarity/engine';
 import { candidateLabel, feeOfLeg, findExactDuplicate, findMatchCandidates, findReturnCandidates, returnedBlocksFee, sameSnapshot, snapshotOf, statementReturnOptions, type CandidateSnapshot, type ImportCandidate, type ImportSettings, type MatchCandidate, type ReconciliationPreview, type StatementReturnOption } from '@clarity/import';
 import { applyOps as applyLocal, type Op } from './ops';
+import { checkOwner } from './household';
 
 /**
  * Pure commands: given the current data, return the ops to persist. Every command validates
@@ -66,6 +67,8 @@ export interface AccountInput {
    */
   currentBalanceCents: Cents;
   spendable?: boolean;
+  /** Phase 19b: a household member's id; absent or null = shared. */
+  ownerId?: ID | null;
 }
 
 export function createAccount(ctx: Ctx, input: AccountInput): { ops: Op[]; account: Account } {
@@ -73,6 +76,7 @@ export function createAccount(ctx: Ctx, input: AccountInput): { ops: Op[]; accou
   if (!name) fail('Give the account a name.', 'name');
   if (!Number.isSafeInteger(input.currentBalanceCents)) fail('Enter a valid balance.', 'balance');
   const isCard = input.type === 'credit_card';
+  const owner = checkOwner(ctx.data, input.ownerId);
   const account: Account = {
     id: ctx.newId('acct'),
     name,
@@ -82,6 +86,7 @@ export function createAccount(ctx: Ctx, input: AccountInput): { ops: Op[]; accou
     openingDate: ctx.today,
     spendable: isCard ? false : (input.spendable ?? input.type !== 'savings'),
     archived: false,
+    ...(owner ? { ownerId: owner } : {}),
     createdAt: ctx.now,
     updatedAt: ctx.now,
   };
@@ -90,10 +95,16 @@ export function createAccount(ctx: Ctx, input: AccountInput): { ops: Op[]; accou
   return { ops, account };
 }
 
-export function updateAccount(ctx: Ctx, id: ID, patch: Partial<Pick<Account, 'name' | 'spendable' | 'archived'>>): Op[] {
+export function updateAccount(ctx: Ctx, id: ID, patch: Partial<Pick<Account, 'name' | 'spendable' | 'archived'>> & { /** Phase 19b: null = shared. */ ownerId?: ID | null }): Op[] {
   const a = ctx.data.accounts.find((x) => x.id === id) ?? fail('Account not found.');
   if (patch.name !== undefined && !patch.name.trim()) fail('Give the account a name.', 'name');
-  const next: Account = { ...a, ...patch, ...(patch.name ? { name: patch.name.trim() } : {}), updatedAt: ctx.now };
+  const { ownerId, ...rest } = patch;
+  const next: Account = { ...a, ...rest, ...(patch.name ? { name: patch.name.trim() } : {}), updatedAt: ctx.now };
+  if (ownerId !== undefined) {
+    const owner = checkOwner(ctx.data, ownerId);
+    if (owner) next.ownerId = owner;
+    else delete next.ownerId;
+  }
   if (next.type === 'credit_card') next.spendable = false;
   const ops: Op[] = [{ t: 'put', table: 'accounts', value: next }];
   if (patch.archived && ctx.data.settings.defaultAccountId === id) ops.push(...updateSettings(ctx, { defaultAccountId: null }));

@@ -21,3 +21,4 @@ export * from './reportsView';
 export * from './balanceDay';
 export * from './paydays';
 export * from './netWorth';
+export * from './household';
