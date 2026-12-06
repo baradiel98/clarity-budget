@@ -22,11 +22,20 @@ describe('Phase 19d: bar style', () => {
   });
 
   it('anything else is refused', () => {
-    expect(() => updateSettings(ctxOf(), { barStyle: 'glass' as never })).toThrow('Choose Liquid or Classic.');
+    expect(() => updateSettings(ctxOf(), { barStyle: 'glass' as never })).toThrow('Choose Liquid, Clear or Classic.');
   });
 
   it('the choices both apps show, in order', () => {
     expect(BAR_STYLE_UI.label).toBe('Bar style');
-    expect(BAR_STYLE_UI.options.map((o) => o.label)).toEqual(['Liquid', 'Classic']);
+    // Phase 19f: Clear added between them
+    expect(BAR_STYLE_UI.options.map((o) => o.label)).toEqual(['Liquid', 'Clear', 'Classic']);
+    expect(BAR_STYLE_UI.options.map((o) => o.value)).toEqual(['liquid', 'clear', 'classic']);
+  });
+
+  it('Phase 19f: Clear is saved and read back; the default stays Liquid', () => {
+    const ctx = ctxOf();
+    const d = applyOps(ctx.data, updateSettings(ctx, { barStyle: 'clear' }));
+    expect(barStyleOf(d.settings)).toBe('clear');
+    expect(barStyleOf({})).toBe('liquid');
   });
 });

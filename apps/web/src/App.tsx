@@ -12,7 +12,7 @@ import { ExplainDialog } from './ui/Explain';
 import { Dialog } from './ui/Dialog';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { motion, useReducedMotion } from 'motion/react';
-import { attachLiquidGlass } from './ui/liquidGlass';
+import { attachLiquidGlass, CLEAR_GLASS } from './ui/liquidGlass';
 import { TabBar } from './ui/TabBar';
 import { AccountPreview } from './features/AccountPreview';
 import { Ask } from './features/Ask';
@@ -82,10 +82,10 @@ function Unlocked() {
   const theme = data.settings.theme;
   const darkStyle = data.settings.darkStyle ?? 'dim';
   const bars = barStyleOf(data.settings);
-  // Phase 19d: Classic bars (solid, docked) are an attribute on the root; Liquid needs none
+  // Phase 19d: Classic bars (solid, docked) are an attribute on the root; Liquid needs none. Phase 19f: so is Clear
   useEffect(() => {
     const root = document.documentElement;
-    if (bars === 'classic') root.dataset.bars = 'classic';
+    if (bars !== 'liquid') root.dataset.bars = bars;
     else delete root.dataset.bars;
     return () => { delete root.dataset.bars; };
   }, [bars]);
@@ -139,14 +139,16 @@ function Shell() {
   const appbarRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion(); // reduced motion: no screen fade and no sliding highlight (MotionConfig drops only transforms)
   const data = useData();
-  // Phase 19d: Liquid puts the glass on the round menu button and on the pill that holds Ask and Capture; Classic has none
-  const liquid = barStyleOf(data.settings) === 'liquid';
+  // Phase 19d: Liquid puts the glass on the round menu button and on the pill that holds Ask and Capture; Classic has none.
+  // Phase 19f: Clear has the same shapes as Liquid, in a clearer material (boardui.css)
+  const liquid = barStyleOf(data.settings) !== 'classic';
+  const clear = barStyleOf(data.settings) === 'clear';
   useEffect(() => {
     if (!liquid) return;
     const els = [...(appbarRef.current?.querySelectorAll<HTMLElement>('.lg-surface') ?? [])];
-    const cleanups = els.map((e) => attachLiquidGlass(e));
+    const cleanups = els.map((e) => attachLiquidGlass(e, clear ? CLEAR_GLASS : {}));
     return () => cleanups.forEach((c) => c());
-  }, [liquid]);
+  }, [liquid, clear]);
   const demo = session.phase.kind === 'ready' && session.phase.demo;
 
   const ui = useMemo<UiApi>(() => ({ openAdd: (p) => setAdd(p ?? {}), openAfford: () => setAfford(true), explain: setExplain }), []);
@@ -281,6 +283,7 @@ function Shell() {
         path={path}
         label="Main (compact)"
         glass={liquid}
+        clear={clear}
         tabs={NAV.slice(0, 5).map((n) => ({ to: n.to, node: tab(n) }))}
         onPick={navigate}
         after={<button className="tab-add fab" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={28} strokeWidth={2.3} /></button>}

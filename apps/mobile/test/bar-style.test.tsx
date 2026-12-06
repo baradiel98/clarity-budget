@@ -37,7 +37,7 @@ import { TopActions } from '../src/ui/Screen';
 
 /**
  * Phase 19d on mobile (component tests in Node; not a simulator or a device, so Apple's Liquid Glass itself is not seen
- * here: in Node, Glass.tsx renders its non-iOS fallback). What is checked: the arrangement each style gives, and that
+ * here: the test renderer takes Glass.tsx's iOS 26 path, so only the requested glass style is checked). What is checked: the arrangement each style gives, and that
  * the setting in Preferences switches it.
  */
 const labels = (ui: Awaited<ReturnType<typeof render>>) => ui.getAllByRole('button').map((b) => b.props.accessibilityLabel);
@@ -50,6 +50,7 @@ describe('bar style', () => {
     const top = await render(<TopActions />);
     expect(labels(top)).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
     expect(within(top.getByTestId('top-pill')).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ask Clarity', 'Clarity Capture']);
+    expect(top.getByTestId('top-pill').props.glassEffectStyle).toBe('regular'); // Phase 19f: Liquid keeps the regular glass
     expect(top.queryByTestId('top-name')).toBeNull();
     await top.unmount();
     const bar = await render(<TabsLayout />);
@@ -72,13 +73,32 @@ describe('bar style', () => {
     await bar.unmount();
   });
 
-  it('Preferences → Bar style switches between Liquid and Classic', async () => {
+  it('Phase 19f, Clear: the Liquid arrangement; the capsule and the top glass ask for the clear glass', async () => {
+    mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'clear' } };
+    const top = await render(<TopActions />);
+    expect(labels(top)).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
+    const pill = top.getByTestId('top-pill');
+    expect(within(pill).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ask Clarity', 'Clarity Capture']);
+    expect(pill.props.glassEffectStyle).toBe('clear'); // the test renderer takes the iOS 26 path: Apple's clear glass
+    await top.unmount();
+    const bar = await render(<TabsLayout />);
+    expect(bar.queryByTestId('tab-classic')).toBeNull();
+    expect(bar.getByTestId('tab-clear', { includeHiddenElements: true }).props.glassEffectStyle).toBe('clear');
+    expect(bar.getAllByRole('tab')).toHaveLength(5);
+    await bar.unmount();
+  });
+
+  it('Preferences → Bar style switches between Liquid, Clear and Classic', async () => {
     const ui = await render(<Preferences />);
     const group = ui.getByLabelText('Bar style');
-    expect(within(group).getAllByRole('radio').map((r) => r.props.accessibilityState.selected)).toEqual([true, false]); // Liquid chosen by default
-    await act(async () => { fireEvent.press(within(group).getByText('Classic')); });
+    const chosen = () => within(ui.getByLabelText('Bar style')).getAllByRole('radio').map((r) => r.props.accessibilityState.selected);
+    expect(chosen()).toEqual([true, false, false]); // Liquid chosen by default; Phase 19f: Clear in the middle
+    await act(async () => { fireEvent.press(within(group).getByText('Clear')); });
+    expect(mockData.settings.barStyle).toBe('clear');
+    expect(chosen()).toEqual([false, true, false]);
+    await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Classic')); });
     expect(mockData.settings.barStyle).toBe('classic');
-    expect(within(ui.getByLabelText('Bar style')).getAllByRole('radio').map((r) => r.props.accessibilityState.selected)).toEqual([false, true]);
+    expect(chosen()).toEqual([false, false, true]);
     await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Liquid')); });
     expect(mockData.settings.barStyle).toBe('liquid');
     await ui.unmount();

@@ -45,6 +45,11 @@ const GLASS_PRESET: LiquidGlassConfig = {
   edgeDistance: 0.5, rimDistance: 1.7, baseDistance: 0.2,
   cornerBoost: 0.06, rippleEffect: 0.26, blurRadius: 2, warp: false,
 };
+/**
+ * Phase 19f: the Clear bar style (owner's iOS 26 references show the page visibly bent through the glass edge): double
+ * the edge and rim bend, and let the edge bend reach twice as far in. The centre stays unwarped so the names stay legible.
+ */
+export const CLEAR_GLASS: Partial<LiquidGlassConfig> = { edgeIntensity: 0.03, rimIntensity: 0.056, edgeDistance: 0.25 };
 const SUPERSAMPLE = 2; // the rim lives in 1–2 px; a 1× map smears it
 const MAX_MAP_EDGE = 1400;
 const BLUR_STD_PER_RADIUS = 0.35;

@@ -273,7 +273,7 @@ export interface Category {
 }
 
 /** Phase 19d: Liquid (floating glass, the default) or Classic (solid bars docked to the edges). */
-export type BarStyle = 'liquid' | 'classic';
+export type BarStyle = 'liquid' | 'clear' | 'classic';
 
 export interface Settings {
   id: 'settings';

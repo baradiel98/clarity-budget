@@ -49,7 +49,7 @@ export function updateSettings(ctx: Ctx, patch: Partial<Omit<Settings, 'id' | 'c
   if (patch.autoLockMinutes !== undefined && (patch.autoLockMinutes < 1 || patch.autoLockMinutes > 240)) fail('Auto-lock must be between 1 and 240 minutes.', 'autoLockMinutes');
   if (patch.theme !== undefined && !['system', 'light', 'dark'].includes(patch.theme)) fail('Choose System, Light or Dark.', 'theme');
   if (patch.darkStyle !== undefined && !['dim', 'oled'].includes(patch.darkStyle)) fail('Choose Dim or OLED.', 'darkStyle');
-  if (patch.barStyle !== undefined && !['liquid', 'classic'].includes(patch.barStyle)) fail('Choose Liquid or Classic.', 'barStyle');
+  if (patch.barStyle !== undefined && !['liquid', 'clear', 'classic'].includes(patch.barStyle)) fail('Choose Liquid, Clear or Classic.', 'barStyle');
   return [{ t: 'put', table: 'settings', value: { ...ctx.data.settings, ...patch, updatedAt: ctx.now } }];
 }
 

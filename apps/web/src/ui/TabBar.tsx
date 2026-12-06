@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { attachLiquidGlass } from './liquidGlass';
+import { attachLiquidGlass, CLEAR_GLASS } from './liquidGlass';
 
 /**
  * Phase 10I: the phone tab bar. A liquid-glass capsule (web approximation) with a lighter glass "lens" on the current
@@ -7,7 +7,7 @@ import { attachLiquidGlass } from './liquidGlass';
  * Scrolling down slides the tabs away; any scroll up, the top or the end of the page, a page change or keyboard focus
  * brings them back. The add button (`after`) never hides.
  */
-export function TabBar({ path, tabs, onPick, after, label, glass = true }: {
+export function TabBar({ path, tabs, onPick, after, label, glass = true, clear = false }: {
   path: string;
   tabs: { to: string; node: ReactNode }[];
   onPick: (to: string) => void;
@@ -15,6 +15,8 @@ export function TabBar({ path, tabs, onPick, after, label, glass = true }: {
   label: string;
   /** Phase 19d: false for Classic bars (solid, no refraction) */
   glass?: boolean;
+  /** Phase 19f: the Clear bar style bends the page more strongly at the rims */
+  clear?: boolean;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -104,9 +106,9 @@ export function TabBar({ path, tabs, onPick, after, label, glass = true }: {
     if (!glass) return;
     const cleanups = [barRef.current, navRef.current?.querySelector<HTMLElement>('.tab-add')]
       .filter((e): e is HTMLElement => !!e)
-      .map((e) => attachLiquidGlass(e));
+      .map((e) => attachLiquidGlass(e, clear ? CLEAR_GLASS : {}));
     return () => cleanups.forEach((c) => c());
-  }, [glass]);
+  }, [glass, clear]);
 
   const onDown = (e: React.PointerEvent) => { drag.current = { x0: e.clientX, moved: false }; };
   const onMove = (e: React.PointerEvent) => {

@@ -949,3 +949,13 @@ field is a select on web and chips on the phone, with Shared last.
   change sentence. Up: positive tint with the positive colour mixed 10 % toward black (5.23:1); down: negative on its
   soft tint (5.39:1); flat: secondary text on the muted surface. Until there is a trend, the plain line stays.
 - No percentages on net worth: with debts the starting value can be negative or near zero.
+
+## Phase 19f: Clear bar style
+- A third Bar style for phones: Clear, the see-through glass (owner's iOS 26 reference). Same shapes as Liquid.
+- Web: fill 16 % white, blur 2 px saturate 160 %, a brighter rim with a soft inner glow, a clear lens (34 % white).
+  Dark: smoky 42 % grey, blur 1 px, glossy rim lit top-left and bottom-right, a dark lens (50 % black). Stronger rim
+  refraction than Liquid (Chromium). Names and icons carry a halo in the opposite tone; that halo, not the fill, keeps them
+  readable (ink on white 18.7:1, accent on white 6.2:1, rgb(245) on black 19.3:1).
+- Native: Apple's clear glass on iOS 26 (`glassEffectStyle="clear"`), ultra-thin material on older iOS, 80 % surface
+  on Android (no blur there, so not thinner).
+- Liquid (frosted) stays the default; Classic unchanged. Solid in More contrast / Reduce transparency.

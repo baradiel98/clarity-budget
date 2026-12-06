@@ -1702,10 +1702,30 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   (no jumps from things added later), but surprising. Alternative to propose: start each item's contribution when
   it was first valued. Needs the owner's approval (calculation change).
 
+## Phase 19f (2026-12-06): Clear bar style (web + native)
+- **Owner request (iOS 26 screenshot of a very see-through tab bar):** "The Liquid Glass I showed you is not the one I
+  want … is very glass, the one you have is matte, you can add it as an extra option."
+- **Confirmed decision:** a third Bar style, **Clear** (options in order: Liquid, Clear, Classic). Liquid (the frosted
+  one) stays, and stays the default, because the owner asked for an extra option. [Open] whether Clear should become the default.
+- **Verified implementation:** `BarStyle` gains `'clear'`; `updateSettings` refuses other values with "Choose Liquid,
+  Clear or Classic.". Web: root `data-bars="clear"`; same shapes as Liquid; 16 % white (dark 20 % black) fill, blur
+  2 px, brighter rim; Chromium refraction kept. Names and icons get a halo in the opposite tone (white around ink,
+  black around white), because with this little fill the page itself is behind the names. Native: `Glass clear` →
+  expo-glass-effect `glassEffectStyle="clear"` on iOS 26, ultra-thin blur on older iOS, 80 % surface on Android.
+- **Honest limit:** legibility on Clear rests on the halo, a softer guarantee than Liquid's fill over very busy
+  content. Checked as name against halo (≥ 4.5:1 in e2e), not as fill over the page. More contrast / Reduce
+  transparency make it solid like the others. Apple's real clear glass is only seen on an iOS 26 device (not tested).
+- **Dark revised (owner's second screenshot, Reddit in iOS dark: "doesn't look the same at all"):** smoky 42 % grey
+  instead of 20 % black, blur 1 px, glossy rim lit top-left/bottom-right, a dark lens (50 % black) instead of a light
+  one, and stronger rim refraction for Clear (`CLEAR_GLASS` in liquidGlass.ts, both themes). Native: dark lens in Clear.
+- **Tests:** data test (+1, list updated), mobile bar-style (+1, Preferences now three choices), e2e `phase19f.spec.ts` (3).
+  Full browser run before the dark revision: 536 passed, 1 failure in phase16 Budget tabs (desktop, 4 px y while the
+  layout settled; passed on rerun with the final build, along with 19d/19f/17).
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → Spanish (infra + landing + shell/Home, then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → Spanish (infra + landing + shell/Home, then the rest).

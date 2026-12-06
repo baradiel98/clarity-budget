@@ -50,7 +50,8 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const insets = useSafeAreaInsets();
   const s = useSession();
   // Phase 19d: Liquid (default) floats the glass capsule; Classic docks a solid bar to the bottom edge
-  const classic = barStyleOf(useData().settings) === 'classic';
+  const bars = barStyleOf(useData().settings);
+  const classic = bars === 'classic';
   const demo = s.phase.kind === 'ready' && s.phase.demo;
   const hiddenByScroll = useTabBarHidden();
   // Phase 10L fix: the sample-data note is a banner at the top of each page (state/demo.ts), not a pill over the content
@@ -126,12 +127,13 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
           importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
           style={{ opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 110] }) }] }}
         >
-          <Surface classic={classic} bottom={insets.bottom}>
+          <Surface classic={classic} clear={bars === 'clear'} bottom={insets.bottom}>
             <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', padding: 6 }} accessibilityRole="tablist">
               {active >= 0 && lensW > 0 && (
                 <Animated.View pointerEvents="none" testID="tab-lens"
                   style={{ position: 'absolute', top: 6, bottom: 6, left: 0, width: lensW, borderRadius: 999,
-                    backgroundColor: classic ? c.accentSoft : dark ? 'rgba(255,255,255,0.14)' : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: classic ? 0 : 1, borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.8)',
+                    // Phase 19f: Clear in dark has a dark lens with a light rim (owner's iOS 26 reference)
+                    backgroundColor: classic ? c.accentSoft : dark ? (bars === 'clear' ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.14)') : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: classic ? 0 : 1, borderColor: dark ? (bars === 'clear' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.10)') : 'rgba(255,255,255,0.8)',
                     shadowColor: c.accent, shadowOpacity: dark || classic ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
                     transform: [{ translateX: lensX }, { scale: dragging ? 1.06 : 1 }] }} />
               )}
@@ -188,9 +190,10 @@ function AddButton({ slide, inset }: { slide: Animated.Value; inset: number }) {
  * Phase 19d: the bar's surface. Liquid: the floating glass capsule (Apple's Liquid Glass on iOS 26, Glass.tsx). Classic:
  * a solid bar across the bottom edge with a hairline on top; the home-indicator area is part of the bar.
  */
-function Surface({ classic, bottom, children }: { classic: boolean; bottom: number; children: ReactNode }) {
+function Surface({ classic, clear, bottom, children }: { classic: boolean; clear: boolean; bottom: number; children: ReactNode }) {
   const { c } = useTheme();
-  if (!classic) return <Glass style={{ borderRadius: 999, height: 64 }}>{children}</Glass>;
+  // Phase 19f: Clear is the same capsule in Apple's clear glass
+  if (!classic) return <Glass clear={clear} testID={clear ? 'tab-clear' : undefined} style={{ borderRadius: 999, height: 64 }}>{children}</Glass>;
   return (
     <View testID="tab-classic" style={{ height: 64 + bottom, paddingBottom: bottom, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>
       {children}

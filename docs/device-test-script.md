@@ -297,6 +297,8 @@ be locked). Do it on one phone and one computer.
 | L3 | Scroll over the blue Safe to Spend card and over photos or dark content | Tab names stay easy to read | NOT RUN |
 | L4 | Settings → Preferences → Bar style → Classic | Solid bars: "Clarity" at the top left; the tabs across the bottom edge; nothing see-through | NOT RUN |
 | L5 | Switch back to Liquid; turn on Reduce Transparency (iOS Settings → Accessibility) | Liquid returns; with Reduce Transparency the bars are solid | NOT RUN |
+| L6 | Bar style → Clear (Phase 19f); scroll so text and the blue card pass under the bars | The bars are almost fully see-through (the page clearly visible, only slightly softened); on iOS 26 Apple's clear glass; names still readable over busy content | NOT RUN |
+| L7 | Clear in dark mode | Slightly darkened see-through bars, white names | NOT RUN |
 
 ## 3. Desktop web only
 | # | Step | Expected |

@@ -42,6 +42,7 @@ export function DemoBanner() {
  * The top of each tab page. Phase 19d (Settings → Preferences → Bar style):
  * - Liquid (default, the iOS 26 arrangement): More is a round glass button on the left (a menu icon); Ask Clarity and
  *   Clarity Capture share one glass pill on the right. On iOS 26 the glass is Apple's own (Glass.tsx).
+ * - Clear (Phase 19f): the Liquid arrangement in Apple's clear glass.
  * - Classic: the app name on the left; Ask, Capture and More as plain 44 pt icon buttons on the right, no glass.
  */
 export function TopActions() {
@@ -67,10 +68,10 @@ export function TopActions() {
   }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} testID="top-actions">
-      <Glass style={{ width: 46, height: 46, borderRadius: 23 }}>
+      <Glass clear={bars === 'clear'} style={{ width: 46, height: 46, borderRadius: 23 }}>
         {press(TERMS.tabs.more, '/settings', <Menu size={20} color={c.text} />, 'top-more', { width: 44, height: 44 })}
       </Glass>
-      <Glass style={{ height: 46, borderRadius: 23, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 1 }} testID="top-pill">
+      <Glass clear={bars === 'clear'} style={{ height: 46, borderRadius: 23, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 1 }} testID="top-pill">
         {press(DESTINATIONS.ask.title, '/ask', <MessageSquareText size={19} color={c.text} />, 'top-ask')}
         {press(DESTINATIONS.capture.title, '/capture', <Sparkles size={19} color={c.text} />, 'top-capture')}
       </Glass>
