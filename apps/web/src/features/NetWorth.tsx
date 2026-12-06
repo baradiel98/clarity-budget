@@ -1,7 +1,7 @@
-import { Archive, ArchiveRestore, Landmark, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDownRight, ArrowRight, ArrowUpRight, Landmark, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  closeHolding, createHolding, deleteHolding, HOUSEHOLD_UI, NET_WORTH_UI as UI, ownerFilters, setHoldingOwner, type OwnerFilter, netWorthChangeLine, netWorthView, removeHoldingValue, renameHolding, restoreHolding, setHoldingValue,
+  closeHolding, createHolding, deleteHolding, HOUSEHOLD_UI, NET_WORTH_UI as UI, ownerFilters, setHoldingOwner, type OwnerFilter, netWorthChangeLine, netWorthDirection, netWorthView, removeHoldingValue, renameHolding, restoreHolding, setHoldingValue,
   type NetWorthGroup, type NetWorthPoint,
 } from '@clarity/data';
 import {
@@ -77,7 +77,14 @@ export function NetWorth() {
           <div className="k" data-testid="nw-whose">{owner === 'all' ? 'Net worth' : `Net worth · ${ownerLabel}`}</div>
           <div className="v money" data-testid="nw-total" style={fitChars(formatCents(v.netCents, cur))}><Money cents={v.netCents} currency={cur} animate splitCents tone="none" /></div>
         </div>
-        <p className="hero-sub" data-testid="nw-change">{netWorthChangeLine(v)}</p>
+        {/* Phase 19e: the change since the trend began, as a chip with an arrow (the words carry the meaning; the arrow and
+            colour only repeat it). Until there is a trend it stays a plain line. */}
+        {(() => {
+          const dir = netWorthDirection(v);
+          if (dir === 'none') return <p className="hero-sub" data-testid="nw-change">{netWorthChangeLine(v)}</p>;
+          const Icon = dir === 'up' ? ArrowUpRight : dir === 'down' ? ArrowDownRight : ArrowRight;
+          return <p className={`nw-chip ${dir}`} data-testid="nw-change" data-dir={dir}><Icon size={15} strokeWidth={2.4} aria-hidden /><span>{netWorthChangeLine(v)}</span></p>;
+        })()}
         {v.trend.points.length > 1 && <NetWorthChart points={v.trend.points} currency={cur} />}
         <div className="hero-figures">
           <div><div className="k">You own</div><div className="v money" data-testid="nw-assets"><Money cents={v.assetsCents} currency={cur} tone="none" /></div></div>

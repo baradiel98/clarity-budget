@@ -386,3 +386,13 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
   :root:not(#lg-solid):not(#lg-solid-2) body .appbar .lg-surface { background: var(--c-surface) !important; background-color: var(--c-surface) !important;
     backdrop-filter: none !important; border-color: var(--c-border-strong) !important; }
 }
+
+/* Phase 19e: the net worth change as a chip (from the LazyInterface "Orchard" reference, owner chose it). Words first;
+   the arrow and the tint repeat them. Hand checks (WCAG, text on its own tint): the plain positive green on its 10 %
+   tint is only 4.43:1, so the chip's green is mixed 10 % toward black: 5.23:1 (Dim 5.62, OLED 6.52). Negative #C0261B
+   on #FEF1F0 5.39:1 (Dim 6.48, OLED 7.67). Flat: secondary text on the muted surface 7.17:1 (Dim 7.24). */
+html body .nw-chip { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 4px 12px 4px 9px; border-radius: 999px;
+  font-size: 14px; line-height: 20px; font-weight: 600; background: var(--c-surface-muted, rgb(0 0 0 / 0.05)); color: var(--c-text-secondary); }
+html body .nw-chip.up { background: var(--c-positive-soft); color: color-mix(in srgb, var(--c-positive) 90%, #000); }
+html body .nw-chip.down { background: var(--c-negative-soft); color: var(--c-negative); }
+html body .nw-chip svg { flex: none; }

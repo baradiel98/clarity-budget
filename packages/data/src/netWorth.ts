@@ -305,6 +305,16 @@ export function netWorthView(data: WorkspaceData, today: ISODate, owner: OwnerFi
   };
 }
 
+/**
+ * Phase 19e: which way net worth moved over the trend, for the arrow chip under the total ('none' = no trend yet).
+ * No percentage on purpose: with debts the starting value can be negative or near zero, where a percentage misleads.
+ */
+export function netWorthDirection(v: Pick<NetWorthView, 'trend'>): 'up' | 'down' | 'flat' | 'none' {
+  const { changeCents, since } = v.trend;
+  if (changeCents === null || !since) return 'none';
+  return changeCents > 0 ? 'up' : changeCents < 0 ? 'down' : 'flat';
+}
+
 /** Phase 19a: the words both apps show, so web and mobile can't drift apart. */
 export function netWorthChangeLine(v: Pick<NetWorthView, 'trend' | 'currency'>): string {
   const { changeCents, since } = v.trend;

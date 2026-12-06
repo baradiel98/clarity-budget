@@ -943,3 +943,9 @@ field is a select on web and chips on the phone, with Shared last.
   Bottom: docked edge to edge, hairline on top, the home indicator area inside the bar; current tab on an accent-soft
   pill. Add floats 22 px above it.
 - More contrast or reduced transparency: both styles solid.
+
+## Phase 19e: Net worth change chip
+- Under the net worth total: a pill (999 px radius, 14 px semibold, 4/12 px padding, 15 px arrow) holding the existing
+  change sentence. Up: positive tint with the positive colour mixed 10 % toward black (5.23:1); down: negative on its
+  soft tint (5.39:1); flat: secondary text on the muted surface. Until there is a trend, the plain line stays.
+- No percentages on net worth: with debts the starting value can be negative or near zero.

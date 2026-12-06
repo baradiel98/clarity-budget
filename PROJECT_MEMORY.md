@@ -1686,10 +1686,26 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Open]** Add stays a floating accent circle above the bar (not moved into the top pill as in the screenshot, which
   would put it out of thumb reach). Ask the owner if they want it in the pill.
 
+## Phase 19e (2026-12-06): Net worth change chip (web + native)
+- **Owner request:** reviewed https://dribbble.com/lazyinterface (concept shots, most titled "Ai … app design"); owner
+  said "Before Spanish" to my two picks: (1) a change chip under the net worth total, (2) three stat tiles on Home's
+  Budget card.
+- **Verified implementation (1):** the existing change line ("Up $3,667.82 since Oct 14") is now a pill with an arrow:
+  green up, red down, grey flat; no trend yet = the plain line as before. Same words (`netWorthChangeLine`), plus
+  `netWorthDirection` (packages/data/src/netWorth.ts). No percentage (misleads when the start is negative or near 0).
+  Light green text is the positive token mixed 10 % toward black: the plain token on its tint was only 4.43:1.
+- **Not built (2), my call after inspecting:** the Budget card already shows "left" (headline) and the pace amount
+  twice (chart flag and sentence); tiles would repeat them a third time. Only "Spent" would be new.
+- **Tests:** unit `phase19e-net-worth-change.test.ts` (4), mobile net-worth.test.tsx (+1), e2e `phase19e.spec.ts` (2).
+- **[Open] Found while testing (19a rule, unchanged):** the trend starts on the latest date every item has a value
+  for, so adding a new asset valued only today removes the trend and the chip until a later day. Deliberate in 19a
+  (no jumps from things added later), but surprising. Alternative to propose: start each item's contribution when
+  it was first valued. Needs the owner's approval (calculation change).
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → Spanish (infra + landing + shell/Home, then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → Spanish (infra + landing + shell/Home, then the rest).

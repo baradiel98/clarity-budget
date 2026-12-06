@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import { applyOps as apply, createAccount, createHolding, defaultSettings, emptyWorkspace, netWorthView, type Ctx, type Op } from '@clarity/data';
+import { applyOps as apply, createAccount, createHolding, defaultSettings, emptyWorkspace, netWorthView, setHoldingValue, type Ctx, type Op } from '@clarity/data';
 import type { WorkspaceData } from '@clarity/shared';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)) }));
@@ -82,6 +82,29 @@ describe('Net worth screen', () => {
     expect(ui.getByTestId('nw-group-home')).toBeTruthy();
     expect(ui.getByTestId('nw-group-mortgage')).toBeTruthy();
     expect(ui.getByTestId('nw-note')).toBeTruthy();
+  });
+
+  // Phase 19e: the change as a chip with an arrow. Up: the house 300,000 → 310,000 on Nov 1, so 54,000 → 64,000.
+  // Its green is #157F3F mixed 10 % toward black: (21, 127, 63) × 0.9 = (19, 114, 57) = #137239.
+  it('the change is a chip: grey when flat, green when up, red when down; the words are unchanged', async () => {
+    const chipColor = (ui: Awaited<ReturnType<typeof render>>) => ui.getByTestId('nw-change').props.style.color;
+    let ui = await render(wrap(<NetWorthScreen />));
+    expect(ui.getByTestId('nw-change-chip')).toBeTruthy();
+    expect(chipColor(ui)).toBe('#4A5363'); // light secondary text
+    await ui.unmount();
+    const ctx = (): Ctx => ({ data: mockData, now: NOW, today: '2026-11-13', newId: (p) => `${p}_c${++mockN}` });
+    const base = mockData;
+    mockData = apply(base, setHoldingValue(ctx(), ids.houseId, 31000000, '2026-11-01'));
+    ui = await render(wrap(<NetWorthScreen />));
+    expect(text(ui.getByTestId('nw-total'))).toBe('$64,000.00');
+    expect(text(ui.getByTestId('nw-change'))).toBe('Up $10,000.00 since Oct 15');
+    expect(chipColor(ui)).toBe('#137239');
+    await ui.unmount();
+    mockData = apply(base, setHoldingValue({ ...ctx(), data: base }, ids.houseId, 29000000, '2026-11-01'));
+    ui = await render(wrap(<NetWorthScreen />));
+    expect(text(ui.getByTestId('nw-change'))).toBe('Down $10,000.00 since Oct 15');
+    expect(chipColor(ui)).toBe('#C0261B');
+    await ui.unmount();
   });
 
   it('is reached from More, first in the list', async () => {

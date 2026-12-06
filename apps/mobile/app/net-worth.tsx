@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { Landmark } from 'lucide-react-native';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Landmark } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { HOUSEHOLD_UI, NET_WORTH_UI as UI, netWorthChangeLine, netWorthView, ownerFilters, restoreHolding, deleteHolding, type NetWorthGroup, type NetWorthPoint, type OwnerFilter } from '@clarity/data';
+import { HOUSEHOLD_UI, NET_WORTH_UI as UI, netWorthChangeLine, netWorthDirection, netWorthView, ownerFilters, restoreHolding, deleteHolding, type NetWorthGroup, type NetWorthPoint, type OwnerFilter } from '@clarity/data';
 import { Chip } from '../src/ui/Chip';
 import { DESTINATIONS, formatCents, formatShortDate, HOLDING_KIND_LABEL } from '@clarity/shared';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
@@ -14,7 +14,7 @@ import { Money } from '../src/ui/Money';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { useToast } from '../src/ui/Toast';
-import { FONT, useTheme } from '../src/ui/theme';
+import { FONT, mixHex, useTheme } from '../src/ui/theme';
 
 /**
  * Phase 19a (owner: "Start with net worth"): the web's Net worth page on the phone. Every figure is the shared
@@ -55,7 +55,7 @@ export default function NetWorthScreen() {
       <Card testID="nw-hero">
         <T variant="callout" color="textTertiary" testID="nw-whose">{owner === 'all' ? 'Net worth' : `Net worth · ${ownerLabel}`}</T>
         <Money cents={v.netCents} currency={cur} variant="hero" splitCents testID="nw-total" numberOfLines={1} adjustsFontSizeToFit />
-        <T variant="footnote" color="textSecondary" testID="nw-change">{netWorthChangeLine(v)}</T>
+        <ChangeChip v={v} />
         {v.trend.points.length > 1 && <Chart points={v.trend.points} currency={cur} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 20, marginTop: 12 }}>
           <Figure k="You own" cents={v.assetsCents} cur={cur} testID="nw-assets" />
@@ -169,6 +169,25 @@ function Chart({ points, currency }: { points: NetWorthPoint[]; currency: string
         <T variant="caption" color="textTertiary">{formatShortDate(first.date)}</T>
         <T variant="caption" color="textTertiary">Today</T>
       </View>
+    </View>
+  );
+}
+
+/**
+ * Phase 19e: the change since the trend began, as a chip with an arrow (as on the web). The words carry the meaning;
+ * the arrow and colour repeat them. Until there is a trend it stays a plain line. Colours: see boardui.css (.nw-chip).
+ */
+function ChangeChip({ v }: { v: Parameters<typeof netWorthChangeLine>[0] }) {
+  const { c } = useTheme();
+  const dir = netWorthDirection(v);
+  if (dir === 'none') return <T variant="footnote" color="textSecondary" testID="nw-change">{netWorthChangeLine(v)}</T>;
+  const fg = dir === 'up' ? mixHex(c.positive, '#000000', 0.9) : dir === 'down' ? c.negative : c.textSecondary;
+  const bg = dir === 'up' ? c.positiveSoft : dir === 'down' ? c.negativeSoft : c.surfaceMuted;
+  const Icon = dir === 'up' ? ArrowUpRight : dir === 'down' ? ArrowDownRight : ArrowRight;
+  return (
+    <View testID="nw-change-chip" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, paddingVertical: 4, paddingLeft: 9, paddingRight: 12, borderRadius: 999, backgroundColor: bg }}>
+      <Icon size={15} color={fg} strokeWidth={2.4} />
+      <T testID="nw-change" style={{ fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20, color: fg }}>{netWorthChangeLine(v)}</T>
     </View>
   );
 }
