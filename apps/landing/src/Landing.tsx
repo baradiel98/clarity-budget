@@ -8,6 +8,9 @@ import { attachLiquidGlass } from '../../web/src/ui/liquidGlass';
  * button names); screenshots are the web app with its built-in sample data. Nothing here promises features the app
  * does not have (no bank connection, no sync, no store apps yet, no pricing).
  */
+/** Public files resolve against Vite's base, so the page also works from a sub-path. */
+const BASE = import.meta.env.BASE_URL;
+
 export const APP_URL = 'https://clarity-budget-vzhu.onrender.com/';
 
 /** The app's motion curve (tokens --ease-out) and a soft spring for presses. */
@@ -24,8 +27,8 @@ function useGlass<T extends HTMLElement>() {
 function Shot({ name, alt, dark, className, eager }: { name: string; alt: string; dark?: boolean; className?: string; eager?: boolean }) {
   return (
     <picture className={`shot ${className ?? ''}`}>
-      {dark && <source srcSet={`/shots/${name}-dark.webp`} media="(prefers-color-scheme: dark)" />}
-      <img src={`/shots/${name}-light.webp`} alt={alt} width={780} height={1688} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      {dark && <source srcSet={`${BASE}shots/${name}-dark.webp`} media="(prefers-color-scheme: dark)" />}
+      <img src={`${BASE}shots/${name}-light.webp`} alt={alt} width={780} height={1688} loading={eager ? 'eager' : 'lazy'} decoding="async" />
     </picture>
   );
 }
@@ -44,7 +47,7 @@ function Nav() {
   return (
     <header className="nav-wrap">
       <div ref={glass} className="nav glass">
-        <a className="brand" href="#top" aria-label="Clarity, back to top"><img src="/favicon.svg" alt="" width={28} height={28} /> Clarity</a>
+        <a className="brand" href="#top" aria-label="Clarity, back to top"><img src={`${BASE}favicon.svg`} alt="" width={28} height={28} /> Clarity</a>
         <nav aria-label="Sections" className="nav-links">
           <a href="#how">How it works</a>
           <a href="#privacy">Privacy</a>
@@ -297,7 +300,7 @@ export function Landing() {
         <Closing />
       </main>
       <footer className="footer">
-        <span className="brand"><img src="/favicon.svg" alt="" width={22} height={22} /> Clarity</span>
+        <span className="brand"><img src={`${BASE}favicon.svg`} alt="" width={22} height={22} /> Clarity</span>
         <span className="muted">Screens show Clarity’s built-in sample data.</span>
       </footer>
     </MotionConfig>
