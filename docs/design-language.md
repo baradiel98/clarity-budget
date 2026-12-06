@@ -897,3 +897,11 @@ phones, as without the note. The native app already scrolled its note with the p
   the `expo-glass-effect` package (a new dependency, not approved yet) and device testing.
 - The native app uses the new type scale through the shared tokens; its screens were checked by unit tests and bundle
   export only, not on devices.
+
+## Landing page (apps/landing)
+Same tokens, font and accent as the app. Shape rule: buttons are pills, cards 24 px, phone frames 44 px. Glass (nav pill,
+FAQ panel, the "On your phone" card) is the liquid-glass recipe: near-clear tint, three-highlight rim, refraction from
+`liquidGlass.ts` in Chromium, plain blur elsewhere, solid under reduced transparency or more contrast. A fixed backdrop of
+blue-family glows sits behind it (glass needs something to bend). Motion: the app's ease-out curve; reveal on scroll once,
+hero parallax, a crossfading sticky phone for "How it works"; all off under reduced motion. Primary button text uses
+`--c-accent-text` (dark mode's accent is light blue, so white text would fail contrast). Text ≥ 13 px.

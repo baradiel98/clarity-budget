@@ -1554,3 +1554,19 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   scrolling. **Verified implementation:** on phones the note scrolls away with the page; the buttons stay pinned;
   desktop unchanged (`boardui.css`, `e2e/phase18d.spec.ts`: no overlap at 0–800 px of scroll, 375/440 px, both themes).
 - **Lesson:** two `position: sticky; top: 0` layers at the same edge always collide; check scrolled states in screenshots.
+
+## Landing page (2026-12-06): `apps/landing`
+- **Owner request (confirmed):** "prepare a landing page for our app, using frontend skill, liquid glass plugin, BoardUI and
+  animation". **Verified implementation:** a separate Vite + React app (`@clarity/landing`), not part of the web app's
+  bundle. Uses the app's tokens (`tokensCss()`), Nunito, Motion (`motion/react`, `MotionConfig reducedMotion="user"`),
+  lucide icons and `apps/web/src/ui/liquidGlass.ts` (imported, not copied). No new npm packages; `package-lock.json`
+  gained only the workspace link (without it Render's `npm ci` fails: any new workspace needs the lockfile synced).
+- **Content rule:** every claim is from the app (Privacy Center answers, real button names); screenshots are the web
+  app with its sample data. No pricing, testimonials, user counts or store badges. "Free" was removed (pricing not decided).
+- **CSP:** strict (`style-src 'self'`). `AnimatePresence mode="popLayout"` injects a `<style>` tag and is blocked: do not use it.
+- **Verified (Chromium):** typecheck, build, 1440/390 px in light and dark, no console errors, no horizontal overflow,
+  no text under 13 px. **Not verified:** Safari/iPhone, real hosting.
+- **Open decisions (owner):** hosting (not deployed; needs its own Render static site, publish `apps/landing/dist`);
+  final app URL (`APP_URL` in `Landing.tsx`); product name ("Clarity" is a working name, trademark not checked);
+  dark screenshots exist only for Home (other shots are light in both themes).
+- **Commands:** `npm run build -w @clarity/landing`; `npm run preview -w @clarity/landing` (port 4190).

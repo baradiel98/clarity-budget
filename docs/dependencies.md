@@ -52,3 +52,6 @@ Dev only: jest-expo, @testing-library/react-native, and react-native-web (browse
 **Vendored code (no package):** `apps/web/src/ui/liquidGlass.ts`: a port of the liquid-glass plugin's refraction
 directive, whose field formulas come from liquid-glass-js (dashersw/liquid-glass-js, MIT, © 2025 Armagan Amcalar).
 The MIT notice is kept at the top of the file. No network use; runs only in Chromium; adds no npm dependency.
+
+**Landing page (`apps/landing`):** no new packages. It uses the same versions the web app already depends on (react,
+react-dom, motion, lucide-react, @fontsource-variable/nunito, vite, @vitejs/plugin-react) plus `@clarity/design-system`.
