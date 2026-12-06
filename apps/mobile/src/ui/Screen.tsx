@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { Ellipsis, MessageSquareText, Sparkles } from 'lucide-react-native';
+import { Ellipsis, Menu, MessageSquareText, Sparkles } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { barStyleOf } from '@clarity/data';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { useDemoBanner } from '../state/demo';
 import { reportScroll } from '../state/tabBar';
+import { useData } from '../state/session';
 import { Glass } from './Glass';
 import { T } from './Text';
 import { space, useTheme } from './theme';
@@ -36,20 +38,42 @@ export function DemoBanner() {
   );
 }
 
-/** Phase 10L: Ask Clarity, Clarity Capture and More as 44 pt glass circles at the top right (as on the web's phones). */
+/**
+ * The top of each tab page. Phase 19d (Settings → Preferences → Bar style):
+ * - Liquid (default, the iOS 26 arrangement): More is a round glass button on the left (a menu icon); Ask Clarity and
+ *   Clarity Capture share one glass pill on the right. On iOS 26 the glass is Apple's own (Glass.tsx).
+ * - Classic: the app name on the left; Ask, Capture and More as plain 44 pt icon buttons on the right, no glass.
+ */
 export function TopActions() {
   const { c } = useTheme();
-  const btn = (label: string, path: string, icon: ReactNode, testID: string) => (
+  const bars = barStyleOf(useData().settings);
+  const press = (label: string, path: string, icon: ReactNode, testID: string, style?: object) => (
     <Pressable key={path} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(path as never)} testID={testID} hitSlop={4}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-      <Glass style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>{icon}</Glass>
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1, ...style })}>
+      {icon}
     </Pressable>
   );
+  if (bars === 'classic') {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }} testID="top-actions">
+        <T testID="top-name" style={{ fontFamily: 'Inter_700Bold', fontSize: 20, lineHeight: 26 }} accessibilityRole="header">{TERMS.appName}</T>
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {press(DESTINATIONS.ask.title, '/ask', <MessageSquareText size={20} color={c.text} />, 'top-ask')}
+          {press(DESTINATIONS.capture.title, '/capture', <Sparkles size={20} color={c.text} />, 'top-capture')}
+          {press(TERMS.tabs.more, '/settings', <Ellipsis size={20} color={c.text} />, 'top-more')}
+        </View>
+      </View>
+    );
+  }
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }} testID="top-actions">
-      {btn(DESTINATIONS.ask.title, '/ask', <MessageSquareText size={19} color={c.text} />, 'top-ask')}
-      {btn(DESTINATIONS.capture.title, '/capture', <Sparkles size={19} color={c.text} />, 'top-capture')}
-      {btn(TERMS.tabs.more, '/settings', <Ellipsis size={19} color={c.text} />, 'top-more')}
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} testID="top-actions">
+      <Glass style={{ width: 46, height: 46, borderRadius: 23 }}>
+        {press(TERMS.tabs.more, '/settings', <Menu size={20} color={c.text} />, 'top-more', { width: 44, height: 44 })}
+      </Glass>
+      <Glass style={{ height: 46, borderRadius: 23, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 1 }} testID="top-pill">
+        {press(DESTINATIONS.ask.title, '/ask', <MessageSquareText size={19} color={c.text} />, 'top-ask')}
+        {press(DESTINATIONS.capture.title, '/capture', <Sparkles size={19} color={c.text} />, 'top-capture')}
+      </Glass>
     </View>
   );
 }

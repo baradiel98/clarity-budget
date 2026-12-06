@@ -1,7 +1,7 @@
 import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, Fingerprint, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { passkeySupport } from '../platform/passkey';
-import { accountUsage, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
+import { accountUsage, BAR_STYLE_UI, barStyleOf, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
 import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
@@ -123,6 +123,7 @@ export function Settings() {
               <Field label="Appearance">{() => <Segmented label="Theme" value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</Field>
               {/* Phase 11A: which dark palette applies whenever Clarity is dark (Dim unless OLED is chosen) */}
               <Field label="Dark style" hint="Used whenever Clarity is dark. OLED is true black.">{() => <Segmented label="Dark style" value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void run((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: 'Dim' }, { value: 'oled', label: 'OLED' }]} />}</Field>
+              <Field label={BAR_STYLE_UI.label} hint={BAR_STYLE_UI.hint}>{() => <Segmented label={BAR_STYLE_UI.label} value={barStyleOf(data.settings)} onChange={(v) => void run((ctx) => updateSettings(ctx, { barStyle: v }))} options={BAR_STYLE_UI.options} />}</Field>
               <Field label="Lock automatically after">
                 {(id) => (
                   <select id={id} className="select" value={data.settings.autoLockMinutes} onChange={(e) => void run((ctx) => updateSettings(ctx, { autoLockMinutes: Number(e.target.value) }))}>

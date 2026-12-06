@@ -296,3 +296,93 @@ html body .dialog:has(.more-list) { background: color-mix(in srgb, var(--c-surfa
 
 /* Focus must survive the Phase 17 panel shadow: the Capture box keeps the fields' focus ring (Phase 3C rule 10) */
 html body .card.capture-input:focus-within { border-color: var(--c-accent) !important; box-shadow: 0 0 0 3px var(--c-accent-soft), 0 6px 20px rgb(20 40 80 / 0.06) !important; }
+
+/* ───────── Phase 19d: Bar style (Settings → Preferences). Phones and narrow windows only. ─────────
+   Owner: "in mobile I want the bottom bar and the top bar to look like this, very liquid" (iOS 26 screenshots), with a
+   choice. Liquid is the default; Classic keeps solid bars docked to the screen edges.
+
+   Liquid: clearer glass than 16c (62 % white instead of 86 %) with a stronger blur, a sheen across the top half and a
+   brighter rim, so the page shows through the way it does on iOS 26. What keeps the labels readable is the label colour,
+   not the fill: the tab names use the ink (#0B1220) instead of the secondary grey. Hand check, the worst case is the bar
+   over the ink itself: 62 % white over #0B1220 = rgb(163,165,170), L 0.37; ink L 0.0065 → (0.42 / 0.0565) = 7.4:1. The
+   current name is the accent on the lens (90 % white) ≈ 5.8:1. Dark keeps its 68 % veil and bright labels (5.6:1, 4.7:1
+   on the lens); only the blur, sheen and rim change. The sheen is a background image: it is not counted in those checks
+   and fades out before the names (top 60 %). Safari paints the blur, sheen and rim; Chromium adds the rim refraction.
+   An honest limit: this is a web approximation of Apple's material; the real Liquid Glass is only in the native app. */
+@media (max-width: 900px) {
+  :root:not([data-bars='classic']) {
+    --lq-fill: rgb(255 255 255 / 0.62);
+    --lq-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.06) 60%, rgb(255 255 255 / 0));
+    --lq-border: rgb(30 33 45 / 0.10);
+    --lq-rim: inset 0 1.5px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.3);
+    --lq-shadow: 0 10px 30px rgb(30 33 45 / 0.16), 0 1px 2px rgb(30 33 45 / 0.08);
+    --lq-blur: blur(16px) saturate(190%);
+    --lq-label: var(--c-text);
+    --lq-label-current: var(--c-accent);
+    --lq-lens: rgb(255 255 255 / 0.9);
+    --lq-lens-shadow: inset 0 1px 0 #fff, 0 0 0 0.5px rgb(30 33 45 / 0.06), 0 2px 6px -1px rgb(30 33 45 / 0.16);
+  }
+}
+@media (max-width: 900px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-bars='classic']) {
+    --lq-fill: rgb(12 15 21 / 0.68); --lq-border: rgb(255 255 255 / 0.10);
+    --lq-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 60%);
+    --lq-rim: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+    --lq-shadow: 0 18px 40px rgb(0 0 0 / 0.4); --lq-blur: blur(16px) saturate(170%);
+    --lq-label: rgb(235 235 235); --lq-label-current: rgb(255 255 255);
+    --lq-lens: rgb(255 255 255 / 0.14); --lq-lens-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  }
+  :root:not([data-theme='light'])[data-dark-style='oled']:not([data-bars='classic']) { --lq-fill: rgb(0 0 0 / 0.68); }
+}
+@media (max-width: 900px) {
+  :root[data-theme='dark']:not([data-bars='classic']) {
+    --lq-fill: rgb(12 15 21 / 0.68); --lq-border: rgb(255 255 255 / 0.10);
+    --lq-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 60%);
+    --lq-rim: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.06);
+    --lq-shadow: 0 18px 40px rgb(0 0 0 / 0.4); --lq-blur: blur(16px) saturate(170%);
+    --lq-label: rgb(235 235 235); --lq-label-current: rgb(255 255 255);
+    --lq-lens: rgb(255 255 255 / 0.14); --lq-lens-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  }
+  :root[data-theme='dark'][data-dark-style='oled']:not([data-bars='classic']) { --lq-fill: rgb(0 0 0 / 0.68); }
+
+  /* the glass surfaces: the tab bar, the round menu button and the Ask/Capture pill */
+  :root:not([data-bars='classic']) body .tabnav .tabbar,
+  :root:not([data-bars='classic']) body .appbar .lg-surface {
+    background-color: var(--lq-fill) !important; background-image: var(--lq-sheen) !important; border: 1px solid var(--lq-border) !important;
+    --lg-extra: var(--lq-blur); backdrop-filter: var(--lq-blur) !important; box-shadow: var(--lq-rim), var(--lq-shadow) !important; }
+  :root:not([data-bars='classic']) body .tabnav .tabbar .tab { color: var(--lq-label); }
+  :root:not([data-bars='classic']) body .tabnav .tabbar .tab[aria-current='page'] { color: var(--lq-label-current); }
+  :root:not([data-bars='classic']) body .tabnav .tab-lens { background: none !important; background-color: var(--lq-lens) !important; box-shadow: var(--lq-lens-shadow) !important; }
+
+  /* top: the menu circle on the left, one pill on the right; the buttons inside the pill paint no surface of their own */
+  :root:not([data-bars='classic']) body .appbar-liquid { justify-content: space-between; }
+  :root:not([data-bars='classic']) body .appbar .appbar-menu { width: 46px; height: 46px; border-radius: 50% !important; color: var(--c-text); }
+  :root:not([data-bars='classic']) body .appbar .appbar-pill { display: flex; align-items: center; gap: 0; height: 46px; padding: 0 1px; border-radius: 999px !important; }
+  :root:not([data-bars='classic']) body .appbar .appbar-pill .ibtn { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; }
+}
+
+/* Classic: solid bars docked to the edges. The top bar is the surface with a hairline, the name on the left and plain
+   icon buttons on the right; the tab bar spans the bottom edge with a hairline on top. No blur, no refraction (TabBar
+   and App.tsx do not attach it). :not(#lg-classic) adds an id's weight so this beats the dark-theme glass rules. */
+@media (max-width: 900px) {
+  :root[data-bars='classic']:not(#lg-classic) body .appbar { position: sticky; top: 0; justify-content: space-between; pointer-events: auto; margin-bottom: 16px;
+    padding: calc(env(safe-area-inset-top) + 6px) 16px 6px; background: var(--c-surface); box-shadow: inset 0 -1px 0 var(--c-border); }
+  :root[data-bars='classic']:not(#lg-classic) body .appbar .wordmark { display: block; font-size: 20px; font-weight: 800; text-decoration: none; color: var(--c-text); }
+  :root[data-bars='classic']:not(#lg-classic) body .appbar .ibtn { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; }
+  :root[data-bars='classic']:not(#lg-classic) body .appbar .ibtn[aria-current='page'] { background: var(--c-accent-soft) !important; color: var(--c-accent); }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar { margin: 0 !important; border-radius: 0 !important; border: 0 !important; border-top: 1px solid var(--c-border) !important;
+    background: var(--c-surface) !important; backdrop-filter: none !important; box-shadow: none !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important; }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar .tab { color: var(--c-text-secondary); }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar .tab[aria-current='page'] svg { color: var(--c-accent); }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tab-lens { background: none !important; background-color: var(--c-accent-soft) !important; box-shadow: none !important; }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .fab.tab-add { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* More contrast or reduced transparency: every Liquid surface is solid (two ids' weight: beats the rules above) */
+@media (max-width: 900px) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
+  :root:not(#lg-solid):not(#lg-solid-2) body .tabnav .tabbar,
+  :root:not(#lg-solid):not(#lg-solid-2) body .appbar .lg-surface { background: var(--c-surface) !important; background-color: var(--c-surface) !important;
+    backdrop-filter: none !important; border-color: var(--c-border-strong) !important; }
+}

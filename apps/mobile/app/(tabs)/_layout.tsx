@@ -1,13 +1,14 @@
 import { Tabs, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { BarChart3, CalendarRange, House, PieChart, Plus, ReceiptText } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { barStyleOf } from '@clarity/data';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { demoBanner } from '../../src/state/demo';
-import { useSession } from '../../src/state/session';
+import { useData, useSession } from '../../src/state/session';
 import { nearestTab, tabBar, useTabBarHidden } from '../../src/state/tabBar';
 import { Glass } from '../../src/ui/Glass';
 import { T } from '../../src/ui/Text';
@@ -48,6 +49,8 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const dark = scheme === 'dark';
   const insets = useSafeAreaInsets();
   const s = useSession();
+  // Phase 19d: Liquid (default) floats the glass capsule; Classic docks a solid bar to the bottom edge
+  const classic = barStyleOf(useData().settings) === 'classic';
   const demo = s.phase.kind === 'ready' && s.phase.demo;
   const hiddenByScroll = useTabBarHidden();
   // Phase 10L fix: the sample-data note is a banner at the top of each page (state/demo.ts), not a pill over the content
@@ -74,8 +77,8 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const lensX = useRef(new Animated.Value(0)).current;
   const [lensW, setLensW] = useState(0);
   const [dragging, setDragging] = useState(false);
-  // the capsule starts 10 pt from the screen edge, inside a 1 pt glass border; tab rectangles are measured in its row
-  const BAR_LEFT = 11;
+  // the capsule starts 10 pt from the screen edge, inside a 1 pt glass border (Classic: at the edge); tab rectangles are measured in its row
+  const BAR_LEFT = classic ? 0 : 11;
   const place = (r: Rect | undefined, animate: boolean) => {
     if (!r) return;
     setLensW(r.w);
@@ -113,9 +116,9 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   };
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 10, right: 10, bottom: Math.max(insets.bottom, 10) }}>
+    <View pointerEvents="box-none" style={classic ? { position: 'absolute', left: 0, right: 0, bottom: 0 } : { position: 'absolute', left: 10, right: 10, bottom: Math.max(insets.bottom, 10) }}>
       <View style={{ alignItems: 'stretch', gap: 12 }} pointerEvents="box-none">
-        <AddButton slide={slide} />
+        <AddButton slide={slide} inset={classic ? 16 : 6} />
         <Animated.View
           testID="tab-capsule"
           pointerEvents={hidden ? 'none' : 'auto'}
@@ -123,13 +126,13 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
           importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
           style={{ opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 110] }) }] }}
         >
-          <Glass style={{ borderRadius: 999, height: 64 }}>
+          <Surface classic={classic} bottom={insets.bottom}>
             <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', padding: 6 }} accessibilityRole="tablist">
               {active >= 0 && lensW > 0 && (
                 <Animated.View pointerEvents="none" testID="tab-lens"
                   style={{ position: 'absolute', top: 6, bottom: 6, left: 0, width: lensW, borderRadius: 999,
-                    backgroundColor: dark ? 'rgba(255,255,255,0.14)' : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.8)',
-                    shadowColor: c.accent, shadowOpacity: dark ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+                    backgroundColor: classic ? c.accentSoft : dark ? 'rgba(255,255,255,0.14)' : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: classic ? 0 : 1, borderColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.8)',
+                    shadowColor: c.accent, shadowOpacity: dark || classic ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
                     transform: [{ translateX: lensX }, { scale: dragging ? 1.06 : 1 }] }} />
               )}
               {routes.map((r, i) => {
@@ -148,15 +151,15 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
                       ? { flexGrow: 0, flexShrink: 0, minWidth: 48, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }
                       : { flexGrow: 1, flexShrink: 1, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Icon size={24} color={on ? c.accent : dark ? '#EBEBEB' : c.textSecondary} strokeWidth={on ? 2.2 : 1.8} />
+                    <Icon size={24} color={on ? c.accent : dark && !classic ? '#EBEBEB' : c.textSecondary} strokeWidth={on ? 2.2 : 1.8} />
                     {/* only the current tab shows its name; every tab keeps it as its accessibility label */}
                     {on && <T testID="tab-current-label" variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.2} importantForAccessibility="no" accessibilityElementsHidden
-                      style={{ fontFamily: 'Inter_600SemiBold', fontSize: 13, color: dark ? '#FFFFFF' : c.accent }}>{LABELS[name]}</T>}
+                      style={{ fontFamily: 'Inter_600SemiBold', fontSize: 13, color: dark && !classic ? '#FFFFFF' : c.accent }}>{LABELS[name]}</T>}
                   </Pressable>
                 );
               })}
             </View>
-          </Glass>
+          </Surface>
         </Animated.View>
       </View>
     </View>
@@ -164,10 +167,10 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
 }
 
 /** Add: a round accent button above the bar on the right (the web's 16c Add). It never hides; when the tabs slide away it drops toward them. */
-function AddButton({ slide }: { slide: Animated.Value }) {
+function AddButton({ slide, inset }: { slide: Animated.Value; inset: number }) {
   const { c } = useTheme();
   return (
-    <Animated.View pointerEvents="box-none" style={{ alignSelf: 'flex-end', marginRight: 6, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 76] }) }] }}>
+    <Animated.View pointerEvents="box-none" style={{ alignSelf: 'flex-end', marginRight: inset, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 76] }) }] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={TERMS.addTransaction}
@@ -178,5 +181,19 @@ function AddButton({ slide }: { slide: Animated.Value }) {
         <Plus size={28} color={c.accentText} strokeWidth={2.4} />
       </Pressable>
     </Animated.View>
+  );
+}
+
+/**
+ * Phase 19d: the bar's surface. Liquid: the floating glass capsule (Apple's Liquid Glass on iOS 26, Glass.tsx). Classic:
+ * a solid bar across the bottom edge with a hairline on top; the home-indicator area is part of the bar.
+ */
+function Surface({ classic, bottom, children }: { classic: boolean; bottom: number; children: ReactNode }) {
+  const { c } = useTheme();
+  if (!classic) return <Glass style={{ borderRadius: 999, height: 64 }}>{children}</Glass>;
+  return (
+    <View testID="tab-classic" style={{ height: 64 + bottom, paddingBottom: bottom, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>
+      {children}
+    </View>
   );
 }

@@ -68,8 +68,8 @@ test('shape and colour (Phase 17): 10 px buttons, 14 px panels, Safe to Spend th
 
 test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under more contrast), dialogs are opaque white, labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390);
-  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(6px\) saturate\(/); // glass: rim refraction (Chromium) + light blur
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.86)'); // 86 % fill: over black it is rgb(219,219,219), labels still ≥ 4.5:1
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(16px\) saturate\(/); // Phase 19d Liquid: rim refraction (Chromium) + a stronger blur
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.62)'); // Phase 19d: 62 % fill; ink names keep ≥ 4.5:1 (7.4:1 over the ink itself, checked below)
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px'); // a pill, like the iOS 26 App Store bar
   const tb = (await page.locator('.tabbar').boundingBox())!;
   expect([Math.round(tb.x), Math.round(tb.width), Math.round(tb.y + tb.height)]).toEqual([10, 370, 834]); // floats 10 px in from each side and the bottom
@@ -89,7 +89,7 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
 test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(12, 15, 21, 0.68)'); // clear glass, a 68 % veil of the Dim ground (Phase 17: #0C0F15)
-  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(4px\) saturate\(/);
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(16px\) saturate\(/); // Phase 19d Liquid: stronger blur, same veil
   expect(await page.locator('.tabbar .tab:not([aria-current])').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(235, 235, 235)'); // brighter labels pay for the clearer glass
   expect(await page.locator('.tabbar .tab[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)'); // white on the lens: 4.7:1 over white content under the glass (the accent is on the icon)
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
@@ -103,15 +103,16 @@ test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', asy
   expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(20, 25, 34)');
 });
 
-test('phones: Ask Clarity, Clarity Capture and More are 44 px buttons in the top bar; wide screens keep the labelled buttons', async ({ page }) => {
+test('phones: Ask Clarity and Clarity Capture are 44 px and More 46 px in the top bar; wide screens keep the labelled buttons', async ({ page }) => {
   await sample(page, 390);
   const bar = page.locator('.appbar');
-  for (const name of ['Ask Clarity', 'Clarity Capture', 'More']) {
+  // Phase 19d (Liquid): More is the 46 px glass circle; Ask and Capture are 44 px buttons inside the 46 px pill
+  for (const [name, size] of [['Ask Clarity', 44], ['Clarity Capture', 44], ['More', 46]] as const) {
     const b = bar.getByRole(name === 'More' ? 'button' : 'link', { name });
     await expect(b).toBeVisible();
     const r = (await b.boundingBox())!;
-    expect(Math.round(r.width)).toBe(44);
-    expect(Math.round(r.height)).toBe(44);
+    expect(Math.round(r.width)).toBe(size);
+    expect(Math.round(r.height)).toBe(size);
   }
   await expect(page.getByTestId('home-ask')).toBeHidden(); // not repeated on the page
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { updateSettings } from '@clarity/data';
+import { BAR_STYLE_UI, barStyleOf, updateSettings } from '@clarity/data';
 import { centsToDecimalString, parseAmountInput, TERMS } from '@clarity/shared';
 import { useData, useRun } from '../../src/state/session';
 import { Card } from '../../src/ui/Card';
@@ -29,6 +29,10 @@ export default function Preferences() {
           {/* Phase 11A: which dark palette applies whenever Clarity is dark (Dim unless OLED is chosen) */}
           <Field label="Dark style" hint="Used whenever Clarity is dark. OLED is true black.">
             <Segmented label="Dark style" value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void run((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: 'Dim' }, { value: 'oled', label: 'OLED' }]} />
+          </Field>
+          {/* Phase 19d: Liquid (default) or Classic top and bottom bars */}
+          <Field label={BAR_STYLE_UI.label} hint={BAR_STYLE_UI.hint}>
+            <Segmented label={BAR_STYLE_UI.label} value={barStyleOf(data.settings)} onChange={(v) => void run((ctx) => updateSettings(ctx, { barStyle: v }))} options={BAR_STYLE_UI.options} />
           </Field>
           <Field label="Lock automatically after" hint="Locks after this long with no touch or typing while Clarity is open. After you leave the app it always locks within 5 minutes, even if a longer time is chosen.">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

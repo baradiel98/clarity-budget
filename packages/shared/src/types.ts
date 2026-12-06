@@ -272,6 +272,9 @@ export interface Category {
   updatedAt: number;
 }
 
+/** Phase 19d: Liquid (floating glass, the default) or Classic (solid bars docked to the edges). */
+export type BarStyle = 'liquid' | 'classic';
+
 export interface Settings {
   id: 'settings';
   baseCurrency: CurrencyCode;
@@ -281,6 +284,8 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   /** Phase 11A: which dark palette applies when the app is dark. Missing means Dim (older workspaces, no migration). */
   darkStyle?: 'dim' | 'oled';
+  /** Phase 19d: the look of the phone top and bottom bars. Missing means Liquid (older workspaces, no migration). */
+  barStyle?: BarStyle;
   lastBackupAt: number | null;
   txSinceBackup: number;
   backupReminderDays: number;

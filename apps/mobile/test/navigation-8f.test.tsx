@@ -64,7 +64,8 @@ describe('tab bar', () => {
     expect(ui.queryByTestId('tab-lens')).toBeNull();
     await ui.unmount();
     const top = await render(<TopActions />);
-    expect(top.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ask Clarity', 'Clarity Capture', 'More']);
+    // Phase 19d (Liquid, the default): More is the round menu button on the left, then Ask and Capture in the pill
+    expect(top.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
     for (const [label, path] of [['Ask Clarity', '/ask'], ['Clarity Capture', '/capture'], ['More', '/settings']] as const) {
       await act(async () => { fireEvent.press(top.getByLabelText(label)); });
       expect(router.push).toHaveBeenLastCalledWith(path);

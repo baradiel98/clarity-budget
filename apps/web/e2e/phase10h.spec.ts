@@ -58,15 +58,19 @@ test('Bills checklist rows (Phase 11B): an open circle to Mark paid, the name, t
   await expect(dlg).toContainText('Electricity'); // the form is for this item
 });
 
-test('phones: the top bar holds only the glass action buttons (no hidden focusable name); glass circles 44 px', async ({ page }) => {
+test('phones: the top bar holds only the glass action buttons (no hidden focusable name); round, 46 px menu and 44 px buttons', async ({ page }) => {
   await sample(page, 390);
-  await expect(page.locator('.appbar .wordmark')).toBeHidden();
-  expect(await page.locator('.appbar .wordmark').evaluate((e) => getComputedStyle(e).display)).toBe('none');
+  // Phase 19d (Liquid): the name is not in the top bar at all (Classic shows it; e2e/phase19d.spec.ts)
+  await expect(page.locator('.appbar .wordmark')).toHaveCount(0);
+  await expect(page.locator('.appbar a:not(.ibtn), .appbar button:not(.ibtn)')).toHaveCount(0);
+  // Phase 19d (Liquid): the menu circle is 46 px; the two buttons in the pill are 44 px; all round
+  const sizes: number[][] = [];
   for (const b of await page.locator('.appbar .ibtn').all()) {
     const r = (await b.boundingBox())!;
-    expect([Math.round(r.width), Math.round(r.height)]).toEqual([44, 44]);
+    sizes.push([Math.round(r.width), Math.round(r.height)]);
     expect(await b.evaluate((e) => getComputedStyle(e).borderRadius)).toBe('50%');
   }
+  expect(sizes).toEqual([[46, 46], [44, 44], [44, 44]]);
 });
 
 test('panels are white with no visible border and a faint two-step shadow on the #F3F5F9 ground, no wash (Phase 17); Dim is #141922 on #0C0F15 with a border', async ({ page }) => {

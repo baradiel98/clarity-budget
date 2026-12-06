@@ -7,12 +7,14 @@ import { attachLiquidGlass } from './liquidGlass';
  * Scrolling down slides the tabs away; any scroll up, the top or the end of the page, a page change or keyboard focus
  * brings them back. The add button (`after`) never hides.
  */
-export function TabBar({ path, tabs, onPick, after, label }: {
+export function TabBar({ path, tabs, onPick, after, label, glass = true }: {
   path: string;
   tabs: { to: string; node: ReactNode }[];
   onPick: (to: string) => void;
   after: ReactNode;
   label: string;
+  /** Phase 19d: false for Classic bars (solid, no refraction) */
+  glass?: boolean;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -99,11 +101,12 @@ export function TabBar({ path, tabs, onPick, after, label }: {
 
   // Phase 16c: rim refraction on the bar and on Add (Chromium only; elsewhere the stylesheet's glass stays as is)
   useEffect(() => {
+    if (!glass) return;
     const cleanups = [barRef.current, navRef.current?.querySelector<HTMLElement>('.tab-add')]
       .filter((e): e is HTMLElement => !!e)
       .map((e) => attachLiquidGlass(e));
     return () => cleanups.forEach((c) => c());
-  }, []);
+  }, [glass]);
 
   const onDown = (e: React.PointerEvent) => { drag.current = { x0: e.clientX, moved: false }; };
   const onMove = (e: React.PointerEvent) => {

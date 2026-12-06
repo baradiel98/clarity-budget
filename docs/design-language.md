@@ -931,3 +931,15 @@ Owners stay out of the way until someone is added: no filter, no "Shared" labels
 puts the filter (segmented on web, chips on the phone) between the page title and the figure it changes, with one
 13 px line saying what is left out. Item rows add " · Name" to their existing hint line instead of a badge. The owner
 field is a select on web and chips on the phone, with Shared last.
+
+## Phase 19d: Bar style (Liquid / Classic)
+- Phones only (web ≤ 900 px, and the native app). Liquid is the default; Classic is chosen in Settings → Preferences.
+- **Liquid:** top = a 46 px round glass menu button (More) on the left and one 46 px glass pill on the right holding Ask
+  and Capture (the buttons inside paint no surface of their own). Bottom = the floating capsule with the lens. Light
+  glass: 62 % white, blur 16 px, saturate 190 %, a white sheen over the top 60 %, rim of three inset highlights. Tab
+  names in ink #0B1220 (current: accent on a 90 % white lens). Dark: 68 % veil of the ground, names #EBEBEB, current
+  white on a 14 % white lens, accent icon. Tokens `--lq-*` in boardui.css.
+- **Classic:** solid `--c-surface` bars. Top: "Clarity" 20 px bold left, plain 44 px icons right, hairline under.
+  Bottom: docked edge to edge, hairline on top, the home indicator area inside the bar; current tab on an accent-soft
+  pill. Add floats 22 px above it.
+- More contrast or reduced transparency: both styles solid.

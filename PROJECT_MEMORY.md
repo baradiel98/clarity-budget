@@ -1663,10 +1663,33 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   hand-worked. Device checks: docs/device-test-script.md 2i (NOT RUN).
 - **Not done:** Ask doesn't answer "Alex's net worth"; transactions have no owner (not requested).
 
+## Phase 19d (2026-12-06): Bar style, Liquid or Classic (web phones + native)
+- **Owner request:** "in mobile I want the bottom bar and the top bar to look like this, very liquid, maybe we can give
+  the customer a way to choose which one they want" (iOS 26 screenshots: a round glass menu button top left, a glass
+  pill top right, a floating glass tab capsule with a lighter lens on the current tab). **Owner answers:** both apps
+  (web first); Settings → Preferences → "Bar style": Liquid / Classic, **Liquid default**.
+- **Verified implementation:**
+  - `Settings.barStyle?: 'liquid' | 'classic'`; missing = Liquid (no migration). `barStyleOf`, `BAR_STYLE_UI`
+    (`packages/data/src/barStyle.ts`); `updateSettings` refuses anything else.
+  - Web (phones / ≤ 900 px only; wide screens unchanged): Liquid = More as a 46 px glass circle on the left (menu icon),
+    Ask + Capture inside one 46 px glass pill on the right; tab bar 62 % white (was 86 %), blur 16 px, sheen, brighter
+    rim; tab names in ink (that is what keeps ≥ 4.5:1 with the clearer glass; hand check in boardui.css). Dark keeps its
+    68 % veil. Classic = `data-bars="classic"` on the root: solid surface top bar with "Clarity", plain icon buttons, tab
+    bar docked edge to edge with a hairline, no blur and no refraction. More contrast / reduced transparency: solid.
+  - Native: `TopActions` (Screen.tsx) and the tab bar (`app/(tabs)/_layout.tsx`) follow the same two arrangements;
+    Liquid uses `Glass` (Apple's Liquid Glass via expo-glass-effect on iOS 26, blur before that, translucent on Android).
+- **Honest limits:** the web can only approximate Liquid Glass (Safari: blur, sheen and rim; Chromium adds refraction).
+  Real Liquid Glass shows only in an iOS 26 development build of the native app; not seen here.
+- **Tests:** unit `phase19d-bar-style.test.ts` (4), e2e `phase19d.spec.ts` (7), mobile `bar-style.test.tsx` (3); older
+  glass tests updated to the Liquid values (phase10f, 10h, 16, 17; mobile navigation-8f order: More first).
+  Device checks: docs/device-test-script.md 2j (NOT RUN).
+- **[Open]** Add stays a floating accent circle above the bar (not moved into the top pill as in the screenshot, which
+  would put it out of thumb reach). Ask the owner if they want it in the pill.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners (done) → Spanish (infra + landing + shell/Home, then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → Spanish (infra + landing + shell/Home, then the rest).

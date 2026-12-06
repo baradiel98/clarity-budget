@@ -55,12 +55,15 @@ test('More is the Liquid Glass menu tier (heavy blur, 55 % wash) and turns solid
   expect(await add.evaluate((e) => getComputedStyle(e.closest('.dialog') ?? e).backdropFilter)).toBe('none');
 });
 
-test('phone top-bar buttons are round glass with refraction attached (Chromium)', async ({ page }) => {
+test('phone top bar (Phase 19d Liquid): the round menu button and the Ask/Capture pill are glass with refraction attached (Chromium)', async ({ page }) => {
   await sample(page);
-  const btns = page.locator('.appbar .ibtn');
-  await expect(btns).toHaveCount(3);
-  await expect.poll(() => btns.evaluateAll((els) => els.map((e) => /^url\("#liquid-glass-\d+"\)/.test(getComputedStyle(e).backdropFilter)))).toEqual([true, true, true]);
-  expect(await btns.first().evaluate((e) => getComputedStyle(e).borderRadius)).toBe('50%');
+  await expect(page.locator('.appbar .ibtn')).toHaveCount(3);
+  const surfaces = page.locator('.appbar .lg-surface');
+  await expect(surfaces).toHaveCount(2);
+  await expect.poll(() => surfaces.evaluateAll((els) => els.map((e) => /^url\("#liquid-glass-\d+"\)/.test(getComputedStyle(e).backdropFilter)))).toEqual([true, true]);
+  expect(await surfaces.first().evaluate((e) => getComputedStyle(e).borderRadius)).toBe('50%');
+  // the buttons inside the pill carry no glass of their own
+  expect(await page.locator('.appbar-pill .ibtn').evaluateAll((els) => els.map((e) => getComputedStyle(e).backdropFilter))).toEqual(['none', 'none']);
 });
 
 test('Budget amounts are quiet until used: no box at rest, an accent border on focus; the value is unchanged by focus', async ({ page }) => {

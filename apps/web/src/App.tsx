@@ -1,10 +1,10 @@
-import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Menu, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession, useStore } from './state/session';
-import { dailySnapshotOps } from '@clarity/data';
+import { barStyleOf, dailySnapshotOps } from '@clarity/data';
 import { InsightsProvider } from './state/insights';
 import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
@@ -81,6 +81,14 @@ function Unlocked() {
   const session = useSession();
   const theme = data.settings.theme;
   const darkStyle = data.settings.darkStyle ?? 'dim';
+  const bars = barStyleOf(data.settings);
+  // Phase 19d: Classic bars (solid, docked) are an attribute on the root; Liquid needs none
+  useEffect(() => {
+    const root = document.documentElement;
+    if (bars === 'classic') root.dataset.bars = 'classic';
+    else delete root.dataset.bars;
+    return () => { delete root.dataset.bars; };
+  }, [bars]);
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'system') delete root.dataset.theme;
@@ -130,12 +138,15 @@ function Shell() {
   // Phase 17: the phone top bar's round controls get liquid-glass refraction (Chromium only; inert elsewhere)
   const appbarRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion(); // reduced motion: no screen fade and no sliding highlight (MotionConfig drops only transforms)
+  const data = useData();
+  // Phase 19d: Liquid puts the glass on the round menu button and on the pill that holds Ask and Capture; Classic has none
+  const liquid = barStyleOf(data.settings) === 'liquid';
   useEffect(() => {
-    const els = [...(appbarRef.current?.querySelectorAll<HTMLElement>('.ibtn') ?? [])];
+    if (!liquid) return;
+    const els = [...(appbarRef.current?.querySelectorAll<HTMLElement>('.lg-surface') ?? [])];
     const cleanups = els.map((e) => attachLiquidGlass(e));
     return () => cleanups.forEach((c) => c());
-  }, []);
-  const data = useData();
+  }, [liquid]);
   const demo = session.phase.kind === 'ready' && session.phase.demo;
 
   const ui = useMemo<UiApi>(() => ({ openAdd: (p) => setAdd(p ?? {}), openAfford: () => setAfford(true), explain: setExplain }), []);
@@ -238,14 +249,26 @@ function Shell() {
         </nav>
         <main className="main" id="main">
           {/* Phase 10G: phones get a solid top bar (the Moonsight look): the name, then Ask, Capture and More */}
-          <header className="appbar" aria-label="Clarity" ref={appbarRef}>
-            <Link to="/" className="wordmark">{TERMS.appName}</Link>
-            <div className="appbar-actions">
-              <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
-              <Link to="/capture" className="ibtn" aria-label={DESTINATIONS.capture.title} title={DESTINATIONS.capture.title}><Sparkles size={19} aria-hidden /></Link>
-              <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={19} aria-hidden /></button>
-            </div>
-          </header>
+          {/* Phase 19d: Liquid (default) is the iOS 26 arrangement: a round glass menu button on the left (More) and one glass
+              pill on the right holding Ask and Capture. Classic is a solid bar: the name, then Ask, Capture and More. */}
+          {liquid ? (
+            <header className="appbar appbar-liquid" aria-label="Clarity" ref={appbarRef}>
+              <button className="ibtn lg-surface appbar-menu" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Menu size={20} aria-hidden /></button>
+              <div className="appbar-actions lg-surface appbar-pill">
+                <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
+                <Link to="/capture" className="ibtn" aria-label={DESTINATIONS.capture.title} title={DESTINATIONS.capture.title}><Sparkles size={19} aria-hidden /></Link>
+              </div>
+            </header>
+          ) : (
+            <header className="appbar appbar-classic" aria-label="Clarity" ref={appbarRef}>
+              <Link to="/" className="wordmark">{TERMS.appName}</Link>
+              <div className="appbar-actions">
+                <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
+                <Link to="/capture" className="ibtn" aria-label={DESTINATIONS.capture.title} title={DESTINATIONS.capture.title}><Sparkles size={19} aria-hidden /></Link>
+                <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={19} aria-hidden /></button>
+              </div>
+            </header>
+          )}
           {/* Phase 17: each screen arrives with a short fade and rise (motion; MotionConfig reducedMotion="user" drops the
               movement for reduced motion). Content is interactive at once: nothing waits for the animation. */}
           <motion.div className="main-inner" key={path} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>{page}</motion.div>
@@ -257,6 +280,7 @@ function Shell() {
       <TabBar
         path={path}
         label="Main (compact)"
+        glass={liquid}
         tabs={NAV.slice(0, 5).map((n) => ({ to: n.to, node: tab(n) }))}
         onPick={navigate}
         after={<button className="tab-add fab" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={28} strokeWidth={2.3} /></button>}

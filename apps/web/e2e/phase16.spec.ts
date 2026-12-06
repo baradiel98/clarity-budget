@@ -160,7 +160,7 @@ test('Liquid Glass refraction is Chromium-only: an iPhone (Safari) keeps the pla
   await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }));
   const page = await ctx.newPage();
   await sample(page, { width: 390 });
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)).toBe('blur(6px) saturate(1.8)');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)).toBe('blur(16px) saturate(1.9)'); // Phase 19d Liquid
   expect(await page.locator('.liquid-glass-defs filter').count()).toBe(0);
   await ctx.close();
 });

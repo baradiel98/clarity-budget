@@ -289,6 +289,15 @@ be locked). Do it on one phone and one computer.
 | H4 | Remove a person, then Undo | Their things become Shared; Undo brings the person and their things back | NOT RUN |
 | H5 | Check Home | Safe to Spend is the same as before any owners were set | NOT RUN |
 
+## 2j. Bar style (about 5 minutes; NOT RUN)
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| L1 | Open the app (phone app and the web app on the iPhone) | Liquid: a round menu button top left, Ask and Capture in one glass pill top right, the tabs in a floating glass capsule; the page shows through, blurred | NOT RUN |
+| L2 | Native app on iOS 26 (development build) | The bars are Apple's own Liquid Glass (they bend what is behind them at the edges) | NOT RUN |
+| L3 | Scroll over the blue Safe to Spend card and over photos or dark content | Tab names stay easy to read | NOT RUN |
+| L4 | Settings → Preferences → Bar style → Classic | Solid bars: "Clarity" at the top left; the tabs across the bottom edge; nothing see-through | NOT RUN |
+| L5 | Switch back to Liquid; turn on Reduce Transparency (iOS Settings → Accessibility) | Liquid returns; with Reduce Transparency the bars are solid | NOT RUN |
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|
