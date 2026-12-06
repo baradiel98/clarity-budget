@@ -55,3 +55,5 @@ The MIT notice is kept at the top of the file. No network use; runs only in Chro
 
 **Landing page (`apps/landing`):** no new packages. It uses the same versions the web app already depends on (react,
 react-dom, motion, lucide-react, @fontsource-variable/nunito, vite, @vitejs/plugin-react) plus `@clarity/design-system`.
+
+**Phase 19a (Net worth):** no new packages. The native chart uses `react-native-svg`, already a dependency.

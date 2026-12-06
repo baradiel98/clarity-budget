@@ -69,7 +69,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('sidebar: Ask Clarity and Insights once each; each opens its page and is marked current; existing items unchanged', async ({ page }) => {
   await sample(page);
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByRole('link')).toHaveText([/Home/, /Transactions/, /Budget/, /Planning/, /Reports/, /Insights/, /Ask Clarity/, /Clarity Capture/, /Import Statement/, /Settings/, /Stored only on this device/]);
+  await expect(nav.getByRole('link')).toHaveText([/Home/, /Transactions/, /Budget/, /Planning/, /Reports/, /Net worth/, /Insights/, /Ask Clarity/, /Clarity Capture/, /Import Statement/, /Settings/, /Stored only on this device/]);
   for (const [name, path, h1] of [['Ask Clarity', '/ask', 'Ask Clarity'], ['Insights', '/insights', 'Insights']] as const) {
     await nav.getByRole('link', { name }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -83,7 +83,7 @@ test('compact navigation (390px): More lists the tools (Insights, Ask Clarity, â
   // Phase 10G: More is in the phone top bar
   await page.getByRole('button', { name: 'More' }).click();
   const dialog = page.getByRole('dialog', { name: 'More' });
-  await expect(dialog.getByRole('link')).toHaveText(['Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 10B order, Reports now a tab (11A)
+  await expect(dialog.getByRole('link')).toHaveText(['Net worth', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 10B order + Net worth (19a), Reports now a tab (11A)
   expect(await noSideScroll(page)).toBe(true);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/8f-more-390.png` });
   await dialog.getByRole('link', { name: 'Ask Clarity' }).click();

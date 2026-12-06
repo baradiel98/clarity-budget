@@ -247,6 +247,20 @@ that. On the first screen tap **Sample data**.
 | N7 | iPhone Settings → Accessibility → Display & Text Size → **Larger Text** at the maximum; reopen Home and the tab bar | Text grows (the tab name is capped at 1.2×); the current tab name still fits inside its pill; no clipped amounts on Home | NOT RUN |
 | N8 | VoiceOver on: swipe across the tab bar and the **+** | Each tab reads its name; the current one adds "selected"; **+** reads "Add Transaction" | NOT RUN |
 
+## 2f. Phase 19a: Net worth on iPhone and Android (about 10 minutes; NOT RUN)
+Use **sample data** (nothing is saved). Expected figures assume the sample data's own dates; amounts other than these
+may differ on another day, but You own − You owe must always equal Net worth.
+
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| W1 | Web (iPhone Safari): More → **Net worth** | Net worth, a blue line chart, You own, You owe, Cash minus card debt; each row has the amount on the same line as the name and one **Update** button | NOT RUN |
+| W2 | **Add asset or debt** → Vehicle, name "Test car", 1000, Add | Net worth rises by exactly $1,000.00; Home's Safe to Spend is unchanged | NOT RUN |
+| W3 | Update "Test car" → **Remove** → OK, then **Undo** | It disappears, then comes back with the same net worth | NOT RUN |
+| N1 | Native (Expo Go): More → **Net worth** | Same figures as the web for the same sample data; the chart draws; nothing is cut off at the largest text size | NOT RUN |
+| N2 | **Add asset or debt** → Loan, "Test loan", 500, Add | Net worth falls by exactly $500.00 | NOT RUN |
+| N3 | Tap "Test loan" → **Paid off** → confirm | It moves to "Sold or paid off (1)"; net worth rises by $500.00; Undo brings it back | NOT RUN |
+| N4 | VoiceOver/TalkBack on the chart | Reads "Net worth from … to … today" | NOT RUN |
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|

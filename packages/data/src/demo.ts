@@ -2,6 +2,7 @@ import { addDays, addMonths, clampDay, diffDays, endOfMonth, parseISO, type ISOD
 import { applyOps } from './ops';
 import { addTransaction, createAccount, createRecurring, defaultSettings, seedCategories, updateCategory, updateSettings, type Ctx } from './commands';
 import { emptyWorkspace } from './ops';
+import { createHolding, setHoldingValue } from './netWorth';
 
 /**
  * Fictional sample data for Demo mode. Never mixed with real data: demo mode runs in memory
@@ -114,5 +115,15 @@ export function buildDemoWorkspace(today: ISODate, now: number, seed = 1): Works
       if (d < opened) add({ kind: 'expense', accountId: chkId, date: d, amountCents: varied, merchant, categoryId }, d);
     }
   }
+  // Phase 19a: a few things owned and owed, so Net worth has something to show (fictional, values entered by hand)
+  const holding = (name: string, kind: Parameters<typeof createHolding>[1]['kind'], values: [number, number][]) => {
+    const h = createHolding(ctx(), { name, kind, valueCents: values[0]![1], date: back(values[0]![0]) });
+    run(h.ops);
+    for (const [d, cents] of values.slice(1)) run(setHoldingValue(ctx(), h.holding.id, cents, back(d)));
+  };
+  holding('401(k)', 'retirement', [[30, 3820000], [16, 3890000], [2, 3945000]]);
+  holding('Brokerage', 'investment', [[30, 1240000], [9, 1285000]]);
+  holding('Honda Civic', 'vehicle', [[30, 1450000]]);
+  holding('Car loan', 'loan', [[30, 980000], [12, 945000]]);
   return { ...data, settings: { ...data.settings, txSinceBackup: 0 } };
 }

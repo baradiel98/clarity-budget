@@ -20,3 +20,4 @@ export * from './stsHistory';
 export * from './reportsView';
 export * from './balanceDay';
 export * from './paydays';
+export * from './netWorth';

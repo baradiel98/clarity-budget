@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Activity, Database, FileUp, KeyRound, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Wallet } from 'lucide-react-native';
+import { Activity, Database, FileUp, KeyRound, Landmark, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Wallet } from 'lucide-react-native';
 import { DESTINATIONS, NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
 import { confirmWipe } from '../../src/features/Lock';
 import { useSession, useStore } from '../../src/state/session';
@@ -19,6 +19,7 @@ export default function SettingsTab() {
     <Screen title={TERMS.tabs.more}>
       {/* Phase 8F: the screens that aren't tabs, by name, before the settings */}
       <Card>
+        <ListRow icon={ic(Landmark, c.accent)} title={DESTINATIONS.netWorth.title} subtitle={DESTINATIONS.netWorth.subtitle} onPress={go('/net-worth')} chevron testID="more-net-worth" />
         <ListRow icon={ic(MessageSquareText, c.accent)} title={DESTINATIONS.ask.title} subtitle={DESTINATIONS.ask.subtitle} onPress={go('/ask')} chevron testID="more-ask" />
         <ListRow icon={ic(Lightbulb, c.accent)} title={DESTINATIONS.insights.title} subtitle={DESTINATIONS.insights.subtitle} onPress={go('/insights')} chevron testID="settings-insights" />
         {/* Phase 10L: Budget is a tab; Phase 11A: Reports is a tab too (owner), so More keeps Ask, Insights and Capture */}

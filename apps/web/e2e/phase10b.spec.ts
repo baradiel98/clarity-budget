@@ -215,7 +215,7 @@ test.describe('navigation', () => {
     const more = page.getByRole('button', { name: 'More' }); // Phase 10G: in the top bar
     await more.click();
     const sheet = page.getByRole('dialog', { name: 'More' });
-    await expect(sheet.getByRole('link')).toHaveText(['Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']);
+    await expect(sheet.getByRole('link')).toHaveText(['Net worth', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 19a: Net worth first
     await expect(sheet.getByRole('separator')).toHaveCount(1);
     await sheet.getByRole('link', { name: 'Insights' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();
@@ -230,15 +230,15 @@ test.describe('navigation', () => {
     const nav = page.getByRole('navigation', { name: 'Main' });
     await expect(nav.locator('.nav-main').getByRole('link')).toHaveText([/Home/, /Transactions/, /Budget/, /Planning/, /Reports/]);
     const tools = nav.getByRole('group', { name: 'Tools' });
-    await expect(tools.getByRole('link')).toHaveText([/Insights/, /Ask Clarity/, /Clarity Capture/, /Import Statement/]);
+    await expect(tools.getByRole('link')).toHaveText([/Net worth/, /Insights/, /Ask Clarity/, /Clarity Capture/, /Import Statement/]); // Phase 19a
     await expect(nav.locator('.sidebar-foot').getByRole('link').first()).toHaveText(/Settings/);
     const [add, home] = [await box(page, '.sidebar-add'), await box(page, '.nav-main .nav-item')];
     expect(add.y).toBeLessThan(home.y);
     // Tab order through the sidebar matches what is seen
     await page.locator('.sidebar-add').focus();
     const order: string[] = [];
-    for (let i = 0; i < 11; i++) { order.push((await page.evaluate(() => (document.activeElement as HTMLElement).innerText.replace(/\s+[NC1-6]$/, '').trim()))); await page.keyboard.press('Tab'); }
-    expect(order).toEqual(['Add Transaction', 'Home', 'Transactions', 'Budget', 'Planning', 'Reports', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings']);
+    for (let i = 0; i < 12; i++) { order.push((await page.evaluate(() => (document.activeElement as HTMLElement).innerText.replace(/\s+[NC1-6]$/, '').trim()))); await page.keyboard.press('Tab'); }
+    expect(order).toEqual(['Add Transaction', 'Home', 'Transactions', 'Budget', 'Planning', 'Reports', 'Net worth', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings']);
     expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe('none'); // a visible focus ring
   });
 

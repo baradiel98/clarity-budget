@@ -38,7 +38,25 @@ export const DESTINATIONS = {
   // Phase 8G: on mobile too (More tab)
   budget: { title: 'Budget', subtitle: 'Monthly amounts per category and what you’ve spent' },
   reports: { title: 'Reports', subtitle: 'Recorded income and spending by month and category' },
+  // Phase 19a
+  netWorth: { title: 'Net worth', subtitle: 'Everything you own minus everything you owe' },
 } as const;
+
+/** Phase 19a: names of the kinds of things you own or owe (not bank accounts or cards). */
+export const HOLDING_KIND_LABEL = {
+  home: 'Home or property',
+  vehicle: 'Vehicle',
+  investment: 'Investments',
+  retirement: 'Retirement',
+  other_asset: 'Other asset',
+  mortgage: 'Mortgage',
+  loan: 'Loan',
+  other_debt: 'Other debt',
+} as const;
+
+export const HOLDING_ASSET_KINDS = ['home', 'vehicle', 'investment', 'retirement', 'other_asset'] as const;
+export const HOLDING_DEBT_KINDS = ['mortgage', 'loan', 'other_debt'] as const;
+export const isDebtKind = (k: string): boolean => (HOLDING_DEBT_KINDS as readonly string[]).includes(k);
 
 export const OCCURRENCE_STATUS_LABEL = {
   confirmed: 'Paid',

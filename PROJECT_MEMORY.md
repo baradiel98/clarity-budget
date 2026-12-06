@@ -1570,3 +1570,32 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   final app URL (`APP_URL` in `Landing.tsx`); product name ("Clarity" is a working name, trademark not checked);
   dark screenshots exist only for Home (other shots are light in both themes).
 - **Commands:** `npm run build -w @clarity/landing`; `npm run preview -w @clarity/landing` (port 4190).
+
+## Phase 19a (2026-12-06): Net worth (web + native)
+- **Owner request (confirmed):** "Start with net worth, then the household owners" (after reviewing dumplingmoney.com).
+  No login and no bank connections (owner); a server login was questioned (it breaks "No account / no cloud copy").
+  Optional end-to-end-encrypted sync was proposed; **not decided**.
+- **Decision:** net worth is a separate `holdings` table (home, vehicle, investment, retirement, other asset, mortgage,
+  loan, other debt; dated values entered by hand). Nothing in the engine, Safe to Spend, forecasts, budgets or import
+  reads it (tested). Accounts are not reused for this: account type and spendable logic appear in ~124 places.
+- **Business rules (verified, `packages/data/src/netWorth.ts`):** net = `balanceSummary(accounts).netCents` (same
+  archived-debt rule as the app) + holding assets − holding debts; base currency only, other currencies named, never
+  converted. Values older than 90 days are flagged "Worth updating". Sold/Paid off writes $0 on that date and archives
+  (history stays); Remove deletes all history (undoable). Trend starts at the latest first-known date of the counted
+  items; weekly points if ≤ 62 days, else month ends (max 24) plus today. No new table version: missing tables read as `[]`.
+- **Wording:** shared in `NET_WORTH_UI` and `netWorthChangeLine` (both apps). Group labels and kinds in `@clarity/shared`.
+- **Verified implementation:** web `/net-worth` (Tools in the sidebar, More on phones), one **Update** button per row;
+  the dialog holds value, date, history, Rename, Sold/Paid off, Remove. Native: More → Net worth (`app/net-worth.tsx`)
+  and a modal `app/holding.tsx`. Sold/Paid off and Remove show an Undo toast on both.
+- **Verified (automated):** `phase19a-net-worth.test.ts` (17, hand-calculated), mobile `net-worth.test.tsx` (11),
+  `e2e/phase19a.spec.ts` (5: sample totals, add asset/debt by exact amounts, Safe to Spend unchanged, update, paid off,
+  restore, remove + undo, phone rows). Chromium screenshots at 1440/390 px, light and dark. **Not verified:** devices, Safari.
+- **Lessons:** the e2e test caught a promise in the copy ("You can undo this right after") that the web didn't keep; web
+  Ctrl+Z works only on Transactions, everywhere else Undo is the toast. A full-page screenshot can catch the 700 ms
+  draw-in line mid-animation: wait or screenshot the element before judging a chart. Generic `.kv` rows stack below
+  560 px; rows with an amount need `.nw-item` (two columns) on phones.
+- **Full Playwright run:** 505 passed, 10 skipped, 4 failed; the 4 were navigation tests listing exact menu items
+  (phase10b, phase8f). Updated to include Net worth with the same exact-order strictness; both files re-run: 35/35 pass.
+- **[Open]** `data.test.ts` "lock → unlock restores identical data" failed once in a full parallel `npm test` and passed
+  on rerun and alone; likely the known KDF-under-load timing (see the 9P lesson). Not changed.
+- **Not done:** Ask's "net worth" intent still answers with balances only (possible follow-up). Next: 19b household owners.

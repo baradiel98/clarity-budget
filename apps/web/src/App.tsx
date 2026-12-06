@@ -1,4 +1,4 @@
-import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
@@ -23,6 +23,7 @@ import { CapturePage } from './features/Capture';
 import { Home } from './features/Home';
 import { ImportPage } from './features/Import';
 import { Insights } from './features/Insights';
+import { NetWorth } from './features/NetWorth';
 import { LockScreen } from './features/Lock';
 import { Onboarding } from './features/Onboarding';
 import { BalanceDay } from './features/BalanceDay';
@@ -174,6 +175,7 @@ function Shell() {
   else if (path === '/what-if') page = <WhatIf />;
   else if (path === '/reports') page = <Reports />;
   else if (path === '/insights') page = <Insights />;
+  else if (path === '/net-worth') page = <NetWorth />;
   else if (path === '/ask') page = <Ask />;
   else if (path === '/settings') page = <Settings />;
   else if (path === '/import') page = <ImportPage />;
@@ -192,7 +194,7 @@ function Shell() {
       <span className="tab-label">{n.label}</span>
     </Link>
   );
-  const inMore = ['/ask', '/capture', '/insights', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
+  const inMore = ['/ask', '/capture', '/insights', '/net-worth', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
     <UiCtx.Provider value={ui}>
@@ -222,6 +224,7 @@ function Shell() {
           </div>
           <div className="nav-group nav-tools" role="group" aria-labelledby="nav-tools">
             <div className="nav-label" id="nav-tools">Tools</div>
+            <Link to="/net-worth" className="nav-item"><Landmark size={17} strokeWidth={1.9} /> {DESTINATIONS.netWorth.title}</Link>
             <Link to="/insights" className="nav-item"><Lightbulb size={17} strokeWidth={1.9} /> {DESTINATIONS.insights.title}</Link>
             <Link to="/ask" className="nav-item"><MessageSquareText size={17} strokeWidth={1.9} /> {DESTINATIONS.ask.title}</Link>
             <Link to="/capture" className="nav-item"><Sparkles size={17} strokeWidth={1.9} /> {DESTINATIONS.capture.title} <kbd aria-hidden="true">C</kbd></Link>
@@ -266,6 +269,7 @@ function Shell() {
         <Dialog title={TERMS.tabs.more} onClose={() => setMore(false)}>
           {/* Phase 10B: Reports first (a main destination on wide screens), then the tools, then Settings, privacy and Lock */}
           <div className="more-list" onClick={() => setMore(false)}>
+            <Link to="/net-worth" className="nav-item"><Landmark size={19} /> {DESTINATIONS.netWorth.title}</Link>
             <Link to="/insights" className="nav-item"><Lightbulb size={19} /> {DESTINATIONS.insights.title}</Link>
             <Link to="/ask" className="nav-item"><MessageSquareText size={19} /> {DESTINATIONS.ask.title}</Link>
             <Link to="/capture" className="nav-item"><Sparkles size={19} /> {DESTINATIONS.capture.title}</Link>

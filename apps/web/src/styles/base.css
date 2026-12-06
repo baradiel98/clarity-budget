@@ -2397,3 +2397,25 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .inline-more p { margin: 6px 0 0; }
 .money-roll { display: inline-flex; align-items: baseline; }
 @media (prefers-reduced-motion: reduce) { .inline-more-toggle .chev { transition: none; } }
+
+/* Phase 19a: Net worth. The figure and its trend sit on the blue statement panel (same as Budget); what you own and
+   what you owe are two cards side by side (stacked on phones). Text ≥ 13 px. */
+.nw-chart { margin: 14px 0 4px; }
+.nw-chart svg { display: block; overflow: visible; }
+.nw-chart .nw-line { fill: none; stroke: var(--c-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.nw-chart .nw-area { fill: var(--c-accent-soft); stroke: none; }
+.nw-chart .nw-dot { fill: var(--c-surface); stroke: var(--c-accent); stroke-width: 2.5; }
+.nw-chart .nw-axis { fill: var(--c-text-secondary); font-size: 13px; }
+.nw-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 900px) { .nw-cols { grid-template-columns: minmax(0, 1fr); } }
+.nw-side .card-head .num { font-size: var(--fs-md); }
+.nw-group + .nw-group { margin-top: 18px; }
+.nw-group-head { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 700; color: var(--c-text-secondary); padding-bottom: 6px; border-bottom: 1px solid var(--c-border); }
+.nw-item { gap: 12px; }
+.nw-item > div:first-child { min-width: 0; }
+.nw-item .row { flex-wrap: nowrap; gap: 10px; flex: none; }
+.nw-item .hint a { color: inherit; }
+/* Keep the amount beside the name on phones (generic .kv stacks below 560px) */
+@media (max-width: 560px) { .kv.nw-item { grid-template-columns: minmax(0, 1fr) auto; } }
+.nw-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--c-border); }
+.nw-closed summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }

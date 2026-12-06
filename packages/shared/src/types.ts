@@ -44,6 +44,36 @@ export interface Account {
   updatedAt: number;
 }
 
+/**
+ * Phase 19a (owner: "Start with net worth"): things you own or owe that are not bank accounts or cards: a home, a car,
+ * investment and retirement accounts, a mortgage or a loan. Kept apart from `Account` on purpose: they never take
+ * transactions and never count toward Safe to Spend, forecasts, budgets or imports. Their only use is net worth.
+ * Values are entered by hand (no market data, no bank connection) and kept as a dated history.
+ */
+export type HoldingKind = 'home' | 'vehicle' | 'investment' | 'retirement' | 'other_asset' | 'mortgage' | 'loan' | 'other_debt';
+
+export interface HoldingValue {
+  /** The day this value applies to (the user may enter an earlier date to record history). */
+  date: ISODate;
+  /** Never negative. An asset's value, or for a debt the amount still owed. */
+  cents: Cents;
+  /** When it was entered. */
+  at: number;
+}
+
+export interface Holding {
+  id: ID;
+  name: string;
+  kind: HoldingKind;
+  currency: CurrencyCode;
+  /** At least one value, sorted by date, one per date. */
+  values: HoldingValue[];
+  /** "Sold or paid off": hidden from the list; its history still counts in the net worth trend. */
+  archived: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type TxKind = 'expense' | 'income' | 'transfer' | 'refund' | 'adjustment';
 export type TxStatus = 'pending' | 'confirmed';
 
@@ -391,6 +421,8 @@ export interface WorkspaceData {
   insightStates: InsightState[];
   /** Phase 8E. Added like `insightStates`: no schema version change; older apps skip this table and keep its rows. */
   stsSnapshots: StsSnapshot[];
+  /** Phase 19a. Added like `insightStates`: no schema version change; older apps skip this table and keep its rows. */
+  holdings: Holding[];
 }
 
 export type TableName =
@@ -403,7 +435,8 @@ export type TableName =
   | 'importBatches'
   | 'mappingProfiles'
   | 'insightStates'
-  | 'stsSnapshots';
+  | 'stsSnapshots'
+  | 'holdings';
 
 export const TABLES: readonly TableName[] = [
   'accounts',
@@ -416,4 +449,5 @@ export const TABLES: readonly TableName[] = [
   'mappingProfiles',
   'insightStates',
   'stsSnapshots',
+  'holdings',
 ] as const;

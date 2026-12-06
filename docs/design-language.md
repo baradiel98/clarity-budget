@@ -889,6 +889,18 @@ note now sits at the top of each page and scrolls away with it; only the round b
 note pinned. The note's wording is unchanged and it still opens every screen. The update notice moves to the top on
 phones, as without the note. The native app already scrolled its note with the page. Test: `e2e/phase18d.spec.ts`.
 
+## Phase 19a: Net worth (web + native)
+
+- Hero card: the net worth figure (cents split, as elsewhere), one change line ("Up $X since Oct 14"), a single line chart
+  in the accent colour over a soft accent area (no axis grid; first date and "Today" only), then You own / You owe /
+  Cash minus card debt.
+- Two cards, What you own and What you owe (side by side ≥ 900 px, stacked below), grouped with small bold group heads.
+  Each row: name, a quiet "Value from Nov 4" line (warning colour when older than 90 days), the amount, and one
+  secondary **Update** button. Account rows link to their balance; they have no Update.
+- All other actions (Rename, Sold/Paid off, Remove, removing one past value) live in the Update dialog, so phone rows
+  stay one line. Rows keep the amount beside the name on phones.
+- Native: the same order in cards; holding rows are the button (Update in accent text); add/update in a modal.
+
 ## Not yet done (later phases)
 
 - Screen-level layout work: Reports chart axis and palette; What-if, Ask, Capture, Import and Settings have the
