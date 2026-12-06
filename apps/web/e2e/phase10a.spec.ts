@@ -72,7 +72,7 @@ test.describe('Phase 10A type foundation', () => {
     expect(await px(page, '.g11-title h2', 'lineHeight')).toBe(20);
     expect(await px(page, '.g11-title h2', 'fontWeight')).toBe(600);
     expect(await page.locator('.g11-title h2').first().evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
-    await expect(page.locator('.g11-title h2').first()).toHaveText('Budgets');
+    await expect(page.locator('.g11-title h2').first()).toHaveText('Your bank should show today'); // Phase 19c: the first section after Safe to Spend
     expect(await px(page, '.list-row .meta')).toBe(14);
     await go(page, '/transactions');
     expect(await px(page, 'main h1')).toBe(28); // Phase 17: 28/34 weight 700 (Phase 16 was 24/34)

@@ -112,8 +112,13 @@ test('first run: no figure repeats the balance (it was shown 7 times before)', a
   for (const id of ['sts-low', 'lowest-month', 'lowest-before-income', 'end-of-day']) await expect(page.getByTestId(id)).toHaveCount(0);
   // $2,400.00 appears as the balance and as Safe to Spend (two different answers); Phase 11B: the chart (with its own low
   // label) moved to Planning, Cash over time
+  // Phase 19c (owner: "how much money I am supposed to have the day I login"): the checking account's posted balance
+  // also shows once in "Your bank should show today"; still never in the accounts list (one account) or as a low point
   const overview = await page.locator('.home11').innerText();
-  expect(overview.split('$2,400.00').length - 1).toBe(2);
+  expect(overview.split('$2,400.00').length - 1).toBe(3);
+  expect(await page.getByTestId('sts-group').innerText()).toContain('$2,400.00');
+  await expect(page.getByTestId('bank-today').locator('li')).toHaveText([/^Checking\$2,400\.00$/]);
+  await expect(page.getByTestId('balance-rows')).toHaveCount(0);
   await page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
   await expect(page.getByTestId('cash-outlook').getByTestId('forecast-chart')).toContainText('Lowest $2,400.00');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4b2-1280-first-run.png`, fullPage: true });

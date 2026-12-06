@@ -2,7 +2,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lig
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
-import { balanceRows, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { BANK_TODAY_UI, balanceRows, BUDGET_UI, buildBalanceDay, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { formatCents, formatMonthYear, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
 import type { AddPrefill } from '../state/nav';
@@ -52,6 +52,8 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const pastDueText = pastDue.count === 0 ? '' : pastDue.count === 1 ? PAST_DUE_SUMMARY(1, formatWeekdayDate(pastDue.oldest!), pastDue.groups[0]!.name) : PAST_DUE_SUMMARY(pastDue.count, formatShortDate(pastDue.oldest!));
   const statuses = [...new Map(toCome.map((u) => [`${u.status}:${u.isIncome}`, u])).values()];
   const accounts = useMemo(() => balanceRows(d.balances), [d.balances]);
+  // Phase 19c: Balance by day for today (owner: "how much money I am supposed to have the day I login")
+  const bank = useMemo(() => buildBalanceDay(data, today, today), [data, today]);
   const budget = useMemo(() => buildBudgetView(data, today, today.slice(0, 7)), [data, today]);
   const budgeted = useMemo(() => budget.groups.flatMap(([, rows]) => rows).filter((r) => r.budgetCents !== null), [budget]);
   const notBudgeted = useMemo(() => budget.groups.flatMap(([, rows]) => rows).filter((r) => r.budgetCents === null && r.spentCents !== 0), [budget]);
@@ -133,6 +135,25 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           <T style={{ color: hero.ink, fontFamily: 'Inter_700Bold' }}>{TERMS.canIAfford}</T>
         </Pressable>
       </View>
+
+      {/* 1b. Your bank should show today: each account's posted balance, pending noted; cards are not listed */}
+      {bank.accounts.length > 0 && (
+        <Group testID="bank-today" title={BANK_TODAY_UI.title} right={<LinkButton title={BANK_TODAY_UI.check} onPress={() => actions.open('/balance')} testID="bank-today-check" />}>
+          {bank.accounts.map((a, i) => {
+            const pend = BANK_TODAY_UI.pending(a.pendingCents, a.currency);
+            return (
+              <GroupRow key={a.accountId} first={i === 0} testID={`bank-today-${a.accountId}`}>
+                <View style={{ flex: 1 }}>
+                  <T>{a.name}</T>
+                  {pend !== '' && <T variant="footnote" color="textSecondary" testID="bank-today-pending">{pend}</T>}
+                </View>
+                {a.postedCents === null ? <T color="textSecondary">—</T> : <Money cents={a.postedCents} currency={a.currency} color={a.postedCents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
+              </GroupRow>
+            );
+          })}
+          <GroupRow><T variant="footnote" color="textSecondary" style={{ flex: 1 }}>{BANK_TODAY_UI.note}</T></GroupRow>
+        </Group>
+      )}
 
       {/* 2. Needs attention */}
       {warnings.length > 0 && (

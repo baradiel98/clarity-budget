@@ -1620,10 +1620,29 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Lesson:** unlocking returns to the page that was open when locking; e2e tests that check Home figures after an
   unlock must lock from Home.
 
+## Phase 19c (2026-12-06): "Your bank should show today" on Home (web + native)
+- **Owner request:** "a way for the app to tell me how much money I am supposed to have the day I login".
+- **Verified implementation:** a card right after Safe to Spend on Home (web `bank-today`, mobile `bank-today`), listing each
+  bank/cash account's **posted** balance for today from `buildBalanceDay(data, today, today)` (the same figures as Balance
+  by day, Phase 10M; nothing new is calculated). A pending amount shows under the name ("−$48.20 still pending"); credit
+  cards are left out (10M owner decision). "Check against my bank" opens Balance by day. Strings: `BANK_TODAY_UI`
+  (packages/data/src/balanceDay.ts), shared by both apps. Hidden only when there is no bank or cash account.
+- **Decision (mine, reversible):** no total row. The rows are posted balances while Home's "Current recorded balance"
+  includes pending, so a total here would be a third, confusing number.
+- **Tradeoff (open for the owner):** with ONE bank account and nothing pending, the card repeats the "Current recorded
+  balance" figure (Phase 4B.2 had cut repeats; `phase4b2.spec.ts` now counts 3 instead of 2, each place named). Kept
+  because the owner asked to see it on every visit. Option if it feels repetitive: hide the card in that one case.
+- **Also fixed:** `.btn-link` gets `min-width: 24px` (the "Edit" link was 23.6 px wide; the WCAG 2.5.8 check flagged it
+  once the new card moved it under the floating Add button at 768 px).
+- **Updated layout tests (same strictness):** phase10a (first section title), phase10b and v5tablet (Home order and
+  24 px gaps now include the card).
+- **[Open] flaky:** `phase10b` "selection motion" (two-frame timing) failed once in a targeted run, passed alone 3/3 and
+  in the full run. Not changed.
+- **Tests:** e2e `phase19c.spec.ts` (3), mobile `home-bank-today.test.tsx` (2), unit `phase19c-bank-today.test.ts` (2).
+  Device checks: docs/device-test-script.md 2h (NOT RUN).
+
 ## Queued owner requests (2026-12-06)
-- **"Your bank should show today" (confirmed request):** "a way for the app to tell me how much money I am supposed to have
-  the day I login". Already existed as Balance by day (Phase 10M) but buried; plan: a compact card under Safe to Spend on
-  Home (web + native), reusing `buildBalanceDay(today)`; cards excluded (10M owner decision).
+- **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;

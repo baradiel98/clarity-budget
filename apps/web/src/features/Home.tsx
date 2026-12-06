@@ -1,7 +1,7 @@
 import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
 import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, balanceRows, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { backupDue, BANK_TODAY_UI, balanceRows, buildBalanceDay, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -58,6 +58,8 @@ export function Home() {
   const currencyNotice = useMemo(() => d.warnings.find((w) => w.id === 'currency'), [d.warnings]);
   const cats = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
+  // Owner: "tell me how much money I am supposed to have the day I login": Balance by day for today, on Home
+  const bank = useMemo(() => buildBalanceDay(data, today, today), [data, today]);
   // Phase 12C (owner-approved combined design): Safe to Spend a day, and the budget pace (chart, flag and sentence)
   const perDay = safeToSpendPerDay(sts, today);
   const pace = useMemo(() => budgetPace(data, today), [data, today]);
@@ -119,6 +121,24 @@ export function Home() {
             </div>
             <div className="h12-actions"><button className="h12-afford" data-testid="home-afford" onClick={() => ui.openAfford()}><Scale size={18} aria-hidden />{TERMS.canIAfford}</button></div>
           </section>
+
+          {/* 1b. Your bank should show today: each account's posted balance (what a bank app shows), pending apart */}
+          {bank.accounts.length > 0 && (
+            <section aria-labelledby="h-bank" data-testid="bank-today">
+              <div className="g11-title"><h2 id="h-bank">{BANK_TODAY_UI.title}</h2><button className="btn-link" onClick={() => navigate('/balance')} data-testid="bank-today-check">{BANK_TODAY_UI.check}</button></div>
+              <div className="g11">
+                <ul className="h11-list" aria-label={BANK_TODAY_UI.title}>
+                  {bank.accounts.map((a) => (
+                    <li key={a.accountId} className="g11-row h11-acct" data-testid={`bank-today-${a.accountId}`}>
+                      <span className="grow h11-an">{a.name}{BANK_TODAY_UI.pending(a.pendingCents, a.currency) && <span className="h11-pend">{BANK_TODAY_UI.pending(a.pendingCents, a.currency)}</span>}</span>
+                      <span className={`num ${(a.postedCents ?? 0) < 0 ? 'neg' : ''}`}>{a.postedCents === null ? '—' : <Money cents={a.postedCents} currency={a.currency} />}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="g11-pad hint" style={{ margin: 0 }}>{BANK_TODAY_UI.note}</p>
+              </div>
+            </section>
+          )}
 
           {/* 2. Needs attention (only when there is something) */}
           {warnings.length > 0 && (

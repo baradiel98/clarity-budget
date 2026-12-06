@@ -64,11 +64,13 @@ test.describe('Home hierarchy', () => {
     await expect(page.getByTestId('next-income')).toContainText('+$1,860.00');
   });
 
-  test('desktop (1100 px and wider): two columns; Safe to Spend then Budgets on the left, Bills and income then Accounts on the right, at the 24 px gap', async ({ page }) => {
+  test('desktop (1100 px and wider): two columns; Safe to Spend, Your bank should show today, then Budgets on the left, Bills and income then Accounts on the right, at the 24 px gap', async ({ page }) => {
     for (const w of [1100, 1440]) {
       await sample(page, w);
-      const [sts, bud, up, acc] = [await box(page, '[data-testid="sts-group"]'), await box(page, '[data-testid="home-budget"]'), await box(page, '.upcoming-card'), await box(page, '.h11-accounts')];
-      expect(Math.round(bud.y - (sts.y + sts.height)), `${w}`).toBe(24);
+      const [sts, bank, bud, up, acc] = [await box(page, '[data-testid="sts-group"]'), await box(page, '[data-testid="bank-today"]'), await box(page, '[data-testid="home-budget"]'), await box(page, '.upcoming-card'), await box(page, '.h11-accounts')];
+      expect(Math.round(bank.y - (sts.y + sts.height)), `${w}`).toBe(24); // Phase 19c
+      expect(Math.abs(bank.x - sts.x)).toBeLessThan(1);
+      expect(Math.round(bud.y - (bank.y + bank.height)), `${w}`).toBe(24);
       expect(Math.abs(bud.x - sts.x)).toBeLessThan(1);
       expect(up.x).toBeGreaterThan(sts.x + sts.width - 1);
       expect(Math.abs(up.y - sts.y)).toBeLessThan(1);
@@ -79,11 +81,11 @@ test.describe('Home hierarchy', () => {
     }
   });
 
-  test('phones and tablets (under 1100 px): one column, Safe to Spend → Budgets → Bills and income → Accounts → Recent; separate groups', async ({ page }) => {
+  test('phones and tablets (under 1100 px): one column, Safe to Spend → Your bank should show today → Budgets → Bills and income → Accounts → Recent; separate groups', async ({ page }) => {
     for (const w of [375, 390, 430, 768, 1024, 1099]) {
       await sample(page, w, 'light', 844);
       const bs = [];
-      for (const sel of ['[data-testid="sts-group"]', '[data-testid="home-budget"]', '.upcoming-card', '.h11-accounts', '[aria-labelledby="h-recent"]']) bs.push(await box(page, sel));
+      for (const sel of ['[data-testid="sts-group"]', '[data-testid="bank-today"]', '[data-testid="home-budget"]', '.upcoming-card', '.h11-accounts', '[aria-labelledby="h-recent"]']) bs.push(await box(page, sel));
       for (let i = 1; i < bs.length; i++) {
         expect(bs[i]!.y, `${w} #${i}`).toBeGreaterThan(bs[i - 1]!.y);
         expect(bs[i]!.y - (bs[i - 1]!.y + bs[i - 1]!.height), `${w} gap #${i}`).toBeGreaterThan(20); // not joined

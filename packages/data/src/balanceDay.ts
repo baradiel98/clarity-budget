@@ -1,5 +1,5 @@
 import { accountBalance, buildDailyLedger, cashHistory, isCashAccount, planningWindowEnd, postedBalance, type LedgerBasis } from '@clarity/engine';
-import { addDays, type Account, type CurrencyCode, type ID, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { addDays, formatCents, type Account, type CurrencyCode, type ID, type ISODate, type WorkspaceData } from '@clarity/shared';
 import { engineInput } from './selectors';
 
 /**
@@ -58,6 +58,19 @@ export interface BalanceDayView {
   startDate: ISODate | null;
   rows: BalanceDayRow[];
 }
+
+/**
+ * Phase 19c (owner: "tell me how much money I am supposed to have the day I login"): the Home card that shows Balance
+ * by day for TODAY. Same figures as `buildBalanceDay(data, today, today)`; each account's POSTED balance (what a bank
+ * app shows as cleared), with any pending amount noted under it. Shared by web and mobile.
+ */
+export const BANK_TODAY_UI = {
+  title: 'Your bank should show today',
+  check: 'Check against my bank',
+  /** Under an account: only when something is pending. */
+  pending: (cents: number | null, currency: CurrencyCode): string => (cents === null || cents === 0 ? '' : `${formatCents(cents, currency, { sign: 'always' })} still pending`),
+  note: 'Posted balances, from what you recorded. Pending amounts may not be in your bank yet. Credit cards are not included.',
+} as const;
 
 const DAYS_BACK = 7;
 

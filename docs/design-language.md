@@ -917,3 +917,10 @@ FAQ panel, the "On your phone" card) is the liquid-glass recipe: near-clear tint
 blue-family glows sits behind it (glass needs something to bend). Motion: the app's ease-out curve; reveal on scroll once,
 hero parallax, a crossfading sticky phone for "How it works"; all off under reduced motion. Primary button text uses
 `--c-accent-text` (dark mode's accent is light blue, so white text would fail contrast). Text ≥ 13 px.
+
+## Phase 19c: "Your bank should show today" (Home, web and mobile)
+
+A plain grouped list right after Safe to Spend: account name on the left, posted balance on the right (semibold, same
+row style as Home's Accounts list), a 13 px pending line under the name only when something is pending, and one 13 px
+note at the end. Heading on the left, the "Check against my bank" link on the right, as the other Home section titles.
+No total row and no hero figure: Safe to Spend stays the one large number on Home.

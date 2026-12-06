@@ -273,6 +273,13 @@ be locked). Do it on one phone and one computer.
 | P4 | Settings → **Turn off**, lock | No passkey button; passphrase works. (Optionally delete "Clarity unlock" in the device's passwords) | NOT RUN |
 | P5 | iPhone only: with iCloud Keychain on, open the app on a second Apple device | No passkey button there (the protected key stays on the first browser) | NOT RUN |
 
+## 2h. "Your bank should show today" on Home (about 3 minutes; NOT RUN)
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| B1 | Open Home on the phone app and the web app | Under Safe to Spend: each bank and cash account with the amount your bank app shows as posted today; no credit cards | NOT RUN |
+| B2 | Compare with your real bank app | Each amount matches; if not, record which account and both amounts (a missing or pending transaction is the usual cause) | NOT RUN |
+| B3 | Tap **Check against my bank** | Balance by day opens for today | NOT RUN |
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|
