@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, Eye, EyeOff, KeyRound, Lock as LockIcon, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Fingerprint, KeyRound, Lock as LockIcon, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { RECOVERY_RESET_UI } from '@clarity/data';
 import { useRouter } from '../lib/router';
@@ -81,6 +81,23 @@ export function LockScreen() {
     }
   };
 
+  // Passkey unlock (set up in Settings → Security): Face ID, Touch ID, Windows Hello or the device's screen lock.
+  const withPasskey = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await session.unlockWithPasskey();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+  const hasPasskey = !!session.passkey;
+
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.('CapsLock') ?? false);
   const isPass = view === 'passphrase';
   const describedBy = [ids.desc, error ? ids.err : null, caps && isPass ? ids.caps : null].filter(Boolean).join(' ');
@@ -107,6 +124,15 @@ export function LockScreen() {
 
               {!isPass && <p className="auth-status" data-testid="recovery-reset-hint">{RECOVERY_RESET_UI.lockHint}</p>}
               {reason && <p className="auth-status" role="status" data-testid="lock-reason"><LockIcon size={14} aria-hidden /> {REASON[reason]}</p>}
+              {isPass && hasPasskey && (
+                <>
+                  <button type="button" className="auth-primary auth-passkey" onClick={() => void withPasskey()} disabled={busy} autoFocus data-testid="passkey-unlock">
+                    <Fingerprint size={18} aria-hidden /> Unlock with passkey
+                  </button>
+                  <p className="auth-hint">Face ID, Touch ID, fingerprint or your device’s screen lock.</p>
+                  <div className="auth-or" role="separator"><span>or use your passphrase</span></div>
+                </>
+              )}
               {TEST_MODE && <p className="auth-status">Test mode: the sample data passphrase is “{TEST_PASSPHRASE}”.</p>}
               <label className="auth-label" htmlFor={ids.field}>{isPass ? 'Passphrase' : 'Recovery key'}</label>
               <div className={`auth-input ${error ? 'invalid' : ''}`} data-shake={shake ? (shake % 2 ? 'a' : 'b') : undefined}>
@@ -120,7 +146,7 @@ export function LockScreen() {
                   onKeyDown={onKey}
                   onKeyUp={onKey}
                   readOnly={busy}
-                  autoFocus
+                  autoFocus={!(isPass && hasPasskey)}
                   autoComplete={isPass ? 'current-password' : 'off'}
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -157,7 +183,7 @@ export function LockScreen() {
                 )}
               </div>
               {remember && <p className="auth-hint auth-remember-hint">You won't need your passphrase on this browser for {days} days, unless you lock Clarity. Only choose this on a device you don't share.</p>}
-              <button type="submit" className="auth-primary" disabled={busy}>
+              <button type="submit" className={`auth-primary ${isPass && hasPasskey ? 'auth-primary-quiet' : ''}`} disabled={busy}>
                 {busy ? <><span className="auth-spinner" aria-hidden /> Unlocking…</> : 'Unlock'}
               </button>
 

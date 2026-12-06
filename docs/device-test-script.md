@@ -261,6 +261,18 @@ may differ on another day, but You own − You owe must always equal Net worth.
 | N3 | Tap "Test loan" → **Paid off** → confirm | It moves to "Sold or paid off (1)"; net worth rises by $500.00; Undo brings it back | NOT RUN |
 | N4 | VoiceOver/TalkBack on the chart | Reads "Net worth from … to … today" | NOT RUN |
 
+## 2g. Passkey unlock, web (about 10 minutes; NOT RUN)
+Needs the hosted app (passkeys only work on https or localhost) and **your own** data on that browser (sample data can't
+be locked). Do it on one phone and one computer.
+
+| # | Steps | Expected | Status |
+|---|---|---|---|
+| P1 | Settings → Security → **Unlock with passkey** → Set up | The device asks for Face ID / Touch ID / fingerprint / Windows Hello; then "On for this browser since …". If it says the browser can't do this, record browser and version | NOT RUN |
+| P2 | Lock (or close and reopen the tab) | Lock screen shows **Unlock with passkey** first; tapping it asks the device and opens Clarity with your data | NOT RUN |
+| P3 | Lock, tap the passkey button, cancel the device prompt | "The passkey wasn’t used…"; the passphrase still unlocks | NOT RUN |
+| P4 | Settings → **Turn off**, lock | No passkey button; passphrase works. (Optionally delete "Clarity unlock" in the device's passwords) | NOT RUN |
+| P5 | iPhone only: with iCloud Keychain on, open the app on a second Apple device | No passkey button there (the protected key stays on the first browser) | NOT RUN |
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|

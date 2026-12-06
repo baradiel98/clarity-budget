@@ -135,6 +135,30 @@ Mobile screen (Phase 7C): the same rules. History is React state in `AskSession`
 
 The interpreter interface is shaped like Capture's (`runsOn`), with `parseQuery` validating its output as untrusted. Only the on-device interpreter exists. An external model would need an owner decision, consent, a server, a CSP change and new privacy wording.
 
+## Passkey unlock (web)
+**What it does.** Settings → Security → "Unlock with passkey" → Set up (while unlocked). The lock screen then offers **Unlock with passkey** (Face ID, Touch ID, Windows Hello, a fingerprint, the device's screen lock or a security key) above the passphrase. Every unlock asks the authenticator; nothing opens by itself.
+
+**How it works** (`apps/web/src/platform/passkey.ts`):
+1. `navigator.credentials.create` makes a passkey for this site (user verification required; user name "Clarity unlock", nothing personal) and requests the WebAuthn **PRF** extension with a random 32-byte salt.
+2. The PRF output (32 bytes, released by the authenticator only after verifying the user, only for this site, always the same for the same passkey and salt) goes through HKDF-SHA-256 (salt `clarity-passkey-v1`, info `vault:<vaultId>`) into a **non-extractable** AES-256-GCM key.
+3. That key encrypts a copy of the master key; associated data binds the vault id and the passkey id. Stored in IndexedDB `clarity-passkey`: passkey id, salt, IV, ciphertext, vault id, created date. The PRF output and the derived key are never stored.
+4. Unlock: `navigator.credentials.get` with the same salt → same PRF output → decrypt → `WorkspaceStore.unlock({ masterKey })`.
+
+There is no server, so there is no challenge to verify: the security rests on the PRF secret, not on a signature.
+
+**State rules.**
+| Event | Result |
+|---|---|
+| Authenticator without PRF (or browser without it) | Setup says it isn't available; nothing stored |
+| Check declined, cancelled or timed out | Error shown; passphrase still works |
+| Passkey deleted from the device | Unlock fails; passphrase still works |
+| Stored record no longer decrypts | Record deleted, user told to set it up again |
+| Passphrase changed | Still works (the master key is unchanged) |
+| Turn off, Delete all data, restore a backup | Record deleted (the passkey itself stays in the device's password manager; the user can delete it there) |
+| Lock or idle lock | Passkey still offered (each unlock is a fresh verification) |
+
+**Limits.** Anyone who can pass the device's own verification (including its PIN or passcode) can open Clarity on this browser. A synced passkey (iCloud Keychain, Google Password Manager) carries the PRF secret to other devices, but the wrapped key exists only in this browser's storage, so it opens nothing elsewhere. Malicious code running in Clarity's page could ask for the passkey while the user approves a prompt. Not in backups. **Tested** with Chromium's virtual authenticator only; real Face ID / Touch ID / Windows Hello and Safari need device testing.
+
 ## Remembered devices (web, "Remember this device")
 **What it does.** After a successful unlock with the passphrase or recovery key, the user can choose to remember this browser for 7 or 30 days. Until then, opening or refreshing Clarity in that browser does not ask for the passphrase.
 

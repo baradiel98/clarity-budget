@@ -1,5 +1,6 @@
-import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, Fingerprint, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { passkeySupport } from '../platform/passkey';
 import { accountUsage, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, PAUSE_NOTE, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
@@ -134,6 +135,7 @@ export function Settings() {
             <div className="kv"><div><div style={{ fontWeight: 500 }}>Passphrase</div><div className="hint">Changing it does not re-encrypt your data; it re-protects the key.</div></div><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'passphrase' })}><KeyRound size={14} /> Change</button></div>
             {!demo && <RecoveryResetRow />}
             <RecoveryRow disabled={demo} onShow={(key) => setDialog({ kind: 'recovery', key })} />
+            {!demo && <PasskeyRow />}
             {!demo && <DeviceRow />}
           </section>
 
@@ -557,6 +559,48 @@ function CsvDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** "Remember this device" status for this browser, with a way to revoke it. */
+/** Passkey unlock (web): Face ID, Touch ID, Windows Hello or the device's screen lock instead of typing the passphrase. */
+function PasskeyRow() {
+  const session = useSession();
+  const toast = useToast();
+  const [support, setSupport] = useState<'yes' | 'no' | 'unknown' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { let live = true; void passkeySupport().then((v) => live && setSupport(v)); return () => { live = false; }; }, []);
+  const on = session.passkey;
+  const since = on ? new Date(on.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+  const setUp = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await session.setUpPasskey();
+      toast({ message: 'Passkey unlock is on for this browser' });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="kv" data-testid="passkey-row">
+      <div>
+        <div style={{ fontWeight: 500 }}>Unlock with passkey</div>
+        <div className="hint">
+          {on
+            ? `On for this browser since ${since}. Unlock with Face ID, Touch ID, a fingerprint or your device’s screen lock. Your passphrase still works.`
+            : support === 'no'
+              ? 'This browser can’t do this. It needs a recent Chrome, Edge or Safari with passkeys. Your passphrase works as before.'
+              : 'Use Face ID, Touch ID, a fingerprint or your device’s screen lock instead of typing your passphrase on this browser. Nothing is sent anywhere.'}
+        </div>
+        {error && <div className="hint neg" role="alert" data-testid="passkey-error">{error}</div>}
+      </div>
+      {on
+        ? <button className="btn btn-secondary btn-sm" onClick={async () => { await session.turnOffPasskey(); toast({ message: 'Passkey unlock is off. You can also delete the passkey in your device’s password settings.' }); }} data-testid="passkey-off">Turn off</button>
+        : support !== 'no' && <button className="btn btn-secondary btn-sm" disabled={busy || support === null} onClick={() => void setUp()} data-testid="passkey-setup"><Fingerprint size={14} /> {busy ? 'Waiting…' : 'Set up'}</button>}
+    </div>
+  );
+}
+
 function DeviceRow() {
   const session = useSession();
   const toast = useToast();

@@ -1599,3 +1599,33 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Open]** `data.test.ts` "lock → unlock restores identical data" failed once in a full parallel `npm test` and passed
   on rerun and alone; likely the known KDF-under-load timing (see the 9P lesson). Not changed.
 - **Not done:** Ask's "net worth" intent still answers with balances only (possible follow-up). Next: 19b household owners.
+
+## Phase 19p (2026-12-06): Passkey unlock (web)
+- **Owner request (confirmed):** "Tell me a better way to login instead of always use a passphrase" → recommended passkeys
+  (WebAuthn PRF), owner: "Build passkey unlock first, then household owners". Rejected (and why): short app PIN
+  (offline brute force), server login (still needs the key; adds an account system), longer "Remember".
+- **Verified implementation:** `apps/web/src/platform/passkey.ts` (separate IndexedDB `clarity-passkey`; HKDF of the PRF
+  output → non-extractable AES-GCM key wraps a copy of the master key; AAD = vault id + passkey id). Session:
+  `passkey`, `setUpPasskey`, `unlockWithPasskey`, `turnOffPasskey`; Delete all data, restore and test reset forget it.
+  Lock screen: **Unlock with passkey** first (focused), "or use your passphrase", passphrase Unlock becomes the quiet
+  style. Settings → Security → "Unlock with passkey" (Set up / Turn off). Privacy Center text updated. No new
+  dependency; no CSP or header change (Permissions-Policy doesn't restrict WebAuthn). Details: `docs/security.md`.
+- **Decision:** a lock does NOT pause passkey unlock (each unlock is a fresh device verification), unlike "Remember".
+  Passkey unlock never opens Clarity by itself on load (one tap; Safari needs a user gesture anyway).
+- **Verified (Chromium virtual authenticator with PRF):** `e2e/passkey.spec.ts` (8): set up → lock → unlock → reload →
+  unlock with data intact; stored fields only (48-byte ciphertext); declined check; deleted passkey; turn off; no PRF;
+  unchanged lock screen without a passkey; passphrase change keeps it working; Delete all data removes it.
+- **Needs verification (devices):** real Face ID / Touch ID (Safari macOS + iOS 18+), Android Chrome fingerprint,
+  Windows Hello. Native app is unchanged (it already has biometric unlock via SecureStore).
+- **Lesson:** unlocking returns to the page that was open when locking; e2e tests that check Home figures after an
+  unlock must lock from Home.
+
+## Queued owner requests (2026-12-06)
+- **"Your bank should show today" (confirmed request):** "a way for the app to tell me how much money I am supposed to have
+  the day I login". Already existed as Balance by day (Phase 10M) but buried; plan: a compact card under Safe to Spend on
+  Home (web + native), reusing `buildBalanceDay(today)`; cards excluded (10M owner decision).
+- **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
+  Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
+  Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
+  typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
+- **Order:** passkey commit → bank-today card → 19b household owners → Spanish (infra + landing + shell/Home, then the rest).

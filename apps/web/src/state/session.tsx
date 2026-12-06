@@ -8,6 +8,7 @@ import { requestPersistence } from '../platform/persistence';
 import { captureStore } from './capture';
 import { markFresh } from './fresh';
 import { forgetDevice, rememberDevice, suspendTrust, trustInfo, unlockWithDevice, type TrustDays, type TrustInfo } from '../platform/deviceTrust';
+import { forgetPasskey, passkeyInfo, setUpPasskey, unlockWithPasskey, type PasskeyInfo } from '../platform/passkey';
 
 type Phase =
   | { kind: 'loading' }
@@ -35,6 +36,13 @@ interface Session {
   /** "Remember this device" status for this browser (no key material). */
   trust: TrustInfo | null;
   forgetDevice(): Promise<void>;
+  /** Passkey unlock for the data on this device (no key material). */
+  passkey: PasskeyInfo | null;
+  /** While unlocked: create a passkey and use it to protect a copy of the key. Throws PasskeyError. */
+  setUpPasskey(): Promise<void>;
+  /** From the lock screen: unlock with the passkey. Throws PasskeyError. */
+  unlockWithPasskey(): Promise<void>;
+  turnOffPasskey(): Promise<void>;
   /** Test mode only: delete the sample data and start again. */
   resetTestData(): Promise<void>;
   today: ISODate;
@@ -130,6 +138,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
   const [introActive, setIntroActive] = useState(false);
   const [trust, setTrust] = useState<TrustInfo | null>(null);
+  const [passkey, setPasskey] = useState<PasskeyInfo | null>(null);
   /**
    * Phase 9M (audit M1): the store whose save-safe lock is being waited for. The waiting cover is shown only while that
    * store is still the current workspace, so a lock of a store that has since been replaced (e.g. by this tab's own
@@ -185,6 +194,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!meta) return TEST_MODE ? { kind: 'ready', store: await seedSampleVault(adapter), demo: false } : { kind: 'welcome' };
     // Phase 9K: the workspace this lock screen stands for (a consistent vault id + generation pair)
     const workspace: WipeExpectation = (await storedWipeExpectation(adapter)) ?? { vaultId: meta.vaultId, generation: null };
+    setPasskey(await passkeyInfo(meta.vaultId));
     const t = await unlockWithDevice(meta.vaultId);
     if (t.status === 'ok') {
       try {
@@ -330,6 +340,46 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await forgetDevice();
         setTrust(null);
       },
+      passkey,
+      async setUpPasskey() {
+        const p = phaseRef.current;
+        if (p.kind !== 'ready' || p.demo) return;
+        const mk = p.store.copyMasterKey();
+        try {
+          setPasskey(await setUpPasskey(mk, p.store.vaultId));
+        } finally {
+          mk.fill(0);
+        }
+      },
+      async unlockWithPasskey() {
+        const adapter = await getAdapter();
+        const meta = await adapter.loadVaultMeta();
+        if (!meta) throw new Error('There is no data on this device to unlock.');
+        let mk: Uint8Array;
+        try {
+          mk = await unlockWithPasskey(meta.vaultId);
+        } catch (e) {
+          setPasskey(await passkeyInfo(meta.vaultId)); // a record removed as broken is shown as off
+          throw e;
+        }
+        let store: WorkspaceStore;
+        try {
+          store = await WorkspaceStore.unlock(adapter, provider, { masterKey: mk });
+        } catch {
+          mk.fill(0);
+          await forgetPasskey();
+          setPasskey(null);
+          throw new Error('This passkey no longer opens Clarity on this browser, so it was turned off. Use your passphrase.');
+        }
+        lastActive.current = Date.now();
+        setNotice(null);
+        void requestPersistence();
+        setPhase({ kind: 'ready', store, demo: false });
+      },
+      async turnOffPasskey() {
+        await forgetPasskey();
+        setPasskey(null);
+      },
       async resetTestData() {
         if (!TEST_MODE) return;
         setPhase({ kind: 'loading' });
@@ -342,6 +392,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
         await forgetDevice();
         setTrust(null);
+        await forgetPasskey();
+        setPasskey(null);
         setPhase({ kind: 'ready', store: await seedSampleVault(adapter), demo: false });
       },
       today,
@@ -390,9 +442,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // Phase 9G: the replaced workspace's key is cleared once anything it was doing has settled (its late writes are
         // refused by the storage revision check, Phase 4A.5.14). A failed restore leaves it open, as before.
         if (previous) void previous.lockWhenSettled();
-        // A restored backup is a different vault: remembered access to the old one no longer applies.
+        // A restored backup is a different vault: remembered access and passkey unlock for the old one no longer apply.
         await forgetDevice();
         setTrust(null);
+        await forgetPasskey();
+        setPasskey(null);
         void requestPersistence();
         setPhase({ kind: 'ready', store, demo: false });
       },
@@ -436,11 +490,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         post('deleted', deleted);
         await forgetDevice();
         setTrust(null);
+        await forgetPasskey();
+        setPasskey(null);
         setPhase({ kind: 'welcome' });
         return 'deleted';
       },
     }),
-    [phase, locking, notice, trust, today, lock, startup, pendingRecoveryKey, introActive, post],
+    [phase, locking, notice, trust, passkey, today, lock, startup, pendingRecoveryKey, introActive, post],
   );
 
   return (

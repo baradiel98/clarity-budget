@@ -2419,3 +2419,12 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 @media (max-width: 560px) { .kv.nw-item { grid-template-columns: minmax(0, 1fr) auto; } }
 .nw-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--c-border); }
 .nw-closed summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+
+/* Passkey unlock on the lock screen: the passkey is the main action; the passphrase stays, one step quieter */
+.auth-passkey { margin: 6px 0 8px; }
+.auth-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 6px; color: var(--c-text-tertiary); font-size: var(--fs-sm); }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--auth-line); }
+.auth-primary.auth-primary-quiet { background: transparent; color: var(--c-text); box-shadow: inset 0 0 0 1px var(--auth-line); }
+.auth-primary.auth-primary-quiet:hover:not(:disabled) { background: rgba(121, 166, 255, 0.09); box-shadow: inset 0 0 0 1px var(--auth-line); }
+.auth-primary.auth-primary-quiet:active:not(:disabled) { background: rgba(121, 166, 255, 0.14); }
+.auth-primary.auth-primary-quiet:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--auth-line); }

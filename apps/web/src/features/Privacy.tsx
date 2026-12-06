@@ -26,7 +26,7 @@ const QA: [string, string][] = [
   ],
   [
     'How is my information protected?',
-    'Every record is encrypted with AES-256-GCM using a random key. That key is protected by your passphrase (Argon2id key derivation) and, optionally, a recovery key. The app locks after inactivity and clears decrypted data from memory. The page blocks connections to other servers with a Content Security Policy.',
+    'Every record is encrypted with AES-256-GCM using a random key. That key is protected by your passphrase (Argon2id key derivation) and, optionally, a recovery key. If you turn on passkey unlock, a copy of that key is also kept on this browser, encrypted with a secret your device releases only after Face ID, Touch ID, a fingerprint or its screen lock; nothing is sent anywhere. The app locks after inactivity and clears decrypted data from memory. The page blocks connections to other servers with a Content Security Policy.',
   ],
   [
     'How do I export my data?',
