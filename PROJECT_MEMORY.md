@@ -1813,7 +1813,8 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - The same lens token drives the selected segment of segmented controls on phones (19h), so they changed with it.
 - Native: Clear lens rgba(accent, 0.14) / rgba(0,0,0,0.72), no shadow; the bar itself is the system clear glass (not tunable).
 - **Tests:** phase19f/19g pinned values updated; new native test (light/dark Clear, Liquid unchanged). Device: not seen.
-- **Proposal (not done):** the references also fill the chosen tab's icon (solid house); can be added if wanted.
+- **Solid icon for the chosen tab: REJECTED by the owner** ("Nevermind leave it unfilled", after it was built as 19k and
+  shown). Tab icons stay outlined; do not propose it again.
 - **Open issue found (pre-existing, owner decision needed):** `tabLabelWorstContrast` (e2e/helpers.ts, used by phase3c
   test 9) resolves all four backdrops (--c-bg, --c-surface, --c-accent, --c-text) through one probe element, and the
   probe returns the page background for every token (dark: rgb(12,15,21) four times), so in practice only the page
