@@ -37,6 +37,11 @@ export interface LiquidGlassConfig {
   blurRadius: number;
   /** Centre distortion; off keeps the middle (and the labels on it) legible. */
   warp: boolean;
+  /**
+   * Phase 19f: chromatic dispersion. Red is bent this fraction more and blue this fraction less than green, so a faint
+   * colour fringe appears only where the glass bends the page (the rim). 0 = none (the preset).
+   */
+  dispersion?: number;
 }
 
 /** The plugin's tuned preset (fit against the reference render; do not retune casually). */
@@ -46,10 +51,13 @@ const GLASS_PRESET: LiquidGlassConfig = {
   cornerBoost: 0.06, rippleEffect: 0.26, blurRadius: 2, warp: false,
 };
 /**
- * Phase 19f: the Clear bar style (owner's iOS 26 references show the page visibly bent through the glass edge): double
- * the edge and rim bend, and let the edge bend reach twice as far in. The centre stays unwarped so the names stay legible.
+ * Phase 19f: the Clear bar style (owner's iOS 26 references, then the liquidglassdesign.com guide: "refracted and
+ * magnified near the edges", "clear, thin, low-tint", "a subtle chromatic fringe only at the edges", no frosted blur):
+ * a stronger edge bend reaching further in, no ripple (it doubled the page), no blur, and a faint colour split (2 %;
+ * at 14 % it drew rainbow outlines, the guide's named failure). The centre stays
+ * unwarped so the names stay legible.
  */
-export const CLEAR_GLASS: Partial<LiquidGlassConfig> = { edgeIntensity: 0.03, rimIntensity: 0.056, edgeDistance: 0.25 };
+export const CLEAR_GLASS: Partial<LiquidGlassConfig> = { edgeIntensity: 0.04, rimIntensity: 0.05, edgeDistance: 0.2, rippleEffect: 0, blurRadius: 0, dispersion: 0.02 };
 const SUPERSAMPLE = 2; // the rim lives in 1–2 px; a 1× map smears it
 const MAX_MAP_EDGE = 1400;
 const BLUR_STD_PER_RADIUS = 0.35;
@@ -127,7 +135,7 @@ function acquireFilter(key: string, w: number, h: number, radius: number, pageW:
   const filter = document.createElementNS(ns, 'filter');
   filter.setAttribute('id', id);
   // edge pixels sample up to scale/2 away plus the blur spread: size the region from the field, not a fixed 30 %
-  const margin = scale / 2 + 3 * cfg.blurRadius * BLUR_STD_PER_RADIUS;
+  const margin = (scale * (1 + (cfg.dispersion ?? 0))) / 2 + 3 * cfg.blurRadius * BLUR_STD_PER_RADIUS;
   const mx = (margin / w) * 100;
   const my = (margin / h) * 100;
   filter.setAttribute('x', `${-mx}%`);
@@ -151,10 +159,45 @@ function acquireFilter(key: string, w: number, h: number, radius: number, pageW:
   disp.setAttribute('xChannelSelector', 'R');
   disp.setAttribute('yChannelSelector', 'G');
   disp.setAttribute('result', 'displaced');
-  const blur = document.createElementNS(ns, 'feGaussianBlur');
-  blur.setAttribute('in', 'displaced');
-  blur.setAttribute('stdDeviation', String(cfg.blurRadius * BLUR_STD_PER_RADIUS));
-  filter.append(img, disp, blur);
+  filter.append(img, disp);
+  const d = cfg.dispersion ?? 0;
+  if (d > 0) {
+    // the same field at three strengths, one colour channel kept from each, added back together
+    const channel = (k: number, rgb: 0 | 1 | 2, name: string) => {
+      const dm = document.createElementNS(ns, 'feDisplacementMap');
+      dm.setAttribute('in', 'SourceGraphic');
+      dm.setAttribute('in2', 'map');
+      dm.setAttribute('scale', String(scale * k));
+      dm.setAttribute('xChannelSelector', 'R');
+      dm.setAttribute('yChannelSelector', 'G');
+      dm.setAttribute('result', `${name}-d`);
+      const cm = document.createElementNS(ns, 'feColorMatrix');
+      cm.setAttribute('in', `${name}-d`);
+      cm.setAttribute('type', 'matrix');
+      const rows = [0, 1, 2].map((r) => [0, 1, 2, 3, 4].map((c) => (r === rgb && c === r ? '1' : '0')).join(' '));
+      cm.setAttribute('values', `${rows.join('  ')}  0 0 0 1 0`);
+      cm.setAttribute('result', name);
+      filter.append(dm, cm);
+    };
+    channel(1 + d, 0, 'lg-r');
+    channel(1, 1, 'lg-g');
+    channel(1 - d, 2, 'lg-b');
+    const add = (a: string, b: string, out: string) => {
+      const c = document.createElementNS(ns, 'feComposite');
+      c.setAttribute('in', a); c.setAttribute('in2', b); c.setAttribute('operator', 'arithmetic');
+      c.setAttribute('k1', '0'); c.setAttribute('k2', '1'); c.setAttribute('k3', '1'); c.setAttribute('k4', '0');
+      c.setAttribute('result', out);
+      filter.append(c);
+    };
+    add('lg-r', 'lg-g', 'lg-rg');
+    add('lg-rg', 'lg-b', 'displaced');
+  }
+  if (cfg.blurRadius > 0) {
+    const blur = document.createElementNS(ns, 'feGaussianBlur');
+    blur.setAttribute('in', 'displaced');
+    blur.setAttribute('stdDeviation', String(cfg.blurRadius * BLUR_STD_PER_RADIUS));
+    filter.append(blur);
+  }
   ensureDefs().querySelector('defs')!.appendChild(filter);
   entry = { id, node: filter, refs: 1 };
   filters.set(key, entry);

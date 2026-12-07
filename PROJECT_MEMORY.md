@@ -1718,6 +1718,12 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Dark revised (owner's second screenshot, Reddit in iOS dark: "doesn't look the same at all"):** smoky 42 % grey
   instead of 20 % black, blur 1 px, glossy rim lit top-left/bottom-right, a dark lens (50 % black) instead of a light
   one, and stronger rim refraction for Clear (`CLEAR_GLASS` in liquidGlass.ts, both themes). Native: dark lens in Clear.
+- **Second revision (owner: "still doesn't look the same", sent the liquidglassdesign.com Liquid Glass prompt guide;
+  the page itself could not be fetched here, the owner pasted it):** applied its material rules to the web Clear style:
+  no blur at all (sharp page, bent only near the rims), stronger edge bend reaching further in, ripple off (it doubled
+  the page), a 1.5 px specular ring lit from the top left (`::after` gradient), and a 2 % chromatic split in the SVG
+  filter (`dispersion`; 14 % drew rainbow outlines, the guide's named failure). Safari: no refraction, so the clear
+  tinted panel with the rim, unbent. Browser-checked in Chromium only.
 - **Tests:** data test (+1, list updated), mobile bar-style (+1, Preferences now three choices), e2e `phase19f.spec.ts` (3).
   Full browser run before the dark revision: 536 passed, 1 failure in phase16 Budget tabs (desktop, 4 px y while the
   layout settled; passed on rerun with the final build, along with 19d/19f/17).

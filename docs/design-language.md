@@ -959,3 +959,5 @@ field is a select on web and chips on the phone, with Shared last.
 - Native: Apple's clear glass on iOS 26 (`glassEffectStyle="clear"`), ultra-thin material on older iOS, 80 % surface
   on Android (no blur there, so not thinner).
 - Liquid (frosted) stays the default; Classic unchanged. Solid in More contrast / Reduce transparency.
+- Revision 2 (owner's guide, liquidglassdesign.com): Clear has no blur; Chromium bends and magnifies the page near the
+  rims with a 2 % colour split; a 1.5 px specular ring brightest at the top left. Refraction, not frosted blur.

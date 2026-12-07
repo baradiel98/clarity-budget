@@ -4,8 +4,8 @@ import { tabLabelWorstContrast } from './helpers';
 /**
  * Phase 19f (owner, with an iOS 26 screenshot: "is very glass, the one you have is matte, you can add it as an extra
  * option"): a third bar style, Clear. Phone width 390 × 844. Expected values come from boardui.css's Phase 19f block:
- *   light: 16 % white, blur 2 px saturate 160 %, ink names (rgb(11, 18, 32)) with a white halo;
- *   dark (revised to the owner's Reddit dark screenshot): smoky 42 % grey, blur 1 px, a dark lens (50 % black), names
+ *   light: 16 % white, no blur (saturate 160 % only), ink names (rgb(11, 18, 32)) with a white halo;
+ *   dark (revised to the owner's Reddit dark screenshot): smoky 42 % grey, no blur, a dark lens (50 % black), names
  *   rgb(245, 245, 245) with a black halo.
  * Readability on clear glass rests on the halo, so it is checked as the name against its halo colour (hand checks:
  * ink on white 18.7:1, accent #2457D6 on white 6.2:1, rgb(245) on black 19.3:1), not as the fill over the page.
@@ -51,9 +51,15 @@ test('Clear: same shapes as Liquid, see-through glass, haloed names; switching b
   expect(await page.locator('.appbar button, .appbar a').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
   expect(await css(page, '.appbar-menu', 'border-radius')).toBe('50%');
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px');
-  // the material: 16 % white (Liquid is 62 %), blur 2 px (Liquid 16 px)
+  // the material: 16 % white (Liquid is 62 %), no blur (Liquid 16 px): the page stays sharp and is only bent at the rims
   for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe('rgba(255, 255, 255, 0.16)');
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(2px\) saturate\(1\.6\)$/);
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) saturate\(1\.6\)$/);
+  // the refraction filter for Clear: no blur, a faint colour split (three displaced copies, one channel each)
+  const f = page.locator('.liquid-glass-defs filter').last();
+  expect(await f.locator('feGaussianBlur').count()).toBe(0);
+  expect(await f.locator('feColorMatrix').count()).toBe(3);
+  // the specular rim: a gradient ring over the glass, brightest at the top left
+  expect(await page.locator('.tabbar').evaluate((e) => getComputedStyle(e, '::after').backgroundImage)).toMatch(/^linear-gradient\(135deg, rgba\(255, 255, 255, 0\.95\)/);
   await expect.poll(() => page.locator('.tabbar, .appbar .lg-surface').evaluateAll((els) => els.map((e) => /^url\("#liquid-glass-\d+"\)/.test(getComputedStyle(e).backdropFilter)))).toEqual([true, true, true]);
   // names: ink with a white halo; the current one the accent; icons haloed too
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
@@ -76,7 +82,7 @@ test('Clear in dark: smoky glass, a dark lens, bright names with a black halo', 
   await sample(page, 'dark');
   await choose(page, 'Clear');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(28, 28, 30, 0.42)');
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(1px\) saturate\(1\.5\)$/);
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) saturate\(1\.5\)$/);
   expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe('rgba(0, 0, 0, 0.5)');
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
   expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 245, 245)');
