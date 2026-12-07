@@ -135,7 +135,7 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
       0 2px 8px -2px color-mix(in srgb, var(--c-accent) 35%, transparent) !important;
     transition: transform var(--tab-dur) var(--tab-ease), width var(--tab-dur) var(--tab-ease), scale 200ms ease; }
   /* dragging: the lens follows the finger at once (one width), slightly enlarged; letting go settles it on the curve */
-  html body .tabnav .tabbar.dragging .tab-lens { transition: width 200ms var(--tab-ease), scale 200ms ease; scale: 1.08; }
+  html body .tabnav .tabbar.dragging .tab-lens { transition: transform 140ms cubic-bezier(0.25, 1, 0.5, 1), transform-origin 140ms cubic-bezier(0.25, 1, 0.5, 1), width 200ms var(--tab-ease), scale 240ms cubic-bezier(0.25, 1, 0.5, 1); scale: 1.08; } /* Phase 19i: glides behind the finger */
   /* hiding on scroll: the bar and Add move together on the same curve, no bounce */
   html body .tabnav .tabbar { transition: transform 360ms var(--tab-ease), opacity 260ms ease; }
   html body .tabnav.tabs-hidden .tabbar { transform: translateY(calc(100% + 24px)); opacity: 0; }
@@ -481,12 +481,13 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
    back to the dark pill on the chosen tab. An honest limit: the bubble cannot bend the page itself (inside the glass
    bar the browser gives it only the bar to look through), so the magnifying is done by enlarging the tab under it. */
 @media (max-width: 900px) {
-  :root[data-bars='clear']:not(#lg-bubble) body .tabnav .tabbar.dragging .tab-lens {
-    z-index: 2; scale: 1.28; background: none !important; background-color: rgb(255 255 255 / 0.05) !important;
-    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55), inset 0 2.5px 1.5px -1px rgb(190 130 255 / 0.6),
-      inset 0 -2.5px 1.5px -1px rgb(90 170 255 / 0.6), inset 0 0 12px rgb(255 255 255 / 0.14), 0 6px 18px rgb(0 0 0 / 0.25) !important; }
-  :root[data-bars='clear'] body .tabnav .tabbar .tab { transition: width var(--tab-dur) var(--tab-ease), color 200ms ease, scale 160ms ease; /* the Phase 18b width curve kept, plus the bubble's scale */ }
-  :root[data-bars='clear'] body .tabnav .tabbar.dragging .tab[data-under-lens] { scale: 1.14; }
+  /* Phase 19i (owner: "make it smoother and I don't want it to look glossy when moving it"): while dragging the lens keeps
+     its resting look (no clear bubble, white ring, coloured edges or glow), grows a little (1.12), and glides behind the
+     finger (transform 140 ms) instead of jumping to it; the origin moves with it so the growth stays centred. */
+  :root[data-bars='clear']:not(#lg-bubble) body .tabnav .tabbar.dragging .tab-lens { scale: 1.12;
+    transition: transform 140ms cubic-bezier(0.25, 1, 0.5, 1), transform-origin 140ms cubic-bezier(0.25, 1, 0.5, 1), width 200ms var(--tab-ease), scale 240ms cubic-bezier(0.25, 1, 0.5, 1); }
+  :root[data-bars='clear'] body .tabnav .tabbar .tab { transition: width var(--tab-dur) var(--tab-ease), color 200ms ease, scale 220ms cubic-bezier(0.25, 1, 0.5, 1); /* the Phase 18b width curve kept, plus the gentle magnify */ }
+  :root[data-bars='clear'] body .tabnav .tabbar.dragging .tab[data-under-lens] { scale: 1.06; }
 }
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) { :root[data-bars='clear'] body .tabnav .tabbar .tab { transition: none; } }
 

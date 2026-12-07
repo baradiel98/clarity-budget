@@ -979,3 +979,7 @@ field is a select on web and chips on the phone, with Shared last.
 - Add stays the blue call to action; chips on the blue Safe to Spend card keep white text on their own light tint.
 - Classic: solid controls as before. More contrast and Reduce transparency: solid.
 
+## Phase 19i: smoother, matte drag lens
+- Dragging along the tab bar no longer makes a glossy bubble: the lens keeps its resting look, grows slightly (1.12 in
+  Clear) and glides behind the finger; the tab under it grows to 1.06. Reduced motion: no glide.
+

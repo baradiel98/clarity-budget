@@ -3,9 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Phase 19g (owner: "Make Clear the default and build the drag bubble").
  * 1. A new budget starts in the Clear bar style (root data-bars="clear"; Settings shows Clear pressed).
- * 2. In Clear, dragging along the tab bar turns the lens into a bubble: larger (scale 1.28), almost clear
- *    (5 % white), a white rim with a violet top edge and a blue bottom edge, raised above the names. The tab under the
- *    bubble is magnified (scale 1.14). Letting go opens that tab and the lens returns to the resting pill.
+ * 2. In Clear, dragging along the tab bar grows the lens a little. Phase 19i (owner: "make it smoother and I don't want it
+ *    to look glossy when moving it") replaced the 19g bubble (1.28, clear, white ring with coloured edges): the lens now
+ *    keeps its resting fill and shadow (nothing glossy), grows to 1.12, and the tab under it to 1.06. With motion allowed
+ *    it glides behind the finger (transform 140 ms) and grows and shrinks eased. Letting go opens that tab.
  * 3. Liquid keeps its own drag lens (scale 1.08, no bubble, no magnified tab).
  * Expected values come from boardui.css's Phase 19g block and the Phase 16 drag rule. Phone width 390 × 844.
  */
@@ -50,27 +51,26 @@ test('Clear is the default bar style', async ({ page }) => {
   await expect(group.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('Clear: dragging turns the lens into a bubble that magnifies the tab under it; letting go settles it', async ({ page }) => {
+test('Clear: dragging grows the lens a little, keeps it matte and magnifies the tab under it; letting go settles it', async ({ page }) => {
   await sample(page);
   // resting: the light Clear pill, no magnified tab
   expect(await lensCss(page, 'background-color')).toBe('rgba(30, 33, 45, 0.07)');
   expect(await tabScale(page, 'Home')).toBe('none');
 
+  const rest = { bg: await lensCss(page, 'background-color'), image: await lensCss(page, 'background-image'), shadow: await lensCss(page, 'box-shadow') };
   await dragToBudget(page);
-  await expect.poll(() => lensCss(page, 'scale')).toBe('1.28');
-  expect(await lensCss(page, 'background-color')).toBe('rgba(255, 255, 255, 0.05)');
-  expect(await lensCss(page, 'background-image')).toBe('none');
-  expect(await lensCss(page, 'z-index')).toBe('2');
-  // the bubble grows in place, centred under the finger (held over Budget's centre), not pushed right by the scale
+  await expect.poll(() => lensCss(page, 'scale')).toBe('1.12');
+  // nothing glossy while moving: the same fill, no gradient, the same shadow as at rest
+  expect(await lensCss(page, 'background-color')).toBe(rest.bg);
+  expect(await lensCss(page, 'background-image')).toBe(rest.image);
+  expect(await lensCss(page, 'box-shadow')).toBe(rest.shadow);
+  expect(await lensCss(page, 'box-shadow')).not.toContain('rgba(255, 255, 255, 0.55)');
+  // the lens grows in place, centred under the finger (held over Budget's centre), not pushed right by the scale
   expect(await lensOffset(page)).toBeLessThan(1);
-  const rim = await lensCss(page, 'box-shadow');
-  expect(rim).toContain('rgba(255, 255, 255, 0.55) 0px 0px 0px 1.5px inset');
-  expect(rim).toContain('rgba(190, 130, 255, 0.6) 0px 2.5px 1.5px -1px inset');
-  expect(rim).toContain('rgba(90, 170, 255, 0.6) 0px -2.5px 1.5px -1px inset');
-  // exactly one tab is under the bubble, and it is Budget, magnified
+  // exactly one tab is under the lens, and it is Budget, slightly magnified
   await expect(bar(page).locator('.tab[data-under-lens]')).toHaveCount(1);
   await expect(bar(page).getByRole('link', { name: 'Budget' })).toHaveAttribute('data-under-lens', '');
-  await expect.poll(() => tabScale(page, 'Budget')).toBe('1.14');
+  await expect.poll(() => tabScale(page, 'Budget')).toBe('1.06');
   expect(await tabScale(page, 'Home')).toBe('none');
 
   await page.mouse.up();
@@ -82,7 +82,7 @@ test('Clear: dragging turns the lens into a bubble that magnifies the tab under 
   expect(await tabScale(page, 'Budget')).toBe('none');
 });
 
-test('Liquid keeps its own drag lens: no bubble, no magnified tab', async ({ page }) => {
+test('Liquid keeps its own drag lens: 1.08, no magnified tab', async ({ page }) => {
   await sample(page);
   await go(page, '/settings');
   const group = page.getByRole('group', { name: 'Bar style' });
@@ -99,3 +99,23 @@ test('Liquid keeps its own drag lens: no bubble, no magnified tab', async ({ pag
   await page.mouse.up();
   await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
 });
+
+test('Phase 19i: with motion allowed, the lens glides behind the finger and grows eased (Clear and Liquid)', async ({ page }) => {
+  await sample(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
+  for (const style of ['Clear', 'Liquid'] as const) {
+    await go(page, '/settings');
+    await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: style }).click();
+    await go(page, '/');
+    await dragToBudget(page);
+    const t = await bar(page).locator('.tab-lens').evaluate((e) => {
+      const cs = getComputedStyle(e);
+      const props = cs.transitionProperty.split(', '), durs = cs.transitionDuration.split(', ');
+      return Object.fromEntries(props.map((p, i) => [p, durs[i]]));
+    });
+    expect(t, style).toMatchObject({ transform: '0.14s', 'transform-origin': '0.14s', scale: '0.24s' });
+    await page.mouse.up();
+    await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+  }
+});
+

@@ -1793,6 +1793,16 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   plugin recipe was rendered exactly (6 % tint, 3 px frost, glossy rim, shadow) and with its coloured glow. Owner kept
   Clear as built. Note: the plugin's refraction has been in the app since 16c; its tint/rim/glow are now rejected twice.
 
+## Phase 19i (2026-12-07): smoother, matte drag lens (web + native)
+- **Owner request (CONFIRMED):** "The slider doesn't look too good yet, make it smoother and I don't want it to look
+  glossy when moving it" (read as the tab-bar lens dragged between tabs).
+- **Supersedes the 19g bubble:** while dragging, the lens keeps its resting fill and shadow (no clear bubble, white ring,
+  violet/blue edges, glow or raise), grows to 1.12 (Clear) / 1.08 (Liquid web) / 1.06 (Liquid native), the tab under it
+  to 1.06 (web). Web: the lens glides behind the finger (transform and origin 140 ms, ease-out) and grows eased (240 ms);
+  reduced motion: instant. Native: the scale is an eased spring (no bounce) instead of jumping.
+- **Tests:** phase19g e2e rewritten to the matte look (same fill/shadow as at rest; 1.12; tab 1.06; centred) + a motion
+  test (transition timings, Clear and Liquid). Native drag is not covered by a test (PanResponder); device step L8.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**

@@ -77,7 +77,9 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const [measured, setMeasured] = useState(0);
   const lensX = useRef(new Animated.Value(0)).current;
   const [lensW, setLensW] = useState(0);
-  const [dragging, setDragging] = useState(false);
+  // Phase 19i: the lens grows a little while dragging and shrinks back, eased (it used to jump between sizes)
+  const lensScale = useRef(new Animated.Value(1)).current;
+  const grow = (to: number) => { if (still) lensScale.setValue(to); else Animated.spring(lensScale, { toValue: to, useNativeDriver: true, speed: 20, bounciness: 0 }).start(); };
   // the capsule starts 10 pt from the screen edge, inside a 1 pt glass border (Classic: at the edge); tab rectangles are measured in its row
   const BAR_LEFT = classic ? 0 : 11;
   const place = (r: Rect | undefined, animate: boolean) => {
@@ -91,18 +93,21 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const pick = (i: number) => { const r = routes[i]; if (r) { void Haptics.selectionAsync(); navigateToTab(r.key); } };
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-    onPanResponderGrant: () => { setDragging(true); },
+    onPanResponderGrant: () => { growRef.current(DRAG_SCALE); },
     onPanResponderMove: (_e, g) => {
       const tabs = rects.current; if (!tabs.length) return;
       const x = g.moveX - BAR_LEFT;
       const w = tabs[nearestTab(x, tabs)]!.w;
       lensX.setValue(Math.max(tabs[0]!.x, Math.min(x - w / 2, tabs[tabs.length - 1]!.x)));
     },
-    onPanResponderRelease: (_e, g) => { setDragging(false); pickRef.current(nearestTab(g.moveX - BAR_LEFT, rects.current)); },
-    onPanResponderTerminate: () => { setDragging(false); },
+    onPanResponderRelease: (_e, g) => { growRef.current(1); pickRef.current(nearestTab(g.moveX - BAR_LEFT, rects.current)); },
+    onPanResponderTerminate: () => { growRef.current(1); },
   })).current;
   const pickRef = useRef(pick);
   pickRef.current = pick;
+  const DRAG_SCALE = bars === 'clear' ? 1.12 : 1.06;
+  const growRef = useRef(grow);
+  growRef.current = grow;
 
   const slide = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -135,9 +140,8 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
                     // Phase 19f: Clear in dark has a dark lens with a light rim (owner's iOS 26 reference)
                     backgroundColor: classic ? c.accentSoft : dark ? (bars === 'clear' ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.14)') : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: classic ? 0 : 1, borderColor: dark ? (bars === 'clear' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.10)') : 'rgba(255,255,255,0.8)',
                     shadowColor: c.accent, shadowOpacity: dark || classic ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
-                    transform: [{ translateX: lensX }, { scale: dragging ? (bars === 'clear' ? 1.28 : 1.06) : 1 }],
-                    // Phase 19g: in Clear, dragging turns the pill into a clear bubble with a bright rim above the tabs
-                    ...(dragging && bars === 'clear' ? { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', zIndex: 2, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } } : {}) }} />
+                    // Phase 19i: while dragging it keeps its resting look (no glossy bubble) and only grows, eased
+                    transform: [{ translateX: lensX }, { scale: lensScale }] }} />
               )}
               {routes.map((r, i) => {
                 const name = r.name as keyof typeof ICONS;
