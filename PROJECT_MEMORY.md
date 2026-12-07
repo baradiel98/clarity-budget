@@ -1803,6 +1803,25 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Tests:** phase19g e2e rewritten to the matte look (same fill/shadow as at rest; 1.12; tab 1.06; centred) + a motion
   test (transition timings, Clear and Liquid). Native drag is not covered by a test (PanResponder); device step L8.
 
+## Phase 19j (2026-12-07): the chosen tab is a visible pill (web + native, Clear)
+- **Owner request (CONFIRMED):** two iOS screenshots (a blue page and a black page): "make it like this, the chosen one
+  to be seen at least a bit". Read as: the current tab sits on a pill clearly darker than the bar.
+- **Clear only (the default); Liquid and Classic unchanged.** Light: the lens is the accent at 14 % with an 18 % accent
+  hairline (was a 7 % grey, nearly invisible), the same family as the desktop sidebar marker (accent 10 %). Dark: a 72 %
+  black pill (was 45 %) on a slightly lighter grey bar, 24 % grey fill (was 14 %). **The bar fill change revises the
+  owner's earlier 19f pick ("B: fully clear", 14 %)**: at 14 % over a dark page no darker pill could show; still no blur.
+- The same lens token drives the selected segment of segmented controls on phones (19h), so they changed with it.
+- Native: Clear lens rgba(accent, 0.14) / rgba(0,0,0,0.72), no shadow; the bar itself is the system clear glass (not tunable).
+- **Tests:** phase19f/19g pinned values updated; new native test (light/dark Clear, Liquid unchanged). Device: not seen.
+- **Proposal (not done):** the references also fill the chosen tab's icon (solid house); can be added if wanted.
+- **Open issue found (pre-existing, owner decision needed):** `tabLabelWorstContrast` (e2e/helpers.ts, used by phase3c
+  test 9) resolves all four backdrops (--c-bg, --c-surface, --c-accent, --c-text) through one probe element, and the
+  probe returns the page background for every token (dark: rgb(12,15,21) four times), so in practice only the page
+  background is checked. In one full run it read a backdrop correctly and failed at 1.01. Measured properly, a Clear bar
+  can never give 4.5:1 for a light name over light text in dark (≈1.0 at 24 %, ≈1.1 at the old 14 %); Clear relies on
+  the name halo there (19f "honest limit"). Fixing the helper needs a decision: hold Clear to the halo-aware rule, or
+  make the bar denser where text passes under it. Not changed; the test passes when run alone and in phase3c (17/17).
+
 ## Phase 20a (2026-12-07): Spanish (es-419), part 1: infrastructure, language setting, shell, Home, Settings, landing
 - **Owner request (CONFIRMED):** "available in 2 languages … EVERYTHING the landing page too". Owner decisions: es-419;
   "Safe to Spend" = "Disponible para gastar"; decimal point and "$" kept. Working defaults (applied, not separately

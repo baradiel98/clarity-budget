@@ -85,13 +85,13 @@ test('Clear: same shapes as Liquid, see-through glass, haloed names; switching b
 test('Clear in dark: near-clear glass, a dark lens, bright names with a black halo', async ({ page }) => {
   await sample(page, 'dark');
   await choose(page, 'Clear');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(120, 120, 128, 0.14)');
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(120, 120, 128, 0.24)'); // Phase 19j: grey enough for the dark pill to show (was 14 %)
   // owner: no glossy white line around the bar in dark; just a faint hairline
   expect(await page.locator('.tabbar').evaluate((e) => getComputedStyle(e, '::after').backgroundImage)).toBe('none');
   expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgba(255, 255, 255, 0.12)');
   expect(await css(page, '.tabbar', 'box-shadow')).not.toMatch(/rgba\(0, 0, 0, 0\.[1-9]/);
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) saturate\(1\.5\)$/);
-  expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe('rgba(0, 0, 0, 0.45)');
+  expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe('rgba(0, 0, 0, 0.72)'); // Phase 19j: a near-black pill (was 45 %)
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
   expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(215, 215, 218)');
   expect(await tab.evaluate((e) => getComputedStyle(e).textShadow)).toMatch(/^rgba\(0, 0, 0, 0\.5\) 0px 0px 1px/);

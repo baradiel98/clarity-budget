@@ -150,9 +150,12 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
               {active >= 0 && lensW > 0 && (
                 <Animated.View pointerEvents="none" testID="tab-lens"
                   style={{ position: 'absolute', top: 6, bottom: 6, left: 0, width: lensW, borderRadius: 999,
-                    // Phase 19f: Clear in dark has a dark lens with a light rim (owner's iOS 26 reference)
-                    backgroundColor: classic ? c.accentSoft : dark ? (bars === 'clear' ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.14)') : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: classic ? 0 : 1, borderColor: dark ? (bars === 'clear' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.10)') : 'rgba(255,255,255,0.8)',
-                    shadowColor: c.accent, shadowOpacity: dark || classic ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
+                    // Phase 19f: Clear in dark has a dark lens with a light rim (owner's iOS 26 reference). Phase 19j (owner's two
+                    // references: "the chosen one to be seen at least a bit"): Clear's lens is a near-black pill in dark (72 %)
+                    // and a 14 % accent pill in light, so the chosen tab reads at a glance.
+                    backgroundColor: classic ? c.accentSoft : dark ? (bars === 'clear' ? 'rgba(0,0,0,0.72)' : 'rgba(255,255,255,0.14)') : bars === 'clear' ? rgba(c.accent, 0.14) : mixHex(c.accent, '#FFFFFF', 0.08),
+                    borderWidth: classic ? 0 : 1, borderColor: dark ? (bars === 'clear' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.10)') : bars === 'clear' ? rgba(c.accent, 0.18) : 'rgba(255,255,255,0.8)',
+                    shadowColor: c.accent, shadowOpacity: dark || classic || bars === 'clear' ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
                     // Phase 19i: while dragging it keeps its resting look (no glossy bubble) and only grows, eased
                     transform: [{ translateX: lensX }, { scale: lensScale }] }} />
               )}

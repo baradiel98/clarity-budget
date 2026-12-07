@@ -983,6 +983,10 @@ field is a select on web and chips on the phone, with Shared last.
 - Dragging along the tab bar no longer makes a glossy bubble: the lens keeps its resting look, grows slightly (1.12 in
   Clear) and glides behind the finger; the tab under it grows to 1.06. Reduced motion: no glide.
 
+## Phase 19j: the chosen tab is a visible pill
+- Clear bar: the current tab sits on a pill that is clearly darker than the bar: 14 % accent in light, 72 % black on a 24 %
+  grey bar in dark. The same pill marks the selected segment of phone segmented controls.
+
 ## Phase 20a: Spanish (es-419)
 - Spanish runs 15–30 % longer. Text containers must wrap rather than clip: sidebar and settings-nav items use
   `height: auto` with a 36 px minimum (desktop) so a two-line name ("Importar estado de cuenta") grows the row.

@@ -54,7 +54,7 @@ test('Clear is the default bar style', async ({ page }) => {
 test('Clear: dragging grows the lens a little, keeps it matte and magnifies the tab under it; letting go settles it', async ({ page }) => {
   await sample(page);
   // resting: the light Clear pill, no magnified tab
-  expect(await lensCss(page, 'background-color')).toBe('rgba(30, 33, 45, 0.07)');
+  expect(await lensCss(page, 'background-color')).toBe('rgba(36, 87, 214, 0.14)');
   expect(await tabScale(page, 'Home')).toBe('none');
 
   const rest = { bg: await lensCss(page, 'background-color'), image: await lensCss(page, 'background-image'), shadow: await lensCss(page, 'box-shadow') };
@@ -78,7 +78,7 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await expect(bar(page)).not.toHaveClass(/dragging/);
   await expect(bar(page).locator('.tab[data-under-lens]')).toHaveCount(0);
   await expect.poll(() => lensCss(page, 'scale')).toBe('none');
-  expect(await lensCss(page, 'background-color')).toBe('rgba(30, 33, 45, 0.07)');
+  expect(await lensCss(page, 'background-color')).toBe('rgba(36, 87, 214, 0.14)');
   expect(await tabScale(page, 'Budget')).toBe('none');
 });
 

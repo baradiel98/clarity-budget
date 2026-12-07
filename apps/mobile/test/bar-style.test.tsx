@@ -35,7 +35,9 @@ import TabsLayout from '../app/(tabs)/_layout';
 import Preferences from '../app/manage/preferences';
 import { TopActions } from '../src/ui/Screen';
 import { ToastProvider, useToast } from '../src/ui/Toast';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { light } from '@clarity/design-system';
+import { ThemeProvider, rgba } from '../src/ui/theme';
 
 /**
  * Phase 19d on mobile (component tests in Node; not a simulator or a device, so Apple's Liquid Glass itself is not seen
@@ -98,6 +100,22 @@ describe('bar style', () => {
     expect(bar.getByTestId('tab-clear', { includeHiddenElements: true }).props.glassEffectStyle).toBe('clear');
     expect(bar.getAllByRole('tab')).toHaveLength(5);
     await bar.unmount();
+  });
+
+  it('Phase 19j: in Clear the chosen tab is a visible pill: 14 % accent in light, 72 % black in dark (Liquid keeps its light lens)', async () => {
+    const lensOf = async (preference: 'light' | 'dark', barStyle: 'clear' | 'liquid') => {
+      mockData = { ...mockData, settings: { ...mockData.settings, barStyle } };
+      const ui = await render(<ThemeProvider preference={preference}><TabsLayout /></ThemeProvider>);
+      const tabs = ui.getAllByRole('tab');
+      await act(async () => { tabs.forEach((t, i) => { fireEvent(t, 'layout', { nativeEvent: { layout: { x: 6 + i * 60, y: 6, width: 60, height: 52 } } }); }); });
+      const st = StyleSheet.flatten(ui.getByTestId('tab-lens', { includeHiddenElements: true }).props.style) as Record<string, unknown>;
+      await ui.unmount();
+      return st;
+    };
+    expect(rgba(light.accent, 0.14)).toBe('rgba(36, 87, 214, 0.14)'); // #2457D6
+    expect(await lensOf('light', 'clear')).toMatchObject({ backgroundColor: 'rgba(36, 87, 214, 0.14)', borderColor: 'rgba(36, 87, 214, 0.18)', shadowOpacity: 0 });
+    expect(await lensOf('dark', 'clear')).toMatchObject({ backgroundColor: 'rgba(0,0,0,0.72)', borderColor: 'rgba(255,255,255,0.14)', shadowOpacity: 0 });
+    expect(await lensOf('light', 'liquid')).toMatchObject({ borderColor: 'rgba(255,255,255,0.8)', shadowOpacity: 0.25 });
   });
 
   it('Preferences → Bar style switches between Liquid, Clear and Classic', async () => {
