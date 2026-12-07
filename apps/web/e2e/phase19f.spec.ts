@@ -5,7 +5,7 @@ import { tabLabelWorstContrast } from './helpers';
  * Phase 19f (owner, with an iOS 26 screenshot: "is very glass, the one you have is matte, you can add it as an extra
  * option"): a third bar style, Clear. Phone width 390 × 844. Expected values come from boardui.css's Phase 19f block:
  *   light: 16 % white, no blur (saturate 160 % only), ink names (rgb(11, 18, 32)) with a white halo;
- *   dark (revised to the owner's Reddit dark screenshot): smoky 42 % grey, no blur, a dark lens (55 % black), names
+ *   dark (revised to the owner's Reddit dark screenshot): 16 % neutral grey (no shadow, sheen or matte), no blur, a dark lens (55 % black), names
  *   rgb(245, 245, 245) with a black halo.
  * Readability on clear glass rests on the halo, so it is checked as the name against its halo colour (hand checks:
  * ink on white 18.7:1, accent #2457D6 on white 6.2:1, rgb(245) on black 19.3:1), not as the fill over the page.
@@ -78,15 +78,15 @@ test('Clear: same shapes as Liquid, see-through glass, haloed names; switching b
   expect(await css(page, '.tabbar .tab', 'text-shadow')).toBe('none');
 });
 
-test('Clear in dark: smoky glass, a dark lens, bright names with a black halo', async ({ page }) => {
+test('Clear in dark: near-clear glass, a dark lens, bright names with a black halo', async ({ page }) => {
   await sample(page, 'dark');
   await choose(page, 'Clear');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(28, 28, 30, 0.42)');
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(120, 120, 128, 0.16)');
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) saturate\(1\.5\)$/);
   expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe('rgba(0, 0, 0, 0.55)');
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
   expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 245, 245)');
-  expect(await tab.evaluate((e) => getComputedStyle(e).textShadow)).toMatch(/^rgba\(0, 0, 0, 0\.9\) 0px 0px 1px/);
+  expect(await tab.evaluate((e) => getComputedStyle(e).textShadow)).toMatch(/^rgba\(0, 0, 0, 0\.7\) 0px 0px 1px/);
   expect(await page.locator('.tabbar .tab[aria-current]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
   expect(await haloContrast(page)).toBeGreaterThanOrEqual(4.5);
 });

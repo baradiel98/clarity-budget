@@ -1727,6 +1727,10 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Third revision (owner, Reddit dark again: "the circle on the darkmode the outside I want it like this"):** dark
   Clear's edge is now a thick 3 px glossy bevel (softened 0.6 px), brightest on the left curve, with a faint dark line
   inside it; the dark lens gets the same bright left curve. Light Clear unchanged (1.5 px rim).
+- **Fourth revision ("there is still a matte around it"):** dark Clear removed every matte layer: drop shadow, sheen,
+  inner glow, dark inner line, heavy name halo; fill 16 % neutral grey. Only the bevel, the dark lens and the bend
+  remain. Trade-off (honest): over bright bold text the tab names now sit on that text with only a light halo; More
+  contrast / Reduce transparency still give solid bars.
 - **Tests:** data test (+1, list updated), mobile bar-style (+1, Preferences now three choices), e2e `phase19f.spec.ts` (3).
   Full browser run before the dark revision: 536 passed, 1 failure in phase16 Budget tabs (desktop, 4 px y while the
   layout settled; passed on rerun with the final build, along with 19d/19f/17).
