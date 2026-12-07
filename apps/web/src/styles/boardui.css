@@ -479,6 +479,25 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
   :root[data-bars='clear'] body .appbar .lg-surface svg { filter: var(--lq-icon-halo); }
 }
 
+/* Phase 19l (owner: "in OLED you cannot see which one is chosen when you use Clear"): over OLED's pure black the 24 %
+   grey bar is only rgb(29), so the 72 % black pill (≈ rgb(8)) cannot be told apart. On OLED the Clear bar is a 36 % grey
+   (≈ rgb(43) over black, the owner's black reference is ≈ #2A2B2D) and the pill gets a faint 10 % white edge, so the
+   chosen tab reads as a dark pill on a grey bar (≈ rgb(12) on rgb(43)). Dim and light unchanged. Found on the way: the
+   OLED veil rule (68 % black, Phase 16) outranked Clear's fill, so Clear on OLED was a black bar since 19f. */
+@media (max-width: 900px) and (prefers-color-scheme: dark) {
+  :root[data-bars='clear'][data-dark-style='oled']:not(#lg-clear):not([data-theme='light']) {
+    --lq-fill: rgb(120 120 128 / 0.36);
+    --lq-lens-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  }  /* the older OLED veil (68 % black, !important, above) outranks the Clear fill; this puts Clear's own fill back */
+  :root[data-bars='clear'][data-dark-style='oled']:not(#lg-clear):not([data-theme='light']) body .tabnav .tabbar { background-color: var(--lq-fill) !important; }
+}
+@media (max-width: 900px) {
+  :root[data-bars='clear'][data-theme='dark'][data-dark-style='oled']:not(#lg-clear) {
+    --lq-fill: rgb(120 120 128 / 0.36);
+    --lq-lens-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  }  :root[data-bars='clear'][data-theme='dark'][data-dark-style='oled']:not(#lg-clear) body .tabnav .tabbar { background-color: var(--lq-fill) !important; }
+}
+
 /* Phase 19g: the drag bubble (owner's screen recording; "build the drag bubble"). In Clear, pressing and sliding along the
    tabs turns the dark pill into a larger clear bubble: no fill, a bright rim, a faint violet/blue fringe on its top and
    bottom edges, a soft shadow; it floats above the tabs and the tab under it grows, as if magnified. Letting go settles

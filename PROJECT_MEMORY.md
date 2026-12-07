@@ -1823,6 +1823,17 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   the name halo there (19f "honest limit"). Fixing the helper needs a decision: hold Clear to the halo-aware rule, or
   make the bar denser where text passes under it. Not changed; the test passes when run alone and in phase3c (17/17).
 
+## Phase 19l (2026-12-07): OLED + Clear, the chosen tab shows (web)
+- **Owner report (CONFIRMED):** "in OLED you cannot see which one is chosen when you use Clear liquid glass".
+- **Root cause (verified):** the Phase 16 OLED veil rule (`… [data-dark-style='oled'] body .tabnav .tabbar`, 68 % black,
+  !important) outranked Clear's `var(--lq-fill)`, so since 19f Clear on OLED was a black bar and the 72 % black pill sat
+  on black (both ≈ rgb(0)). Dim was never affected.
+- **Fix:** OLED + Clear only: bar fill 36 % grey (≈ rgb(43) over black), pill keeps 72 % black plus a 10 % white
+  hairline; a one-id rule puts the Clear fill back over the veil. Dim, light, Liquid (keeps its 68 % veil) and Classic
+  unchanged; more contrast / reduced transparency still solid (its two-id rule wins).
+- **Tests:** new e2e/phase19l.spec.ts (OLED + Clear values, Dim 24 % unchanged, Liquid OLED 68 % unchanged). Browser
+  screenshot checked. **Native OLED not changed or verified:** the native Clear bar is system glass; needs a device look.
+
 ## Phase 20a (2026-12-07): Spanish (es-419), part 1: infrastructure, language setting, shell, Home, Settings, landing
 - **Owner request (CONFIRMED):** "available in 2 languages … EVERYTHING the landing page too". Owner decisions: es-419;
   "Safe to Spend" = "Disponible para gastar"; decimal point and "$" kept. Working defaults (applied, not separately
