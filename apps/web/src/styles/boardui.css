@@ -490,11 +490,33 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
 }
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) { :root[data-bars='clear'] body .tabnav .tabbar .tab { transition: none; } }
 
+/* Phase 19h (owner: "use the same liquid glass you used for the bottom bar on the whole app where buttons or pills are
+   liquid"). On phones, every control that was already glass takes the bar's material from the same --lq tokens, so it
+   follows the Bar style (Clear by default, or Liquid): segmented controls (the track is the bar, the selected thumb is the
+   tab lens), the glass buttons, toasts, the update banner and the Capture summary bar. Floating ones (toast, banner,
+   Capture bar) also take the bar's shadow and, in Clear, the names' halo, because the page can pass under them.
+   Not changed, on purpose: Add stays the blue call to action (a branded tint, like Apple's tinted glass), and the chips
+   on the blue Safe to Spend card keep their white text (the Liquid 62 % white fill would make it unreadable there).
+   Classic, More contrast and Reduce transparency keep their solid look (rules below and in base.css). */
+@media (max-width: 900px) {
+  :root:not([data-bars='classic']):not(#lg-ctl) body :is(.segmented, .btn-glass, .toast, .update-banner, .capture-bar) {
+    background-color: var(--lq-fill) !important; background-image: var(--lq-sheen) !important; border: 1px solid var(--lq-border) !important;
+    backdrop-filter: var(--lq-blur) !important; box-shadow: var(--lq-rim) !important; }
+  :root:not([data-bars='classic']):not(#lg-ctl) body :is(.toast, .update-banner, .capture-bar) { box-shadow: var(--lq-rim), var(--lq-shadow) !important; }
+  :root:not([data-bars='classic']):not(#lg-ctl) body .segmented { border-radius: 999px !important; }
+  :root:not([data-bars='classic']):not(#lg-ctl) body .segmented :is(button, .seg-thumb) { border-radius: 999px !important; }
+  :root:not([data-bars='classic']):not(#lg-ctl) body .segmented .seg-thumb { background: none !important; background-color: var(--lq-lens) !important; box-shadow: var(--lq-lens-shadow) !important; }
+  :root[data-bars='clear']:not(#lg-ctl) body :is(.toast, .update-banner, .capture-bar) { text-shadow: var(--lq-halo); }
+}
+
 /* More contrast or reduced transparency: every Liquid surface is solid (two ids' weight: beats the rules above) */
 @media (max-width: 900px) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
   :root:not(#lg-solid):not(#lg-solid-2) body .tabnav .tabbar,
-  :root:not(#lg-solid):not(#lg-solid-2) body .appbar .lg-surface { background: var(--c-surface) !important; background-color: var(--c-surface) !important;
+  :root:not(#lg-solid):not(#lg-solid-2) body .appbar .lg-surface,
+  :root:not(#lg-solid):not(#lg-solid-2) body :is(.segmented, .btn-glass, .toast, .update-banner, .capture-bar) { background: var(--c-surface) !important; background-color: var(--c-surface) !important;
     backdrop-filter: none !important; border-color: var(--c-border-strong) !important; }
+  :root:not(#lg-solid):not(#lg-solid-2) body .segmented .seg-thumb { background: var(--c-surface-muted) !important; box-shadow: inset 0 0 0 1px var(--c-border-strong) !important; }
+  :root:not(#lg-solid):not(#lg-solid-2) body :is(.toast, .update-banner, .capture-bar) { text-shadow: none; }
 }
 
 /* Phase 19e: the net worth change as a chip (from the LazyInterface "Orchard" reference, owner chose it). Words first;

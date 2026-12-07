@@ -1776,10 +1776,24 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   built (A). Declined: a scroll-edge fade behind the bar (B) and a fingertip glow in the bubble (C). Known and accepted:
   page figures show through the tab names when they scroll under the bar (Apple advises Clear only over media with dimming).
 
+## Phase 19h (2026-12-07): the bar's glass on every glass control (web phone width + native toast)
+- **Owner request (CONFIRMED):** "use the same liquid glass you used for the bottom bar on the whole app where buttons or
+  pills are liquid".
+- **Implemented (web, phone width ≤ 900 px):** controls that were already glass now use the bar's --lq tokens, so they
+  follow the Bar style: segmented controls (track = bar, selected thumb = tab lens, pill-shaped), `.btn-glass`, toasts,
+  the update banner and the Capture summary bar (floating ones also get the bar shadow and, in Clear, the halo).
+  Classic keeps the old solid controls; More contrast / Reduce transparency make them solid.
+- **Native:** the toast's Glass follows the Bar style (clear glass in Clear). Native segmented controls were never glass
+  and are unchanged (working decision: Apple advises against glass in the content layer; proposal if the owner wants it).
+- **Deliberately not changed:** Add (blue call to action, branded tint) and the chips on the blue Safe to Spend card
+  (white text; the Liquid 62 % white fill would make it unreadable). Desktop widths: no Bar style there, unchanged.
+- **Tests:** e2e `phase19h.spec.ts` (Period control equals the bar and lens in Clear and Liquid, light and dark; Classic
+  differs; more contrast solid); mobile bar-style +1 (toast glass style).
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → Spanish (infra + landing + shell/Home, then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → 19h bar glass on controls (done) → Spanish (infra + landing + shell/Home, then the rest).

@@ -972,3 +972,10 @@ field is a select on web and chips on the phone, with Shared last.
   a white rim, a violet top edge and a blue bottom edge, above the names. The tab under it grows to 1.14×. Letting go opens
   that tab and the lens settles back to the resting pill. Reduced motion: no scale transition on the tabs.
 - Native: same bubble on the lens; tabs are not magnified.
+
+## Phase 19h: one glass for every glass control
+- On phones, every control that was glass uses the bar's material and follows the Bar style: segmented controls (the
+  track is the bar, the selected option sits on the tab lens), glass buttons, toasts, the update banner, the Capture bar.
+- Add stays the blue call to action; chips on the blue Safe to Spend card keep white text on their own light tint.
+- Classic: solid controls as before. More contrast and Reduce transparency: solid.
+

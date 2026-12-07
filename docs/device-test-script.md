@@ -300,6 +300,7 @@ be locked). Do it on one phone and one computer.
 | L6 | Bar style → Clear (Phase 19f); scroll so text and the blue card pass under the bars | The bars are almost fully see-through (the page clearly visible, only slightly softened); on iOS 26 Apple's clear glass; names still readable over busy content | NOT RUN |
 | L7 | Clear in dark mode | Slightly darkened see-through bars, white names | NOT RUN |
 | L8 | New budget (Phase 19g): check the bars, then in Clear drag a finger along the tab bar and let go over Budget | Clear from the start; while dragging the lens becomes a larger clear bubble with a bright rim (web: the tab under it grows); letting go opens Budget and the lens returns to the pill | NOT RUN |
+| L9 | Phase 19h: Settings → Preferences (Theme, Bar style) and Reports → Period, in Clear then Liquid; delete a transaction to see the Undo toast | The option pills look like the tab bar (same glass) and the chosen option sits on the same pill as the current tab; the toast is the same glass | NOT RUN |
 
 ## 3. Desktop web only
 | # | Step | Expected |

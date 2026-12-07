@@ -21,7 +21,7 @@ jest.mock('../src/state/session', () => {
   const sub = (cb: () => void) => { mockListeners.add(cb); return () => mockListeners.delete(cb); };
   return {
     useData: () => React.useSyncExternalStore(sub, () => mockData),
-    useSession: () => ({ today: '2026-11-13', phase: { kind: 'ready', demo: false }, biometric: { enabled: false, label: '' }, lock: jest.fn(), wipe: jest.fn() }),
+    useSession: () => ({ today: '2026-11-13', phase: { kind: 'ready', demo: false, store: { get data() { return mockData; } } }, biometric: { enabled: false, label: '' }, lock: jest.fn(), wipe: jest.fn() }),
     useStore: () => ({ store: { undo: jest.fn() }, demo: false }),
     useRun: () => async (fn: (ctx: Ctx) => Op[]) => {
       mockData = mockApply(mockData, fn({ data: mockData, now: Date.UTC(2026, 10, 13, 12), today: '2026-11-13', newId: (p: string) => `${p}_1` }));
@@ -34,6 +34,8 @@ jest.mock('../src/state/session', () => {
 import TabsLayout from '../app/(tabs)/_layout';
 import Preferences from '../app/manage/preferences';
 import { TopActions } from '../src/ui/Screen';
+import { ToastProvider, useToast } from '../src/ui/Toast';
+import { Pressable, Text } from 'react-native';
 
 /**
  * Phase 19d on mobile (component tests in Node; not a simulator or a device, so Apple's Liquid Glass itself is not seen
@@ -115,5 +117,17 @@ describe('bar style', () => {
     await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Liquid')); });
     expect(mockData.settings.barStyle).toBe('liquid');
     await ui.unmount();
+  });
+
+  it('Phase 19h: the toast is glass in the same style as the bars (Clear by default, regular glass in Liquid)', async () => {
+    const Show = () => { const toast = useToast(); return <Pressable accessibilityRole="button" accessibilityLabel="show" onPress={() => toast({ message: 'Saved' })}><Text>show</Text></Pressable>; };
+    for (const [style, id, glass] of [[undefined, 'toast-clear', 'clear'], ['liquid', 'toast-glass', 'regular']] as const) {
+      mockData = { ...mockData, settings: { ...mockData.settings, barStyle: style } };
+      const ui = await render(<ToastProvider><Show /></ToastProvider>);
+      await act(async () => { fireEvent.press(ui.getByLabelText('show')); });
+      expect(ui.getByTestId(id).props.glassEffectStyle).toBe(glass);
+      expect(ui.getByText('Saved')).toBeTruthy();
+      await ui.unmount();
+    }
   });
 });
