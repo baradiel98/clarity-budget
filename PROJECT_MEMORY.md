@@ -1739,8 +1739,13 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   colour fringe; the current tab sits on a darker grey pill; names and the current icon are light grey. Clear now:
   dark fill rgb(110 110 116 / 0.32), blur 6 px saturate 140 %, 1 px 12 % white hairline, lens rgb(18 18 20 / 0.62);
   light fill 40 % near-white, blur 6 px, a faint grey pill. Refraction kept mild (no fringe, no ripple).
+- **Seventh revision, CONFIRMED by the owner (picked from four options rendered on the real app):** "B: fully clear":
+  no blur, 14 % tint (dark grey / light white), page bends near the rims, dark pill (45 % black) on the current tab,
+  no sheen, shadow or glossy ring. Owner also confirmed: keep the app colours (the pasted prompt's "yellow and black"
+  described the reference image, not a palette change). Supersedes revision 6 (frosted from the recording).
 - **Lesson (do not repeat):** stills and a prompt guide for AI image models misled the material (no-blur, fringe,
-  glossy rim); the moving recording showed the real resting state. Ask for a recording early when matching a material.
+  glossy rim); the moving recording showed the real resting state. Ask for a recording early when matching a material, and
+  when feedback keeps flipping, render 3–4 labelled options on the real screen and let the owner pick.
   The bright rim and fringe in the recording belong to the drag bubble (not built; possible follow-up).
 - **Tests:** data test (+1, list updated), mobile bar-style (+1, Preferences now three choices), e2e `phase19f.spec.ts` (3).
   Full browser run before the dark revision: 536 passed, 1 failure in phase16 Budget tabs (desktop, 4 px y while the
