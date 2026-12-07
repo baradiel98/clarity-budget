@@ -1,4 +1,5 @@
 import type { Cents, CurrencyCode } from './types';
+import { onLocale, tr } from './i18n';
 
 /**
  * Integer-cent money helpers. No floating point is used for any money value.
@@ -87,9 +88,18 @@ export type AmountParse =
   | { ok: true; cents: Cents; interpreted: boolean }
   | { ok: false; reason: 'empty' | 'invalid' | 'ambiguous'; message: string };
 
-export const AMOUNT_INVALID = 'Enter an amount like 12.50 or 12,50.';
-export const AMOUNT_AMBIGUOUS = (typed: string, mark: ',' | '.', digits: string, asThousands: string) =>
+export let AMOUNT_INVALID = 'Enter an amount like 12.50 or 12,50.';
+const AMOUNT_INVALID_EN = AMOUNT_INVALID;
+const AMOUNT_AMBIGUOUS_EN = (typed: string, mark: ',' | '.', digits: string, asThousands: string) =>
   `“${typed}” is unclear: the ${mark === ',' ? 'comma' : 'point'} could separate thousands or decimals. Type ${digits} for ${asThousands}, or use two decimals (like 12.50 or 12,50).`;
+const AMOUNT_AMBIGUOUS_ES: typeof AMOUNT_AMBIGUOUS_EN = (typed, mark, digits, asThousands) =>
+  `“${typed}” no es claro: ${mark === ',' ? 'la coma' : 'el punto'} podría separar miles o decimales. Escribe ${digits} para ${asThousands}, o usa dos decimales (como 12.50 o 12,50).`;
+export let AMOUNT_AMBIGUOUS = AMOUNT_AMBIGUOUS_EN;
+/** Phase 20: the amount messages follow the language (live bindings, like terms.ts). Parsing itself never changes. */
+onLocale((l) => {
+  AMOUNT_INVALID = l === 'es' ? 'Ingresa un monto como 12.50 o 12,50.' : AMOUNT_INVALID_EN;
+  AMOUNT_AMBIGUOUS = l === 'es' ? AMOUNT_AMBIGUOUS_ES : AMOUNT_AMBIGUOUS_EN;
+});
 
 export function parseAmountDetailed(text: string, currency: CurrencyCode = 'USD'): AmountParse {
   const decimals = currencyDecimals(currency);
@@ -183,7 +193,7 @@ export function amountInputNote(text: string, currency: CurrencyCode = 'USD', si
   if (text.trim() === '') return null;
   const r = signed ? parseSignedAmountDetailed(text, currency) : parseAmountDetailed(text, currency);
   if (!r.ok) return { tone: 'error', text: r.message };
-  return r.interpreted ? { tone: 'info', text: `Read as ${formatCents(r.cents, currency)}` } : null;
+  return r.interpreted ? { tone: 'info', text: tr(`Read as ${formatCents(r.cents, currency)}`, `Se lee como ${formatCents(r.cents, currency)}`) } : null;
 }
 
 /** Cents → plain decimal string for inputs / CSV ("-12.30"). */

@@ -1,4 +1,5 @@
 import type { ISODate, Weekday } from './types';
+import { getLocale, onLocale } from './i18n';
 
 /**
  * Calendar-date math on 'YYYY-MM-DD' strings using pure integer algorithms
@@ -126,31 +127,48 @@ export function monthKey(date: ISODate): string {
   return date.slice(0, 7);
 }
 
-const MONTHS_LONG = [
+const MONTHS_LONG_EN = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
-const MONTHS_SHORT = MONTHS_LONG.map((m) => m.slice(0, 3));
-const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Phase 20: Spanish month and weekday names are written in lower case, as Spanish does. */
+const MONTHS_LONG_ES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+const MONTHS_SHORT_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+const WEEKDAYS_SHORT_ES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+/** Live bindings (Phase 20): reassigned when the language changes, like the texts in terms.ts. */
+let MONTHS_LONG = MONTHS_LONG_EN;
+let MONTHS_SHORT = MONTHS_LONG_EN.map((m) => m.slice(0, 3));
+let WEEKDAYS_SHORT = WEEKDAYS_SHORT_EN;
+const MONTHS_SHORT_EN = MONTHS_SHORT;
+onLocale((l) => {
+  MONTHS_LONG = l === 'es' ? MONTHS_LONG_ES : MONTHS_LONG_EN;
+  MONTHS_SHORT = l === 'es' ? MONTHS_SHORT_ES : MONTHS_SHORT_EN;
+  WEEKDAYS_SHORT = l === 'es' ? WEEKDAYS_SHORT_ES : WEEKDAYS_SHORT_EN;
+});
 
 export const monthNameLong = (m: number): string => MONTHS_LONG[m - 1] ?? '';
 export const monthNameShort = (m: number): string => MONTHS_SHORT[m - 1] ?? '';
 
-/** "Sep 15" */
+/** "Sep 15"; Spanish "15 sept" */
 export function formatShortDate(date: ISODate): string {
   const { m, d } = parseISO(date);
-  return `${monthNameShort(m)} ${d}`;
+  return getLocale() === 'es' ? `${d} ${monthNameShort(m)}` : `${monthNameShort(m)} ${d}`;
 }
 
-/** "Mon, Sep 15" */
+/** "Mon, Sep 15"; Spanish "lun, 15 sept" */
 export function formatWeekdayDate(date: ISODate): string {
   return `${WEEKDAYS_SHORT[weekday(date)]}, ${formatShortDate(date)}`;
 }
 
-/** "September 2025" */
+/** "September 2025"; Spanish "septiembre de 2025" */
 export function formatMonthYear(date: ISODate): string {
   const { y, m } = parseISO(date);
-  return `${monthNameLong(m)} ${y}`;
+  return getLocale() === 'es' ? `${monthNameLong(m)} de ${y}` : `${monthNameLong(m)} ${y}`;
 }
 
 /**
@@ -169,6 +187,12 @@ export { MONTHS_SHORT, WEEKDAYS_SHORT };
  */
 export function relativeDay(date: ISODate, today: ISODate): string {
   const n = diffDays(date, today);
+  if (getLocale() === 'es') {
+    if (n === 0) return 'Hoy';
+    if (n === 1) return 'Mañana';
+    if (n === -1) return 'Ayer';
+    return n > 1 ? `En ${n} días` : `Hace ${-n} días`;
+  }
   if (n === 0) return 'Today';
   if (n === 1) return 'Tomorrow';
   if (n === -1) return 'Yesterday';
