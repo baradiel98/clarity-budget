@@ -1789,6 +1789,9 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   (white text; the Liquid 62 % white fill would make it unreadable). Desktop widths: no Bar style there, unchanged.
 - **Tests:** e2e `phase19h.spec.ts` (Period control equals the bar and lens in Clear and Liquid, light and dark; Classic
   differs; more contrast solid); mobile bar-style +1 (toast glass style).
+- **Owner decision (2026-12-07):** after "use the liquid glass you have here in Claude" (the liquid-glass plugin), the
+  plugin recipe was rendered exactly (6 % tint, 3 px frost, glossy rim, shadow) and with its coloured glow. Owner kept
+  Clear as built. Note: the plugin's refraction has been in the app since 16c; its tint/rim/glow are now rejected twice.
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
