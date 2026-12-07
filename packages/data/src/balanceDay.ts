@@ -1,5 +1,5 @@
 import { accountBalance, buildDailyLedger, cashHistory, isCashAccount, planningWindowEnd, postedBalance, type LedgerBasis } from '@clarity/engine';
-import { addDays, formatCents, type Account, type CurrencyCode, type ID, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { addDays, formatCents, type Account, type CurrencyCode, type ID, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 import { engineInput } from './selectors';
 
 /**
@@ -65,11 +65,11 @@ export interface BalanceDayView {
  * app shows as cleared), with any pending amount noted under it. Shared by web and mobile.
  */
 export const BANK_TODAY_UI = {
-  title: 'Your bank should show today',
-  check: 'Check against my bank',
+  get title() { return tr('Your bank should show today', 'Lo que tu banco debería mostrar hoy'); },
+  get check() { return tr('Check against my bank', 'Comparar con mi banco'); },
   /** Under an account: only when something is pending. */
-  pending: (cents: number | null, currency: CurrencyCode): string => (cents === null || cents === 0 ? '' : `${formatCents(cents, currency, { sign: 'always' })} still pending`),
-  note: 'Posted balances, from what you recorded. Pending amounts may not be in your bank yet. Credit cards are not included.',
+  pending: (cents: number | null, currency: CurrencyCode): string => (cents === null || cents === 0 ? '' : tr(`${formatCents(cents, currency, { sign: 'always' })} still pending`, `${formatCents(cents, currency, { sign: 'always' })} aún pendiente`)),
+  get note() { return tr('Posted balances, from what you recorded. Pending amounts may not be in your bank yet. Credit cards are not included.', 'Saldos procesados, según lo que registraste. Los montos pendientes quizá todavía no aparezcan en tu banco. No se incluyen las tarjetas de crédito.'); },
 } as const;
 
 const DAYS_BACK = 7;

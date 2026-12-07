@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Activity, Database, FileUp, KeyRound, Landmark, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Users, Wallet } from 'lucide-react-native';
 import { householdPeople, HOUSEHOLD_UI } from '@clarity/data';
-import { DESTINATIONS, NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
+import { DESTINATIONS, NO_SYNC_NOTICE, TERMS, tr } from '@clarity/shared';
 import { confirmWipe } from '../../src/features/Lock';
 import { useData, useSession, useStore } from '../../src/state/session';
 import { Card } from '../../src/ui/Card';
@@ -30,22 +30,22 @@ export default function SettingsTab() {
       <T variant="headline" accessibilityRole="header" style={{ marginBottom: -6 }}>{TERMS.tabs.settings}</T>
       <T variant="footnote" color="textSecondary">{NO_SYNC_NOTICE}</T>
       <Card>
-        <ListRow icon={ic(Wallet)} title="Accounts" onPress={go('/manage/accounts')} chevron />
-        <ListRow icon={ic(Users)} title={HOUSEHOLD_UI.title} subtitle={data.people.length ? householdPeople(data).map((p) => p.name).join(', ') : 'Who owns what, for net worth'} onPress={go('/manage/household')} chevron testID="more-household" />
-        <ListRow icon={ic(Tags)} title="Categories" onPress={go('/manage/categories')} chevron />
-        <ListRow icon={ic(SlidersHorizontal)} title="Preferences" subtitle="Reserve, appearance, auto-lock" onPress={go('/manage/preferences')} chevron last />
+        <ListRow icon={ic(Wallet)} title={tr('Accounts', 'Cuentas')} onPress={go('/manage/accounts')} chevron />
+        <ListRow icon={ic(Users)} title={HOUSEHOLD_UI.title} subtitle={data.people.length ? householdPeople(data).map((p) => p.name).join(', ') : tr('Who owns what, for net worth', 'Quién es dueño de qué, para el patrimonio neto')} onPress={go('/manage/household')} chevron testID="more-household" />
+        <ListRow icon={ic(Tags)} title={tr('Categories', 'Categorías')} onPress={go('/manage/categories')} chevron />
+        <ListRow icon={ic(SlidersHorizontal)} title={tr('Preferences', 'Preferencias')} subtitle={tr('Language, reserve, appearance, auto-lock', 'Idioma, reserva, apariencia, bloqueo automático')} onPress={go('/manage/preferences')} chevron last />
       </Card>
       <Card>
-        <ListRow icon={ic(KeyRound)} title="Security" subtitle={s.biometric.enabled ? `${s.biometric.label} unlock on` : 'Passphrase, recovery key, biometrics'} onPress={demo ? undefined : go('/manage/security')} chevron={!demo} />
-        <ListRow icon={ic(Database)} title="Backup & export" subtitle="Encrypted backup, restore, CSV" onPress={go('/manage/backup')} chevron />
+        <ListRow icon={ic(KeyRound)} title={tr('Security', 'Seguridad')} subtitle={s.biometric.enabled ? tr(`${s.biometric.label} unlock on`, `Desbloqueo con ${s.biometric.label} activado`) : tr('Passphrase, recovery key, biometrics', 'Frase de contraseña, clave de recuperación, biometría')} onPress={demo ? undefined : go('/manage/security')} chevron={!demo} />
+        <ListRow icon={ic(Database)} title={tr('Backup & export', 'Copia de seguridad y exportación')} subtitle={tr('Encrypted backup, restore, CSV', 'Copia cifrada, restaurar, CSV')} onPress={go('/manage/backup')} chevron />
         <ListRow icon={ic(FileUp)} title={TERMS.importStatement} onPress={go('/import')} chevron />
-        <ListRow icon={ic(Layers)} title="Import history" onPress={go('/manage/imports')} chevron last />
+        <ListRow icon={ic(Layers)} title={tr('Import history', 'Historial de importaciones')} onPress={go('/manage/imports')} chevron last />
       </Card>
       <Card>
         <ListRow icon={ic(ShieldCheck, c.accent)} title={TERMS.privacyCenter} onPress={go('/manage/privacy')} chevron />
-        <ListRow icon={ic(Activity)} title="Self-test" subtitle="Check calculations and encryption on this phone" onPress={go('/manage/selftest')} chevron />
-        {!demo && <ListRow icon={ic(Lock)} title="Lock now" onPress={s.lock} />}
-        {!demo && <ListRow icon={<IconBubble><Trash2 size={17} color={c.negative} /></IconBubble>} title="Delete all data" onPress={() => confirmWipe(s.wipe)} last />}
+        <ListRow icon={ic(Activity)} title={tr('Self-test', 'Autoprueba')} subtitle={tr('Check calculations and encryption on this phone', 'Comprueba los cálculos y el cifrado en este teléfono')} onPress={go('/manage/selftest')} chevron />
+        {!demo && <ListRow icon={ic(Lock)} title={tr('Lock now', 'Bloquear ahora')} onPress={s.lock} />}
+        {!demo && <ListRow icon={<IconBubble><Trash2 size={17} color={c.negative} /></IconBubble>} title={tr('Delete all data', 'Eliminar todos los datos')} onPress={() => confirmWipe(s.wipe)} last />}
       </Card>
     </Screen>
   );

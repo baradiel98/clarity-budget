@@ -90,9 +90,17 @@ p { margin: 0; text-wrap: pretty; }
 .nav-links a { padding: 10px 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--c-text-secondary); text-decoration: none;
   transition: color 200ms ease; }
 .nav-links a:hover { color: var(--c-text); }
+/* Phase 20a: English / Español. A quiet text button, 44 px tall, beside Open Clarity. */
+.lang-switch { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -12px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--c-text-secondary); cursor: pointer; transition: color 200ms ease; }
+.lang-switch:hover { color: var(--c-text); }
+.lang-short { display: none; }
+@media (max-width: 420px) { .lang-long { display: none; } .lang-short { display: inline; } .lang-switch { padding: 0 8px; } }
+.lang-switch:focus-visible { outline: 2px solid var(--c-accent, currentColor); outline-offset: 2px; }
 @media (max-width: 720px) {
   .nav-links { display: none; }
-  .nav { justify-content: space-between; }
+  .nav { justify-content: space-between; gap: 8px; }
+  .lang-switch { margin-left: auto; margin-right: -4px; }
 }
 
 main { overflow-x: clip; }

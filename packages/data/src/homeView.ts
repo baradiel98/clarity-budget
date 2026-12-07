@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { Account, ISODate, Transaction, WorkspaceData } from '@clarity/shared';
 import { buildDashboard, type Dashboard, type Explanation } from '@clarity/engine';
 import { engineInput } from './selectors';
@@ -80,8 +81,8 @@ export function buildHomeView(data: WorkspaceData, today: ISODate): HomeView {
 export function recentRow(t: Transaction, categoryName: string | undefined): { title: string; meta: string; cents: number; sign: 'always' | 'never'; inflow: boolean } {
   const transfer = t.kind === 'transfer';
   return {
-    title: transfer ? 'Transfer' : t.merchant || (t.kind === 'income' ? 'Income' : 'No description'),
-    meta: transfer ? 'Between accounts' : categoryName ?? 'Uncategorized',
+    title: transfer ? tr('Transfer', 'Transferencia') : t.merchant || (t.kind === 'income' ? tr('Income', 'Ingreso') : tr('No description', 'Sin descripción')),
+    meta: transfer ? tr('Between accounts', 'Entre cuentas') : categoryName ?? tr('Uncategorized', 'Sin categoría'),
     cents: transfer ? Math.abs(t.amountCents) : t.amountCents,
     sign: transfer ? 'never' : 'always',
     inflow: t.amountCents > 0 && !transfer,

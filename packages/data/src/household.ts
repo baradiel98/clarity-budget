@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { Account, Holding, ID, Person, WorkspaceData } from '@clarity/shared';
 import { CommandError, type Ctx } from './commands';
 import type { Op } from './ops';
@@ -108,17 +109,18 @@ export function ownerFilters(data: Pick<WorkspaceData, 'people'>): { value: Owne
 
 /** Phase 19b: the words both apps show. */
 export const HOUSEHOLD_UI = {
-  title: 'Household',
-  shared: 'Shared',
-  everyone: 'Everyone',
-  owner: 'Belongs to',
-  intro: 'Add the people in your household to mark accounts and assets as theirs or shared, and see net worth for each person. Budgets and Safe to Spend still include everything.',
-  add: 'Add person',
-  placeholder: 'Name',
-  empty: 'Just you so far. Everything counts as shared.',
-  removeConfirm: (name: string) => `Remove ${name}? Their accounts and assets become Shared. Nothing else changes.`,
-  filterLabel: 'Show net worth for',
+  // Phase 20: getters, read in the current language
+  get title() { return tr('Household', 'Hogar'); },
+  get shared() { return tr('Shared', 'Compartido'); },
+  get everyone() { return tr('Everyone', 'Todos'); },
+  get owner() { return tr('Belongs to', 'Pertenece a'); },
+  get intro() { return tr('Add the people in your household to mark accounts and assets as theirs or shared, and see net worth for each person. Budgets and Safe to Spend still include everything.', 'Agrega a las personas de tu hogar para marcar cuentas y bienes como suyos o compartidos, y ver el patrimonio neto de cada persona. Los presupuestos y Disponible para gastar siguen incluyendo todo.'); },
+  get add() { return tr('Add person', 'Agregar persona'); },
+  get placeholder() { return tr('Name', 'Nombre'); },
+  get empty() { return tr('Just you so far. Everything counts as shared.', 'Por ahora solo tú. Todo cuenta como compartido.'); },
+  removeConfirm: (name: string) => tr(`Remove ${name}? Their accounts and assets become Shared. Nothing else changes.`, `¿Quitar a ${name}? Sus cuentas y bienes pasan a Compartido. No cambia nada más.`),
+  get filterLabel() { return tr('Show net worth for', 'Mostrar patrimonio neto de'); },
   filteredNote: (label: string) => (label === HOUSEHOLD_UI.shared
-    ? 'Only accounts and assets marked Shared. Nothing is split between people.'
-    : `Only accounts and assets that belong to ${label}. Shared ones aren’t included or split.`),
+    ? tr('Only accounts and assets marked Shared. Nothing is split between people.', 'Solo cuentas y bienes marcados como Compartido. No se reparte nada entre personas.')
+    : tr(`Only accounts and assets that belong to ${label}. Shared ones aren’t included or split.`, `Solo cuentas y bienes que pertenecen a ${label}. Los compartidos no se incluyen ni se reparten.`)),
 } as const;

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight, ChevronDown, CloudOff, FileSpreadsheet, KeyRound, Lock, ShieldCheck, Smartphone, Sparkles, UserX } from 'lucide-react';
+import { ArrowRight, ChevronDown, CloudOff, FileSpreadsheet, KeyRound, Languages, Lock, ShieldCheck, Smartphone, Sparkles, UserX } from 'lucide-react';
+import { COPY, LANGUAGE_KEY, initialLocale, type Copy } from './copy';
+import type { Locale } from '../../../packages/shared/src/i18n';
 import { attachLiquidGlass } from '../../web/src/ui/liquidGlass';
 
 /**
@@ -33,6 +35,13 @@ function Shot({ name, alt, dark, className, eager }: { name: string; alt: string
   );
 }
 
+const CopyContext = createContext<Copy>(COPY.en);
+const useCopy = () => useContext(CopyContext);
+
+function readStored(): string | null {
+  try { return localStorage.getItem(LANGUAGE_KEY); } catch { return null; }
+}
+
 function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   return (
     <motion.div className={className} initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.25 }}
@@ -42,18 +51,22 @@ function Reveal({ children, delay = 0, className }: { children: ReactNode; delay
   );
 }
 
-function Nav() {
+function Nav({ onSwitch }: { onSwitch: () => void }) {
   const glass = useGlass<HTMLDivElement>();
+  const t = useCopy().nav;
   return (
     <header className="nav-wrap">
       <div ref={glass} className="nav glass">
-        <a className="brand" href="#top" aria-label="Clarity, back to top"><img src={`${BASE}favicon.svg`} alt="" width={28} height={28} /> Clarity</a>
-        <nav aria-label="Sections" className="nav-links">
-          <a href="#how">How it works</a>
-          <a href="#privacy">Privacy</a>
-          <a href="#questions">Questions</a>
+        <a className="brand" href="#top" aria-label={t.home}><img src={`${BASE}favicon.svg`} alt="" width={28} height={28} /> Clarity</a>
+        <nav aria-label={t.sections} className="nav-links">
+          <a href="#how">{t.how}</a>
+          <a href="#privacy">{t.privacy}</a>
+          <a href="#questions">{t.questions}</a>
         </nav>
-        <motion.a className="btn btn-primary btn-sm" href={APP_URL} {...PRESS}>Open Clarity</motion.a>
+        <button type="button" className="lang-switch" onClick={onSwitch} aria-label={t.switchLabel} lang={t.switchTo === 'Español' ? 'es' : 'en'}>
+          <Languages size={16} aria-hidden /><span className="lang-long">{t.switchTo}</span><span className="lang-short" aria-hidden>{t.switchShort}</span>
+        </button>
+        <motion.a className="btn btn-primary btn-sm" href={APP_URL} {...PRESS}>{t.open}</motion.a>
       </div>
     </header>
   );
@@ -65,52 +78,35 @@ function Hero() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
   const front = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -60]);
   const back = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 40]);
+  const t = useCopy().hero;
   const item = (i: number) => ({ initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay: 0.1 + i * 0.08, ease: EASE } });
   return (
     <section ref={ref} className="hero" id="top">
       <div className="hero-copy">
-        <motion.h1 {...item(0)}>Know what you can spend today.</motion.h1>
-        <motion.p className="lede" {...item(1)}>
-          Clarity sets aside the bills and payments already on their way, so the number you see is money you can actually use.
-        </motion.p>
+        <motion.h1 {...item(0)}>{t.h1}</motion.h1>
+        <motion.p className="lede" {...item(1)}>{t.lede}</motion.p>
         <motion.div className="cta-row" {...item(2)}>
-          <motion.a className="btn btn-primary" href={APP_URL} {...PRESS}>Open Clarity <ArrowRight size={18} aria-hidden /></motion.a>
-          <motion.a className="btn btn-glass" href="#how" {...PRESS}>See how it works</motion.a>
+          <motion.a className="btn btn-primary" href={APP_URL} {...PRESS}>{t.open} <ArrowRight size={18} aria-hidden /></motion.a>
+          <motion.a className="btn btn-glass" href="#how" {...PRESS}>{t.how}</motion.a>
         </motion.div>
       </div>
-      <div className="hero-visual" aria-label="Clarity on a phone, showing Safe to Spend and the explanation behind it">
+      <div className="hero-visual" aria-label={t.visual}>
         <motion.div className="phone phone-back" style={{ y: back }} initial={{ opacity: 0, x: 40, rotate: 6 }} animate={{ opacity: 1, x: 0, rotate: 6 }}
           transition={{ duration: 1, delay: 0.35, ease: EASE }}>
-          <Shot name="why" alt="Why this number? Safe to Spend explained line by line" />
+          <Shot name="why" alt={t.whyAlt} />
         </motion.div>
         <motion.div className="phone phone-front" style={{ y: front }} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.2, ease: EASE }}>
-          <Shot name="home" dark eager alt="Clarity Home: Safe to Spend $2,421.42, with budgets below" />
+          <Shot name="home" dark eager alt={t.homeAlt} />
         </motion.div>
       </div>
     </section>
   );
 }
 
-const STEPS = [
-  {
-    shot: 'why', title: 'One number, explained',
-    body: 'Safe to Spend counts your balances, the bills and paychecks scheduled ahead, and the reserve you choose. Tap Why? to see every line.',
-    alt: 'Why this number? with the balance, paycheck and each bill listed',
-  },
-  {
-    shot: 'afford', title: 'Ask before you buy',
-    body: 'Can I afford this? checks a purchase against everything scheduled, and shows your new lowest point before you commit.',
-    alt: 'Can I afford this? for $120 concert tickets: Yes, through Dec 31',
-  },
-  {
-    shot: 'planning', title: 'See the low point coming',
-    body: 'Planning lays out paydays and bills over the coming weeks, so a tight week is no surprise.',
-    alt: 'Planning: lowest projected balance $2,621.42 on Dec 1, with paydays and bills over time',
-  },
-] as const;
+type Step = Copy['story']['steps'][number];
 
-function StoryStep({ step, index, onActive }: { step: (typeof STEPS)[number]; index: number; onActive: (i: number) => void }) {
+function StoryStep({ step, index, onActive }: { step: Step; index: number; onActive: (i: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.6 });
   useEffect(() => { if (inView) onActive(index); }, [inView, index, onActive]);
@@ -125,13 +121,14 @@ function StoryStep({ step, index, onActive }: { step: (typeof STEPS)[number]; in
 }
 
 function Story() {
+  const t = useCopy().story;
   const [active, setActive] = useState(0);
-  const step = STEPS[active] ?? STEPS[0];
+  const step = t.steps[active] ?? t.steps[0]!;
   return (
     <section className="story" id="how">
       <Reveal className="section-head">
-        <h2>Built around the question you actually ask.</h2>
-        <p className="muted">Not where did it go, but what is left for this week.</p>
+        <h2>{t.h2}</h2>
+        <p className="muted">{t.sub}</p>
       </Reveal>
       <div className="story-grid">
         <div className="story-stage" aria-hidden>
@@ -145,7 +142,7 @@ function Story() {
           </div>
         </div>
         <div className="story-steps">
-          {STEPS.map((s, i) => <StoryStep key={s.shot} step={s} index={i} onActive={setActive} />)}
+          {t.steps.map((s, i) => <StoryStep key={s.shot} step={s} index={i} onActive={setActive} />)}
         </div>
       </div>
     </section>
@@ -154,103 +151,96 @@ function Story() {
 
 function Bento() {
   const glass = useGlass<HTMLDivElement>();
+  const t = useCopy().bento;
   return (
     <section className="bento-section" aria-labelledby="bento-title">
       <Reveal className="section-head">
-        <h2 id="bento-title">Everything else stays simple.</h2>
+        <h2 id="bento-title">{t.h2}</h2>
       </Reveal>
       <div className="bento">
         <Reveal className="tile tile-budget">
           <div className="tile-copy">
-            <h3>Budgets that show the pace</h3>
-            <p>See what is left this month and whether you are ahead of an even pace.</p>
+            <h3>{t.budget.title}</h3>
+            <p>{t.budget.body}</p>
           </div>
-          <div className="tile-crop"><Shot name="budget" alt="Budget: $720.75 left to spend of $960.00, $176.75 under an even pace" /></div>
+          <div className="tile-crop"><Shot name="budget" alt={t.budget.alt} /></div>
         </Reveal>
         <Reveal className="tile tile-capture" delay={0.06}>
           <div className="tile-copy">
             <Sparkles size={22} aria-hidden />
-            <h3>Say what you spent</h3>
-            <p>Type “I spent $45 at Walmart” and Clarity Capture drafts it. You approve before anything is saved.</p>
+            <h3>{t.capture.title}</h3>
+            <p>{t.capture.body}</p>
           </div>
-          <div className="tile-crop tile-crop-top"><Shot name="capture" alt="Clarity Capture with example sentences" /></div>
+          <div className="tile-crop tile-crop-top"><Shot name="capture" alt={t.capture.alt} /></div>
         </Reveal>
         <Reveal className="tile tile-import" delay={0.12}>
           <FileSpreadsheet size={26} aria-hidden />
-          <h3>Import a statement</h3>
-          <p>Bring in a CSV from your bank. It is read on your device and you approve every row.</p>
+          <h3>{t.import.title}</h3>
+          <p>{t.import.body}</p>
         </Reveal>
         <Reveal className="tile tile-glass" delay={0.06}>
           <div ref={glass} className="glass glass-card">
             <Smartphone size={26} aria-hidden />
-            <h3>On your phone</h3>
-            <p>Add Clarity to your Home Screen from the browser. It works offline.</p>
+            <h3>{t.phone.title}</h3>
+            <p>{t.phone.body}</p>
           </div>
         </Reveal>
         <Reveal className="tile tile-tx" delay={0.12}>
           <div className="tile-copy">
-            <h3>Every transaction, sorted</h3>
-            <p>Income and spending side by side, searchable, with categories you can trust.</p>
+            <h3>{t.tx.title}</h3>
+            <p>{t.tx.body}</p>
           </div>
-          <div className="tile-crop tile-crop-top"><Shot name="transactions" alt="Transactions: income $1,860.00, spending $1,723.73, and a list of purchases" /></div>
+          <div className="tile-crop tile-crop-top"><Shot name="transactions" alt={t.tx.alt} /></div>
         </Reveal>
       </div>
     </section>
   );
 }
 
-const PRIVACY = [
-  { icon: UserX, title: 'No account, no bank login', body: 'There is no sign-up, so Clarity never has your name, email or bank details.' },
-  { icon: Lock, title: 'Encrypted on your device', body: 'Every record is encrypted with AES-256-GCM and unlocked by your passphrase.' },
-  { icon: CloudOff, title: 'No cloud copy', body: 'Your data lives in this browser on this device, and nowhere else.' },
-  { icon: ShieldCheck, title: 'No tracking, no outside AI', body: 'No analytics or ads. Numbers come from a fixed calculation engine on your device.' },
-] as const;
+const PRIVACY_ICONS = [UserX, Lock, CloudOff, ShieldCheck] as const;
 
 function Privacy() {
+  const t = useCopy().privacy;
   return (
     <section className="privacy" id="privacy" aria-labelledby="privacy-title">
       <div className="privacy-inner">
         <Reveal className="privacy-head">
-          <p className="eyebrow">Privacy</p>
-          <h2 id="privacy-title">Your money stays on your device.</h2>
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h2 id="privacy-title">{t.h2}</h2>
         </Reveal>
         <div className="privacy-grid">
-          {PRIVACY.map((p, i) => (
-            <Reveal key={p.title} delay={i * 0.06} className="privacy-item">
-              <p.icon size={24} aria-hidden />
+          {t.items.map((p, i) => {
+            const Icon = PRIVACY_ICONS[i] ?? ShieldCheck;
+            return (
+            <Reveal key={i} delay={i * 0.06} className="privacy-item">
+              <Icon size={24} aria-hidden />
               <h3>{p.title}</h3>
               <p>{p.body}</p>
             </Reveal>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-const FAQ: [string, string][] = [
-  ['Does Clarity connect to my bank?', 'No. You add transactions yourself, type them into Clarity Capture, or import a CSV statement from your bank. Nothing is uploaded.'],
-  ['Can I try it without entering my own data?', 'Yes. Choose Explore sample data on the first screen. Nothing is saved, and Exit demo takes you back.'],
-  ['Can I use it on my phone?', 'Yes. Open Clarity in your phone’s browser and add it to your Home Screen. Apps for iPhone and Android are in development.'],
-  ['Do my devices stay in sync?', 'Not automatically. Move your data between devices with an encrypted backup file from Settings.'],
-  ['What if I forget my passphrase?', 'If you saved a recovery key during setup, use it to unlock Clarity. Without the passphrase or the recovery key, no one can open your data.'],
-  ['How do I delete everything?', 'Settings, then Privacy & data, then Delete all data. Clarity destroys its encryption keys first, so what remains cannot be read.'],
-];
 
 function Questions() {
   const [open, setOpen] = useState<number | null>(0);
   const glass = useGlass<HTMLDivElement>();
+  const t = useCopy().faq;
   return (
     <section className="faq" id="questions" aria-labelledby="faq-title">
       <Reveal className="faq-head">
-        <h2 id="faq-title">Questions, answered plainly.</h2>
-        <p className="muted">Clarity is honest about what it does not do, too.</p>
+        <h2 id="faq-title">{t.h2}</h2>
+        <p className="muted">{t.sub}</p>
       </Reveal>
       <div ref={glass} className="glass faq-list">
-        {FAQ.map(([q, a], i) => {
+        {t.items.map(([q, a], i) => {
           const isOpen = open === i;
           return (
-            <div key={q} className="faq-item">
+            <div key={i} className="faq-item">
               <h3>
                 <button type="button" aria-expanded={isOpen} aria-controls={`faq-${i}`} id={`faq-q-${i}`} onClick={() => setOpen(isOpen ? null : i)}>
                   <span>{q}</span>
@@ -274,23 +264,38 @@ function Questions() {
 }
 
 function Closing() {
+  const t = useCopy().closing;
   return (
     <section className="closing">
       <Reveal className="closing-inner">
         <KeyRound size={28} aria-hidden />
-        <h2>Start with today’s number.</h2>
-        <p className="muted">Open it in your browser. Your data never leaves your device.</p>
-        <motion.a className="btn btn-primary" href={APP_URL} {...PRESS}>Open Clarity <ArrowRight size={18} aria-hidden /></motion.a>
+        <h2>{t.h2}</h2>
+        <p className="muted">{t.body}</p>
+        <motion.a className="btn btn-primary" href={APP_URL} {...PRESS}>{t.open} <ArrowRight size={18} aria-hidden /></motion.a>
       </Reveal>
     </section>
   );
 }
 
 export function Landing() {
+  const [locale, setLocale] = useState<Locale>(() =>
+    initialLocale(window.location.search, readStored(), navigator.languages?.length ? navigator.languages : [navigator.language]));
+  const copy = COPY[locale];
+  useEffect(() => {
+    document.documentElement.lang = copy.htmlLang;
+    document.title = copy.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', copy.description);
+  }, [copy]);
+  const onSwitch = () => {
+    const next: Locale = locale === 'es' ? 'en' : 'es';
+    try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* private mode: the choice lasts for this visit */ }
+    setLocale(next);
+  };
   return (
+    <CopyContext.Provider value={copy}>
     <MotionConfig reducedMotion="user">
       <div className="backdrop" aria-hidden />
-      <Nav />
+      <Nav onSwitch={onSwitch} />
       <main>
         <Hero />
         <Story />
@@ -301,8 +306,9 @@ export function Landing() {
       </main>
       <footer className="footer">
         <span className="brand"><img src={`${BASE}favicon.svg`} alt="" width={22} height={22} /> Clarity</span>
-        <span className="muted">Screens show Clarity’s built-in sample data.</span>
+        <span className="muted">{copy.footer}</span>
       </footer>
     </MotionConfig>
+    </CopyContext.Provider>
   );
 }

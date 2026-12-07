@@ -290,9 +290,28 @@ test.describe('navigation', () => {
     await expect.poll(aligned).toBe(true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');
+    // no slide: sampled every frame from the click on, the thumb is only ever on Home (before React commits the new
+    // route) or on Budget, never in between, and it is on Budget within 3 frames of the route changing (Phase 20a: the
+    // old "two frames after click" check also counted the route commit and failed about 1 run in 3 on a busy machine)
+    const from = await thumb.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+    const to = await page.locator('.nav-main .nav-item', { hasText: 'Budget' }).evaluate((e) => Math.round(e.getBoundingClientRect().top));
+    expect(Math.abs(to - from)).toBeGreaterThan(20);
+    const sampling = page.evaluate(() => new Promise<{ tops: number[]; afterRoute: number }>((res) => {
+      const tops: number[] = []; let afterRoute = -1;
+      const f = () => {
+        tops.push(Math.round(document.querySelector('.nav-main .nav-thumb')!.getBoundingClientRect().top));
+        const onBudget = document.querySelector('.nav-main .nav-item[aria-current="page"]')?.textContent?.includes('Budget');
+        if (onBudget) afterRoute++;
+        if (afterRoute >= 3 || tops.length > 60) res({ tops, afterRoute }); else requestAnimationFrame(f);
+      };
+      f();
+    }));
     await page.locator('.nav-main').getByRole('link', { name: 'Budget' }).click();
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    expect(await aligned()).toBe(true); // no slide: on the new item within two frames
+    const { tops, afterRoute } = await sampling;
+    expect(afterRoute).toBe(3); // the route did change
+    for (const t of tops) expect(Math.min(Math.abs(t - from), Math.abs(t - to))).toBeLessThanOrEqual(1);
+    expect(Math.abs(tops.at(-1)! - to)).toBeLessThanOrEqual(1); // on Budget by the 3rd frame after the route change
+    expect(await aligned()).toBe(true);
   });
 
   test('both themes, every main destination: no sideways scroll at 375–1440 px', async ({ page }) => {

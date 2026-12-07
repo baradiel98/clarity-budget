@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { barStyleOf } from '@clarity/data';
-import { DESTINATIONS, TERMS } from '@clarity/shared';
+import { DESTINATIONS, TERMS, tr } from '@clarity/shared';
 import { useDemoBanner } from '../state/demo';
 import { reportScroll } from '../state/tabBar';
 import { useData } from '../state/session';
@@ -28,10 +28,10 @@ export function DemoBanner() {
   return (
     // Phase 18 (the web's Phase 17 note): one compact line in a pill
     <View testID="demo-banner" style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 999, borderWidth: 1, borderColor: c.border, paddingVertical: 2, paddingLeft: 14, paddingRight: 2 }}>
-      <T variant="footnote" color="textSecondary" style={{ flexShrink: 1 }}><T variant="footnote" color="warning" style={{ fontFamily: 'Inter_700Bold' }}>Sample data.</T> Nothing is saved.</T>
+      <T variant="footnote" color="textSecondary" style={{ flexShrink: 1 }}><T variant="footnote" color="warning" style={{ fontFamily: 'Inter_700Bold' }}>{tr('Sample data.', 'Datos de ejemplo.')}</T> {tr('Nothing is saved.', 'No se guarda nada.')}</T>
       {d.exit && (
         <Pressable accessibilityRole="button" onPress={d.exit} testID="demo-exit" style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.borderStrong, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-          <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>Exit demo</T>
+          <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>{tr('Exit demo', 'Salir del ejemplo')}</T>
         </Pressable>
       )}
     </View>

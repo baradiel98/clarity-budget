@@ -15,6 +15,7 @@ import { Onboarding } from '../src/features/Onboarding';
 import { Welcome } from '../src/features/Welcome';
 import { AskSession } from '../src/state/ask';
 import { InsightsProvider } from '../src/state/insights';
+import { LanguageRoot } from '../src/state/language';
 import { DailySnapshot } from '../src/state/dailySnapshot';
 import { SessionProvider, useData, useSession } from '../src/state/session';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
@@ -33,7 +34,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <Gate />
+        {/* Phase 20: the language sits under the session, so changing it never locks Clarity */}
+        <LanguageRoot>
+          <Gate />
+        </LanguageRoot>
       </SessionProvider>
     </SafeAreaProvider>
   );

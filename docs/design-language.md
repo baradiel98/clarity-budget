@@ -983,3 +983,10 @@ field is a select on web and chips on the phone, with Shared last.
 - Dragging along the tab bar no longer makes a glossy bubble: the lens keeps its resting look, grows slightly (1.12 in
   Clear) and glides behind the finger; the tab under it grows to 1.06. Reduced motion: no glide.
 
+## Phase 20a: Spanish (es-419)
+- Spanish runs 15–30 % longer. Text containers must wrap rather than clip: sidebar and settings-nav items use
+  `height: auto` with a 36 px minimum (desktop) so a two-line name ("Importar estado de cuenta") grows the row.
+- Short status chips use short Spanish words ("menos"/"más", "Al ritmo") rather than full phrases.
+- Language switches on the landing page are a quiet text button with the language named in itself ("Español", `lang="es"`);
+  on ≤420 px it shows "ES"/"EN" with the full name kept in `aria-label`.
+- Exact UI names keep the glossary in PROJECT_MEMORY (Phase 20a); the decimal point and "$" stay as in English.

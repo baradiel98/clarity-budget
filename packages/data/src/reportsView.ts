@@ -1,5 +1,5 @@
 import { budgetSummary, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, monthlySeries, monthsEnding, spendingByCategory, type BudgetRow, type BudgetSummary, type MonthPoint } from '@clarity/engine';
-import { addDays, daysInMonth, endOfMonth, maxISO, minISO, parseISO, type Category, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { addDays, daysInMonth, endOfMonth, maxISO, minISO, parseISO, type Category, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 
 /**
  * Phase 8G: what the Budget and Reports screens show, derived once for both apps (web and mobile), so the two cannot
@@ -15,7 +15,7 @@ export const BUDGET_UI = {
   allWithin: 'Every budgeted category is within its amount',
   over: (n: number) => `${n} ${n === 1 ? 'category is' : 'categories are'} over budget`,
   monthMark: (pct: number) => `The small mark shows how far through the month you are (${pct}%).`,
-  notBudgeted: 'Not budgeted',
+  get notBudgeted() { return tr('Not budgeted', 'Sin presupuesto'); },
   /** Phase 8G, mobile: how to set one (the web says to type in the Budget column). */
   howToMobile: 'Tap a category to set a monthly amount. Leave it empty for categories you don’t want to track.',
   uncategorized: 'Uncategorized spending',

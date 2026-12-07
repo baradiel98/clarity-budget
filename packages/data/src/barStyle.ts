@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { BarStyle, Settings } from '@clarity/shared';
 
 /**
@@ -13,7 +14,8 @@ import type { BarStyle, Settings } from '@clarity/shared';
 export const barStyleOf = (settings: Pick<Settings, 'barStyle'>): BarStyle => settings.barStyle ?? 'clear';
 
 export const BAR_STYLE_UI = {
-  label: 'Bar style',
-  hint: 'How the top and bottom bars look on a phone.',
-  options: [{ value: 'liquid', label: 'Liquid' }, { value: 'clear', label: 'Clear' }, { value: 'classic', label: 'Classic' }] as { value: BarStyle; label: string }[],
+  // Phase 20: getters, read in the current language
+  get label() { return tr('Bar style', 'Estilo de barras'); },
+  get hint() { return tr('How the top and bottom bars look on a phone.', 'Cómo se ven las barras superior e inferior en un teléfono.'); },
+  get options() { return [{ value: 'liquid', label: tr('Liquid', 'Líquido') }, { value: 'clear', label: tr('Clear', 'Transparente') }, { value: 'classic', label: tr('Classic', 'Clásico') }] as { value: BarStyle; label: string }[]; },
 } as const;

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { barStyleOf } from '@clarity/data';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
+import { takeReturnPath } from '../../src/state/language';
 import { demoBanner } from '../../src/state/demo';
 import { useData, useSession } from '../../src/state/session';
 import { nearestTab, tabBar, useTabBarHidden } from '../../src/state/tabBar';
@@ -22,9 +23,21 @@ import { mixHex, rgba, useTheme } from '../../src/ui/theme';
  */
 const ORDER = ['index', 'transactions', 'budget', 'planning', 'reports'] as const; // Phase 11A: Reports is a tab (owner)
 const ICONS = { index: House, transactions: ReceiptText, budget: PieChart, planning: CalendarRange, reports: BarChart3 } as const;
-const LABELS = { index: TERMS.tabs.home, transactions: TERMS.tabs.transactions, budget: 'Budget', planning: TERMS.tabs.planning, reports: DESTINATIONS.reports.title } as const;
+// Phase 20: getters, read in the current language at render
+const LABELS = {
+  get index() { return TERMS.tabs.home; },
+  get transactions() { return TERMS.tabs.transactions; },
+  get budget() { return DESTINATIONS.budget.title; },
+  get planning() { return TERMS.tabs.planning; },
+  get reports() { return DESTINATIONS.reports.title; },
+};
 
 export default function TabsLayout() {
+  // Phase 20: after a language change re-creates the navigators, go back to the screen it was changed on (Settings)
+  useEffect(() => {
+    const p = takeReturnPath();
+    if (p) router.navigate(p as never);
+  }, []);
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <GlassTabBar {...props} />}>
       <Tabs.Screen name="index" />

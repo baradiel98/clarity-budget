@@ -1803,10 +1803,47 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Tests:** phase19g e2e rewritten to the matte look (same fill/shadow as at rest; 1.12; tab 1.06; centred) + a motion
   test (transition timings, Clear and Liquid). Native drag is not covered by a test (PanResponder); device step L8.
 
+## Phase 20a (2026-12-07): Spanish (es-419), part 1: infrastructure, language setting, shell, Home, Settings, landing
+- **Owner request (CONFIRMED):** "available in 2 languages … EVERYTHING the landing page too". Owner decisions: es-419;
+  "Safe to Spend" = "Disponible para gastar"; decimal point and "$" kept. Working defaults (applied, not separately
+  confirmed): System / English / Español setting, stored per device; Spanish dates; typed dictionaries, no new dependency.
+- **NEEDS NATIVE-SPEAKER REVIEW before release.** All Spanish text was written by me; none has been reviewed.
+- **How it works (verified by tests):** `packages/shared/src/i18n.ts` (`getLocale`/`setLocale`/`onLocale`, `tr(en, es)`,
+  `resolveLanguage(pref, deviceTag)`: any `es…` tag → Spanish, `LANGUAGE_UI`). Shared texts in `terms.ts` are `export let`
+  live bindings swapped by `onLocale` to `TERMS_ES` (`terms.es.ts`, typed `TermsDict`, so a missing Spanish text fails the
+  typecheck). Module-level UI objects use getters so they read the current language. A language change remounts the app
+  under the session (keyed Fragment), so it never locks. Calculations, parsing, schemas and stored data are unchanged.
+- **Web:** localStorage `clarity.language`, `<html lang>` = `es-419`/`en`, follows `languagechange`. **Native:** SecureStore
+  `clarity.language`, device tag from `Intl…resolvedOptions().locale` (no expo-localization), re-checked on app
+  foreground; `takeReturnPath()` returns to Preferences after the navigators are re-created.
+- **Landing (`apps/landing/src/copy.ts`):** EN/ES copy, `?lang=en|es`, else the stored `clarity.language` (same key; only
+  shared if served from the app's origin), else the browser language. Nav button "Español"/"English" (EN/ES at ≤420 px).
+  Screenshots stay English; the Spanish footer and alt texts say so. Added a FAQ "Is Clarity available in Spanish?"
+  (proposal-level copy; true as of 20a: "still being completed screen by screen"). The Spanish FAQ avoids naming the
+  Welcome button "Explore sample data" until Welcome is translated.
+- **Glossary (use consistently):** Home Inicio · Transactions Movimientos · Planning Planificación · Settings Ajustes ·
+  More Más · Safe to Spend Disponible para gastar · Why? ¿Por qué? · Why this number? ¿Por qué este número? · Can I afford
+  this? ¿Me alcanza para esto? · What if? ¿Y si…? (badge Simulación) · Import statement Importar estado de cuenta ·
+  Privacy Center Centro de privacidad · Privacy & data Privacidad y datos · Delete all data Eliminar todos los datos ·
+  passphrase frase de contraseña · recovery key clave de recuperación · backup copia de seguridad · Exit demo Salir del
+  ejemplo · Language Idioma / System Sistema · tú form; "Tap" → "Toca"; lower-case months ("15 sept", "septiembre de 2025").
+- **Translated in 20a:** shared terms + dates + amount messages; web shell (nav, banners, shortcuts, update banner, error
+  screen), Home, Settings main page, pace words, bank-today card; native tabs, Home, Settings, Preferences, demo banner;
+  the landing page.
+- **NOT yet translated (later 20 phases):** engine sentences (STS caption, "Next after…", explanations, warnings),
+  sample-data names, `boot.js`/`index.html` boot text, Welcome, Lock, Onboarding, every other screen and dialog (incl.
+  Settings dialogs). A Spanish user currently sees these in English.
+- **Tests:** shared `phase20-i18n.test.ts` (7), web `e2e/phase20a.spec.ts` (4), native `test/language.test.tsx` (3).
+  Landing: checked in Chromium at 1280/390/375/320 px (lang, title, switch + persistence, no sideways scroll); no automated test.
+- **Test fix (not a weakening):** phase10b "selection motion" failed ~1 run in 3 (also with the Phase 20 web changes
+  stashed, so pre-existing timing): it measured two frames after the click, which included React's route commit. It now
+  samples the thumb every frame and requires every position to be on Home or on Budget (never between) and on Budget
+  by the 3rd frame after the route changes. Passes 25/25; a 140 ms slide would still fail it.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → 19h bar glass on controls (done) → Spanish (infra + landing + shell/Home, then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → 19h bar glass on controls (done) → Spanish (infra + landing + shell/Home done in 20a; then the rest).

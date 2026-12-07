@@ -57,3 +57,6 @@ The MIT notice is kept at the top of the file. No network use; runs only in Chro
 react-dom, motion, lucide-react, @fontsource-variable/nunito, vite, @vitejs/plugin-react) plus `@clarity/design-system`.
 
 **Phase 19a (Net worth):** no new packages. The native chart uses `react-native-svg`, already a dependency.
+
+## Phase 20a (Spanish)
+No new dependency. Translations are typed TypeScript dictionaries (`packages/shared/src/i18n.ts`, `terms.es.ts`, `apps/landing/src/copy.ts`); the device language comes from `navigator.languages` (web) and `Intl.DateTimeFormat().resolvedOptions().locale` (native), so expo-localization is not needed.

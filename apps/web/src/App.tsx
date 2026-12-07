@@ -1,7 +1,7 @@
 import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Menu, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
-import { DESTINATIONS, TERMS } from '@clarity/shared';
+import { DESTINATIONS, TERMS, tr } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession, useStore } from './state/session';
 import { barStyleOf, dailySnapshotOps } from '@clarity/data';
@@ -39,7 +39,7 @@ import { WhatIf } from './features/WhatIf';
 export function App() {
   const session = useSession();
   const { phase } = session;
-  if (phase.kind === 'loading') return <div className="boot" aria-busy="true"><img className="boot-logo" src="/favicon.svg" width={44} height={44} alt="" /><p className="boot-title">Loading Clarity…</p><div className="boot-bar" aria-hidden><span /></div></div>;
+  if (phase.kind === 'loading') return <div className="boot" aria-busy="true"><img className="boot-logo" src="/favicon.svg" width={44} height={44} alt="" /><p className="boot-title">{tr('Loading Clarity…', 'Cargando Clarity…')}</p><div className="boot-bar" aria-hidden><span /></div></div>;
   if (phase.kind === 'error') return <StartupProblem message={phase.message} />;
   return (
     <RouterProvider>
@@ -60,11 +60,11 @@ function Gate({ kind }: { kind: 'welcome' | 'locked' | 'ready' }) {
 export function StartupProblem({ message }: { message: string }) {
   return (
     <div className="boot" role="alert">
-      <p className="boot-title">Clarity couldn't start</p>
+      <p className="boot-title">{tr("Clarity couldn't start", 'Clarity no pudo iniciar')}</p>
       <p className="boot-hint now">{message}</p>
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}>Try again</button>
-        <button className="btn btn-secondary" onClick={() => (window as unknown as { __clarityShowDiagnostics?: () => void }).__clarityShowDiagnostics?.()}>Show details</button>
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>{tr('Try again', 'Intentar de nuevo')}</button>
+        <button className="btn btn-secondary" onClick={() => (window as unknown as { __clarityShowDiagnostics?: () => void }).__clarityShowDiagnostics?.()}>{tr('Show details', 'Ver detalles')}</button>
       </div>
     </div>
   );
@@ -118,13 +118,14 @@ function DailySnapshot() {
   return null;
 }
 
+// Phase 20: labels are getters, so they are read in the current language at render
 const NAV = [
-  { to: '/', label: TERMS.tabs.home, icon: HomeIcon, key: '1' },
-  { to: '/transactions', label: TERMS.tabs.transactions, icon: ReceiptText, key: '2' },
-  { to: '/budget', label: DESTINATIONS.budget.title, icon: PieChart, key: '3' },
-  { to: '/planning', label: TERMS.tabs.planning, icon: CalendarRange, key: '4' },
-  { to: '/reports', label: DESTINATIONS.reports.title, icon: BarChart3, key: '5' },
-  { to: '/settings', label: TERMS.tabs.settings, icon: SettingsIcon, key: '6' },
+  { to: '/', get label() { return TERMS.tabs.home; }, icon: HomeIcon, key: '1' },
+  { to: '/transactions', get label() { return TERMS.tabs.transactions; }, icon: ReceiptText, key: '2' },
+  { to: '/budget', get label() { return DESTINATIONS.budget.title; }, icon: PieChart, key: '3' },
+  { to: '/planning', get label() { return TERMS.tabs.planning; }, icon: CalendarRange, key: '4' },
+  { to: '/reports', get label() { return DESTINATIONS.reports.title; }, icon: BarChart3, key: '5' },
+  { to: '/settings', get label() { return TERMS.tabs.settings; }, icon: SettingsIcon, key: '6' },
 ];
 
 function Shell() {
@@ -213,20 +214,20 @@ function Shell() {
     <UiCtx.Provider value={ui}>
       {TEST_MODE && !demo && (
         <div className="demo-banner test-banner" role="note" data-testid="test-mode-banner">
-          <span><strong>Test mode.</strong> Fictional sample data in a separate test database. Not available in the production app.</span>
-          <button className="btn btn-sm btn-secondary" onClick={() => { if (window.confirm('Delete the test data and start again with fresh sample data?')) void session.resetTestData(); }}>Reset test data</button>
+          <span>{tr(<><strong>Test mode.</strong> Fictional sample data in a separate test database. Not available in the production app.</>, <><strong>Modo de prueba.</strong> Datos de ejemplo ficticios en una base de datos de prueba aparte. No está disponible en la app de producción.</>)}</span>
+          <button className="btn btn-sm btn-secondary" onClick={() => { if (window.confirm(tr('Delete the test data and start again with fresh sample data?', '¿Borrar los datos de prueba y empezar de nuevo con datos de ejemplo nuevos?'))) void session.resetTestData(); }}>{tr('Reset test data', 'Restablecer datos de prueba')}</button>
         </div>
       )}
       {demo && (
         <div className="demo-banner" role="note">
-          <span><strong>Sample data.</strong> Nothing is saved.</span>
-          <button className="btn btn-sm btn-secondary" onClick={session.exitDemo}>Exit demo</button>
+          <span>{tr(<><strong>Sample data.</strong> Nothing is saved.</>, <><strong>Datos de ejemplo.</strong> No se guarda nada.</>)}</span>
+          <button className="btn btn-sm btn-secondary" onClick={session.exitDemo}>{tr('Exit demo', 'Salir del ejemplo')}</button>
         </div>
       )}
       <div className={`shell ${demo || TEST_MODE ? 'with-banner' : ''}`}>
         {/* Phase 10B: the one main action first, then the five main destinations, then the tools (a labelled group),
             then Settings, privacy and Lock at the foot, so they never compete with the destinations. */}
-        <nav className="sidebar" aria-label="Main">
+        <nav className="sidebar" aria-label={tr('Main', 'Principal')}>
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
           <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           <div className="nav-group nav-main">
@@ -236,7 +237,7 @@ function Shell() {
             </Highlight>
           </div>
           <div className="nav-group nav-tools" role="group" aria-labelledby="nav-tools">
-            <div className="nav-label" id="nav-tools">Tools</div>
+            <div className="nav-label" id="nav-tools">{tr('Tools', 'Herramientas')}</div>
             <Link to="/net-worth" className="nav-item"><Landmark size={17} strokeWidth={1.9} /> {DESTINATIONS.netWorth.title}</Link>
             <Link to="/insights" className="nav-item"><Lightbulb size={17} strokeWidth={1.9} /> {DESTINATIONS.insights.title}</Link>
             <Link to="/ask" className="nav-item"><MessageSquareText size={17} strokeWidth={1.9} /> {DESTINATIONS.ask.title}</Link>
@@ -245,8 +246,8 @@ function Shell() {
           </div>
           <div className="sidebar-foot">
             {item(NAV[5]!)}
-            <Link to="/privacy" className="privacy-chip"><ShieldCheck size={16} /> <span>Stored only on this device, encrypted</span></Link>
-            {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={17} strokeWidth={1.9} /> Lock</button>}
+            <Link to="/privacy" className="privacy-chip"><ShieldCheck size={16} /> <span>{tr('Stored only on this device, encrypted', 'Guardado solo en este dispositivo, cifrado')}</span></Link>
+            {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={17} strokeWidth={1.9} /> {tr('Lock', 'Bloquear')}</button>}
           </div>
         </nav>
         <main className="main" id="main">
@@ -281,7 +282,7 @@ function Shell() {
           scroll down. The add button beside it always stays. More is in the top bar. */}
       <TabBar
         path={path}
-        label="Main (compact)"
+        label={tr('Main (compact)', 'Principal (compacta)')}
         glass={liquid}
         clear={clear}
         tabs={NAV.slice(0, 5).map((n) => ({ to: n.to, node: tab(n) }))}
@@ -304,17 +305,17 @@ function Shell() {
             <div className="more-sep" role="separator" />
             <Link to="/settings" className="nav-item"><SettingsIcon size={19} /> {TERMS.tabs.settings}</Link>
             <Link to="/privacy" className="nav-item"><ShieldCheck size={19} /> {TERMS.privacyCenter}</Link>
-            {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={19} /> Lock</button>}
+            {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={19} /> {tr('Lock', 'Bloquear')}</button>}
           </div>
         </Dialog>
       )}
       {help && (
-        <Dialog title="Keyboard shortcuts" onClose={() => setHelp(false)}>
+        <Dialog title={tr('Keyboard shortcuts', 'Atajos de teclado')} onClose={() => setHelp(false)}>
           <div className="list">
             {[
-              ['N', TERMS.addTransaction], ['C', 'Clarity Capture'], ['/', 'Search transactions'], ['1 to 6', 'Home, Transactions, Budget, Planning, Reports, Settings'],
-              ['↑ ↓', 'Move between transactions'], ['E or Enter', 'Edit selected transaction'], ['Delete', 'Delete selected transaction'],
-              ['← →', 'Move along the forecast chart (when focused)'], ['Esc', 'Close dialog'], ['?', 'Show this help'],
+              ['N', TERMS.addTransaction], ['C', 'Clarity Capture'], ['/', tr('Search transactions', 'Buscar movimientos')], [tr('1 to 6', '1 a 6'), NAV.map((n) => n.label).join(', ')],
+              ['↑ ↓', tr('Move between transactions', 'Moverte entre movimientos')], [tr('E or Enter', 'E o Enter'), tr('Edit selected transaction', 'Editar el movimiento seleccionado')], ['Delete', tr('Delete selected transaction', 'Eliminar el movimiento seleccionado')],
+              ['← →', tr('Move along the forecast chart (when focused)', 'Recorrer la gráfica de proyección (cuando tiene el foco)')], ['Esc', tr('Close dialog', 'Cerrar el cuadro')], ['?', tr('Show this help', 'Mostrar esta ayuda')],
             ].map(([k, d]) => (
               <div key={k} className="kv"><span>{d}</span><kbd>{k}</kbd></div>
             ))}

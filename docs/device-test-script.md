@@ -302,6 +302,12 @@ be locked). Do it on one phone and one computer.
 | L8 | New budget: check the bars, then drag a finger slowly along the tab bar and let go over Budget (Phase 19i) | Clear from the start; while dragging the pill follows the finger smoothly, grows slightly, keeps its normal (not glossy) look; letting go opens Budget | NOT RUN |
 | L9 | Phase 19h: Settings → Preferences (Theme, Bar style) and Reports → Period, in Clear then Liquid; delete a transaction to see the Undo toast | The option pills look like the tab bar (same glass) and the chosen option sits on the same pill as the current tab; the toast is the same glass | NOT RUN |
 
+## 2k. Language (about 5 minutes; NOT RUN)
+1. With the phone set to Spanish, open Clarity: tabs read Inicio, Movimientos, Planificación, Ajustes; Home shows "Disponible para gastar".
+2. Ajustes → Preferencias → Idioma → English: the app redraws in English, stays unlocked, and returns to Preferences.
+3. Choose Sistema, then change the phone language to English and come back to the app: it follows the phone.
+4. Close and reopen the app: the chosen language is kept. Note any text cut off or overlapping (Spanish is longer).
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|

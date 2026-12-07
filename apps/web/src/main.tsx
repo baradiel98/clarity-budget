@@ -1,6 +1,7 @@
 import { Component, StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
+import { tr } from '@clarity/shared';
 import { App, StartupProblem } from './App';
 import { SessionProvider } from './state/session';
 import { ToastProvider } from './ui/Toast';
@@ -10,8 +11,10 @@ import './styles/boardui.css'; // Phase 16: the BoardUI look, after base.css
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
 import { UpdateBanner } from './ui/UpdateBanner';
+import { initLanguage, LanguageRoot } from './state/language';
 
 (window as unknown as { __clarityModuleLoaded?: boolean }).__clarityModuleLoaded = true;
+initLanguage(); // Phase 20: before the first render
 captureInstallPrompt();
 watchForUpdates();
 
@@ -22,7 +25,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
     return { error };
   }
   override render() {
-    if (this.state.error) return <StartupProblem message={`Something went wrong (${this.state.error.name}: ${this.state.error.message.slice(0, 160)}). Your saved data is not affected.`} />;
+    if (this.state.error) return <StartupProblem message={tr(`Something went wrong (${this.state.error.name}: ${this.state.error.message.slice(0, 160)}). Your saved data is not affected.`, `Algo salió mal (${this.state.error.name}: ${this.state.error.message.slice(0, 160)}). Tus datos guardados no se ven afectados.`)} />;
     return this.props.children;
   }
 }
@@ -34,8 +37,10 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <SessionProvider>
         <ToastProvider>
-          <App />
-          <UpdateBanner />
+          <LanguageRoot>
+            <App />
+            <UpdateBanner />
+          </LanguageRoot>
         </ToastProvider>
       </SessionProvider>
     </ErrorBoundary>

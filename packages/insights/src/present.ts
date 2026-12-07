@@ -1,4 +1,4 @@
-import { formatCents, formatShortDate, formatWeekdayDate, type Account, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction } from '@clarity/shared';
+import { formatCents, formatShortDate, tr, formatWeekdayDate, type Account, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction } from '@clarity/shared';
 import { merchantKey } from '@clarity/engine';
 import { insightResolver, markOf, type InsightMark, type InsightStateLike, type InsightStates } from './state';
 import { detectRecurringPayments, LIKELY_OCCURRENCES, MIN_OCCURRENCES, type Cadence, type RecurringDetection, type RecurringPattern } from './recurring';
@@ -27,7 +27,7 @@ export const INSIGHTS_ALL_DISMISSED_TITLE = 'All insights dismissed';
 export const INSIGHTS_ALL_DISMISSED = 'You dismissed every insight for now. They come back the next time Clarity is opened, or now if you show them again.';
 export const INSIGHTS_SHOW_DISMISSED = (n: number) => `Show ${n} dismissed`;
 export const INSIGHTS_ALREADY_SCHEDULED = (n: number) => `${n} other repeated payee${n === 1 ? ' is' : 's are'} not listed: ${n === 1 ? 'its' : 'their'} payments are already linked to, or named like, an item in your schedule.`;
-export const INSIGHTS_HOME_LINE = (n: number) => `${n} repeated payment${n === 1 ? '' : 's'} found in your records`;
+export const INSIGHTS_HOME_LINE = (n: number) => tr(`${n} repeated payment${n === 1 ? '' : 's'} found in your records`, `${n} ${n === 1 ? 'pago repetido encontrado' : 'pagos repetidos encontrados'} en tus registros`);
 export const INSIGHTS_VIEW_TRANSACTIONS = 'View in Transactions';
 
 const FREQUENCY: Record<Cadence, string> = { weekly: 'Every week', biweekly: 'Every two weeks', monthly: 'Every month' };

@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
 import { BANK_TODAY_UI, balanceRows, BUDGET_UI, buildBalanceDay, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
-import { formatCents, formatMonthYear, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { formatCents, formatMonthYear, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, tr, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
 import type { AddPrefill } from '../state/nav';
 import { LinkButton } from '../ui/Button';
 import { CatCircle, useCategoryColors } from '../ui/CatCircle';
@@ -76,7 +76,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       {backup.due && (
         <Pressable onPress={() => actions.open('/manage/backup')} accessibilityRole="button" style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.surface, borderRadius: 14, padding: 14 }}>
           <Info size={18} color={c.iconMuted} />
-          <T variant="callout" style={{ flex: 1 }}>{backup.reason} Tap to back up.</T>
+          <T variant="callout" style={{ flex: 1 }}>{backup.reason} {tr('Tap to back up.', 'Toca para hacer una copia de seguridad.')}</T>
         </Pressable>
       )}
 
@@ -100,12 +100,12 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           <View style={{ flex: 1 }} />
           {perDay && (
             <View testID="sts-per-day" style={{ ...chip, paddingHorizontal: 10, paddingVertical: 3 }}>
-              <T variant="footnote" num style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>{formatCents(perDay.cents, cur)} a day</T>
+              <T variant="footnote" num style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>{formatCents(perDay.cents, cur)} {tr('a day', 'al día')}</T>
             </View>
           )}
           <Pressable testID="why-sts" onPress={() => actions.explain(view.stsExplanation)} accessibilityRole="button" accessibilityLabel={`${TERMS.whyThisNumber} ${TERMS.safeToSpend}`} hitSlop={4}
             style={({ pressed }) => ({ ...chip, minHeight: 40, minWidth: 56, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-            <T variant="footnote" style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>Why?</T>
+            <T variant="footnote" style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>{tr('Why?', '¿Por qué?')}</T>
           </Pressable>
         </View>
         <View testID="safe-to-spend">
@@ -114,7 +114,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             : <Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={{ color: '#FFFFFF' }} />}
         </View>
         <T variant="footnote" testID="sts-caption" style={{ color: sts.cents >= 0 && !sts.dependableIncome ? '#FFE2A8' : '#FFFFFF' }}>
-          {sts.cents < 0 ? `What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.` : sts.caption}
+          {sts.cents < 0 ? tr(`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`, `Lo programado supera lo que cubren tu efectivo y tu reserva hasta el ${formatShortDate(sts.horizonEnd)}.`) : sts.caption}
         </T>
         {view.show.stsLow && (
           <View testID="sts-low" accessible accessibilityLabel={`${LOWEST_THROUGH(formatShortDate(sts.horizonEnd))} · ${formatShortDate(sts.lowPoint.date)}, ${formatCents(sts.lowPoint.cents, cur)}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.22)' }}>
@@ -167,27 +167,27 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
               </View>
             </View>
           ))}
-          {warnings.length > WARNINGS_ON_HOME && <LinkButton title={`${warnings.length - WARNINGS_ON_HOME} more in Planning`} onPress={() => actions.open('/planning')} />}
+          {warnings.length > WARNINGS_ON_HOME && <LinkButton title={tr(`${warnings.length - WARNINGS_ON_HOME} more in Planning`, `${warnings.length - WARNINGS_ON_HOME} más en Planificación`)} onPress={() => actions.open('/planning')} />}
         </View>
       )}
 
       {/* 3. Budgets */}
-      <Group title="Budgets" right={<LinkButton title={budget.anyBudget ? 'Edit' : 'Set budgets'} onPress={() => actions.open('/budget')} />} testID="home-budget">
+      <Group title={tr('Budgets', 'Presupuestos')} right={<LinkButton title={budget.anyBudget ? tr('Edit', 'Editar') : tr('Set budgets', 'Definir presupuestos')} onPress={() => actions.open('/budget')} />} testID="home-budget">
         {budget.anyBudget ? (
           <>
             <View style={{ padding: 16 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
                 <Money cents={Math.abs(budget.summary.remainingCents)} currency={cur} variant="title1" testID="home-budget-left" color={budget.summary.remainingCents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_700Bold' }} />
-                <T variant="footnote" color="textSecondary">{budget.summary.remainingCents < 0 ? 'over' : 'left'} of <Money cents={budget.summary.budgetedCents} currency={cur} variant="footnote" color="textSecondary" /></T>
+                <T variant="footnote" color="textSecondary">{budget.summary.remainingCents < 0 ? tr('over of', 'de más sobre') : tr('left of', 'quedan de')} <Money cents={budget.summary.budgetedCents} currency={cur} variant="footnote" color="textSecondary" /></T>
               </View>
               {pace && words && (
                 <>
                   <PaceChart pace={pace} flag={words.flag} under={words.under} testID="home-budget-pace"
-                    label={`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone. ${words.line}`} />
+                    label={tr(`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone. ${words.line}`, `${budget.totalPct}% del presupuesto gastado, ${budget.monthPct}% del mes transcurrido. ${words.line}`)} />
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 4 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                     <Legend color={c.positive} label={month} />
                     <Legend color={c.borderStrong} label={monthNameLong(pace.lastMonthLabel.m)} />
-                    <Legend color={c.textTertiary} label="Even pace" dotted />
+                    <Legend color={c.textTertiary} label={tr('Even pace', 'Ritmo parejo')} dotted />
                   </View>
                   <View style={{ marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: words.under ? c.positiveSoft : c.negativeSoft }}>
                     <T variant="footnote" testID="home-pace-line" style={{ fontFamily: 'Inter_500Medium' }}>{words.line}</T>
@@ -204,11 +204,11 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                 const col = over ? c.negative : (colors.get(r.categoryId) ?? c.accent);
                 return (
                   <Pressable key={r.categoryId} testID="home-budget-row" onPress={() => actions.open('/budget')} accessibilityRole="button"
-                    accessibilityLabel={`${r.name}: ${formatCents(left, cur)} ${over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`}
+                    accessibilityLabel={tr(`${r.name}: ${formatCents(left, cur)} ${over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`, `${r.name}: ${formatCents(left, cur)} ${over ? 'de más' : 'restantes'}, ${formatCents(r.spentCents, cur)} gastados de ${formatCents(r.budgetCents ?? 0, cur)}`)}
                     style={({ pressed }) => ({ width: '20%', minWidth: 64, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 14, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}>
                     <Ring pct={over ? 100 : pct} color={col} track={c.surfaceMuted} icon={<CatIcon name={r.icon} color={colors.get(r.categoryId) ?? c.accent} />} />
                     <Money cents={left} currency={cur} variant="footnote" color={over ? 'negative' : 'text'} style={{ fontFamily: 'Inter_700Bold' }} />
-                    <T variant="caption" color="textSecondary">{over ? 'over' : 'left'}</T>
+                    <T variant="caption" color="textSecondary">{over ? tr('over', 'de más') : tr('left', 'quedan')}</T>
                   </Pressable>
                 );
               })}
@@ -225,28 +225,28 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             )}
           </>
         ) : (
-          <GroupRow first><T color="textSecondary">No budgets set yet.</T></GroupRow>
+          <GroupRow first><T color="textSecondary">{tr('No budgets set yet.', 'Todavía no hay presupuestos.')}</T></GroupRow>
         )}
       </Group>
 
       {/* 4. Bills and income this month: a checklist */}
-      <Group title={`Bills and income · ${month}`} right={<T variant="footnote" color="textSecondary" testID="checklist-count">{checklist.done.length} of {checklist.total} done</T>}>
+      <Group title={`${tr('Bills and income', 'Pagos e ingresos')} · ${month}`} right={<T variant="footnote" color="textSecondary" testID="checklist-count">{tr(`${checklist.done.length} of ${checklist.total} done`, `${checklist.done.length} de ${checklist.total} listos`)}</T>}>
         {pastDue.count > 0 && (
-          <Pressable testID="past-due" accessibilityRole="button" accessibilityLabel={`${PAST_DUE_TITLE}. ${pastDueText}. Review in Planning.`} onPress={() => actions.open('/planning')}
+          <Pressable testID="past-due" accessibilityRole="button" accessibilityLabel={`${PAST_DUE_TITLE}. ${pastDueText}. ${tr('Review in Planning.', 'Revisar en Planificación.')}`} onPress={() => actions.open('/planning')}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
             <CircleAlert size={20} color={c.negative} />
             <View style={{ flex: 1 }}>
               <T style={{ fontFamily: 'Inter_600SemiBold' }}>{PAST_DUE_TITLE}</T>
               <T variant="footnote" color="textSecondary" testID="past-due-summary">{pastDueText}</T>
             </View>
-            <T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>Review</T>
+            <T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{tr('Review', 'Revisar')}</T>
           </Pressable>
         )}
         {checklist.total === 0 && d.upcomingLater.length === 0 && pastDue.count === 0 ? (
-          <GroupRow first><T color="textSecondary" testID="upcoming-empty">No bills, paychecks or planned expenses through {formatShortDate(d.upcomingLaterUntil)}.</T></GroupRow>
+          <GroupRow first><T color="textSecondary" testID="upcoming-empty">{tr(`No bills, paychecks or planned expenses through ${formatShortDate(d.upcomingLaterUntil)}.`, `No hay pagos, sueldos ni gastos planificados hasta el ${formatShortDate(d.upcomingLaterUntil)}.`)}</T></GroupRow>
         ) : (
           <>
-            {toCome.length === 0 && <GroupRow first={pastDue.count === 0}><T color="textSecondary" testID="upcoming-none">Nothing scheduled through {formatShortDate(checklist.to)}.</T></GroupRow>}
+            {toCome.length === 0 && <GroupRow first={pastDue.count === 0}><T color="textSecondary" testID="upcoming-none">{tr(`Nothing scheduled through ${formatShortDate(checklist.to)}.`, `Nada programado hasta el ${formatShortDate(checklist.to)}.`)}</T></GroupRow>}
             <View testID="upcoming">
               {toCome.map((u, i) => {
                 const can = !!u.occurrence && u.status !== 'skipped';
@@ -260,7 +260,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                       <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                         <T variant="footnote" color="textSecondary" testID="checklist-when"><T variant="footnote" color="textSecondary" style={{ fontFamily: 'Inter_600SemiBold' }}>{relativeDay(u.date, today)}</T>{` · ${formatWeekdayDate(u.date)}`}</T><StatusBadge u={u} />
                       </View>
-                      {!u.affectsCash && <T variant="caption" color="textSecondary">Charged to a card, not from cash</T>}
+                      {!u.affectsCash && <T variant="caption" color="textSecondary">{tr('Charged to a card, not from cash', 'Se carga a una tarjeta, no sale del efectivo')}</T>}
                       {u.coveredByEarlierPayment && <T variant="caption" color="textSecondary" testID="covered-earlier">{FULL_BALANCE_COVERED}</T>}
                     </View>
                     <UpcomingAmount u={u} cur={cur} />
@@ -270,7 +270,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             </View>
             {checklist.done.length > 0 && (
               <>
-                <FoldRow title="Done" count={checklist.done.length} open={open.done} onPress={() => toggle('done')} testID="checklist-done-toggle" />
+                <FoldRow title={tr('Done', 'Listos')} count={checklist.done.length} open={open.done} onPress={() => toggle('done')} testID="checklist-done-toggle" />
                 {open.done && (
                   <View testID="checklist-done">
                     {checklist.done.map((x) => (
@@ -291,19 +291,19 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             )}
             {later.shown.length > 0 && (
               <>
-                <FoldRow title={UPCOMING_LATER_TITLE} sub={`through ${formatShortDate(later.until)}`} open={open.later} onPress={() => toggle('later')} testID="upcoming-later-toggle" />
+                <FoldRow title={UPCOMING_LATER_TITLE} sub={`${tr('through', 'hasta el')} ${formatShortDate(later.until)}`} open={open.later} onPress={() => toggle('later')} testID="upcoming-later-toggle" />
                 {open.later && (
                   <View testID="upcoming-later" style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 10 }}>
                     {later.shown.map((u) => (
-                      <View key={u.id} testID="upcoming-later-row" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }} accessible accessibilityLabel={upcomingSpoken(u, cur).replace(/ Tap to .*$/, '')}>
+                      <View key={u.id} testID="upcoming-later-row" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }} accessible accessibilityLabel={upcomingSpoken(u, cur).replace(/ (Tap to|Toca para) .*$/, '')}>
                         <T variant="footnote" color="textSecondary" style={{ width: 52 }}>{formatShortDate(u.date)}</T>
                         <T variant="callout" style={{ flex: 1 }}>{u.label}{!u.affectsCash ? ' · card' : ''}</T>
                         <UpcomingAmount u={u} cur={cur} />
                       </View>
                     ))}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-                      <T variant="footnote" color="textSecondary">{later.more > 0 ? `${later.more} more through ${formatShortDate(later.until)}.` : `Safe to Spend looks through ${formatShortDate(later.until)}.`}</T>
-                      <LinkButton title="See all in Planning" onPress={() => actions.open('/planning')} />
+                      <T variant="footnote" color="textSecondary">{later.more > 0 ? tr(`${later.more} more through ${formatShortDate(later.until)}.`, `${later.more} más hasta el ${formatShortDate(later.until)}.`) : tr(`Safe to Spend looks through ${formatShortDate(later.until)}.`, `Disponible para gastar mira hasta el ${formatShortDate(later.until)}.`)}</T>
+                      <LinkButton title={tr('See all in Planning', 'Ver todo en Planificación')} onPress={() => actions.open('/planning')} />
                     </View>
                   </View>
                 )}
@@ -316,7 +316,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             )}
             {statuses.length > 0 && (
               <>
-                <FoldRow title="What do these labels mean?" open={open.help} onPress={() => toggle('help')} accent />
+                <FoldRow title={tr('What do these labels mean?', '¿Qué significan estas etiquetas?')} open={open.help} onPress={() => toggle('help')} accent />
                 {open.help && (
                   <View testID="status-help" style={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
                     {statuses.map((u) => (
@@ -334,24 +334,24 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       </Group>
 
       {/* 5. Accounts */}
-      <Group title="Accounts" right={<LinkButton title="Edit" onPress={() => actions.open('/manage/accounts')} />} testID="accounts-card">
+      <Group title={tr('Accounts', 'Cuentas')} right={<LinkButton title={tr('Edit', 'Editar')} onPress={() => actions.open('/manage/accounts')} />} testID="accounts-card">
         {accounts.rows.map((r, i) => (
           <GroupRow key={r.accountId} first={i === 0} testID="account-row">
             <View style={{ flex: 1 }}>
-              <T>{r.name}{r.archived ? ' · archived' : ''}</T>
-              {r.pendingCents !== 0 && <T variant="footnote" color="textSecondary">includes <Money cents={r.pendingCents} currency={cur} sign="always" variant="footnote" color="textSecondary" /> pending</T>}
+              <T>{r.name}{r.archived ? tr(' · archived', ' · archivada') : ''}</T>
+              {r.pendingCents !== 0 && <T variant="footnote" color="textSecondary">{tr('includes', 'incluye')} <Money cents={r.pendingCents} currency={cur} sign="always" variant="footnote" color="textSecondary" /> {tr('pending', 'pendiente')}</T>}
             </View>
             {r.kind === 'card'
-              ? <T><Money cents={Math.abs(r.cents)} currency={cur} style={{ fontFamily: 'Inter_600SemiBold' }} /><T color="textSecondary"> {r.cents >= 0 ? 'owed' : 'in credit'}</T></T>
+              ? <T><Money cents={Math.abs(r.cents)} currency={cur} style={{ fontFamily: 'Inter_600SemiBold' }} /><T color="textSecondary"> {r.cents >= 0 ? tr('owed', 'adeudado') : tr('in credit', 'a favor')}</T></T>
               : <Money cents={r.cents} currency={cur} color={r.cents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
           </GroupRow>
         ))}
-        {accounts.more > 0 && <GroupRow><LinkButton title={`${accounts.more} more account${accounts.more === 1 ? '' : 's'} in Settings`} onPress={() => actions.open('/manage/accounts')} /></GroupRow>}
+        {accounts.more > 0 && <GroupRow><LinkButton title={tr(`${accounts.more} more account${accounts.more === 1 ? '' : 's'} in Settings`, `${accounts.more} ${accounts.more === 1 ? 'cuenta más' : 'cuentas más'} en Ajustes`)} onPress={() => actions.open('/manage/accounts')} /></GroupRow>}
         <FigRow first={accounts.rows.length === 0} label={TERMS.recordedBalance} onWhy={() => actions.explain(d.recordedBalanceExplanation)}
-          sub={<T variant="footnote" color="textSecondary" testID="recorded-balance-sub">{d.balances.cardOwedCents > 0 ? `Across spendable accounts · ${formatCents(d.balances.cardOwedCents, cur)} ${TERMS.cardOwed.toLowerCase()}` : 'Across spendable accounts'}</T>}
+          sub={<T variant="footnote" color="textSecondary" testID="recorded-balance-sub">{d.balances.cardOwedCents > 0 ? `${tr('Across spendable accounts', 'En tus cuentas para gastar')} · ${formatCents(d.balances.cardOwedCents, cur)} ${TERMS.cardOwed.toLowerCase()}` : tr('Across spendable accounts', 'En tus cuentas para gastar')}</T>}
           value={<Money cents={d.balances.availableCashCents} currency={cur} variant="headline" color={d.balances.availableCashCents < 0 ? 'negative' : 'text'} testID="recorded-balance" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: 'Inter_700Bold', maxWidth: '60%' }} />} />
         <FigRow label={TERMS.projectedMonthEnd} onWhy={() => actions.explain(d.monthEnd.explanation)}
-          sub={<T variant="footnote" color="textSecondary" testID="month-end-delta"><Money cents={Math.abs(delta)} currency={cur} variant="footnote" color="textSecondary" /> {delta >= 0 ? 'more' : 'less'} than you have today, by {formatShortDate(d.monthEnd.date)}.</T>}
+          sub={<T variant="footnote" color="textSecondary" testID="month-end-delta"><Money cents={Math.abs(delta)} currency={cur} variant="footnote" color="textSecondary" /> {tr(`${delta >= 0 ? 'more' : 'less'} than you have today, by ${formatShortDate(d.monthEnd.date)}.`, `${delta >= 0 ? 'más' : 'menos'} de lo que tienes hoy, al ${formatShortDate(d.monthEnd.date)}.`)}</T>}
           value={<Money cents={d.monthEnd.cents} currency={cur} variant="headline" color={d.monthEnd.cents < 0 ? 'negative' : 'text'} testID="month-end" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: 'Inter_700Bold', maxWidth: '60%' }} />} />
         {(view.show.monthLow || view.show.lowBeforeIncome || view.show.endOfDay || !lb) && (
           <View testID="key-balances">
@@ -362,18 +362,18 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             )}
             {lb ? (view.show.lowBeforeIncome && (
               <FigRow testID="lowest-before-income" label={TERMS.lowestBeforeIncome} onWhy={() => actions.explain(lb.explanation)}
-                sub={<T variant="footnote" color="textSecondary">{`${formatShortDate(lb.date)} · next income ${formatShortDate(lb.nextIncome.date)}`}</T>}
+                sub={<T variant="footnote" color="textSecondary">{`${formatShortDate(lb.date)} · ${tr('next income', 'próximo ingreso')} ${formatShortDate(lb.nextIncome.date)}`}</T>}
                 value={<Money cents={lb.cents} currency={cur} color={lb.cents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />} />
             )) : (
-              <FigRow testID="lowest-before-income" label={TERMS.lowestBeforeIncome} sub={<T variant="footnote" color="textSecondary">No income with a known amount is scheduled</T>} value={<T color="textSecondary">Not available</T>} />
+              <FigRow testID="lowest-before-income" label={TERMS.lowestBeforeIncome} sub={<T variant="footnote" color="textSecondary">{tr('No income with a known amount is scheduled', 'No hay ingresos programados con monto conocido')}</T>} value={<T color="textSecondary">{tr('Not available', 'No disponible')}</T>} />
             )}
             {view.show.endOfDay && (
-              <FigRow testID="end-of-day" label={TERMS.endOfDay} onWhy={() => actions.explain(d.endOfDay.explanation)} sub={<T variant="footnote" color="textSecondary">After what is scheduled today</T>}
+              <FigRow testID="end-of-day" label={TERMS.endOfDay} onWhy={() => actions.explain(d.endOfDay.explanation)} sub={<T variant="footnote" color="textSecondary">{tr('After what is scheduled today', 'Después de lo programado para hoy')}</T>}
                 value={<Money cents={d.endOfDay.cents} currency={cur} color={d.endOfDay.cents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />} />
             )}
           </View>
         )}
-        <LinkRow title="Balance by day" onPress={() => actions.open('/balance')} testID="home-by-day" />
+        <LinkRow title={tr('Balance by day', 'Saldo por día')} onPress={() => actions.open('/balance')} testID="home-by-day" />
       </Group>
 
       {/* 6. Insights */}
@@ -384,9 +384,9 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       )}
 
       {/* 7. Recent */}
-      <Group title="Recent" right={view.recent.length > 0 ? <LinkButton title="View all" onPress={() => actions.open('/transactions')} /> : undefined}>
+      <Group title={tr('Recent', 'Recientes')} right={view.recent.length > 0 ? <LinkButton title={tr('View all', 'Ver todo')} onPress={() => actions.open('/transactions')} /> : undefined}>
         {view.recent.length === 0 ? (
-          <GroupRow first><T color="textSecondary" testID="recent-empty">Nothing recorded yet. Add a purchase or import a statement.</T></GroupRow>
+          <GroupRow first><T color="textSecondary" testID="recent-empty">{tr('Nothing recorded yet. Add a purchase or import a statement.', 'Todavía no hay nada registrado. Agrega una compra o importa un estado de cuenta.')}</T></GroupRow>
         ) : (
           <View testID="recent">
             {view.recent.map((t, i) => {
@@ -394,7 +394,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
               const r = recentRow(t, cat?.name);
               const rowCur = recentRowCurrency(t, data.accounts, cur);
               return (
-                <Pressable key={t.id} testID="recent-row" accessibilityRole="button" accessibilityLabel={`Edit ${r.title}`} onPress={() => actions.add({ editId: t.id })}
+                <Pressable key={t.id} testID="recent-row" accessibilityRole="button" accessibilityLabel={tr(`Edit ${r.title}`, `Editar ${r.title}`)} onPress={() => actions.add({ editId: t.id })}
                   style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
                   <CatCircle icon={t.kind === 'transfer' || t.kind === 'adjustment' ? t.kind : cat?.icon} inflow={r.inflow} color={!r.inflow && t.kind !== 'transfer' && !t.splits?.length && t.categoryId ? colors.get(t.categoryId) : undefined} />
                   <View style={{ flex: 1 }}>
@@ -460,10 +460,10 @@ function FigRow({ label, sub, value, onWhy, testID, first }: { label: string; su
 
 
 function UpcomingAmount({ u, cur }: { u: UpcomingItem; cur: string }) {
-  if (u.status === 'unknown') return <T color="textSecondary">Not set</T>;
+  if (u.status === 'unknown') return <T color="textSecondary">{tr('Not set', 'Sin definir')}</T>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', paddingTop: 1 }}>
-      {u.status === 'estimated' && <T color="warning" accessibilityLabel="about" style={{ fontFamily: 'Inter_600SemiBold' }}>≈</T>}
+      {u.status === 'estimated' && <T color="warning" accessibilityLabel={tr('about', 'aproximadamente')} style={{ fontFamily: 'Inter_600SemiBold' }}>≈</T>}
       <Money cents={u.cents} currency={u.currency ?? cur} sign="always" color={u.cents > 0 ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
     </View>
   );
@@ -472,8 +472,8 @@ function UpcomingAmount({ u, cur }: { u: UpcomingItem; cur: string }) {
 /** One spoken line per row: name, date, status and what it means, amount, and what tapping does. */
 function upcomingSpoken(u: UpcomingItem, cur: string): string {
   const label = (u.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL)[u.status];
-  const amount = u.status === 'unknown' ? 'amount unknown' : `${u.status === 'estimated' ? 'about ' : ''}${formatCents(u.cents, u.currency ?? cur, { sign: 'always' })}`;
-  const tap = u.occurrence && u.status !== 'skipped' ? ` Tap to ${u.isIncome ? 'record as received' : 'mark paid'}.` : '';
+  const amount = u.status === 'unknown' ? tr('amount unknown', 'monto desconocido') : `${u.status === 'estimated' ? tr('about ', 'aproximadamente ') : ''}${formatCents(u.cents, u.currency ?? cur, { sign: 'always' })}`;
+  const tap = u.occurrence && u.status !== 'skipped' ? tr(` Tap to ${u.isIncome ? 'record as received' : 'mark paid'}.`, ` Toca para ${u.isIncome ? 'registrarlo como recibido' : 'marcarlo como pagado'}.`) : '';
   return `${u.label}, ${formatWeekdayDate(u.date)}. ${label}: ${STATUS_HELP[u.status](u.isIncome)} ${amount}.${u.coveredByEarlierPayment ? ` ${FULL_BALANCE_COVERED}.` : ''}${tap}`;
 }
 
