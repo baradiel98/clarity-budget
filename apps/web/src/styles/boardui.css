@@ -475,6 +475,21 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
   :root[data-bars='clear'] body .appbar .lg-surface svg { filter: var(--lq-icon-halo); }
 }
 
+/* Phase 19g: the drag bubble (owner's screen recording; "build the drag bubble"). In Clear, pressing and sliding along the
+   tabs turns the dark pill into a larger clear bubble: no fill, a bright rim, a faint violet/blue fringe on its top and
+   bottom edges, a soft shadow; it floats above the tabs and the tab under it grows, as if magnified. Letting go settles
+   back to the dark pill on the chosen tab. An honest limit: the bubble cannot bend the page itself (inside the glass
+   bar the browser gives it only the bar to look through), so the magnifying is done by enlarging the tab under it. */
+@media (max-width: 900px) {
+  :root[data-bars='clear']:not(#lg-bubble) body .tabnav .tabbar.dragging .tab-lens {
+    z-index: 2; scale: 1.28; background: none !important; background-color: rgb(255 255 255 / 0.05) !important;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55), inset 0 2.5px 1.5px -1px rgb(190 130 255 / 0.6),
+      inset 0 -2.5px 1.5px -1px rgb(90 170 255 / 0.6), inset 0 0 12px rgb(255 255 255 / 0.14), 0 6px 18px rgb(0 0 0 / 0.25) !important; }
+  :root[data-bars='clear'] body .tabnav .tabbar .tab { transition: width var(--tab-dur) var(--tab-ease), color 200ms ease, scale 160ms ease; /* the Phase 18b width curve kept, plus the bubble's scale */ }
+  :root[data-bars='clear'] body .tabnav .tabbar.dragging .tab[data-under-lens] { scale: 1.14; }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) { :root[data-bars='clear'] body .tabnav .tabbar .tab { transition: none; } }
+
 /* More contrast or reduced transparency: every Liquid surface is solid (two ids' weight: beats the rules above) */
 @media (max-width: 900px) and ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
   :root:not(#lg-solid):not(#lg-solid-2) body .tabnav .tabbar,

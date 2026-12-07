@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast } from './helpers';
+import { tabLabelWorstContrast, useLiquid } from './helpers';
 
 /**
  * Phase 10I in Chromium (production build, sample data, Fri, Nov 13, 2026): the owner-approved "runway" direction and
@@ -128,6 +128,7 @@ test('tab bar hides on scroll down and returns on scroll up or keyboard focus; A
 test('glass tab bar: labels at least 4.5:1 over anything beneath it; Add is a blue glass circle', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 390, scheme);
+    await useLiquid(page);
     expect(await tabLabelWorstContrast(page), scheme).toBeGreaterThanOrEqual(4.5);
     const add = nav(page).getByRole('button', { name: 'Add Transaction' });
     const r = (await add.boundingBox())!;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast } from './helpers';
+import { tabLabelWorstContrast, useLiquid } from './helpers';
 
 /**
  * Phase 19d (owner: "in mobile I want the bottom bar and the top bar to look like this, very liquid, maybe we can give
@@ -26,9 +26,9 @@ async function choose(page: Page, label: 'Liquid' | 'Classic') {
   await go(page, '/');
 }
 
-test('Liquid is the default: menu circle on the left, one pill with Ask and Capture on the right, clearer glass bar', async ({ page }) => {
+test('Liquid (picked in Settings; Clear is the default since 19g): menu circle on the left, one pill with Ask and Capture on the right, clearer glass bar', async ({ page }) => {
   await sample(page);
-  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBeUndefined();
+  await useLiquid(page);
   const bar = page.locator('.appbar');
   // order on screen and for the keyboard: More, then Ask Clarity and Clarity Capture
   await expect(bar.locator('button, a')).toHaveText(['', '', '']);
@@ -67,6 +67,7 @@ test('Liquid on an iPhone (Safari): the blur, sheen and rim are there; no refrac
   await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }));
   const page = await ctx.newPage();
   await sample(page);
+  await useLiquid(page);
   for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) {
     expect(await css(page, sel, 'backdrop-filter')).toBe('blur(16px) saturate(1.9)');
     expect(await css(page, sel, 'background-color')).toBe('rgba(255, 255, 255, 0.62)');
@@ -120,6 +121,7 @@ test('Classic in dark (Dim): the Dim surface, labels ≥ 4.5:1', async ({ page }
 
 test('Liquid in dark keeps the 68 % veil and bright names (≥ 4.5:1); only the blur changes', async ({ page }) => {
   await sample(page, 390, 'dark');
+  await useLiquid(page);
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(12, 15, 21, 0.68)');
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/blur\(16px\) saturate\(1\.7\)$/);
   expect(await page.locator('.tabbar .tab:not([aria-current])').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(235, 235, 235)');

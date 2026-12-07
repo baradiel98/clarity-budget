@@ -292,13 +292,14 @@ be locked). Do it on one phone and one computer.
 ## 2j. Bar style (about 5 minutes; NOT RUN)
 | # | Steps | Expected | Status |
 |---|---|---|---|
-| L1 | Open the app (phone app and the web app on the iPhone) | Liquid: a round menu button top left, Ask and Capture in one glass pill top right, the tabs in a floating glass capsule; the page shows through, blurred | NOT RUN |
+| L1 | Settings → Bar style → Liquid (Clear is the default since Phase 19g) | Liquid: a round menu button top left, Ask and Capture in one glass pill top right, the tabs in a floating glass capsule; the page shows through, blurred | NOT RUN |
 | L2 | Native app on iOS 26 (development build) | The bars are Apple's own Liquid Glass (they bend what is behind them at the edges) | NOT RUN |
 | L3 | Scroll over the blue Safe to Spend card and over photos or dark content | Tab names stay easy to read | NOT RUN |
 | L4 | Settings → Preferences → Bar style → Classic | Solid bars: "Clarity" at the top left; the tabs across the bottom edge; nothing see-through | NOT RUN |
 | L5 | Switch back to Liquid; turn on Reduce Transparency (iOS Settings → Accessibility) | Liquid returns; with Reduce Transparency the bars are solid | NOT RUN |
 | L6 | Bar style → Clear (Phase 19f); scroll so text and the blue card pass under the bars | The bars are almost fully see-through (the page clearly visible, only slightly softened); on iOS 26 Apple's clear glass; names still readable over busy content | NOT RUN |
 | L7 | Clear in dark mode | Slightly darkened see-through bars, white names | NOT RUN |
+| L8 | New budget (Phase 19g): check the bars, then in Clear drag a finger along the tab bar and let go over Budget | Clear from the start; while dragging the lens becomes a larger clear bubble with a bright rim (web: the tab under it grows); letting go opens Budget and the lens returns to the pill | NOT RUN |
 
 ## 3. Desktop web only
 | # | Step | Expected |

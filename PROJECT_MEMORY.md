@@ -1751,10 +1751,35 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   Full browser run before the dark revision: 536 passed, 1 failure in phase16 Budget tabs (desktop, 4 px y while the
   layout settled; passed on rerun with the final build, along with 19d/19f/17).
 
+## Phase 19g (2026-12-07): Clear by default, drag bubble (web + native)
+- **Owner request (CONFIRMED):** "Make Clear the default and build the drag bubble".
+- **Default (verified implementation fact):** `barStyleOf` returns 'clear' when no style is saved, so new budgets and
+  budgets that never chose a style now show Clear. A saved 'liquid' or 'classic' is kept. Web root gets `data-bars="clear"`.
+- **Drag bubble (phone width, Clear only):** while dragging along the tab bar the lens grows (scale 1.28), turns almost
+  clear (5 % white), gets a 1.5 px white rim with a violet top edge and a blue bottom edge, and sits above the names.
+  The tab under it is magnified (scale 1.14), marked by TabBar with `data-under-lens`. Release opens the tab; the lens
+  returns to the resting pill. Liquid keeps its own drag lens (1.08). Native: same bubble on the lens (1.28, 5 % white,
+  white rim, raised); the tab under it is not magnified natively (proposal if wanted).
+- **Why the tab is scaled instead of refracting the page:** a lens inside a backdrop-filtered bar cannot see the page
+  (backdrop root), so magnification is done by scaling the tab under it.
+- **Tests:** data default test updated; mobile default-Clear test added (Liquid test now picks Liquid explicitly);
+  e2e `phase19g.spec.ts` (3: default, bubble, Liquid unchanged); e2e suites that assumed Liquid as default now pick Liquid first.
+- **Needs device verification:** the bubble feel on iPhone and Android (device script L8).
+- **Re-confirmed (2026-12-07):** after a second image-model prompt ("frosted glass buttons… green and blue… landscape"),
+  the owner chose to keep B as is and keep the app colours. Treat such prompts as references, not change requests; ask.
+- **Bug fixed (verified in the browser):** the CSS `scale` on the lens also scaled its slide distance, so the 1.28 bubble
+  sat ~46 px right of the finger (over Planning when held on Budget; Liquid's 1.08 lens was ~13 px off). TabBar now sets
+  `transform-origin` to the lens's centre after the slide. e2e checks the lens centre is within 1 px of the tab's.
+- **Regression caught by phase18b (fixed):** the first Clear tab rule replaced the tabs' Phase 18b width transition; it now
+  keeps `width var(--tab-dur) var(--tab-ease)` and adds the scale. Liquid-specific e2e tests use the `useLiquid` helper.
+- **Owner decision (2026-12-07), after WWDC25 "Meet Liquid Glass" (session 219) and a rendered comparison:** keep Clear as
+  built (A). Declined: a scroll-edge fade behind the bar (B) and a fingertip glow in the bubble (C). Known and accepted:
+  page figures show through the tab names when they scroll under the bar (Apple advises Clear only over media with dimming).
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → Spanish (infra + landing + shell/Home, then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → Spanish (infra + landing + shell/Home, then the rest).

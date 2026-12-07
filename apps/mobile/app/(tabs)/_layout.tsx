@@ -135,7 +135,9 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
                     // Phase 19f: Clear in dark has a dark lens with a light rim (owner's iOS 26 reference)
                     backgroundColor: classic ? c.accentSoft : dark ? (bars === 'clear' ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.14)') : mixHex(c.accent, '#FFFFFF', 0.08), borderWidth: classic ? 0 : 1, borderColor: dark ? (bars === 'clear' ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.10)') : 'rgba(255,255,255,0.8)',
                     shadowColor: c.accent, shadowOpacity: dark || classic ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
-                    transform: [{ translateX: lensX }, { scale: dragging ? 1.06 : 1 }] }} />
+                    transform: [{ translateX: lensX }, { scale: dragging ? (bars === 'clear' ? 1.28 : 1.06) : 1 }],
+                    // Phase 19g: in Clear, dragging turns the pill into a clear bubble with a bright rim above the tabs
+                    ...(dragging && bars === 'clear' ? { backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.55)', zIndex: 2, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } } : {}) }} />
               )}
               {routes.map((r, i) => {
                 const name = r.name as keyof typeof ICONS;

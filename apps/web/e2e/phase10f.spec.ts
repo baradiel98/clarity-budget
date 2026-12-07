@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast } from './helpers';
+import { tabLabelWorstContrast, useLiquid } from './helpers';
 
 /**
  * Phase 10F checks, updated for Phase 10G (the owner's Moonsight look). The 10F "Tiles and Glass" look (pill buttons,
@@ -68,6 +68,7 @@ test('shape and colour (Phase 17): 10 px buttons, 14 px panels, Safe to Spend th
 
 test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under more contrast), dialogs are opaque white, labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390);
+  await useLiquid(page);
   expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(16px\) saturate\(/); // Phase 19d Liquid: rim refraction (Chromium) + a stronger blur
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.62)'); // Phase 19d: 62 % fill; ink names keep ≥ 4.5:1 (7.4:1 over the ink itself, checked below)
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px'); // a pill, like the iOS 26 App Store bar
@@ -88,6 +89,7 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
 
 test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
+  await useLiquid(page);
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(12, 15, 21, 0.68)'); // clear glass, a 68 % veil of the Dim ground (Phase 17: #0C0F15)
   expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(16px\) saturate\(/); // Phase 19d Liquid: stronger blur, same veil
   expect(await page.locator('.tabbar .tab:not([aria-current])').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(235, 235, 235)'); // brighter labels pay for the clearer glass

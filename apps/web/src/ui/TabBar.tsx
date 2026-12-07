@@ -127,12 +127,22 @@ export function TabBar({ path, tabs, onPick, after, label, glass = true, clear =
     onPick(tabs[i]!.to);
   };
 
+  // Phase 19g: while dragging, the tab under the finger is marked so the Clear style can magnify it under the bubble
+  const under = dragX !== null && geo ? nearest(dragX) : -1;
+  useEffect(() => {
+    barRef.current?.querySelectorAll<HTMLElement>('.tab').forEach((t, i) => t.toggleAttribute('data-under-lens', i === under));
+  }, [under]);
+
   // while dragging, the lens keeps one width and stays centred under the finger (inside the bar); otherwise it sits on the
   // current tab (none on pages that are not tabs)
+  // Phase 19g fix: the stylesheet enlarges the lens with `scale`, which applies after the slide and would scale the slide
+  // distance too (the bubble drifted ~46 px right at 1.28). The origin is set to the lens's own centre after the slide, so
+  // scaling grows it in place.
   const DRAG_W = 64;
+  const place = (x: number, w: number) => ({ transform: `translateX(${x}px)`, transformOrigin: `${x + w / 2}px 50%`, width: w });
   const lensStyle = !geo ? null
-    : dragX !== null ? { transform: `translateX(${Math.max(geo.pad, Math.min(dragX - DRAG_W / 2, geo.pad + geo.inner - DRAG_W))}px)`, width: DRAG_W }
-    : active >= 0 && geo.w[active] ? { transform: `translateX(${geo.x[active]}px)`, width: geo.w[active] } : null;
+    : dragX !== null ? place(Math.max(geo.pad, Math.min(dragX - DRAG_W / 2, geo.pad + geo.inner - DRAG_W)), DRAG_W)
+    : active >= 0 && geo.w[active] ? place(geo.x[active]!, geo.w[active]!) : null;
 
   return (
     <nav ref={navRef} className={`tabnav ${hidden ? 'tabs-hidden' : ''}`} aria-label={label} onFocus={() => setHidden(false)}>

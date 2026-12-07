@@ -45,8 +45,18 @@ const labels = (ui: Awaited<ReturnType<typeof render>>) => ui.getAllByRole('butt
 beforeEach(() => { mockData = buildDemoWorkspace('2026-11-13', Date.UTC(2026, 10, 13, 12)); });
 
 describe('bar style', () => {
-  it('Liquid (no setting stored): More on the left in its own glass, Ask and Capture together in one pill; the tabs float in the capsule', async () => {
+  it('Phase 19g: no setting stored means Clear (the clear glass)', async () => {
     expect(mockData.settings.barStyle).toBeUndefined();
+    const top = await render(<TopActions />);
+    expect(top.getByTestId('top-pill').props.glassEffectStyle).toBe('clear');
+    await top.unmount();
+    const bar = await render(<TabsLayout />);
+    expect(bar.getByTestId('tab-clear', { includeHiddenElements: true }).props.glassEffectStyle).toBe('clear');
+    await bar.unmount();
+  });
+
+  it('Liquid (chosen): More on the left in its own glass, Ask and Capture together in one pill; the tabs float in the capsule', async () => {
+    mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'liquid' } };
     const top = await render(<TopActions />);
     expect(labels(top)).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
     expect(within(top.getByTestId('top-pill')).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ask Clarity', 'Clarity Capture']);
@@ -92,8 +102,11 @@ describe('bar style', () => {
     const ui = await render(<Preferences />);
     const group = ui.getByLabelText('Bar style');
     const chosen = () => within(ui.getByLabelText('Bar style')).getAllByRole('radio').map((r) => r.props.accessibilityState.selected);
-    expect(chosen()).toEqual([true, false, false]); // Liquid chosen by default; Phase 19f: Clear in the middle
-    await act(async () => { fireEvent.press(within(group).getByText('Clear')); });
+    expect(chosen()).toEqual([false, true, false]); // Phase 19g: Clear chosen by default (in the middle)
+    await act(async () => { fireEvent.press(within(group).getByText('Liquid')); });
+    expect(mockData.settings.barStyle).toBe('liquid');
+    expect(chosen()).toEqual([true, false, false]);
+    await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Clear')); });
     expect(mockData.settings.barStyle).toBe('clear');
     expect(chosen()).toEqual([false, true, false]);
     await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Classic')); });

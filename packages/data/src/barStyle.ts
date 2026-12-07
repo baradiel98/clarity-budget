@@ -7,9 +7,10 @@ import type { BarStyle, Settings } from '@clarity/shared';
  *
  * Phase 19f (owner, with an iOS 26 screenshot: "is very glass, the one you have is matte, you can add it as an extra
  * option"): Clear is the see-through glass (barely tinted, little blur, the page clearly visible behind). Liquid stays the
- * frosted one and stays the default.
+ * frosted one.
+ * Phase 19g (owner: "Make Clear the default"): no setting stored now means Clear. A stored choice is kept as it is.
  */
-export const barStyleOf = (settings: Pick<Settings, 'barStyle'>): BarStyle => settings.barStyle ?? 'liquid';
+export const barStyleOf = (settings: Pick<Settings, 'barStyle'>): BarStyle => settings.barStyle ?? 'clear';
 
 export const BAR_STYLE_UI = {
   label: 'Bar style',

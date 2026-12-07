@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { useLiquid } from './helpers';
 
 /**
  * Phase 16 (owner-approved): BoardUI's look (src/styles/boardui.css) and Animate UI motion pieces.
@@ -160,6 +161,7 @@ test('Liquid Glass refraction is Chromium-only: an iPhone (Safari) keeps the pla
   await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined }));
   const page = await ctx.newPage();
   await sample(page, { width: 390 });
+  await useLiquid(page);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)).toBe('blur(16px) saturate(1.9)'); // Phase 19d Liquid
   expect(await page.locator('.liquid-glass-defs filter').count()).toBe(0);
   await ctx.close();

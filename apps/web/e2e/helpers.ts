@@ -78,3 +78,15 @@ export async function tabLabelWorstContrast(page: Page): Promise<number> {
     return worst;
   });
 }
+
+/** Phase 19g: Clear is the default bar style; tests about the Liquid look pick it first (Settings → Bar style). */
+export async function useLiquid(page: Page) {
+  const back = await page.evaluate(() => location.pathname);
+  const go = (p: string) => page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, p);
+  await go('/settings');
+  const liquid = page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: 'Liquid' });
+  await liquid.click();
+  await expect(liquid).toHaveAttribute('aria-pressed', 'true');
+  await go(back);
+  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBeUndefined();
+}
