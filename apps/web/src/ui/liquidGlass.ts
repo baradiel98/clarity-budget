@@ -53,11 +53,11 @@ const GLASS_PRESET: LiquidGlassConfig = {
 /**
  * Phase 19f: the Clear bar style (owner's iOS 26 references, then the liquidglassdesign.com guide: "refracted and
  * magnified near the edges", "clear, thin, low-tint", "a subtle chromatic fringe only at the edges", no frosted blur):
- * a stronger edge bend reaching further in, no ripple (it doubled the page), no blur, and a faint colour split (2 %;
- * at 14 % it drew rainbow outlines, the guide's named failure). The centre stays
+ * a slightly stronger edge bend, no ripple (it doubled the page), no SVG blur (the stylesheet's blur does it). The
+ * colour split (`dispersion`) was tried and removed: the owner's screen recording shows no fringe on the resting bar. The centre stays
  * unwarped so the names stay legible.
  */
-export const CLEAR_GLASS: Partial<LiquidGlassConfig> = { edgeIntensity: 0.04, rimIntensity: 0.05, edgeDistance: 0.2, rippleEffect: 0, blurRadius: 0, dispersion: 0.02 };
+export const CLEAR_GLASS: Partial<LiquidGlassConfig> = { edgeIntensity: 0.025, rimIntensity: 0.04, edgeDistance: 0.3, rippleEffect: 0, blurRadius: 0 };
 const SUPERSAMPLE = 2; // the rim lives in 1–2 px; a 1× map smears it
 const MAX_MAP_EDGE = 1400;
 const BLUR_STD_PER_RADIUS = 0.35;

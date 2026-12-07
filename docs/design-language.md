@@ -961,3 +961,5 @@ field is a select on web and chips on the phone, with Shared last.
 - Liquid (frosted) stays the default; Classic unchanged. Solid in More contrast / Reduce transparency.
 - Revision 2 (owner's guide, liquidglassdesign.com): Clear has no blur; Chromium bends and magnifies the page near the
   rims with a 2 % colour split; a 1.5 px specular ring brightest at the top left. Refraction, not frosted blur.
+- Revision 6 (current, from the owner's screen recording): a smooth grey glass capsule with a 6 px blur, no shadow, no
+  glossy ring, no fringe; a darker grey pill under the current tab; light grey names and current icon in dark.

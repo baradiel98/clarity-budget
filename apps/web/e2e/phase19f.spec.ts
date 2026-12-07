@@ -3,7 +3,8 @@ import { tabLabelWorstContrast } from './helpers';
 
 /**
  * Phase 19f (owner, with an iOS 26 screenshot: "is very glass, the one you have is matte, you can add it as an extra
- * option"): a third bar style, Clear. Phone width 390 × 844. Expected values come from boardui.css's Phase 19f block:
+ * option"): a third bar style, Clear. Final look from the owner's screen recording (Reddit, iOS 26 dark): a smooth grey
+ * glass capsule with a 6 px blur, a darker grey pill on the current tab, no shadow, no glossy ring, no colour fringe. Phone width 390 × 844. Expected values come from boardui.css's Phase 19f block:
  *   light: 16 % white, no blur (saturate 160 % only), ink names (rgb(11, 18, 32)) with a white halo;
  *   dark (revised to the owner's Reddit dark screenshot): 16 % neutral grey (no shadow, sheen or matte), no blur, a dark lens (55 % black), names
  *   rgb(245, 245, 245) with a black halo.
@@ -52,14 +53,17 @@ test('Clear: same shapes as Liquid, see-through glass, haloed names; switching b
   expect(await css(page, '.appbar-menu', 'border-radius')).toBe('50%');
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px');
   // the material: 16 % white (Liquid is 62 %), no blur (Liquid 16 px): the page stays sharp and is only bent at the rims
-  for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe('rgba(255, 255, 255, 0.16)');
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) saturate\(1\.6\)$/);
-  // the refraction filter for Clear: no blur, a faint colour split (three displaced copies, one channel each)
+  for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe('rgba(250, 250, 252, 0.4)');
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(6px\) saturate\(1\.6\)$/);
+  // the refraction filter for Clear: no SVG blur (the stylesheet's 6 px blur does it) and no colour split (the owner's
+  // recording shows none on the resting bar)
   const f = page.locator('.liquid-glass-defs filter').last();
   expect(await f.locator('feGaussianBlur').count()).toBe(0);
-  expect(await f.locator('feColorMatrix').count()).toBe(3);
-  // the specular rim: a gradient ring over the glass, brightest at the top left
-  expect(await page.locator('.tabbar').evaluate((e) => getComputedStyle(e, '::after').backgroundImage)).toMatch(/^linear-gradient\(135deg, rgba\(255, 255, 255, 0\.95\)/);
+  expect(await f.locator('feColorMatrix').count()).toBe(0);
+  // no glossy ring around the bar (owner: "the outside bar has a glossy white line which is what I don't like")
+  expect(await page.locator('.tabbar').evaluate((e) => getComputedStyle(e, '::after').backgroundImage)).toBe('none');
+  // and no shadow around it
+  expect(await css(page, '.tabbar', 'box-shadow')).not.toMatch(/0px 8px 24px/);
   await expect.poll(() => page.locator('.tabbar, .appbar .lg-surface').evaluateAll((els) => els.map((e) => /^url\("#liquid-glass-\d+"\)/.test(getComputedStyle(e).backdropFilter)))).toEqual([true, true, true]);
   // names: ink with a white halo; the current one the accent; icons haloed too
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
@@ -81,17 +85,19 @@ test('Clear: same shapes as Liquid, see-through glass, haloed names; switching b
 test('Clear in dark: near-clear glass, a dark lens, bright names with a black halo', async ({ page }) => {
   await sample(page, 'dark');
   await choose(page, 'Clear');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(120, 120, 128, 0.16)');
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(110, 110, 116, 0.32)');
   // owner: no glossy white line around the bar in dark; just a faint hairline
   expect(await page.locator('.tabbar').evaluate((e) => getComputedStyle(e, '::after').backgroundImage)).toBe('none');
-  expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgba(255, 255, 255, 0.1)');
+  expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgba(255, 255, 255, 0.12)');
   expect(await css(page, '.tabbar', 'box-shadow')).not.toMatch(/rgba\(0, 0, 0, 0\.[1-9]/);
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) saturate\(1\.5\)$/);
-  expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe('rgba(0, 0, 0, 0.55)');
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(6px\) saturate\(1\.4\)$/);
+  expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe('rgba(18, 18, 20, 0.62)');
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
-  expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 245, 245)');
-  expect(await tab.evaluate((e) => getComputedStyle(e).textShadow)).toMatch(/^rgba\(0, 0, 0, 0\.7\) 0px 0px 1px/);
-  expect(await page.locator('.tabbar .tab[aria-current]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+  expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(215, 215, 218)');
+  expect(await tab.evaluate((e) => getComputedStyle(e).textShadow)).toMatch(/^rgba\(0, 0, 0, 0\.5\) 0px 0px 1px/);
+  expect(await page.locator('.tabbar .tab[aria-current]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(242, 242, 244)');
+  // the current icon matches its name (light grey), as in the recording
+  expect(await page.locator('.tabbar .tab[aria-current] svg').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(242, 242, 244)');
   expect(await haloContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
 

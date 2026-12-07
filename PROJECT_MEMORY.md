@@ -1734,6 +1734,14 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Fifth revision ("the outside bar has a glossy white line which is what I don't like"):** the bright ring is gone
   in dark Clear; the edge is a faint 1 px hairline (10 % white). Superseded: the 3 px bevel of the third revision.
   The current-tab pill keeps its subtle bright left curve (inside the bar). Light Clear still has its 1.5 px rim.
+- **Sixth revision, the current look (owner's screen recording of Reddit on iOS 26, dark; supersedes revisions 2–5):**
+  at rest the reference bar is a smooth grey glass capsule that softly blurs the page, no shadow, no glossy ring, no
+  colour fringe; the current tab sits on a darker grey pill; names and the current icon are light grey. Clear now:
+  dark fill rgb(110 110 116 / 0.32), blur 6 px saturate 140 %, 1 px 12 % white hairline, lens rgb(18 18 20 / 0.62);
+  light fill 40 % near-white, blur 6 px, a faint grey pill. Refraction kept mild (no fringe, no ripple).
+- **Lesson (do not repeat):** stills and a prompt guide for AI image models misled the material (no-blur, fringe,
+  glossy rim); the moving recording showed the real resting state. Ask for a recording early when matching a material.
+  The bright rim and fringe in the recording belong to the drag bubble (not built; possible follow-up).
 - **Tests:** data test (+1, list updated), mobile bar-style (+1, Preferences now three choices), e2e `phase19f.spec.ts` (3).
   Full browser run before the dark revision: 536 passed, 1 failure in phase16 Budget tabs (desktop, 4 px y while the
   layout settled; passed on rerun with the final build, along with 19d/19f/17).
