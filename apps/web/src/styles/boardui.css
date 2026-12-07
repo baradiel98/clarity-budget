@@ -416,12 +416,11 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
   :root[data-bars='clear']:not(#lg-clear):not([data-theme='light']) {
     --lq-fill: rgb(120 120 128 / 0.16);
     --lq-sheen: none;
-    --lq-border: transparent;
+    --lq-border: rgb(255 255 255 / 0.1);
     --lq-rim: inset 0 0 0 0 transparent;
     --lq-shadow: 0 0 0 0 transparent;
     --lq-blur: saturate(150%);
-    --lq-spec: linear-gradient(110deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.42) 14%, rgb(255 255 255 / 0.2) 40%, rgb(255 255 255 / 0.14) 62%, rgb(255 255 255 / 0.3) 86%, rgb(255 255 255 / 0.6));
-    --lq-spec-w: 3px; --lq-spec-soft: 0.6px;
+    --lq-spec: none;
     --lq-label: rgb(245 245 245); --lq-label-current: rgb(255 255 255);
     --lq-lens: rgb(0 0 0 / 0.55); --lq-lens-shadow: inset 3.5px 0 2px -1px rgb(255 255 255 / 0.55), inset 0 2px 2px -1px rgb(255 255 255 / 0.22), inset 0 -2px 2px -1px rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.14);
     --lq-halo: 0 0 1px rgb(0 0 0 / 0.7), 0 1px 3px rgb(0 0 0 / 0.4);
@@ -432,12 +431,11 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
   :root[data-bars='clear'][data-theme='dark']:not(#lg-clear) {
     --lq-fill: rgb(120 120 128 / 0.16);
     --lq-sheen: none;
-    --lq-border: transparent;
+    --lq-border: rgb(255 255 255 / 0.1);
     --lq-rim: inset 0 0 0 0 transparent;
     --lq-shadow: 0 0 0 0 transparent;
     --lq-blur: saturate(150%);
-    --lq-spec: linear-gradient(110deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.42) 14%, rgb(255 255 255 / 0.2) 40%, rgb(255 255 255 / 0.14) 62%, rgb(255 255 255 / 0.3) 86%, rgb(255 255 255 / 0.6));
-    --lq-spec-w: 3px; --lq-spec-soft: 0.6px;
+    --lq-spec: none;
     --lq-label: rgb(245 245 245); --lq-label-current: rgb(255 255 255);
     --lq-lens: rgb(0 0 0 / 0.55); --lq-lens-shadow: inset 3.5px 0 2px -1px rgb(255 255 255 / 0.55), inset 0 2px 2px -1px rgb(255 255 255 / 0.22), inset 0 -2px 2px -1px rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.14);
     --lq-halo: 0 0 1px rgb(0 0 0 / 0.7), 0 1px 3px rgb(0 0 0 / 0.4);
@@ -449,7 +447,9 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
      (--lq-rim), and the dark lens gets the same glossy left edge.
      Fourth pass (owner: "there is still a matte around it"): dark Clear drops everything matte: no drop shadow, no
      sheen, no inner glow or dark inner line, a much lighter name halo, and the fill is a 16 % neutral grey (it lifts a
-     black page slightly, as the reference does, instead of smoking it). Only the bevel and the bend remain. */
+     black page slightly, as the reference does, instead of smoking it). Only the bevel and the bend remain.
+     Fifth pass (owner: "the outside bar has a glossy white line which is what I don't like"): no bright ring in dark;
+     the edge is a faint 1 px hairline (10 % white) and the bend. */
   :root[data-bars='clear'] body .appbar .lg-surface { position: relative; }
   :root[data-bars='clear'] body .tabnav .tabbar::after,
   :root[data-bars='clear'] body .appbar .lg-surface::after {

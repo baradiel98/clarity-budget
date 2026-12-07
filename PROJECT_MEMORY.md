@@ -1731,6 +1731,9 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   inner glow, dark inner line, heavy name halo; fill 16 % neutral grey. Only the bevel, the dark lens and the bend
   remain. Trade-off (honest): over bright bold text the tab names now sit on that text with only a light halo; More
   contrast / Reduce transparency still give solid bars.
+- **Fifth revision ("the outside bar has a glossy white line which is what I don't like"):** the bright ring is gone
+  in dark Clear; the edge is a faint 1 px hairline (10 % white). Superseded: the 3 px bevel of the third revision.
+  The current-tab pill keeps its subtle bright left curve (inside the bar). Light Clear still has its 1.5 px rim.
 - **Tests:** data test (+1, list updated), mobile bar-style (+1, Preferences now three choices), e2e `phase19f.spec.ts` (3).
   Full browser run before the dark revision: 536 passed, 1 failure in phase16 Budget tabs (desktop, 4 px y while the
   layout settled; passed on rerun with the final build, along with 19d/19f/17).

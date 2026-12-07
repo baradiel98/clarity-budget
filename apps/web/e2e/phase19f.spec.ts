@@ -82,6 +82,10 @@ test('Clear in dark: near-clear glass, a dark lens, bright names with a black ha
   await sample(page, 'dark');
   await choose(page, 'Clear');
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(120, 120, 128, 0.16)');
+  // owner: no glossy white line around the bar in dark; just a faint hairline
+  expect(await page.locator('.tabbar').evaluate((e) => getComputedStyle(e, '::after').backgroundImage)).toBe('none');
+  expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgba(255, 255, 255, 0.1)');
+  expect(await css(page, '.tabbar', 'box-shadow')).not.toMatch(/rgba\(0, 0, 0, 0\.[1-9]/);
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) saturate\(1\.5\)$/);
   expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe('rgba(0, 0, 0, 0.55)');
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
