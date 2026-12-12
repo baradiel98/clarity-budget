@@ -4,7 +4,7 @@ import { CategoryIcon } from './icons';
 import { Money } from './Money';
 
 const R = 78;
-const W = 22;
+const W = 18; // Phase 21: a lighter ring with rounded segment ends and clear gaps
 const C = 2 * Math.PI * R;
 const SHOWN = 5;
 
@@ -25,7 +25,10 @@ export function SpendingRing({ share, colors, icons, currency, monthName, centre
   note?: string;
 }) {
   let offset = 0;
-  const gap = share.slices.length > 1 ? 2.2 : 0;
+  // Phase 21: rounded ends reach W/2 past each end of a dash, so a segment long enough for them is drawn W + gap shorter;
+  // a sliver too short for round ends keeps square ends (it would otherwise swell into its neighbours)
+  const gap = share.slices.length > 1 ? 3 : 0;
+  const seg = (len: number) => (share.slices.length > 1 && len > W + gap + 1 ? { dash: len - W - gap, cap: 'round' as const } : { dash: Math.max(0.6, len - gap), cap: 'butt' as const });
   const color = (id: string | null) => (id && colors.get(id)) || 'var(--c-text-tertiary)';
   const row = (s: SpendingShare['slices'][number]) => (
     <li key={s.id ?? 'none'} className="ring-row" data-testid={`ring-${s.id ?? 'none'}`}>
@@ -41,7 +44,9 @@ export function SpendingRing({ share, colors, icons, currency, monthName, centre
           <circle cx="100" cy="100" r={R} fill="none" stroke="var(--c-surface-pressed)" strokeWidth={W} />
           {share.slices.map((s) => {
             const len = (s.cents / share.purchasesCents) * C;
-            const el = <circle key={s.id ?? 'none'} cx="100" cy="100" r={R} fill="none" stroke={color(s.id)} strokeWidth={W} strokeDasharray={`${Math.max(0.6, len - gap)} ${C}`} strokeDashoffset={-offset} transform="rotate(-90 100 100)" />;
+            const g = seg(len);
+            const start = g.cap === 'round' ? offset + (W + gap) / 2 : offset + gap / 2;
+            const el = <circle key={s.id ?? 'none'} className="ring-seg" cx="100" cy="100" r={R} fill="none" stroke={color(s.id)} strokeWidth={W} strokeLinecap={g.cap} strokeDasharray={`${g.dash} ${C}`} strokeDashoffset={-start} transform="rotate(-90 100 100)" />;
             offset += len;
             return el;
           })}

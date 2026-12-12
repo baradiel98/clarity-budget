@@ -107,7 +107,7 @@ export function WeekBars({ week, colors, names, currency }: { week: WeekSpending
 }
 
 const R = 78;
-const RW = 22;
+const RW = 18; // Phase 21: a lighter ring (as the web)
 const RC = 2 * Math.PI * R;
 const SHOWN = 5;
 
@@ -116,7 +116,9 @@ export function SpendingRing({ share, colors, icons, currency, monthName, centre
   const { c } = useTheme();
   const [more, setMore] = useState(false);
   let offset = 0;
-  const gap = share.slices.length > 1 ? 2.2 : 0;
+  // Phase 21 (as the web): rounded segment ends with clear gaps; a sliver too short for round ends keeps square ends
+  const gap = share.slices.length > 1 ? 3 : 0;
+  const seg = (len: number) => (share.slices.length > 1 && len > RW + gap + 1 ? { dash: len - RW - gap, cap: 'round' as const, start: (RW + gap) / 2 } : { dash: Math.max(0.6, len - gap), cap: 'butt' as const, start: gap / 2 });
   const color = (id: string | null) => (id && colors.get(id)) || c.textTertiary;
   const row = (s: SpendingShare['slices'][number], i: number) => (
     <View key={s.id ?? 'none'} testID={`ring-${s.id ?? 'none'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
@@ -137,7 +139,8 @@ export function SpendingRing({ share, colors, icons, currency, monthName, centre
           <Circle cx={100} cy={100} r={R} fill="none" stroke={c.surfacePressed} strokeWidth={RW} />
           {share.slices.map((s) => {
             const len = (s.cents / share.purchasesCents) * RC;
-            const el = <Circle key={s.id ?? 'none'} cx={100} cy={100} r={R} fill="none" stroke={color(s.id)} strokeWidth={RW} strokeDasharray={`${Math.max(0.6, len - gap)} ${RC}`} strokeDashoffset={-offset} transform="rotate(-90 100 100)" />;
+            const g = seg(len);
+            const el = <Circle key={s.id ?? 'none'} cx={100} cy={100} r={R} fill="none" stroke={color(s.id)} strokeWidth={RW} strokeLinecap={g.cap} strokeDasharray={`${g.dash} ${RC}`} strokeDashoffset={-(offset + g.start)} transform="rotate(-90 100 100)" />;
             offset += len;
             return el;
           })}
@@ -179,6 +182,34 @@ export function BudgetRing({ pct, over, monthPct, color, icon }: { pct: number; 
         {monthPct !== null && <Circle testID="budget-ring-today" cx={24 + BR * Math.sin(a)} cy={24 - BR * Math.cos(a)} r={2.2} fill={c.text} />}
       </Svg>
       <CatCircle icon={icon} color={color} size={34} />
+    </View>
+  );
+}
+
+const G_R = 26;
+const G_C = 2 * Math.PI * G_R;
+
+/**
+ * Phase 21 (owner references; as the web Reports gauges): a 270° ring gauge with an icon in the middle and the label and
+ * amount under it. The ring is the amount's share of `base` (the larger of income and spending, so the three gauges share
+ * one scale); it is decorative, the words under it are the figures.
+ */
+export function Gauge({ kind, label, cents, base, currency, icon, testID }: { kind: 'in' | 'out' | 'net' | 'neg'; label: string; cents: number; base: number; currency: string; icon: ReactNode; testID?: string }) {
+  const { c } = useTheme();
+  const arc = G_C * 0.75;
+  const share = base > 0 ? Math.min(1, Math.abs(cents) / base) : 0;
+  const stroke = kind === 'in' ? c.chartPositive : kind === 'out' ? c.chartLine : kind === 'neg' ? c.negative : c.positive;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
+      <View style={{ width: 72, height: 72, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width={72} height={72} viewBox="0 0 72 72" style={{ position: 'absolute' }}>
+          <Circle cx={36} cy={36} r={G_R} fill="none" stroke={c.surfacePressed} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${arc} ${G_C}`} transform="rotate(135 36 36)" />
+          {share > 0 && <Circle cx={36} cy={36} r={G_R} fill="none" stroke={stroke} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${Math.max(0.01, arc * share)} ${G_C}`} transform="rotate(135 36 36)" />}
+        </Svg>
+        <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: rgba(stroke, 0.14) }}>{icon}</View>
+      </View>
+      <T variant="footnote" color="textSecondary">{label}</T>
+      <Money cents={cents} currency={currency} sign={kind === 'net' || kind === 'neg' ? 'always' : 'auto'} color={kind === 'neg' ? 'negative' : 'text'} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: 'Inter_700Bold', fontSize: 17, lineHeight: 22 }} testID={testID} />
     </View>
   );
 }

@@ -30,13 +30,15 @@ test.describe('brand surface', () => {
     expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))');
     expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
     await go(page, '/budget');
-    expect(await bg(page, '.statement')).toBe('rgb(255, 255, 255)');
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)'); // Phase 17 text #0B1220
+    // Phase 21 (owner references): Budget's headline is the dark "ink" card (#1D2433 → #0E121A), its figure white
+    const inkImage = () => page.locator('.statement.ink').evaluate((e) => getComputedStyle(e).backgroundImage);
+    expect(await inkImage()).toBe('linear-gradient(155deg, rgb(29, 36, 51) 0%, rgb(14, 18, 26) 100%)');
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 247, 250)'); // Phase 17 Dim text #F5F7FA
-    expect(await bg(page, '.statement')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922
-    expect(await bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922
+    await expect.poll(inkImage).toBe('linear-gradient(155deg, rgb(30, 37, 51) 0%, rgb(20, 25, 34) 100%)'); // Dim: #1E2533 → #141922 with the Dim hairline
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    await expect.poll(() => bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922 (waits: the theme switch reaches the sidebar a frame later)
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
     expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(138, 171, 255)'); // Phase 11A Dim accent #8AABFF

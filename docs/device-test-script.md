@@ -312,6 +312,13 @@ be locked). Do it on one phone and one computer.
 7. Pregúntale a Clarity in Español: tap each suggested question; each gets an answer (none says it can't answer). Type "¿Cuánto gasté en Supermercado el mes pasado?" → a total for last month.
 8. Unlock prompt in Español: the biometric prompt reads "Desbloquear Clarity"; with fingerprint the Settings label says "huella digital".
 
+## 2l. References refresh (about 4 minutes; NOT RUN)
+1. Budget tab: the headline is a dark card with a white "Left to spend" figure, a bright bar with a Today mark, spent and budgeted on the left and "N% of the budget spent" on the right. Check it in light, Dim and OLED; note any text that is hard to read.
+2. Budget rows read "$X of $Y" with the amount left on the right; the budget amount is still editable with one tap.
+3. Reports tab: tap different months in "Income and spending": the tapped month lights up, a dashed line with its spending amount moves to its height, and the three rings (Income, Spending, Net) under it change.
+4. Where it went (Budget): the ring has rounded segment ends with small gaps; no segment overlaps another.
+5. Turn on Reduce Motion: nothing sweeps or grows (web); the native app has no new animation.
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|

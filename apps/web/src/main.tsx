@@ -8,6 +8,7 @@ import { ToastProvider } from './ui/Toast';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/boardui.css'; // Phase 16: the BoardUI look, after base.css
+import './styles/refresh.css'; // Phase 21: the references refresh, after boardui.css
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
 import { UpdateBanner } from './ui/UpdateBanner';

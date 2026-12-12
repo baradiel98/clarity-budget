@@ -63,3 +63,6 @@ No new dependency. Translations are typed TypeScript dictionaries (`packages/sha
 
 ## Phase 20b (Spanish everywhere)
 No new dependency. Spanish input for Ask and Capture uses fixed phrase tables in TypeScript; the mobile Spanish scan reuses the web detector's word list (`apps/web/e2e/spanishWords.ts`).
+
+## Phase 21 (references refresh)
+No new dependency. Web: CSS only (`refresh.css`) plus lucide icons already installed. Native: `react-native-svg` (already installed) for the gauges and the dashed guide.

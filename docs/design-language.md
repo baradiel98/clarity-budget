@@ -1000,3 +1000,23 @@ field is a select on web and chips on the phone, with Shared last.
 - Exact UI names keep the glossary in PROJECT_MEMORY (Phase 20a); the decimal point and "$" stay as in English.
 - (Phase 20b) "Disponible para gastar" names Safe to Spend only; a budget's "Left to spend" is "Queda por gastar", so the two figures never share a name. Kind labels are singular (Gasto, Ingreso); totals are plural (Ingresos, Gastos).
 - (Phase 20b) Segmented options keep short Spanish ("2 semanas", "2 al mes") so they fit one line at 390 px.
+
+## Phase 21 (2026-12-12): references refresh (web + native)
+Owner brief: "make ours look better" using two reference UIs (a neutral iOS budget app; pastel finance dashboards) and
+Copilot Money as examples. **Inspiration only:** no layout, artwork, wording or branding copied. Owner decisions kept:
+Safe to Spend stays the blue card (Phase 17), Clear bars by default, outlined tab icons. Web CSS: `apps/web/src/styles/refresh.css`.
+- **Budget headline = the dark "ink" card** (light #1D2433 → #0E121A; Dim #1E2533 → #141922 with the hairline; OLED
+  #121722 → #0B0E14). White figure, 70 % white words (≥ 4.5:1, tested), a wallet chip, a 10 px bright meter
+  (#7FA2FF → #4B78F4, red #FF8A8A when over) with the Today mark, spent and budgeted on the left, "N% of the budget spent"
+  on the right. Only Budget uses ink; other screens keep the white headline card.
+- **Budget rows (phones):** "$116.45 spent of [450.00]"; the budget amount sits in a soft filled pill so it reads as editable.
+- **Reports month bars:** rounded pills; the chosen month is lit (blue/green gradient), the others faded to ~25 %; a dashed
+  guide at the chosen month's spending with its amount in a pill at the left. The bars keep their spoken labels.
+- **Reports month summary = three ring gauges** (Income, Spending, Net): 270° tracks on one scale (each amount over the larger
+  of income and spending), an icon in the middle, the label and amount under it. The words are the figures; rings are decorative.
+- **Where it went ring:** 18 px stroke, rounded segment ends with 3 px gaps; a sliver too short for round ends keeps square ends.
+- **Motion (all once, all off with reduced motion):** gauges and Home budget rings sweep in (900 ms), ring segments sweep,
+  This week's day bars rise with a 40 ms stagger, month bars grow (existing). Safe to Spend gets a soft corner sheen (max
+  14 % white, away from the figure; removed with "more contrast").
+- **Native:** the same ink card (`Meter tone="ink"`, `INK` colours in `src/ui/Meter.tsx`), gauges (`Gauge` in `src/ui/Charts.tsx`),
+  lit month bars with the dashed guide, and the rounded ring segments. No native animation added (unverified on devices).

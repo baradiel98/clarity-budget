@@ -1,0 +1,105 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Phase 21 (owner: "use these two app UIs and Copilot Money as examples"): the references refresh. Presentation only;
+ * the figures are the engine's. Sample data, Fri, Nov 13, 2026. Hand-checked:
+ *   Budget: budgeted $960.00, spent $239.25 → 23,925 × 100 / 96,000 = 24.92 → 25 % of the budget spent.
+ *   Reports, November so far: income $1,860.00, spending $1,723.73 → net +$136.27; the spending gauge fills
+ *   1,723.73 / 1,860.00 = 92.7 % of its 270° track, the income gauge 100 %.
+ */
+const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
+async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'light') {
+  await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
+}
+const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test('Budget: the dark card shows left, spent, budgeted and the share spent; white text passes 4.5:1', async ({ page }) => {
+  await sample(page);
+  await go(page, '/budget');
+  const card = page.locator('.statement.ink');
+  await expect(card.getByTestId('budget-left')).toHaveText('$720.75');
+  await expect(card.getByTestId('budget-spent')).toHaveText('$239.25');
+  await expect(card.getByTestId('budget-total')).toHaveText('$960.00');
+  await expect(card.locator('.ink-pct')).toHaveText('25%of the budget spent');
+  await expect(card.getByRole('img')).toHaveAttribute('aria-label', '25% of the budget spent, 43% of the month gone');
+  // the muted words (70 % white) over the lighter end of the card (#1D2433): ≥ 4.5:1
+  const muted = await card.locator('.ink-pct span').evaluate((e) => getComputedStyle(e).color);
+  expect(muted).toBe('rgba(255, 255, 255, 0.7)');
+  const L = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const lum = (r: number, g: number, b: number) => 0.2126 * L(r) + 0.7152 * L(g) + 0.0722 * L(b);
+  const over = (bgc: number) => Math.round(255 * 0.7 + bgc * 0.3); // 70 % white composited over the card
+  const fg = lum(over(0x1d), over(0x24), over(0x33));
+  const bgl = lum(0x1d, 0x24, 0x33);
+  expect((fg + 0.05) / (bgl + 0.05)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('Budget rows on phones read "spent of" beside the budget; wide screens keep the column heads', async ({ page }) => {
+  await sample(page, 390);
+  await go(page, '/budget');
+  const row = page.getByTestId('budget-cat_groceries');
+  await expect(row.locator('.row-word')).toBeVisible();
+  await expect(row.locator('.row-word')).toHaveText(' spent of');
+  expect(await noSideways(page)).toBe(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(row.locator('.row-word')).toBeHidden();
+  await expect(page.locator('.budget-row.head').first()).toBeVisible();
+});
+
+test('Reports: the chosen month is lit with a dashed guide at its spending; gauges show income, spending and net', async ({ page }) => {
+  await sample(page);
+  await go(page, '/reports');
+  const nov = page.getByTestId('bar-2026-11');
+  await expect(nov).toHaveAttribute('aria-pressed', 'true');
+  await expect(nov).toHaveClass(/\bon\b/);
+  await expect(page.locator('.bar-guide em')).toHaveText('$1,723.73');
+  const gauges = page.getByTestId('report-gauges');
+  await expect(gauges).toContainText('Income$1,860.00');
+  await expect(gauges).toContainText('Spending$1,723.73');
+  await expect(page.getByTestId('report-net')).toHaveText('+$136.27');
+  // the rings share one scale: income full, spending 1,723.73 / 1,860.00 of the 270° track
+  const arcs = await gauges.locator('.g-fill').evaluateAll((els) => els.map((e) => e.getAttribute('stroke-dasharray')!.split(' ').map(Number)[0]!));
+  const track = 2 * Math.PI * 26 * 0.75;
+  expect(arcs[0]).toBeCloseTo(track, 3);
+  expect(arcs[1]).toBeCloseTo(track * (172373 / 186000), 3);
+  expect(arcs[2]).toBeCloseTo(track * (13627 / 186000), 3);
+  // choosing October moves the light and the guide; the guide reads October's spending from its own bar's label
+  const oct = page.getByTestId('bar-2026-10');
+  await oct.click();
+  await expect(oct).toHaveClass(/\bon\b/);
+  await expect(nov).not.toHaveClass(/\bon\b/);
+  const octSpending = (await oct.getAttribute('aria-label'))!.match(/spending (\$[\d,.]+)/)![1]!;
+  await expect(page.locator('.bar-guide em')).toHaveText(octSpending);
+  await expect(gauges).toContainText(`Spending${octSpending}`);
+});
+
+test('Reports gauges and bars fit a 320 px phone in Spanish, no sideways scroll', async ({ page }) => {
+  await sample(page, 320);
+  await page.evaluate(() => localStorage.setItem('clarity.language', 'es'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Explorar datos de ejemplo' }).click();
+  await go(page, '/reports');
+  await expect(page.getByTestId('report-gauges')).toContainText('Ingresos');
+  await expect(page.getByTestId('report-gauges')).toContainText('Neto');
+  expect(await noSideways(page)).toBe(0);
+  for (const amt of await page.locator('.gauge .g-amt').all()) {
+    const fits = await amt.evaluate((e) => e.scrollWidth <= (e.parentElement as HTMLElement).clientWidth + 1);
+    expect(fits).toBe(true);
+  }
+});
+
+test('Where it went: rounded segments with gaps; reduced motion draws everything at once', async ({ page }) => {
+  await sample(page);
+  await go(page, '/budget');
+  const segs = page.getByTestId('spending-ring').locator('.ring-seg');
+  expect(await segs.count()).toBeGreaterThan(1);
+  const caps = await segs.evaluateAll((els) => els.map((e) => e.getAttribute('stroke-linecap')));
+  expect(caps).toContain('round');
+  // reduced motion: the sweep is cut to the global 1 ms
+  const dur = await segs.first().evaluate((e) => getComputedStyle(e).animationDuration);
+  expect(dur).toBe('0.001s');
+});

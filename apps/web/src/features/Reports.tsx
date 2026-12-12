@@ -1,4 +1,4 @@
-import { BarChart3 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BarChart3, Scale } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { buildReportsView, buildWeekSpending, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
 import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS, tr } from '@clarity/shared';
@@ -76,9 +76,11 @@ export function Reports() {
                 <h2 className="card-title" id="r-ie">{tr('Income and spending', 'Ingresos y gastos')}</h2>
                 <div className="legend" style={{ marginTop: 0 }} aria-hidden><span><i className="in" /> {tr('Income', 'Ingresos')}</span><span><i className="spend" /> {tr('Spending', 'Gastos')}</span></div>
               </div>
-              <div className="bars" role="group" aria-label={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')}>
+              <div className="bars r21" role="group" aria-label={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')}>
+                {/* Phase 21: a dashed guide at the chosen month's spending, its amount at the left (the bars carry the words) */}
+                {selPoint.spendingCents > 0 && <span className="bar-guide" aria-hidden style={{ bottom: `${(Math.max(0, selPoint.spendingCents) * 100) / max}%` }}><em className="num">{formatCents(selPoint.spendingCents, cur)}</em></span>}
                 {series.map((p, i) => (
-                  <button key={p.month} className="bar-col" aria-pressed={p.month === sel} onClick={() => setPicked(p.month)} data-testid={`bar-${p.month}`}
+                  <button key={p.month} className={`bar-col ${p.month === sel ? 'on' : ''}`} aria-pressed={p.month === sel} onClick={() => setPicked(p.month)} data-testid={`bar-${p.month}`}
                     aria-label={tr(`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}`)}
                     title={tr(`${formatMonthYear(`${p.month}-01`)}\nIncome ${formatCents(p.incomeCents, cur)}\nSpending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}
 Ingresos ${formatCents(p.incomeCents, cur)}
@@ -95,10 +97,12 @@ Gastos ${formatCents(p.spendingCents, cur)}`)}>
 
             <section className="card" aria-labelledby="r-sel">
               <div className="card-head"><h2 className="card-title" id="r-sel">{formatMonthYear(from)}{sel === today.slice(0, 7) ? tr(' so far', ' hasta ahora') : ''}</h2></div>
-              <div className="eq" style={{ margin: 0 }}>
-                <div><span>{tr('Income', 'Ingresos')}</span><span className="num pos"><Money cents={selPoint.incomeCents} currency={cur} /></span></div>
-                <div><span>{tr('Spending', 'Gastos')}</span><span className="num"><Money cents={selPoint.spendingCents} currency={cur} /></span></div>
-                <div className="total"><span>{tr('Net', 'Neto')}</span><span className={`num ${selPoint.netCents < 0 ? 'neg' : ''}`} data-testid="report-net"><Money cents={selPoint.netCents} currency={cur} sign="always" /></span></div>
+              {/* Phase 21 (owner references): three ring gauges. Each ring is its amount's share of the larger of income and
+                  spending, so the three are drawn to one scale; the words under them are the figures */}
+              <div className="gauges" data-testid="report-gauges">
+                <Gauge kind="in" label={tr('Income', 'Ingresos')} cents={selPoint.incomeCents} base={Math.max(selPoint.incomeCents, selPoint.spendingCents)} currency={cur} />
+                <Gauge kind="out" label={tr('Spending', 'Gastos')} cents={selPoint.spendingCents} base={Math.max(selPoint.incomeCents, selPoint.spendingCents)} currency={cur} />
+                <Gauge kind={selPoint.netCents < 0 ? 'neg' : 'net'} label={tr('Net', 'Neto')} cents={selPoint.netCents} base={Math.max(selPoint.incomeCents, selPoint.spendingCents)} currency={cur} testId="report-net" />
               </div>
               <button className="btn-link" onClick={() => navigate(`/transactions?from=${from}&to=${to}`)}>{tr('View these transactions', 'Ver estos movimientos')}</button>
             </section>
@@ -155,6 +159,29 @@ Gastos ${formatCents(p.spendingCents, cur)}`)}>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const G_R = 26;
+const G_C = 2 * Math.PI * G_R;
+
+/** Phase 21: a small ring gauge (270° track) with an icon in the middle and the label and amount under it. */
+function Gauge({ kind, label, cents, base, currency, testId }: { kind: 'in' | 'out' | 'net' | 'neg'; label: string; cents: number; base: number; currency: string; testId?: string }) {
+  const arc = G_C * 0.75;
+  const share = base > 0 ? Math.min(1, Math.abs(cents) / base) : 0;
+  const Icon = kind === 'in' ? ArrowDownLeft : kind === 'out' ? ArrowUpRight : Scale;
+  return (
+    <div className={`gauge ${kind}`}>
+      <span className="gauge-pic" aria-hidden>
+        <svg width="72" height="72" viewBox="0 0 72 72">
+          <circle cx="36" cy="36" r={G_R} className="g-track" strokeDasharray={`${arc} ${G_C}`} transform="rotate(135 36 36)" />
+          {share > 0 && <circle cx="36" cy="36" r={G_R} className="g-fill" strokeDasharray={`${Math.max(0.01, arc * share)} ${G_C}`} transform="rotate(135 36 36)" />}
+        </svg>
+        <span className="g-ico"><Icon size={16} /></span>
+      </span>
+      <span className="g-label">{label}</span>
+      <b className={`num g-amt ${kind === 'neg' ? 'neg' : ''}`} data-testid={testId}><Money cents={cents} currency={currency} sign={kind === 'net' || kind === 'neg' ? 'always' : 'auto'} /></b>
     </div>
   );
 }

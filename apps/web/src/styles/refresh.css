@@ -1,0 +1,117 @@
+/* ───────── Phase 21 (2026-12-12): "references" refresh ─────────
+   Owner brief: make the app look better using two reference UIs (a neutral iOS budget app; pastel finance dashboards)
+   and Copilot Money as examples. Inspiration only: no brand, layout or artwork copied. Loaded after boardui.css, so the
+   rules here are scoped as `html body …` and use !important where the earlier layers do.
+   Spec: docs/design-language.md "Phase 21". Reduced motion: every animation below is cut by the global rule in base.css. */
+
+:root {
+  --ink-bg: linear-gradient(155deg, #1D2433 0%, #0E121A 100%);
+  --ink-text: #FFFFFF;
+  --ink-muted: rgba(255, 255, 255, 0.7);
+  --ink-track: rgba(255, 255, 255, 0.14);
+  --ink-fill: linear-gradient(90deg, #7FA2FF 0%, #4B78F4 100%);
+  --ink-over: #FF8A8A;
+  --ink-chip: rgba(255, 255, 255, 0.12);
+  --ink-shadow: 0 14px 34px -14px rgb(14 18 26 / 0.45), 0 2px 6px rgb(14 18 26 / 0.12);
+  --bar-dim: color-mix(in srgb, var(--c-chart-line) 22%, var(--c-surface));
+  --bar-dim-in: color-mix(in srgb, var(--c-chart-positive) 24%, var(--c-surface));
+  --bar-on: linear-gradient(180deg, #6F95FF 0%, #2457D6 100%);
+  --bar-on-in: linear-gradient(180deg, #4ED38A 0%, #169A55 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --ink-bg: linear-gradient(155deg, #1E2533 0%, #141922 100%); --ink-shadow: none; --bar-on: linear-gradient(180deg, #A9C1FF 0%, #6E92FF 100%); --bar-on-in: linear-gradient(180deg, #8BDDB0 0%, #4FB97F 100%); }
+}
+:root[data-theme='dark'] { --ink-bg: linear-gradient(155deg, #1E2533 0%, #141922 100%); --ink-shadow: none; --bar-on: linear-gradient(180deg, #A9C1FF 0%, #6E92FF 100%); --bar-on-in: linear-gradient(180deg, #8BDDB0 0%, #4FB97F 100%); }
+:root[data-theme='dark'][data-dark-style='oled'] { --ink-bg: linear-gradient(155deg, #121722 0%, #0B0E14 100%); }
+
+/* ── Budget: the dark headline card ── */
+html body .statement.ink { background: var(--ink-bg) !important; color: var(--ink-text) !important; box-shadow: var(--ink-shadow) !important; border-radius: 22px !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) body .statement.ink { border: 1px solid var(--c-border) !important; } }
+:root[data-theme='dark'] body .statement.ink { border: 1px solid var(--c-border) !important; }
+html body .statement.ink .hero-figure .k { display: flex; align-items: center; gap: 10px; color: var(--ink-muted) !important; font-size: 15px; font-weight: 600; }
+html body .statement.ink .ink-chip { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--ink-chip); color: var(--ink-text); }
+html body .statement.ink .hero-figure .v, html body .statement.ink .hero-figure .v .money { color: var(--ink-text) !important; margin-top: 10px; }
+html body .statement.ink .hero-figure .v .cents { color: var(--ink-muted) !important; }
+html body .statement.ink .hero-meter { height: 10px; border-radius: 999px; background: var(--ink-track) !important; margin: 16px 0 24px; }
+html body .statement.ink .hero-meter > span { border-radius: 999px; background: var(--ink-fill) !important; box-shadow: 0 0 14px rgb(91 135 255 / 0.45); }
+html body .statement.ink .hero-meter.over > span { background: var(--ink-over) !important; box-shadow: none; }
+html body .statement.ink .hero-meter > i { background: var(--ink-text) !important; }
+html body .statement.ink .hero-meter > i > em { color: var(--ink-muted) !important; }
+html body .statement.ink .ink-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 4px; }
+html body .statement.ink .hero-meter-legend { flex-direction: column; justify-content: flex-start; gap: 6px; margin: 0; color: var(--ink-muted) !important; }
+html body .statement.ink .hero-meter-legend b, html body .statement.ink .hero-meter-legend .money { color: var(--ink-text) !important; }
+html body .statement.ink .ink-pct { display: grid; justify-items: end; text-align: right; }
+html body .statement.ink .ink-pct b { font-size: 30px; line-height: 34px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-text); }
+html body .statement.ink .ink-pct span { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+html body .statement.ink .hero-sub { color: var(--ink-muted) !important; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+
+/* Budget rows: phones read "$116.45 spent of [450.00]"; wide screens have column heads instead */
+html body .budget-row .row-word { display: none; }
+@media (max-width: 760px) {
+  html body .budget-row .row-word { display: inline; color: var(--c-text-tertiary); }
+  html body .budget-row > .input.num { background: var(--c-surface-muted) !important; border-radius: 10px; font-weight: 600; }
+}
+
+/* ── Reports: month bars with the chosen month lit, a dashed guide at its spending ── */
+html body .bars.r21 { position: relative; height: 210px; gap: 8px; border-bottom: 0; padding-top: 26px; }
+html body .bars.r21 .bar-col { border-radius: 14px; padding: 0 3px; transition: background-color 200ms ease; }
+html body .bars.r21 .bar-col:hover, html body .bars.r21 .bar-col[aria-pressed='true'] { background: transparent; }
+html body .bars.r21 .bar-col:hover .bar { filter: brightness(1.04); }
+html body .bars.r21 .bar-col:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+html body .bars.r21 .bar-pair { gap: 4px; }
+html body .bars.r21 .bar { width: min(22px, 42%); border-radius: 999px; min-height: 6px; transition: height var(--motion-slow) var(--ease), background-color 250ms ease, box-shadow 250ms ease; }
+html body .bars.r21 .bar.in { background: var(--bar-dim-in); }
+html body .bars.r21 .bar.out { background: var(--bar-dim); }
+html body .bars.r21 .bar-col.on .bar.in { background: var(--bar-on-in); }
+html body .bars.r21 .bar-col.on .bar.out { background: var(--bar-on); box-shadow: 0 8px 18px -6px rgb(36 87 214 / 0.55); }
+html body .bars.r21 .bar-guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--c-chart-line) 55%, transparent); pointer-events: none; z-index: 3; transition: bottom var(--motion-slow) var(--ease-out); }
+html body .bars.r21 .bar-guide em { position: absolute; left: 0; bottom: 4px; font-style: normal; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--c-accent); background: var(--c-surface); padding: 2px 8px; border-radius: 999px; box-shadow: 0 1px 4px rgb(16 24 40 / 0.12); }
+html body .bars.r21 + .bar-labels { gap: 8px; margin-top: 10px; font-size: 13px; }
+html body .bars.r21 + .bar-labels .on { color: var(--c-accent); font-weight: 700; }
+
+/* ── Reports: ring gauges for income, spending and net ── */
+html body .gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 16px; }
+html body .gauge { display: grid; justify-items: center; text-align: center; gap: 2px; min-width: 0; }
+html body .gauge-pic { position: relative; width: 72px; height: 72px; margin-bottom: 4px; }
+html body .gauge-pic svg { display: block; overflow: visible; }
+html body .gauge-pic circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+html body .gauge-pic .g-track { stroke: var(--c-surface-pressed); }
+html body .gauge-pic .g-fill { animation: g-sweep 900ms var(--ease-out) both; }
+html body .gauge.in .g-fill { stroke: var(--c-chart-positive); }
+html body .gauge.out .g-fill { stroke: var(--c-chart-line); }
+html body .gauge.net .g-fill { stroke: var(--c-positive, var(--c-chart-positive)); }
+html body .gauge.neg .g-fill { stroke: var(--c-negative); }
+html body .gauge .g-ico { position: absolute; inset: 0; display: grid; place-items: center; }
+html body .gauge .g-ico > svg { width: 30px; height: 30px; padding: 7px; border-radius: 50%; box-sizing: border-box; }
+html body .gauge.in .g-ico > svg { color: var(--c-chart-positive); background: color-mix(in srgb, var(--c-chart-positive) 14%, transparent); }
+html body .gauge.out .g-ico > svg { color: var(--c-chart-line); background: color-mix(in srgb, var(--c-chart-line) 14%, transparent); }
+html body .gauge.net .g-ico > svg { color: var(--c-text-secondary); background: var(--c-surface-muted); }
+html body .gauge.neg .g-ico > svg { color: var(--c-negative); background: color-mix(in srgb, var(--c-negative) 12%, transparent); }
+html body .gauge .g-label { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+html body .gauge .g-amt { font-size: 17px; line-height: 22px; font-weight: 800; letter-spacing: -0.01em; color: var(--c-text); white-space: nowrap; }
+html body .gauge .g-amt.neg { color: var(--c-negative); }
+@media (max-width: 380px) { html body .gauge .g-amt { font-size: 15px; } }
+@keyframes g-sweep { from { stroke-dasharray: 0 999; } }
+
+/* ── Where it went: a lighter ring whose segments sweep in once ── */
+html body .ring-wrap .ring-seg { animation: ring-sweep 900ms var(--ease-out) both; }
+@keyframes ring-sweep { from { stroke-dasharray: 0 999; } }
+
+/* ── This week: slimmer, rounder day bars that rise in once ── */
+html body .wk-bars { border-bottom: 0; }
+html body .wk-col { width: min(44px, 100%); justify-self: center; transform-origin: bottom; animation: grow-y var(--motion-chart) var(--ease-out) both; }
+html body .wk-col:nth-child(2) { animation-delay: 40ms; } html body .wk-col:nth-child(3) { animation-delay: 80ms; } html body .wk-col:nth-child(4) { animation-delay: 120ms; }
+html body .wk-col:nth-child(5) { animation-delay: 160ms; } html body .wk-col:nth-child(6) { animation-delay: 200ms; } html body .wk-col:nth-child(7) { animation-delay: 240ms; }
+html body .wk-col > i { border-radius: 6px; }
+html body .wk-col > i:last-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+html body .wk-col > i.wk-none { border-radius: 999px; }
+
+/* ── Home: budget rings sweep in once; a soft sheen on the Safe to Spend card (text contrast unchanged: the sheen
+   is at most 14 % white over the top-right corner, away from the figure) ── */
+html body .home11 .h12-ring-pic .fill { animation: g-sweep 900ms var(--ease-out) both; }
+html body .home11 .h12-ring:nth-child(2) .fill { animation-delay: 60ms; } html body .home11 .h12-ring:nth-child(3) .fill { animation-delay: 120ms; }
+html body .home11 .h12-ring:nth-child(4) .fill { animation-delay: 180ms; } html body .home11 .h12-ring:nth-child(n+5) .fill { animation-delay: 240ms; }
+html body .home11 .g11.h12-hero { position: relative; overflow: hidden; isolation: isolate; }
+html body .home11 .g11.h12-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(90% 70% at 105% -10%, rgb(255 255 255 / 0.14), transparent 60%), radial-gradient(60% 50% at -10% 110%, rgb(120 160 255 / 0.18), transparent 70%); }
+@media (prefers-contrast: more) { html body .home11 .g11.h12-hero::before { display: none; } }
