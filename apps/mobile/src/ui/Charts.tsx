@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { REPORTS_UI, type SpendingShare, type WeekSpending } from '@clarity/data';
 import type { UpcomingItem } from '@clarity/engine';
@@ -8,6 +8,7 @@ import { CatCircle } from './CatCircle';
 import { Money } from './Money';
 import { T } from './Text';
 import { rgba, useTheme } from './theme';
+import { AnimatedCircle, MOTION, useDrawIn } from './motion';
 
 /**
  * Phase 10L: the web's charts on the phone (apps/web/src/ui/Runway.tsx, WeekBars.tsx, SpendingRing.tsx). Each draws
@@ -78,12 +79,12 @@ export function WeekBars({ week, colors, names, currency }: { week: WeekSpending
       <Money cents={week.spendingCents} currency={currency} variant="title1" testID="week-total" style={{ fontFamily: 'Inter_700Bold' }} />
       <View accessible accessibilityRole="image" accessibilityLabel={tr(`Purchases by day. ${week.days.map((d) => `${formatWeekdayDate(d.date)}: ${fmt(d.purchasesCents)}`).join('; ')}.`, `Compras por día. ${week.days.map((d) => `${formatWeekdayDate(d.date)}: ${fmt(d.purchasesCents)}`).join('; ')}.`)} testID="week-pic">
         <View style={{ flexDirection: 'row', gap: 10, height: 110, alignItems: 'flex-end', marginTop: 12, borderBottomWidth: 1, borderBottomColor: c.border }}>
-          {week.days.map((d) => (
-            <View key={d.date} testID="week-col" style={{ flex: 1, height: '100%', justifyContent: 'flex-end', gap: 2 }}>
+          {week.days.map((d, di) => (
+            <GrowUp key={d.date} index={di} testID="week-col" style={{ flex: 1, height: '100%', justifyContent: 'flex-end', gap: 2 }}>
               {d.parts.length === 0 ? <View style={{ height: 3, borderRadius: 2, backgroundColor: c.surfacePressed }} /> : [...d.parts].reverse().map((p, i) => (
                 <View key={p.categoryId ?? 'none'} testID="week-part" style={{ height: `${(p.cents * 100) / week.max}%`, minHeight: 3, backgroundColor: (p.categoryId && colors.get(p.categoryId)) || c.textTertiary, borderTopLeftRadius: i === 0 ? 7 : 3, borderTopRightRadius: i === 0 ? 7 : 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 }} />
               ))}
-            </View>
+            </GrowUp>
           ))}
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
@@ -115,6 +116,7 @@ const SHOWN = 5;
 export function SpendingRing({ share, colors, icons, currency, monthName, centre, pctOf = tr('of purchases', 'de las compras'), note }: { share: SpendingShare; colors: ReadonlyMap<string, string>; icons: ReadonlyMap<string, string>; currency: string; monthName: string; /** Phase 10M: reused by the Planned and Left tabs */ centre?: string; pctOf?: string; note?: string }) {
   const { c } = useTheme();
   const [more, setMore] = useState(false);
+  const draw = useDrawIn({ duration: MOTION.sweep, native: false }); // Phase 21b: the segments sweep in (web ring-sweep)
   let offset = 0;
   // Phase 21 (as the web): rounded segment ends with clear gaps; a sliver too short for round ends keeps square ends
   const gap = share.slices.length > 1 ? 3 : 0;
@@ -140,7 +142,8 @@ export function SpendingRing({ share, colors, icons, currency, monthName, centre
           {share.slices.map((s) => {
             const len = (s.cents / share.purchasesCents) * RC;
             const g = seg(len);
-            const el = <Circle key={s.id ?? 'none'} cx={100} cy={100} r={R} fill="none" stroke={color(s.id)} strokeWidth={RW} strokeLinecap={g.cap} strokeDasharray={`${g.dash} ${RC}`} strokeDashoffset={-(offset + g.start)} transform="rotate(-90 100 100)" />;
+            // each segment's path starts at its own angle, so its dash can grow from there (offset dash → 0)
+            const el = <AnimatedCircle key={s.id ?? 'none'} testID="ring-seg" cx={100} cy={100} r={R} fill="none" stroke={color(s.id)} strokeWidth={RW} strokeLinecap={g.cap} strokeDasharray={`${g.dash} ${RC}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [g.dash, 0] })} transform={`rotate(${-90 + ((offset + g.start) / RC) * 360} 100 100)`} />;
             offset += len;
             return el;
           })}
@@ -198,13 +201,15 @@ export function Gauge({ kind, label, cents, base, currency, icon, testID }: { ki
   const { c } = useTheme();
   const arc = G_C * 0.75;
   const share = base > 0 ? Math.min(1, Math.abs(cents) / base) : 0;
+  const len = Math.max(0.01, arc * share);
+  const draw = useDrawIn({ duration: MOTION.sweep, native: false }); // Phase 21b: sweeps in (web g-sweep)
   const stroke = kind === 'in' ? c.chartPositive : kind === 'out' ? c.chartLine : kind === 'neg' ? c.negative : c.positive;
   return (
     <View style={{ flex: 1, alignItems: 'center', minWidth: 0 }}>
       <View style={{ width: 72, height: 72, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Svg width={72} height={72} viewBox="0 0 72 72" style={{ position: 'absolute' }}>
           <Circle cx={36} cy={36} r={G_R} fill="none" stroke={c.surfacePressed} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${arc} ${G_C}`} transform="rotate(135 36 36)" />
-          {share > 0 && <Circle cx={36} cy={36} r={G_R} fill="none" stroke={stroke} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${Math.max(0.01, arc * share)} ${G_C}`} transform="rotate(135 36 36)" />}
+          {share > 0 && <AnimatedCircle testID="gauge-fill" cx={36} cy={36} r={G_R} fill="none" stroke={stroke} strokeWidth={7} strokeLinecap="round" strokeDasharray={`${len} ${G_C}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [len, 0] })} transform="rotate(135 36 36)" />}
         </Svg>
         <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: rgba(stroke, 0.14) }}>{icon}</View>
       </View>
@@ -212,4 +217,10 @@ export function Gauge({ kind, label, cents, base, currency, icon, testID }: { ki
       <Money cents={cents} currency={currency} sign={kind === 'net' || kind === 'neg' ? 'always' : 'auto'} color={kind === 'neg' ? 'negative' : 'text'} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: 'Inter_700Bold', fontSize: 17, lineHeight: 22 }} testID={testID} />
     </View>
   );
+}
+
+/** Phase 21b: a column that grows up from its foot when it first appears, 40 ms after the one before (web grow-y). */
+export function GrowUp({ index, style, testID, children }: { index: number; style: object; testID?: string; children: ReactNode }) {
+  const grow = useDrawIn({ delay: index * 40, native: true });
+  return <Animated.View testID={testID} style={[style, { transformOrigin: 'bottom', transform: [{ scaleY: grow }] }]}>{children}</Animated.View>;
 }

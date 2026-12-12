@@ -1019,4 +1019,13 @@ Safe to Spend stays the blue card (Phase 17), Clear bars by default, outlined ta
   This week's day bars rise with a 40 ms stagger, month bars grow (existing). Safe to Spend gets a soft corner sheen (max
   14 % white, away from the figure; removed with "more contrast").
 - **Native:** the same ink card (`Meter tone="ink"`, `INK` colours in `src/ui/Meter.tsx`), gauges (`Gauge` in `src/ui/Charts.tsx`),
-  lit month bars with the dashed guide, and the rounded ring segments. No native animation added (unverified on devices).
+  lit month bars with the dashed guide, and the rounded ring segments.
+- **Native motion (Phase 21b, 2026-12-12), the web's timings:** `src/ui/motion.ts` (React Native's own `Animated`, no new
+  dependency). Gauges, the Where it went segments and the Home budget rings sweep in (900 ms, `EASE_OUT` = the web's
+  `--ease-out`; Home rings 60 ms apart, at most 240 ms); meters grow from the left and This week's columns and the Reports
+  month bars grow up (700 ms; columns and bars 40 ms apart); the Reports guide glides to the chosen month (320 ms) and
+  bars fade between lit and dim (250 ms). Each runs once per mount. Charts keep their final geometry in their props; only
+  a dash offset (SVG, JS thread) or a scale/opacity/translate (native driver) moves. Each Where it went segment's path now
+  starts at its own angle so its dash can grow from there (same drawing as before, tested). Reduce Motion / Remove
+  animations: everything drawn at once. Known limit (as the web): charts below the fold usually finish before you scroll
+  to them.

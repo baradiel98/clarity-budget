@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { ArrowDownLeft, ArrowUpRight, BarChart3, Scale } from 'lucide-react-native';
 import Svg, { Line as SvgLine } from 'react-native-svg';
-import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Animated, Pressable, View } from 'react-native';
 import { buildReportsView, buildWeekSpending, categoryColorIndex, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
 import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS, tr } from '@clarity/shared';
@@ -11,7 +11,8 @@ import { useData, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { useCategoryColors } from '../../src/ui/CatCircle';
-import { Gauge, WeekBars } from '../../src/ui/Charts';
+import { Gauge, GrowUp, WeekBars } from '../../src/ui/Charts';
+import { MOTION, useFollow } from '../../src/ui/motion';
 import { WeeklyBars } from '../../src/ui/WeeklyBars';
 import { Money } from '../../src/ui/Money';
 import { Note } from '../../src/ui/Note';
@@ -89,26 +90,25 @@ export default function ReportsScreen() {
             <View style={{ height: 170, paddingTop: 22 }}>
               {/* Phase 21 (as the web): the chosen month lit, the others faded, a dashed guide at its spending */}
               <View style={{ flex: 1, flexDirection: 'row', gap: 4 }} onLayout={(e) => setBarsH(e.nativeEvent.layout.height)} accessibilityLabel={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')} testID="report-bars">
-                {v.series.map((p) => {
+                {v.series.map((p, pi) => {
                   const on = p.month === v.selected;
                   return (
                     <Pressable key={p.month} testID={`bar-${p.month}`} accessibilityRole="button" accessibilityState={{ selected: on }}
                       accessibilityLabel={tr(`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}`)}
                       onPress={() => setPicked(p.month)}
-                      style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, paddingHorizontal: 1 }}>
-                      <View style={{ width: '40%', maxWidth: 16, minHeight: 6, height: `${(p.incomeCents * 100) / v.max}%`, backgroundColor: c.chartPositive, opacity: on ? 1 : 0.28, borderRadius: 999 }} />
-                      <View style={{ width: '40%', maxWidth: 16, minHeight: 6, height: `${(Math.max(0, p.spendingCents) * 100) / v.max}%`, backgroundColor: c.chartLine, opacity: on ? 1 : 0.28, borderRadius: 999 }} />
+                      style={{ flex: 1, minWidth: 0 }}>
+                      <MonthBars index={pi} on={on} incomePct={(p.incomeCents * 100) / v.max} spendingPct={(Math.max(0, p.spendingCents) * 100) / v.max} income={c.chartPositive} spending={c.chartLine} />
                     </Pressable>
                   );
                 })}
               </View>
               {barsH > 0 && v.selectedPoint.spendingCents > 0 && (
-                <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, right: 0, bottom: (Math.max(0, v.selectedPoint.spendingCents) / v.max) * barsH }}>
+                <Guide at={(Math.max(0, v.selectedPoint.spendingCents) / v.max) * barsH}>
                   <Svg height={2} width="100%" style={{ position: 'absolute', bottom: -1 }}><SvgLine x1={0} y1={1} x2="100%" y2={1} stroke={c.chartLine} strokeOpacity={0.55} strokeWidth={1.5} strokeDasharray="4 4" /></Svg>
                   <View style={{ position: 'absolute', left: 0, bottom: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
                     <T variant="caption" color="accent" style={{ fontFamily: FONT.bold }}>{formatCents(v.selectedPoint.spendingCents, cur)}</T>
                   </View>
-                </View>
+                </Guide>
               )}
             </View>
             <View style={{ height: 34, marginTop: 6 }} onLayout={(e) => setAxisW(e.nativeEvent.layout.width)} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="report-axis">
@@ -206,5 +206,30 @@ function Key({ color, label }: { color: string; label: string }) {
       <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
       <T variant="caption" color="textSecondary">{label}</T>
     </View>
+  );
+}
+
+/**
+ * Phase 21b (web .bars.r21): a month's two pill bars. They grow up on first show (40 ms apart) and fade between lit and
+ * dim when another month is chosen.
+ */
+function MonthBars({ index, on, incomePct, spendingPct, income, spending }: { index: number; on: boolean; incomePct: number; spendingPct: number; income: string; spending: string }) {
+  const lit = useFollow(on ? 1 : 0.28, { duration: 250, native: true });
+  const bar = { width: '40%', maxWidth: 16, minHeight: 6, borderRadius: 999, opacity: lit } as const;
+  return (
+    <GrowUp index={index} style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, paddingHorizontal: 1 }}>
+      <Animated.View testID="bar-income" style={[bar, { height: `${incomePct}%`, backgroundColor: income }]} />
+      <Animated.View testID="bar-spending" style={[bar, { height: `${spendingPct}%`, backgroundColor: spending }]} />
+    </GrowUp>
+  );
+}
+
+/** Phase 21b (web .bar-guide transition): the dashed guide glides to the chosen month's spending. */
+function Guide({ at, children }: { at: number; children: ReactNode }) {
+  const y = useFollow(-at, { duration: MOTION.slow, native: true });
+  return (
+    <Animated.View testID="report-guide" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, transform: [{ translateY: y }] }}>
+      {children}
+    </Animated.View>
   );
 }

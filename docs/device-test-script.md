@@ -317,7 +317,8 @@ be locked). Do it on one phone and one computer.
 2. Budget rows read "$X of $Y" with the amount left on the right; the budget amount is still editable with one tap.
 3. Reports tab: tap different months in "Income and spending": the tapped month lights up, a dashed line with its spending amount moves to its height, and the three rings (Income, Spending, Net) under it change.
 4. Where it went (Budget): the ring has rounded segment ends with small gaps; no segment overlaps another.
-5. Turn on Reduce Motion: nothing sweeps or grows (web); the native app has no new animation.
+5. Native (Phase 21b): open Home, Budget and Reports fresh. The Home budget rings, the Where it went ring and the Reports rings sweep in; the budget bar grows from the left; This week's columns and the month bars rise one after another; tapping another month glides the dashed line and fades the bars. Note any stutter, flicker or a chart that stays empty.
+6. Turn on Reduce Motion (iOS: Accessibility → Motion; Android: Remove animations), reopen the app: every chart appears complete at once, on web and native.
 
 ## 3. Desktop web only
 | # | Step | Expected |

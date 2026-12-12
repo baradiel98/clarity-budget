@@ -1943,10 +1943,32 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Needs verification]** Native visuals were checked only in the Expo web preview (screenshots), not on a device; native
   has no new animations yet (web only). Device steps: `docs/device-test-script.md` §2l (NOT RUN). The known phase3c
   test 9 contrast issue (Phase 19l) is unchanged.
-- **Proposals, not requirements:** native sweep/grow animations; rounding the native This week bars to match web.
+- **Proposals, not requirements:** rounding the native This week bars to match web. ~~native sweep/grow animations~~ (done in 21b).
 - **[Verified] Deployed (2026-12-12):** owner said "Push"; fast-forward `bba3d6f..5e028a4` to `phase-1` (no tags pushed). Production
   (`clarity-budget-vzhu.onrender.com`) served build `5e028a4` about 2 minutes later; with sample data the ink Budget hero
   and the three Reports gauges rendered, with no page errors (phone width, Chromium).
+
+## Phase 21b (2026-12-12): the web's animations in the native app
+- **Owner request:** "Add the animations to the mobile app too". No new dependency (React Native `Animated`).
+- **[Verified implementation]** `apps/mobile/src/ui/motion.ts` (`useDrawIn`, `useFollow`, `AnimatedCircle`, `EASE_OUT`,
+  cached Reduce Motion); used by `Gauge`, `SpendingRing`, `GrowUp` (This week columns) in `src/ui/Charts.tsx`, `Meter`,
+  Home `Ring`, and Reports `MonthBars`/`Guide`. Timings match the web (see docs/design-language.md, Phase 21 native motion).
+- **[Decision]** Final geometry always stays in the props; only dash offsets / scales / opacity / translate move, so screen
+  readers and figures never change. Where it went segments now rotate to their own start angle (was: one rotation plus a
+  negative dash offset); same drawing, hand-checked in `test/motion.test.tsx`.
+- **[Decision] Tests:** `test/setup-motion.ts` (jest `setupFiles`) marks motion reduced so screens render final drawings and
+  frame ticks do not re-render outside act() (without it the animation added 42 act warnings in 3 suites).
+  `test/motion.test.tsx` (8) turns motion on with fake timers; it runs native-driver timings on the JS thread because jest
+  cannot run the native driver, and separately checks which animations ask for it.
+- **[Verified] Checks:** mobile tsc clean; jest 67 suites / 368 tests (17 act warnings remain, all from session/store
+  code, none from animation); `expo export` iOS + Android bundles OK; Expo web preview: with motion on, at ~0.5 s the
+  Income gauge was part drawn (offset 25.0 of 122.5) and month bars at 87 % height, complete by 1.2 s; with reduced
+  motion complete at once; the final Where it went ring looks as before.
+- **[Needs verification]** Real iOS/Android: smoothness (SVG offsets run on the JS thread), and that react-native-svg
+  updates animated dash offsets on device. docs/device-test-script.md §2l steps 5–6 (NOT RUN).
+- **Known limit, proposal only:** animations play when a screen opens; charts below the fold (Reports gauges, Where it
+  went) usually finish before you scroll to them, on web and native alike. Starting them when scrolled into view would
+  fix it.
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).

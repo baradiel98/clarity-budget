@@ -14,6 +14,7 @@ import { PaceChart } from '../ui/PaceChart';
 import { CatPill } from '../ui/CatPill';
 import { CategoryIcon } from '../ui/icons';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { AnimatedCircle, MOTION, useDrawIn } from '../ui/motion';
 import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
 import { rgba, useTheme } from '../ui/theme';
@@ -197,7 +198,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             </View>
             {/* Phase 12C: one ring per budget, what is left under it (tap for Budget) */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.border }}>
-              {budgeted.map((r) => {
+              {budgeted.map((r, ri) => {
                 const over = r.over;
                 const pct = r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
                 const left = Math.abs(r.remainingCents ?? 0);
@@ -206,7 +207,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                   <Pressable key={r.categoryId} testID="home-budget-row" onPress={() => actions.open('/budget')} accessibilityRole="button"
                     accessibilityLabel={tr(`${r.name}: ${formatCents(left, cur)} ${over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`, `${r.name}: ${formatCents(left, cur)} ${over ? 'de más' : 'restantes'}, ${formatCents(r.spentCents, cur)} gastados de ${formatCents(r.budgetCents ?? 0, cur)}`)}
                     style={({ pressed }) => ({ width: '20%', minWidth: 64, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 14, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}>
-                    <Ring pct={over ? 100 : pct} color={col} track={c.surfaceMuted} icon={<CatIcon name={r.icon} color={colors.get(r.categoryId) ?? c.accent} />} />
+                    <Ring index={ri} pct={over ? 100 : pct} color={col} track={c.surfaceMuted} icon={<CatIcon name={r.icon} color={colors.get(r.categoryId) ?? c.accent} />} />
                     <Money cents={left} currency={cur} variant="footnote" color={over ? 'negative' : 'text'} style={{ fontFamily: 'Inter_700Bold' }} />
                     <T variant="caption" color="textSecondary">{over ? tr('over', 'de más') : tr('left', 'quedan')}</T>
                   </Pressable>
@@ -483,13 +484,16 @@ function CatIcon({ name, color }: { name: string | undefined; color: string }) {
 }
 
 /** Phase 12C: a budget ring (share spent), the category icon inside. Decorative: the button's label says it. */
-function Ring({ pct, color, track, icon }: { pct: number; color: string; track: string; icon: ReactNode }) {
+function Ring({ index, pct, color, track, icon }: { index: number; pct: number; color: string; track: string; icon: ReactNode }) {
   const C = 2 * Math.PI * 25;
+  const len = (pct / 100) * C;
+  // Phase 21b (web .h12-ring-pic .fill): sweeps in, each ring 60 ms after the one before (at most 240 ms)
+  const draw = useDrawIn({ delay: Math.min(index, 4) * 60, duration: MOTION.sweep, native: false });
   return (
     <View style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={60} height={60} style={{ position: 'absolute' }}>
         <Circle cx={30} cy={30} r={25} stroke={track} strokeWidth={5} fill="none" />
-        {pct > 0 && <Circle cx={30} cy={30} r={25} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} transform="rotate(-90 30 30)" />}
+        {pct > 0 && <AnimatedCircle testID="home-ring-fill" cx={30} cy={30} r={25} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${len} ${C}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [len, 0] })} transform="rotate(-90 30 30)" />}
       </Svg>
       {icon}
     </View>
