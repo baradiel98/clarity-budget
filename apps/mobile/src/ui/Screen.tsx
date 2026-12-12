@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Ellipsis, Menu, MessageSquareText, Sparkles } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { barStyleOf } from '@clarity/data';
@@ -9,6 +9,7 @@ import { useDemoBanner } from '../state/demo';
 import { reportScroll } from '../state/tabBar';
 import { useData } from '../state/session';
 import { Glass } from './Glass';
+import { createReveal, RevealContext } from './motion';
 import { T } from './Text';
 import { space, useTheme } from './theme';
 
@@ -86,13 +87,16 @@ export function TopActions() {
 export function Screen({ title, subtitle, kicker, right, children, tabBar = true, ...rest }: ScrollViewProps & { title?: string; subtitle?: string; kicker?: string; right?: ReactNode; children: ReactNode; tabBar?: boolean }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const reveal = useMemo(createReveal, []); // Phase 21c: charts start their animation as they scroll into view
   return (
+    <RevealContext.Provider value={reveal}>
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={32}
-        {...(tabBar ? { onScroll: reportScroll } : {})}
+        onScroll={(e) => { if (tabBar) reportScroll(e); reveal.notify(); }}
+        onMomentumScrollEnd={reveal.notify}
         contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingHorizontal: space.lg, paddingBottom: insets.bottom + (tabBar ? 170 : 40), gap: space.lg }}
         {...rest}
       >
@@ -112,5 +116,6 @@ export function Screen({ title, subtitle, kicker, right, children, tabBar = true
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
+    </RevealContext.Provider>
   );
 }

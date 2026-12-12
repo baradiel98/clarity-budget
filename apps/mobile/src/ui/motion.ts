@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { AccessibilityInfo, Animated, Dimensions, Easing, type View } from 'react-native';
+
+type ViewInstance = ComponentRef<typeof View>;
 import { Circle } from 'react-native-svg';
 
 /**
@@ -21,20 +23,32 @@ function watch(): void {
   watching = true;
   AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => { reduced = v; });
 }
+let asking: Promise<boolean> | null = null;
 export async function reduceMotion(): Promise<boolean> {
   watch();
   if (reduced !== null) return reduced;
-  try { reduced = (await AccessibilityInfo.isReduceMotionEnabled?.()) ?? false; } catch { reduced = false; }
-  return reduced;
+  // charts that appear together share one question
+  asking ??= (async () => {
+    try { reduced = (await AccessibilityInfo.isReduceMotionEnabled?.()) ?? false; } catch { reduced = false; }
+    asking = null;
+    return reduced;
+  })();
+  return asking;
 }
 
 /**
- * A value that runs 0 → 1 once, when the chart first appears (as a CSS animation runs once per element).
- * `native`: true for transforms and opacity (UI thread); false for SVG props such as strokeDashoffset.
+ * A value that runs 0 → 1 once, when the chart first comes into view (`start`; see useReveal), as a CSS animation runs
+ * once per element. `native`: true for transforms and opacity (UI thread); false for SVG props such as strokeDashoffset.
+ * Under Reduce Motion it is 1 from the start, in view or not.
  */
-export function useDrawIn({ delay = 0, duration = MOTION.chart, native }: { delay?: number; duration?: number; native: boolean }): Animated.Value {
+export function useDrawIn({ delay = 0, duration = MOTION.chart, native, start = true }: { delay?: number; duration?: number; native: boolean; start?: boolean }): Animated.Value {
   const v = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const ran = useRef(false);
+  // a chart waiting below the fold is still drawn complete at once for Reduce Motion
+  useEffect(() => { let live = true; void reduceMotion().then((still) => { if (live && still) v.setValue(1); }); return () => { live = false; }; }, [v]);
   useEffect(() => {
+    if (!start || ran.current) return;
+    ran.current = true;
     let live = true;
     let run: Animated.CompositeAnimation | null = null;
     void reduceMotion().then((still) => {
@@ -44,10 +58,51 @@ export function useDrawIn({ delay = 0, duration = MOTION.chart, native }: { dela
       run.start();
     });
     return () => { live = false; run?.stop(); v.setValue(1); };
-    // runs once per mount, like the web's CSS animation
+    // runs once, when `start` first turns true
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [start]);
   return v;
+}
+
+/**
+ * Phase 21c: start a chart's animation when it scrolls into view, not when its screen opens. `Screen` provides a
+ * RevealContext and pings it as the page scrolls; outside a Screen (no context) charts start at once.
+ */
+export type Measure = (node: ViewInstance, done: (top: number, height: number) => void) => void;
+export type Reveal = { subscribe: (check: () => void) => () => void; /** tests only; devices use measureInWindow */ measure?: Measure };
+const measureInWindow: Measure = (node, done) => node.measureInWindow?.((_x: number, y: number, _w: number, h: number) => done(y, h));
+export const RevealContext = createContext<Reveal | null>(null);
+
+/** A small ping list: Screen calls `notify` on scroll; each waiting chart re-measures itself. */
+export function createReveal(measure?: Measure): Reveal & { notify: () => void } {
+  const checks = new Set<() => void>();
+  return {
+    subscribe: (check) => { checks.add(check); return () => { checks.delete(check); }; },
+    notify: () => { for (const check of [...checks]) check(); },
+    ...(measure ? { measure } : {}),
+  };
+}
+
+/** The floating tab bar covers about the bottom 60 points; a chart counts as in view once its top is above that. */
+export const TAB_BAR_ROOM = 60;
+export function onScreen(top: number, height: number, windowHeight: number): boolean {
+  return height > 0 && top < windowHeight - TAB_BAR_ROOM && top + height > 0;
+}
+
+/**
+ * Attach `ref` and `onLayout` to a chart's outer View; `seen` turns true (and stays true) once any of it is on screen.
+ * It measures on layout and on each scroll ping until then, and stops listening after.
+ */
+export function useReveal(): { ref: RefObject<ViewInstance | null>; onLayout: () => void; seen: boolean } {
+  const reveal = useContext(RevealContext);
+  const ref = useRef<ViewInstance | null>(null);
+  const [seen, setSeen] = useState(reveal === null || reduced === true);
+  const check = useCallback(() => {
+    const node = ref.current;
+    if (node) (reveal?.measure ?? measureInWindow)(node, (y, h) => { if (onScreen(y, h, Dimensions.get('window').height)) setSeen(true); });
+  }, [reveal]);
+  useEffect(() => (seen || !reveal ? undefined : reveal.subscribe(check)), [seen, reveal, check]);
+  return { ref, onLayout: check, seen };
 }
 
 /**
@@ -79,4 +134,4 @@ export const AnimatedCircle = Animated.createAnimatedComponent(Circle);
  * For tests only. The jest setup (test/setup-motion.ts) sets `true` so screens render their final drawing at once (as
  * Reduce Motion does) and frame ticks do not re-render outside act(); test/motion.test.tsx sets `false` or `null`.
  */
-export function setReducedMotionForTests(v: boolean | null): void { reduced = v; }
+export function setReducedMotionForTests(v: boolean | null): void { reduced = v; asking = null; }

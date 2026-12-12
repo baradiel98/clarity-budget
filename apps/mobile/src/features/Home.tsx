@@ -14,7 +14,7 @@ import { PaceChart } from '../ui/PaceChart';
 import { CatPill } from '../ui/CatPill';
 import { CategoryIcon } from '../ui/icons';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { AnimatedCircle, MOTION, useDrawIn } from '../ui/motion';
+import { AnimatedCircle, MOTION, useDrawIn, useReveal } from '../ui/motion';
 import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
 import { rgba, useTheme } from '../ui/theme';
@@ -488,9 +488,10 @@ function Ring({ index, pct, color, track, icon }: { index: number; pct: number; 
   const C = 2 * Math.PI * 25;
   const len = (pct / 100) * C;
   // Phase 21b (web .h12-ring-pic .fill): sweeps in, each ring 60 ms after the one before (at most 240 ms)
-  const draw = useDrawIn({ delay: Math.min(index, 4) * 60, duration: MOTION.sweep, native: false });
+  const rv = useReveal(); // Phase 21c: once the ring scrolls into view
+  const draw = useDrawIn({ delay: Math.min(index, 4) * 60, duration: MOTION.sweep, native: false, start: rv.seen });
   return (
-    <View style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View ref={rv.ref} onLayout={rv.onLayout} style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={60} height={60} style={{ position: 'absolute' }}>
         <Circle cx={30} cy={30} r={25} stroke={track} strokeWidth={5} fill="none" />
         {pct > 0 && <AnimatedCircle testID="home-ring-fill" cx={30} cy={30} r={25} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${len} ${C}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [len, 0] })} transform="rotate(-90 30 30)" />}

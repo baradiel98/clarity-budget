@@ -12,7 +12,7 @@ import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { useCategoryColors } from '../../src/ui/CatCircle';
 import { Gauge, GrowUp, WeekBars } from '../../src/ui/Charts';
-import { MOTION, useFollow } from '../../src/ui/motion';
+import { MOTION, useFollow, useReveal } from '../../src/ui/motion';
 import { WeeklyBars } from '../../src/ui/WeeklyBars';
 import { Money } from '../../src/ui/Money';
 import { Note } from '../../src/ui/Note';
@@ -49,6 +49,7 @@ export default function ReportsScreen() {
   const showLabel = (i: number) => span === '6' || (v.months.length - 1 - i) % 3 === 0;
   const [axisW, setAxisW] = useState(0);
   const [barsH, setBarsH] = useState(0); // Phase 21: places the dashed guide
+  const barsReveal = useReveal(); // Phase 21c: the month bars rise when they scroll into view
   // the year goes on its own line under the first labelled month and wherever the year changes (as the web marks the
   // first month and Januaries), so a narrow column never clips it
   const labelled = v.months.filter((_, i) => span === '6' || (v.months.length - 1 - i) % 3 === 0);
@@ -89,7 +90,7 @@ export default function ReportsScreen() {
           <Card title={tr('Income and spending', 'Ingresos y gastos')} right={<Legend />}>
             <View style={{ height: 170, paddingTop: 22 }}>
               {/* Phase 21 (as the web): the chosen month lit, the others faded, a dashed guide at its spending */}
-              <View style={{ flex: 1, flexDirection: 'row', gap: 4 }} onLayout={(e) => setBarsH(e.nativeEvent.layout.height)} accessibilityLabel={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')} testID="report-bars">
+              <View style={{ flex: 1, flexDirection: 'row', gap: 4 }} ref={barsReveal.ref} onLayout={(e) => { setBarsH(e.nativeEvent.layout.height); barsReveal.onLayout(); }} accessibilityLabel={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')} testID="report-bars">
                 {v.series.map((p, pi) => {
                   const on = p.month === v.selected;
                   return (
@@ -97,7 +98,7 @@ export default function ReportsScreen() {
                       accessibilityLabel={tr(`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}`)}
                       onPress={() => setPicked(p.month)}
                       style={{ flex: 1, minWidth: 0 }}>
-                      <MonthBars index={pi} on={on} incomePct={(p.incomeCents * 100) / v.max} spendingPct={(Math.max(0, p.spendingCents) * 100) / v.max} income={c.chartPositive} spending={c.chartLine} />
+                      <MonthBars index={pi} start={barsReveal.seen} on={on} incomePct={(p.incomeCents * 100) / v.max} spendingPct={(Math.max(0, p.spendingCents) * 100) / v.max} income={c.chartPositive} spending={c.chartLine} />
                     </Pressable>
                   );
                 })}
@@ -213,11 +214,11 @@ function Key({ color, label }: { color: string; label: string }) {
  * Phase 21b (web .bars.r21): a month's two pill bars. They grow up on first show (40 ms apart) and fade between lit and
  * dim when another month is chosen.
  */
-function MonthBars({ index, on, incomePct, spendingPct, income, spending }: { index: number; on: boolean; incomePct: number; spendingPct: number; income: string; spending: string }) {
+function MonthBars({ index, start, on, incomePct, spendingPct, income, spending }: { index: number; start: boolean; on: boolean; incomePct: number; spendingPct: number; income: string; spending: string }) {
   const lit = useFollow(on ? 1 : 0.28, { duration: 250, native: true });
   const bar = { width: '40%', maxWidth: 16, minHeight: 6, borderRadius: 999, opacity: lit } as const;
   return (
-    <GrowUp index={index} style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, paddingHorizontal: 1 }}>
+    <GrowUp index={index} start={start} style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, paddingHorizontal: 1 }}>
       <Animated.View testID="bar-income" style={[bar, { height: `${incomePct}%`, backgroundColor: income }]} />
       <Animated.View testID="bar-spending" style={[bar, { height: `${spendingPct}%`, backgroundColor: spending }]} />
     </GrowUp>

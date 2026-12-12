@@ -1966,9 +1966,27 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   motion complete at once; the final Where it went ring looks as before.
 - **[Needs verification]** Real iOS/Android: smoothness (SVG offsets run on the JS thread), and that react-native-svg
   updates animated dash offsets on device. docs/device-test-script.md §2l steps 5–6 (NOT RUN).
-- **Known limit, proposal only:** animations play when a screen opens; charts below the fold (Reports gauges, Where it
-  went) usually finish before you scroll to them, on web and native alike. Starting them when scrolled into view would
-  fix it.
+- **SUPERSEDED by Phase 21c:** ~~animations play when a screen opens; charts below the fold finish before you scroll to them~~.
+
+## Phase 21c (2026-12-12): chart animations start when the chart scrolls into view (web + native)
+- **Owner request:** "Start the animations when charts scroll into view". Once per chart; no new dependency.
+- **[Verified implementation] Native:** `motion.ts` adds `RevealContext`/`createReveal`/`useReveal`/`onScreen`
+  (`TAB_BAR_ROOM` 60 pt); `Screen` provides the context and pings it on scroll and momentum end; `useDrawIn` takes
+  `start`. Wired into Gauge, SpendingRing, WeekBars (via `GrowUp start`), Meter, Home `Ring`, Reports month bars.
+  `reduceMotion()` now shares one pending question (two charts appearing together asked twice; caught by a test).
+- **[Verified implementation] Web:** `src/ui/reveal.ts` (`installReveal()` in main.tsx): MutationObserver +
+  IntersectionObserver over `.gauges, .ring-wrap, .wk-col, .bars, .h12-ring-pic, .meter, .hero-meter, .hbar`;
+  `data-reveal="wait"` → `animation: none !important` (refresh.css, no-preference only).
+- **[Decision, rejected approach] Web pause:** pausing animations until in view was rejected: a paused animation never
+  finishes, and several e2e helpers (helpers.ts `tabLabelWorstContrast`, phase10b `settled`, v5tablet, v3planning) wait for
+  every animation to finish. Waiting charts therefore have no animation at all and sit complete; they start 10 % of the
+  viewport before the bottom edge so the complete drawing is not seen before the sweep.
+- **[Verified] Checks:** mobile tsc; jest 67 suites / 372 tests (motion.test.tsx 12, incl. hand-worked `onScreen` edges
+  for a 844-pt window: top 783 in, 784 out); `expo export` iOS + Android OK; Expo web preview: Reports gauge still undrawn
+  (offset 122.52) 2.5 s after opening, drawn 0.15 s / 0.4 s / 1.3 s after scrolling to it (41.31 / 5.73 / 0). Web tsc,
+  eslint; phase21 7/7 (2 new: waits with no animation below the fold, runs `g-sweep` once scrolled to, stays finished;
+  on-screen hero meter animates at once; reduced motion marks nothing).
+- **[Needs verification]** Real devices (measureInWindow timing during fast flings on iOS/Android); Safari.
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).

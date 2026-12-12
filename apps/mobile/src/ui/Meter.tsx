@@ -1,5 +1,5 @@
 import { Animated, View } from 'react-native';
-import { useDrawIn } from './motion';
+import { useDrawIn, useReveal } from './motion';
 import { useTheme } from './theme';
 
 /**
@@ -10,9 +10,10 @@ export function Meter({ pct, over, mark, large, label, testID, tone }: { pct: nu
   const { c } = useTheme();
   const ink = tone === 'ink';
   const h = ink ? 10 : large ? 8 : 6;
-  const grow = useDrawIn({ native: true }); // Phase 21b: the fill grows from the left (web grow-x)
+  const rv = useReveal();
+  const grow = useDrawIn({ native: true, start: rv.seen }); // Phase 21b/c: the fill grows from the left (web grow-x) once in view
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} testID={testID} style={{ height: h, borderRadius: h / 2, backgroundColor: ink ? INK.track : c.surfaceMuted }}>
+    <View ref={rv.ref} onLayout={rv.onLayout} accessible accessibilityRole="image" accessibilityLabel={label} testID={testID} style={{ height: h, borderRadius: h / 2, backgroundColor: ink ? INK.track : c.surfaceMuted }}>
       <Animated.View testID={testID ? `${testID}-fill` : undefined} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, pct)}%`, borderRadius: h / 2, backgroundColor: over ? (ink ? INK.over : c.negative) : ink ? INK.fill : c.accent, transformOrigin: 'left', transform: [{ scaleX: grow }] }} />
       {mark != null && <View style={{ position: 'absolute', top: -3, bottom: -3, left: `${mark}%`, width: 2, marginLeft: -1, borderRadius: 1, backgroundColor: ink ? INK.text : c.textTertiary }} />}
     </View>

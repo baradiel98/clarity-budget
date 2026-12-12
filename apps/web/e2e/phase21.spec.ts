@@ -103,3 +103,41 @@ test('Where it went: rounded segments with gaps; reduced motion draws everything
   const dur = await segs.first().evaluate((e) => getComputedStyle(e).animationDuration);
   expect(dur).toBe('0.001s');
 });
+
+/** Phase 21c: chart animations start as the chart scrolls into view (src/ui/reveal.ts). */
+test('Phase 21c: a chart below the fold waits complete with no animation, then sweeps in as it is scrolled to', async ({ page }) => {
+  await sample(page, 390);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go(page, '/reports');
+  const gauges = page.getByTestId('report-gauges');
+  await expect(gauges).toContainText('Income$1,860.00');
+  const top = (await gauges.boundingBox())!.y;
+  expect(top).toBeGreaterThan(844 * 1.1); // the premise: the gauges start well below the fold on a phone
+  await expect(gauges).toHaveAttribute('data-reveal', 'wait');
+  const fill = gauges.locator('.g-fill').first();
+  expect(await fill.evaluate((e) => e.getAnimations().length)).toBe(0); // nothing runs (or waits) while out of sight
+  expect(await fill.evaluate((e) => getComputedStyle(e).strokeDasharray)).not.toBe('0px, 999px'); // complete, not empty
+  await gauges.scrollIntoViewIfNeeded();
+  await expect(gauges).not.toHaveAttribute('data-reveal', 'wait');
+  expect(await fill.evaluate((e) => e.getAnimations().map((a) => (a as CSSAnimation).animationName))).toEqual(['g-sweep']); // runs now, from the start
+  await fill.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() => scrollTo(0, 0));
+  await gauges.scrollIntoViewIfNeeded();
+  expect(await fill.evaluate((e) => e.getAnimations().map((a) => a.playState))).toEqual(['finished']); // once only: scrolling back does not replay it
+});
+
+test('Phase 21c: a chart on screen when the page opens animates at once; reduced motion marks nothing', async ({ page }) => {
+  await sample(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await go(page, '/budget');
+  const meter = page.locator('.statement.ink .hero-meter');
+  await expect(meter).toBeVisible();
+  expect(await meter.getAttribute('data-reveal')).toBeNull();
+  expect(await meter.locator('span').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('grow-x');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go(page, '/reports');
+  await expect(page.getByTestId('report-gauges')).toContainText('Income$1,860.00');
+  expect(await page.locator('[data-reveal]').count()).toBe(0);
+});

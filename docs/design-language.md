@@ -1027,5 +1027,12 @@ Safe to Spend stays the blue card (Phase 17), Clear bars by default, outlined ta
   bars fade between lit and dim (250 ms). Each runs once per mount. Charts keep their final geometry in their props; only
   a dash offset (SVG, JS thread) or a scale/opacity/translate (native driver) moves. Each Where it went segment's path now
   starts at its own angle so its dash can grow from there (same drawing as before, tested). Reduce Motion / Remove
-  animations: everything drawn at once. Known limit (as the web): charts below the fold usually finish before you scroll
-  to them.
+  animations: everything drawn at once.
+- **Start in view (Phase 21c, web + native):** chart animations start when the chart scrolls into view, not when the page
+  opens, once per chart. Native: `Screen` provides a `RevealContext` and pings it on scroll; `useReveal()` measures the
+  chart (`measureInWindow`) and starts it once its top is above the floating tab bar (window height − 60 pt) and its
+  bottom below the top of the window; until then it is undrawn. Charts outside a `Screen` start at once. Web
+  (`src/ui/reveal.ts`): a chart that appears more than 10 % of the viewport below the fold (or above it) is marked
+  `data-reveal="wait"` and has no animation (it is complete, so printing, tests and "wait for animations" are unaffected);
+  it is unmarked, and its animations run from the start, as it comes within 10 % of the viewport below the bottom edge.
+  Charts on screen at load, hidden ones, and reduced motion are never marked.
