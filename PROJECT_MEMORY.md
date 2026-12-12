@@ -1944,6 +1944,9 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   has no new animations yet (web only). Device steps: `docs/device-test-script.md` §2l (NOT RUN). The known phase3c
   test 9 contrast issue (Phase 19l) is unchanged.
 - **Proposals, not requirements:** native sweep/grow animations; rounding the native This week bars to match web.
+- **[Verified] Deployed (2026-12-12):** owner said "Push"; fast-forward `bba3d6f..5e028a4` to `phase-1` (no tags pushed). Production
+  (`clarity-budget-vzhu.onrender.com`) served build `5e028a4` about 2 minutes later; with sample data the ink Budget hero
+  and the three Reports gauges rendered, with no page errors (phone width, Chromium).
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
