@@ -240,7 +240,7 @@ export function Planning() {
               <div className="catchup-groups">
                 {pastDue.groups.map((g) => (
                   <div key={g.recurringId} className="catchup-group" role="group" aria-labelledby={`cu-${g.recurringId}`} data-testid="catch-up-group">
-                    <h3 className="catchup-name" id={`cu-${g.recurringId}`}>{g.name}{g.items.length > 1 && <span className="faint">{tr(`· ${g.items.length} past due`, `· ${g.items.length} vencido${g.items.length === 1 ? '' : 's'}`)}</span>}</h3>
+                    <h3 className="catchup-name" id={`cu-${g.recurringId}`}>{g.name}{g.items.length > 1 && <span className="faint">{tr(` · ${g.items.length} past due`, ` · ${g.items.length} vencido${g.items.length === 1 ? '' : 's'}`)}</span>}</h3>
                     <ul className="catchup-list">
                       {g.items.map((u) => {
                         const o = u.occurrence!;
