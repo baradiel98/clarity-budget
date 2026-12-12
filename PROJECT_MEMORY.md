@@ -1918,6 +1918,33 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   became `{tr('· N past due')}` ("Electricity· 2 past due"). Keep a leading space inside both strings (or as JSX text
   before `{tr(`). A whole-diff scan found no other case.
 
+## Phase 21 (2026-12-12): references refresh (web + native), no new dependency
+- **Owner request:** make the UI look better using two reference images (pastel dashboards; neutral iOS Budget/Spending
+  screens) and Copilot Money as examples, with readable layouts and nice animations. Research used: Copilot Money help
+  (dashboard tab), 9to5mac and moneywithkatie reviews, Toptal on microinteractions. No calculation, STS, currency,
+  schema or security change; owner decisions kept (Clear bar default, outlined tab icons, Safe to Spend = blue card).
+- **[Confirmed by owner request, design choices mine] What changed:**
+  - Budget hero is a dark "ink" card (web `.statement.ink` via `PageHero tone="ink"`; native hero Card + `Meter tone="ink"`):
+    Wallet chip, "Left to spend" in white, a 10 px meter with a Today mark, spent/budgeted legend, "% of the budget spent".
+    Ink is deliberately not blue, so Safe to Spend stays the one blue card.
+  - Budget rows on phones (≤760 px web) read "$X spent of $Y" (`.row-word`); the budget input is a muted pill.
+  - Reports: pill bars, the chosen month lit (gradient) and the others dimmed, with a dashed guide plus a pill label at
+    its spending; the month equation list became three 270° gauges (Income, Spending, Net; share of the larger side).
+  - Rings ("Where it went", Home budget rings): rounded segment caps with 3 px gaps, a sweep-in animation, and the This week
+    columns grow in with a stagger. Reduced motion draws everything at once (global 1 ms rule); `prefers-contrast: more`
+    drops the Home hero sheen.
+  - Web CSS lives in the new `apps/web/src/styles/refresh.css`, loaded after boardui.css.
+- **[Verified] Checks:** web tsc, mobile tsc, eslint (changed web files) clean; mobile jest 66 suites / 360 tests; new
+  `e2e/phase21.spec.ts` (5 tests, hand-calculated sample amounts: left $720.75, spent $239.25, budget $960.00, 25 %;
+  Nov income $1,860.00, spending $1,723.73, net +$136.27, arc lengths proportional); full web Playwright 555 passed, 10
+  skipped, 1 failed → phase10f "shape and colour" still expected a white Budget statement; updated to assert the exact
+  ink gradient and that it is not the blue (equal strictness); phase10c/10f/21 then 18/18. phase10c Budget/sidebar checks
+  were updated the same way (sidebar check now polls, it raced the theme switch).
+- **[Needs verification]** Native visuals were checked only in the Expo web preview (screenshots), not on a device; native
+  has no new animations yet (web only). Device steps: `docs/device-test-script.md` §2l (NOT RUN). The known phase3c
+  test 9 contrast issue (Phase 19l) is unchanged.
+- **Proposals, not requirements:** native sweep/grow animations; rounding the native This week bars to match web.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**

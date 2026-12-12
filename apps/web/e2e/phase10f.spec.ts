@@ -61,7 +61,9 @@ test('shape and colour (Phase 17): 10 px buttons, 14 px panels, Safe to Spend th
   expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))'); // Phase 17: the blue hero
   expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(255, 255, 255)'); // the other groups stay white
   await go(page, '/budget');
-  expect(await css(page, '.statement', 'background-color')).toBe('rgb(255, 255, 255)');
+  // Phase 21 (references refresh): the Budget statement is the dark "ink" hero, not white; it must still not be the blue card
+  expect(await css(page, '.statement', 'background-image')).toBe('linear-gradient(155deg, rgb(29, 36, 51) 0%, rgb(14, 18, 26) 100%)');
+  expect(await css(page, '.statement', 'background-image')).not.toContain('rgb(36, 87, 214)');
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
   expect(await css(page, '.page-head h1', 'font-size')).toBe('28px'); // Phase 17 page title
 });
