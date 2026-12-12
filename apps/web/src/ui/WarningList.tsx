@@ -1,12 +1,12 @@
 import { AlertTriangle, CircleAlert, Info } from 'lucide-react';
 import type { Warning } from '@clarity/engine';
-import { formatShortDate } from '@clarity/shared';
+import { formatShortDate, tr } from '@clarity/shared';
 import { Money } from './Money';
 
-const GROUPS: { severity: Warning['severity']; title: string }[] = [
-  { severity: 'critical', title: 'Needs action' },
-  { severity: 'warning', title: 'Check these' },
-  { severity: 'info', title: 'For your information' },
+const GROUPS = (): { severity: Warning['severity']; title: string }[] => [
+  { severity: 'critical', title: tr('Needs action', 'Requiere acción') },
+  { severity: 'warning', title: tr('Check these', 'Revisa esto') },
+  { severity: 'info', title: tr('For your information', 'Para tu información') },
 ];
 
 /**
@@ -16,7 +16,7 @@ const GROUPS: { severity: Warning['severity']; title: string }[] = [
 export function WarningList({ warnings, currency }: { warnings: readonly Warning[]; currency: string }) {
   return (
     <div className="stack" style={{ gap: 12 }}>
-      {GROUPS.map((g) => {
+      {GROUPS().map((g) => {
         const list = warnings.filter((w) => w.severity === g.severity);
         if (!list.length) return null;
         return (
@@ -29,7 +29,7 @@ export function WarningList({ warnings, currency }: { warnings: readonly Warning
                   <div className="t">{w.title}</div>
                   <div className="d">{w.detail}</div>
                   {w.items && w.items.length > 1 && (
-                    <ul className="warning-items" aria-label={`All dates for: ${w.title}`}>
+                    <ul className="warning-items" aria-label={tr(`All dates for: ${w.title}`, `Todas las fechas de: ${w.title}`)}>
                       {w.items.map((x, i) => (
                         <li key={`${x.date}-${i}`}><span>{formatShortDate(x.date)}</span><span>{x.label}</span><span className={`num ${x.cents < 0 ? 'neg' : ''}`}><Money cents={x.cents} currency={x.currency ?? currency} /></span></li>
                       ))}

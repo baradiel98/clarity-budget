@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, Fragment, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { isLanguagePref, resolveLanguage, setLocale, type LanguagePref, type Locale } from '@clarity/shared';
+import { setSecurityLanguage } from '@clarity/security';
 
 /**
  * Phase 20: the app language (System / English / Español), as on the web. Kept on this device (SecureStore, as the
@@ -22,6 +23,7 @@ export const deviceLanguageTag = (): string | undefined => {
 function apply(pref: LanguagePref): Locale {
   const l = resolveLanguage(pref, deviceLanguageTag());
   setLocale(l);
+  setSecurityLanguage(l);
   return l;
 }
 

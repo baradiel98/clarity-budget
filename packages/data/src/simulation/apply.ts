@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { ID, ISODate, TableName, WorkspaceData } from '@clarity/shared';
 import { addTransaction, CommandError, setOccurrenceException, type Ctx } from '../commands';
 import { applyOps, type Op } from '../ops';
@@ -68,7 +69,7 @@ export function applyScenario(
     try {
       const { ops, created } = editOps({ data: copy, now, today, newId }, e);
       const bad = disallowedOps(ops);
-      if (bad.length) { issues.push({ editId: e.id, field: 'internal', message: `This change would touch ${bad.map((b) => b.table).join(', ')}, which a scenario may not change.` }); continue; }
+      if (bad.length) { issues.push({ editId: e.id, field: 'internal', message: tr(`This change would touch ${bad.map((b) => b.table).join(', ')}, which a scenario may not change.`, `Este cambio tocaría ${bad.map((b) => b.table).join(', ')}, que un escenario no puede cambiar.`) }); continue; }
       copy = applyOps(copy, ops);
       createdIds.set(e.id, created);
       if (e.kind === 'skip' || e.kind === 'move' || e.kind === 'setAmount') editedOccurrences.add(occurrenceKeyOf(e.recurringId, e.originalDate));

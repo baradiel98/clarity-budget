@@ -5,7 +5,7 @@ import { Alert, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { HOUSEHOLD_UI, NET_WORTH_UI as UI, netWorthChangeLine, netWorthDirection, netWorthView, ownerFilters, restoreHolding, deleteHolding, type NetWorthGroup, type NetWorthPoint, type OwnerFilter } from '@clarity/data';
 import { Chip } from '../src/ui/Chip';
-import { DESTINATIONS, formatCents, formatShortDate, HOLDING_KIND_LABEL } from '@clarity/shared';
+import { DESTINATIONS, formatCents, formatShortDate, HOLDING_KIND_LABEL, tr } from '@clarity/shared';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
@@ -38,8 +38,8 @@ export default function NetWorthScreen() {
   const add = () => router.push(owner === 'all' || owner === 'shared' ? ('/holding' as never) : ({ pathname: '/holding', params: { owner } } as never));
   const edit = (id: string) => router.push({ pathname: '/holding', params: { id } } as never);
   const remove = (id: string, name: string) => Alert.alert(UI.removeConfirm(name), undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Remove', style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteHolding(ctx, id), { undoLabel: `Removed ${name}` }); if (r.ok) toast({ message: `Removed ${name}`, action: { label: 'Undo', run: () => void store.undo() } }); } },
+    { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
+    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteHolding(ctx, id), { undoLabel: tr(`Removed ${name}`, `Se quitó ${name}`) }); if (r.ok) toast({ message: tr(`Removed ${name}`, `Se quitó ${name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); } },
   ]);
 
   return (
@@ -53,14 +53,14 @@ export default function NetWorthScreen() {
         </View>
       )}
       <Card testID="nw-hero">
-        <T variant="callout" color="textTertiary" testID="nw-whose">{owner === 'all' ? 'Net worth' : `Net worth · ${ownerLabel}`}</T>
+        <T variant="callout" color="textTertiary" testID="nw-whose">{owner === 'all' ? tr('Net worth', 'Patrimonio neto') : tr(`Net worth · ${ownerLabel}`, `Patrimonio neto · ${ownerLabel}`)}</T>
         <Money cents={v.netCents} currency={cur} variant="hero" splitCents testID="nw-total" numberOfLines={1} adjustsFontSizeToFit />
         <ChangeChip v={v} />
         {v.trend.points.length > 1 && <Chart points={v.trend.points} currency={cur} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 20, marginTop: 12 }}>
-          <Figure k="You own" cents={v.assetsCents} cur={cur} testID="nw-assets" />
-          <Figure k="You owe" cents={v.debtsCents} cur={cur} testID="nw-debts" />
-          <Figure k="Cash minus card debt" cents={v.liquidCents} cur={cur} testID="nw-liquid" />
+          <Figure k={tr('You own', 'Lo que tienes')} cents={v.assetsCents} cur={cur} testID="nw-assets" />
+          <Figure k={tr('You owe', 'Lo que debes')} cents={v.debtsCents} cur={cur} testID="nw-debts" />
+          <Figure k={tr('Cash minus card debt', 'Efectivo menos deuda de tarjetas')} cents={v.liquidCents} cur={cur} testID="nw-liquid" />
         </View>
       </Card>
       <Button title={UI.add} onPress={add} testID="nw-add" />
@@ -75,8 +75,8 @@ export default function NetWorthScreen() {
         </Card>
       ) : (
         <>
-          <Side title="What you own" testID="nw-own" total={v.assetsCents} groups={v.groups.filter((g) => g.side === 'asset')} cur={cur} today={today} onUpdate={edit} showOwner={owner === 'all'} />
-          <Side title="What you owe" testID="nw-owe" total={v.debtsCents} groups={v.groups.filter((g) => g.side === 'debt')} cur={cur} today={today} onUpdate={edit} showOwner={owner === 'all'} />
+          <Side title={tr('What you own', 'Lo que tienes')} testID="nw-own" total={v.assetsCents} groups={v.groups.filter((g) => g.side === 'asset')} cur={cur} today={today} onUpdate={edit} showOwner={owner === 'all'} />
+          <Side title={tr('What you owe', 'Lo que debes')} testID="nw-owe" total={v.debtsCents} groups={v.groups.filter((g) => g.side === 'debt')} cur={cur} today={today} onUpdate={edit} showOwner={owner === 'all'} />
         </>
       )}
       {v.closed.length > 0 && (
@@ -87,8 +87,8 @@ export default function NetWorthScreen() {
           {showClosed && v.closed.map((h) => (
             <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 }}>
               <View style={{ flex: 1 }}><T>{h.name}</T><T variant="footnote" color="textTertiary">{HOLDING_KIND_LABEL[h.kind]}</T></View>
-              <LinkButton title="Restore" accessibilityLabel={`Restore ${h.name}`} onPress={() => void run((ctx) => restoreHolding(ctx, h.id), { undoLabel: 'Restore' })} />
-              <LinkButton title="Remove" color="negative" accessibilityLabel={`Remove ${h.name}`} onPress={() => remove(h.id, h.name)} />
+              <LinkButton title={tr('Restore', 'Restaurar')} accessibilityLabel={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} onPress={() => void run((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })} />
+              <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove ${h.name}`, `Quitar ${h.name}`)} onPress={() => remove(h.id, h.name)} />
             </View>
           ))}
         </Card>
@@ -111,7 +111,7 @@ function Side({ title, testID, total, groups, cur, today, onUpdate, showOwner }:
   const { c } = useTheme();
   return (
     <Card title={title} right={<Money cents={total} currency={cur} style={{ fontFamily: FONT.semibold }} />} testID={testID}>
-      {groups.length === 0 && <T color="textSecondary">Nothing yet.</T>}
+      {groups.length === 0 && <T color="textSecondary">{tr('Nothing yet.', 'Aún no hay nada.')}</T>}
       {groups.map((g) => (
         <View key={g.key} testID={`nw-group-${g.key}`} style={{ marginTop: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: c.border }}>
@@ -123,16 +123,16 @@ function Side({ title, testID, total, groups, cur, today, onUpdate, showOwner }:
             const body = (
               <>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T numberOfLines={1} style={{ flexShrink: 1 }}>{it.name}</T>{it.archived && <Badge label="Archived" />}</View>
-                  <T variant="footnote" color={it.stale ? 'warning' : 'textTertiary'}>{holding ? UI.asOf(it.asOf!, today, !!it.stale) : 'Account balance'}{showOwner && it.owner ? ` · ${it.owner}` : ''}</T>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T numberOfLines={1} style={{ flexShrink: 1 }}>{it.name}</T>{it.archived && <Badge label={tr('Archived', 'Archivado')} />}</View>
+                  <T variant="footnote" color={it.stale ? 'warning' : 'textTertiary'}>{holding ? UI.asOf(it.asOf!, today, !!it.stale) : tr('Account balance', 'Saldo de la cuenta')}{showOwner && it.owner ? ` · ${it.owner}` : ''}</T>
                 </View>
                 <Money cents={it.cents} currency={cur} style={{ fontFamily: FONT.semibold }} />
-                {holding && <T color="accent" style={{ fontFamily: FONT.semibold }}>Update</T>}
+                {holding && <T color="accent" style={{ fontFamily: FONT.semibold }}>{tr('Update', 'Actualizar')}</T>}
               </>
             );
             const style = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 56, paddingVertical: 8 };
             return holding
-              ? <Pressable key={it.id} testID={`nw-item-${it.id}`} accessibilityRole="button" accessibilityLabel={`Update ${it.name}, ${formatCents(it.cents, cur)}`} onPress={() => onUpdate(it.id)} style={({ pressed }) => [style, { opacity: pressed ? 0.6 : 1 }]}>{body}</Pressable>
+              ? <Pressable key={it.id} testID={`nw-item-${it.id}`} accessibilityRole="button" accessibilityLabel={tr(`Update ${it.name}, ${formatCents(it.cents, cur)}`, `Actualizar ${it.name}, ${formatCents(it.cents, cur)}`)} onPress={() => onUpdate(it.id)} style={({ pressed }) => [style, { opacity: pressed ? 0.6 : 1 }]}>{body}</Pressable>
               : <View key={it.id} testID={`nw-item-${it.id}`} style={style}>{body}</View>;
           })}
         </View>
@@ -153,7 +153,7 @@ function Chart({ points, currency }: { points: NetWorthPoint[]; currency: string
   const y = (v: number) => top + (1 - (v - lo) / (hi - lo)) * (H - top - bottom);
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.netCents).toFixed(1)}`).join(' ');
   const first = points[0]!, last = points[points.length - 1]!;
-  const label = `Net worth from ${formatCents(first.netCents, currency)} on ${formatShortDate(first.date)} to ${formatCents(last.netCents, currency)} today`;
+  const label = tr(`Net worth from ${formatCents(first.netCents, currency)} on ${formatShortDate(first.date)} to ${formatCents(last.netCents, currency)} today`, `Patrimonio neto de ${formatCents(first.netCents, currency)} el ${formatShortDate(first.date)} a ${formatCents(last.netCents, currency)} hoy`);
   return (
     <View testID="nw-chart" accessible accessibilityRole="image" accessibilityLabel={label} style={{ marginTop: 12 }} onLayout={(e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width))}>
       <View style={{ height: H }}>
@@ -167,7 +167,7 @@ function Chart({ points, currency }: { points: NetWorthPoint[]; currency: string
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <T variant="caption" color="textTertiary">{formatShortDate(first.date)}</T>
-        <T variant="caption" color="textTertiary">Today</T>
+        <T variant="caption" color="textTertiary">{tr('Today', 'Hoy')}</T>
       </View>
     </View>
   );

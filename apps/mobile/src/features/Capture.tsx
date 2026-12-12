@@ -3,7 +3,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, type CaptureItem } from '@clarity/data';
-import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr, onLocale } from '@clarity/shared';
 import { captureStore } from '../state/capture';
 import { Check as CheckRow } from './Welcome';
 import { Button } from '../ui/Button';
@@ -18,13 +18,16 @@ import { AmountNote } from '../ui/AmountNote';
  * (packages/capture). Reading happens on the device; nothing is saved until approved.
  */
 const MAX_CHARS = 4000;
-const EXAMPLES = [
-  'Yesterday I spent $45 at Walmart on groceries, $18 at Starbucks for coffee, and today I paid $65 for gas at Shell.',
-  'Received my paycheck of $1,850 today.',
-  'Paid $300 toward my credit card today.',
-];
-const KIND_LABEL: Record<DraftKind, string> = { expense: 'Expense', income: 'Income', refund: 'Refund', transfer: 'Transfer' };
-const SOURCE: Record<string, string> = { words: 'from your words', memory: 'used before', rule: 'suggested', default: 'your default', carried: 'from earlier', later: 'from later', none: 'not mentioned', description: 'your words' };
+const EXAMPLES__ = () => ([
+  tr('Yesterday I spent $45 at Walmart on groceries, $18 at Starbucks for coffee, and today I paid $65 for gas at Shell.', 'Ayer gasté $45 en Walmart en supermercado, $18 en Starbucks en café, y hoy pagué $65 de gasolina en Shell.'),
+  tr('Received my paycheck of $1,850 today.', 'Hoy recibí mi sueldo de $1,850.'),
+  tr('Paid $300 toward my credit card today.', 'Hoy pagué $300 a mi tarjeta de crédito.'),
+]);
+let EXAMPLES = EXAMPLES__();
+const KIND_LABEL__ = (): Record<DraftKind, string> => ({ expense: tr('Expense', 'Gasto'), income: tr('Income', 'Ingreso'), refund: tr('Refund', 'Reembolso'), transfer: tr('Transfer', 'Transferencia') });
+let KIND_LABEL: Record<DraftKind, string> = KIND_LABEL__();
+const SOURCE__ = (): Record<string, string> => ({ words: tr('from your words', 'según tus palabras'), memory: tr('used before', 'usado antes'), rule: tr('suggested', 'sugerido'), default: tr('your default', 'tu predeterminado'), carried: tr('from earlier', 'de antes'), later: tr('from later', 'de después'), none: tr('not mentioned', 'no mencionado'), description: tr('your words', 'tus palabras') });
+let SOURCE: Record<string, string> = SOURCE__();
 
 export function captureContext(data: WorkspaceData, today: string): CaptureContext {
   return { today, currency: data.settings.baseCurrency, categories: data.categories, accounts: data.accounts, defaultAccountId: data.settings.defaultAccountId, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions };
@@ -76,7 +79,7 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
   const read = async () => {
     const text = st.text.trim();
     if (!text) return;
-    if (text.length > MAX_CHARS) { captureStore.set({ error: `That is more than ${MAX_CHARS.toLocaleString()} characters. Split it into smaller messages.` }); return; }
+    if (text.length > MAX_CHARS) { captureStore.set({ error: tr(`That is more than ${MAX_CHARS.toLocaleString()} characters. Split it into smaller messages.`, `Son más de ${MAX_CHARS.toLocaleString()} caracteres. Divídelo en mensajes más cortos.`) }); return; }
     setReading(true);
     try {
       const raw = await localInterpreter.interpret(text, ctx);
@@ -85,9 +88,9 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
       const notUnderstood = (raw as { notUnderstood?: string[] }).notUnderstood ?? [];
       const stamp = Date.now().toString(36);
       const drafts = parsed.drafts.map((d, i) => ({ ...d, id: `${stamp}-${i}` }));
-      captureStore.set((s) => ({ drafts: [...s.drafts, ...drafts], notUnderstood, error: drafts.length === 0 && notUnderstood.length === 0 ? 'Clarity couldn’t find any amounts in that. Include the amount, like “$12 at Target”.' : null, text: drafts.length ? '' : s.text }));
+      captureStore.set((s) => ({ drafts: [...s.drafts, ...drafts], notUnderstood, error: drafts.length === 0 && notUnderstood.length === 0 ? tr('Clarity couldn’t find any amounts in that. Include the amount, like “$12 at Target”.', 'Clarity no encontró ningún monto. Incluye el monto, como “$12 en Target”.') : null, text: drafts.length ? '' : s.text }));
     } catch {
-      captureStore.set({ error: 'Something went wrong while reading that. Your text is still here: try again, or add it manually.' });
+      captureStore.set({ error: tr('Something went wrong while reading that. Your text is still here: try again, or add it manually.', 'Algo salió mal al leerlo. Tu texto sigue aquí: inténtalo de nuevo o agrégalo a mano.') });
     } finally {
       setReading(false);
     }
@@ -100,19 +103,19 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
     setSaving(true);
     const err = await approve(inputs as CaptureItem[]);
     setSaving(false);
-    if (err) { captureStore.set({ error: `Nothing was saved: ${err} Your drafts are still here.` }); return; }
+    if (err) { captureStore.set({ error: tr(`Nothing was saved: ${err} Your drafts are still here.`, `No se guardó nada: ${err} Tus borradores siguen aquí.`) }); return; }
     captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: s.saved + inputs.length }));
   };
 
   return (
     <View style={{ gap: 14 }}>
       <View style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.accentSoft, padding: 14, gap: 10 }}>
-        <Input testID="capture-text" accessibilityLabel="Describe what you spent, earned or paid" value={st.text} onChangeText={(t) => captureStore.set({ text: t, error: null })}
-          placeholder="Tell me what you spent, earned, or paid today…" multiline style={{ minHeight: 96, paddingTop: 12, textAlignVertical: 'top', borderWidth: 0, paddingHorizontal: 0 }} />
+        <Input testID="capture-text" accessibilityLabel={tr('Describe what you spent, earned or paid', 'Describe lo que gastaste, ganaste o pagaste')} value={st.text} onChangeText={(t) => captureStore.set({ text: t, error: null })}
+          placeholder={tr('Tell me what you spent, earned, or paid today…', 'Cuéntame lo que gastaste, ganaste o pagaste hoy…')} multiline style={{ minHeight: 96, paddingTop: 12, textAlignVertical: 'top', borderWidth: 0, paddingHorizontal: 0 }} />
         {!st.text && st.drafts.length === 0 && (
           <View style={{ gap: 8 }}>
             {EXAMPLES.map((x) => (
-              <Pressable key={x} accessibilityRole="button" accessibilityLabel={`Example: ${x}`} onPress={() => captureStore.set({ text: x })} style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 10 }}>
+              <Pressable key={x} accessibilityRole="button" accessibilityLabel={tr(`Example: ${x}`, `Ejemplo: ${x}`)} onPress={() => captureStore.set({ text: x })} style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 10 }}>
                 <T variant="footnote" color="textSecondary">{x}</T>
               </Pressable>
             ))}
@@ -120,33 +123,33 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <ShieldCheck size={14} color={c.positive} />
-          <T variant="caption" color="textTertiary" style={{ flex: 1 }}>Read on this device. Nothing is sent anywhere.</T>
+          <T variant="caption" color="textTertiary" style={{ flex: 1 }}>{tr('Read on this device. Nothing is sent anywhere.', 'Se lee en este dispositivo. No se envía nada a ningún lado.')}</T>
         </View>
-        <Button testID="capture-read" title={reading ? 'Reading…' : 'Prepare'} busy={reading} disabled={!st.text.trim()} onPress={() => void read()} />
+        <Button testID="capture-read" title={reading ? tr('Reading…', 'Leyendo…') : tr('Prepare', 'Preparar')} busy={reading} disabled={!st.text.trim()} onPress={() => void read()} />
       </View>
 
       {st.error && (
         <View accessibilityRole="alert" style={{ backgroundColor: c.negativeSoft, borderRadius: 12, padding: 12, gap: 8 }}>
           <T color="negative">{st.error}</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button small kind="secondary" title="Try again" onPress={() => void read()} />
-            <Button small kind="ghost" title="Add manually" onPress={onAddManually} />
+            <Button small kind="secondary" title={tr('Try again', 'Intentar de nuevo')} onPress={() => void read()} />
+            <Button small kind="ghost" title={tr('Add manually', 'Agregar a mano')} onPress={onAddManually} />
           </View>
         </View>
       )}
       {st.notUnderstood.length > 0 && (
-        <T variant="footnote" color="textSecondary" testID="not-understood">No amount found in {st.notUnderstood.map((x) => `“${x}”`).join(', ')}. Add the amount and prepare again, or add it manually.</T>
+        <T variant="footnote" color="textSecondary" testID="not-understood">{tr(`No amount found in ${st.notUnderstood.map((x) => `“${x}”`).join(', ')}. Add the amount and prepare again, or add it manually.`, `No se encontró un monto en ${st.notUnderstood.map((x) => `“${x}”`).join(', ')}. Agrega el monto y prepara otra vez, o agrégalo manualmente.`)}</T>
       )}
 
       {st.drafts.length > 0 && (
         <View style={{ gap: 12 }}>
           <View testID="capture-summary" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-            <T style={{ fontFamily: FONT.semibold }}>{st.drafts.length} draft{st.drafts.length === 1 ? '' : 's'}</T>
-            {totals.out > 0 && <T color="textSecondary">{formatCents(totals.out, cur)} out</T>}
-            {totals.in > 0 && <T color="positive">{formatCents(totals.in, cur)} in</T>}
-            {totals.moved > 0 && <T color="textSecondary">{formatCents(totals.moved, cur)} moved</T>}
+            <T style={{ fontFamily: FONT.semibold }}>{tr(`${st.drafts.length} draft${st.drafts.length === 1 ? '' : 's'}`, `${st.drafts.length} ${st.drafts.length === 1 ? 'borrador' : 'borradores'}`)}</T>
+            {totals.out > 0 && <T color="textSecondary">{tr(`${formatCents(totals.out, cur)} out`, `${formatCents(totals.out, cur)} salen`)}</T>}
+            {totals.in > 0 && <T color="positive">{tr(`${formatCents(totals.in, cur)} in`, `${formatCents(totals.in, cur)} entran`)}</T>}
+            {totals.moved > 0 && <T color="textSecondary">{tr(`${formatCents(totals.moved, cur)} moved`, `${formatCents(totals.moved, cur)} movidos`)}</T>}
           </View>
-          <T variant="caption" color="textTertiary">Drafts don’t change your balances, budget or Safe to Spend until you approve them.</T>
+          <T variant="caption" color="textTertiary">{tr('Drafts don’t change your balances, budget or Safe to Spend until you approve them.', 'Los borradores no cambian tus saldos, tu presupuesto ni Disponible para gastar hasta que los apruebes.')}</T>
           {batch.notes.map((n) => (
             <View key={n} testID="capture-batch-note" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.surfaceMuted, borderRadius: 10, padding: 10 }}>
               <Info size={14} color={c.textSecondary} />
@@ -157,14 +160,14 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
             <DraftCard key={d.id} d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} today={today} cur={cur} busy={saving || !!disabled}
               onChange={(p) => update(d.id, p)} onRemove={() => captureStore.set((s) => ({ drafts: s.drafts.filter((x) => x.id !== d.id) }))} onApprove={() => void doApprove([d.id])} />
           ))}
-          <Button testID="approve-all" title={ready.length === st.drafts.length ? `Approve all ${ready.length}` : `Approve ${ready.length} ready`} disabled={ready.length === 0 || saving || disabled} busy={saving} onPress={() => void doApprove(ready.map((d) => d.id))} />
-          <Button kind="ghost" title="Discard all" onPress={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })} />
+          <Button testID="approve-all" title={ready.length === st.drafts.length ? tr(`Approve all ${ready.length}`, `Aprobar los ${ready.length}`) : tr(`Approve ${ready.length} ready`, `Aprobar ${ready.length} listos`)} disabled={ready.length === 0 || saving || disabled} busy={saving} onPress={() => void doApprove(ready.map((d) => d.id))} />
+          <Button kind="ghost" title={tr('Discard all', 'Descartar todo')} onPress={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })} />
         </View>
       )}
       {st.saved > 0 && st.drafts.length === 0 && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.positiveSoft, borderRadius: 12, padding: 12 }}>
           <Check size={16} color={c.positive} />
-          <T color="positive" testID="capture-saved">Saved {st.saved} transaction{st.saved === 1 ? '' : 's'} from Capture.</T>
+          <T color="positive" testID="capture-saved">{tr(`Saved ${st.saved} transaction${st.saved === 1 ? '' : 's'} from Capture.`, `${st.saved === 1 ? 'Se guardó 1 movimiento' : `Se guardaron ${st.saved} movimientos`} desde Capturar.`)}</T>
         </View>
       )}
     </View>
@@ -184,35 +187,35 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
   const label = d.merchant || KIND_LABEL[d.kind];
 
   return (
-    <View testID="draft" accessibilityLabel={`Draft: ${label}`} style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, borderLeftWidth: 3, borderLeftColor: blocking.length ? c.warning : c.positive, padding: 14, gap: 12 }}>
+    <View testID="draft" accessibilityLabel={tr(`Draft: ${label}`, `Borrador: ${label}`)} style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, borderLeftWidth: 3, borderLeftColor: blocking.length ? c.warning : c.positive, padding: 14, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <T variant="footnote" color={blocking.length ? 'warning' : 'positive'} style={{ fontFamily: FONT.semibold, flex: 1 }}>{blocking.length ? 'Needs attention' : 'Ready'}</T>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Remove draft ${label}`} onPress={onRemove} hitSlop={10}><Trash2 size={18} color={c.textTertiary} /></Pressable>
+        <T variant="footnote" color={blocking.length ? 'warning' : 'positive'} style={{ fontFamily: FONT.semibold, flex: 1 }}>{blocking.length ? tr('Needs attention', 'Requiere atención') : tr('Ready', 'Listo')}</T>
+        <Pressable accessibilityRole="button" accessibilityLabel={tr(`Remove draft ${label}`, `Quitar borrador ${label}`)} onPress={onRemove} hitSlop={10}><Trash2 size={18} color={c.textTertiary} /></Pressable>
       </View>
       <T variant="footnote" color="textSecondary" style={{ fontStyle: 'italic' }}>“{d.sourceText}”</T>
-      <Choices label="Type" value={d.kind} options={(Object.keys(KIND_LABEL) as DraftKind[]).map((k) => ({ value: k, label: d.role === 'card_payment' && k === 'transfer' ? 'Card payment' : KIND_LABEL[k] }))}
+      <Choices label={tr('Type', 'Tipo')} value={d.kind} options={(Object.keys(KIND_LABEL) as DraftKind[]).map((k) => ({ value: k, label: d.role === 'card_payment' && k === 'transfer' ? tr('Card payment', 'Pago de tarjeta') : KIND_LABEL[k] }))}
         onChange={(kind) => onChange({ kind, kindUnclear: false, role: kind === 'transfer' ? d.role ?? 'transfer' : null, categoryId: kind === 'transfer' ? null : d.categoryId, splits: kind === 'expense' ? d.splits : [] })} />
       {d.kind !== 'transfer' && (
-        <Field label={`${d.kind === 'income' ? 'From' : 'Merchant'}${d.merchant && d.merchantSource ? ` · ${SOURCE[d.merchantSource]}` : ''}`}>
-          <Input accessibilityLabel="Merchant" value={d.merchant} onChangeText={(t) => onChange({ merchant: t, merchantSource: 'words' })} invalid={blocking.some((i) => i.field === 'merchant')} />
+        <Field label={`${d.kind === 'income' ? tr('From', 'De') : tr('Merchant', 'Comercio')}${d.merchant && d.merchantSource ? ` · ${SOURCE[d.merchantSource]}` : ''}`}>
+          <Input accessibilityLabel={tr('Merchant', 'Comercio')} value={d.merchant} onChangeText={(t) => onChange({ merchant: t, merchantSource: 'words' })} invalid={blocking.some((i) => i.field === 'merchant')} />
         </Field>
       )}
-      <Field label="Amount">
-        <Input accessibilityLabel="Amount" keyboardType="decimal-pad" value={amountText} onChangeText={(v) => { setAmountText(v); const x = parseAmountInput(v, cur); onChange({ amountCents: x !== null && x > 0 ? x : null, approximate: false, currency: cur }); }} invalid={blocking.some((i) => i.field === 'amount')} />
+      <Field label={tr('Amount', 'Monto')}>
+        <Input accessibilityLabel={tr('Amount', 'Monto')} keyboardType="decimal-pad" value={amountText} onChangeText={(v) => { setAmountText(v); const x = parseAmountInput(v, cur); onChange({ amountCents: x !== null && x > 0 ? x : null, approximate: false, currency: cur }); }} invalid={blocking.some((i) => i.field === 'amount')} />
         <AmountNote text={amountText} currency={cur} />
       </Field>
-      <DateField label={`Date${d.date && d.dateSource ? ` · ${SOURCE[d.dateSource]}` : ''}`} value={d.date ?? today} onChange={(date) => onChange({ date, dateSource: 'words', dateAmbiguous: false, dateText: null })} />
+      <DateField label={tr(`Date${d.date && d.dateSource ? ` · ${SOURCE[d.dateSource]}` : ''}`, `Fecha${d.date && d.dateSource ? ` · ${SOURCE[d.dateSource]}` : ''}`)} value={d.date ?? today} onChange={(date) => onChange({ date, dateSource: 'words', dateAmbiguous: false, dateText: null })} />
       {/* Phase 4A.8 (N3): a confirmed returned card payment has no category (as in the Add form) */}
       {d.kind !== 'transfer' && d.splits.length === 0 && !chosenReturnOf(d, ctx) && (
-        <Choices label={`Category${d.categoryId && d.categorySource ? ` · ${SOURCE[d.categorySource]}` : ''}`} value={d.categoryId} options={cats.map((x) => ({ value: x.id, label: x.name }))} onChange={(v) => onChange({ categoryId: v, categorySource: 'words', categoryWords: null })} />
+        <Choices label={tr(`Category${d.categoryId && d.categorySource ? ` · ${SOURCE[d.categorySource]}` : ''}`, `Categoría${d.categoryId && d.categorySource ? ` · ${SOURCE[d.categorySource]}` : ''}`)} value={d.categoryId} options={cats.map((x) => ({ value: x.id, label: x.name }))} onChange={(v) => onChange({ categoryId: v, categorySource: 'words', categoryWords: null })} />
       )}
       {d.splits.map((s, i) => (
-        <Choices key={i} label={`${s.label || `Part ${i + 1}`} · ${formatCents(s.amountCents, cur)}`} value={s.categoryId} options={cats.map((x) => ({ value: x.id, label: x.name }))}
+        <Choices key={i} label={`${s.label || tr(`Part ${i + 1}`, `Parte ${i + 1}`)} · ${formatCents(s.amountCents, cur)}`} value={s.categoryId} options={cats.map((x) => ({ value: x.id, label: x.name }))}
           onChange={(v) => onChange({ splits: d.splits.map((x, j) => (j === i ? { ...x, categoryId: v } : x)) })} />
       ))}
-      <Choices label={d.kind === 'transfer' ? 'From account' : `Account${d.accountId && d.accountSource ? ` · ${SOURCE[d.accountSource]}` : ''}`} value={d.accountId} options={accounts.map((a) => ({ value: a.id, label: a.name }))} onChange={(v) => onChange({ accountId: v, accountSource: 'words', accountWords: null })} />
+      <Choices label={d.kind === 'transfer' ? tr('From account', 'Desde la cuenta') : tr(`Account${d.accountId && d.accountSource ? ` · ${SOURCE[d.accountSource]}` : ''}`, `Cuenta${d.accountId && d.accountSource ? ` · ${SOURCE[d.accountSource]}` : ''}`)} value={d.accountId} options={accounts.map((a) => ({ value: a.id, label: a.name }))} onChange={(v) => onChange({ accountId: v, accountSource: 'words', accountWords: null })} />
       {d.kind === 'transfer' && (
-        <Choices label={d.role === 'card_payment' ? 'Card paid' : 'To account'} value={d.toAccountId} options={accounts.filter((a) => a.id !== d.accountId).map((a) => ({ value: a.id, label: a.name }))} onChange={(v) => onChange({ toAccountId: v, toAccountWords: null })} />
+        <Choices label={d.role === 'card_payment' ? tr('Card paid', 'Tarjeta pagada') : tr('To account', 'A la cuenta')} value={d.toAccountId} options={accounts.filter((a) => a.id !== d.accountId).map((a) => ({ value: a.id, label: a.name }))} onChange={(v) => onChange({ toAccountId: v, toAccountWords: null })} />
       )}
       <ReturnCheck d={d} data={data} ctx={ctx} cur={cur} onChange={onChange} />
       <OccurrenceCheck d={d} ctx={ctx} onChange={onChange} />
@@ -220,7 +223,7 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
         <View key={i.code} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.warningSoft, borderRadius: 10, padding: 10 }}>
           <AlertTriangle size={14} color={c.warning} />
           <T variant="footnote" color="warning" style={{ flex: 1 }}>{i.message}</T>
-          {i.confirmable && <Button small kind="secondary" title={i.code === 'duplicate' ? 'Keep it' : 'Confirm'} onPress={() => onChange({ acknowledged: [...d.acknowledged, i.code] })} />}
+          {i.confirmable && <Button small kind="secondary" title={i.code === 'duplicate' ? tr('Keep it', 'Mantenerlo') : tr('Confirm', 'Confirmar')} onPress={() => onChange({ acknowledged: [...d.acknowledged, i.code] })} />}
         </View>
       ))}
       {notes.map((i) => (
@@ -229,7 +232,7 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
           <T variant="footnote" color="textSecondary" style={{ flex: 1 }}>{i.message}</T>
         </View>
       ))}
-      <Button small kind="secondary" title="Approve" accessibilityLabel={`Approve ${label}`} disabled={blocking.length > 0 || busy} onPress={onApprove} />
+      <Button small kind="secondary" title={tr('Approve', 'Aprobar')} accessibilityLabel={tr(`Approve ${label}`, `Aprobar ${label}`)} disabled={blocking.length > 0 || busy} onPress={onApprove} />
     </View>
   );
 }
@@ -275,7 +278,14 @@ function ReturnCheck({ d, data, ctx, cur, onChange }: { d: CaptureDraft; data: W
       <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{RETURN_CHECK_TITLE}</T>
       {options.map((m) => opt(m.txId, matchOptionView(m, d.amountCents ?? 0, data, cur).label))}
       {opt('separate', RETURN_SEPARATE_LABEL)}
-      <T variant="caption" color="textSecondary" testID={chosen ? 'capture-return-note' : undefined}>{chosen ? matchOptionView(chosen, d.amountCents ?? 0, data, cur).note : RETURN_DECIDE_HINT.replace('Close without saving and decide later', 'Leave this draft and decide later')}</T>
+      <T variant="caption" color="textSecondary" testID={chosen ? 'capture-return-note' : undefined}>{chosen ? matchOptionView(chosen, d.amountCents ?? 0, data, cur).note : RETURN_DECIDE_HINT.replace(tr('Close without saving and decide later', 'Cierra sin guardar y decide después'), tr('Leave this draft and decide later', 'Deja este borrador y decide después'))}</T>
     </View>
   );
 }
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  EXAMPLES = EXAMPLES__();
+  KIND_LABEL = KIND_LABEL__();
+  SOURCE = SOURCE__();
+});

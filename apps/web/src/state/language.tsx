@@ -1,5 +1,6 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { getLocale, isLanguagePref, languageTag, resolveLanguage, setLocale, type LanguagePref, type Locale } from '@clarity/shared';
+import { setSecurityLanguage } from '@clarity/security';
 
 /**
  * Phase 20: the app language (System / English / Español). Kept on this device in localStorage, not in the encrypted
@@ -22,6 +23,7 @@ const deviceTag = () => (typeof navigator !== 'undefined' ? navigator.language :
 function apply(pref: LanguagePref): Locale {
   const l = resolveLanguage(pref, deviceTag());
   setLocale(l);
+  setSecurityLanguage(l);
   document.documentElement.lang = languageTag(l);
   return l;
 }

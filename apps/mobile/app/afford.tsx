@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engineInput, whatIfRecordLabel } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
-import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD } from '@clarity/shared';
+import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr } from '@clarity/shared';
 import { HANDOFF_FILLED } from '@clarity/ask';
 import { useHandoffOnce } from '../src/state/ask';
 import { setAddPrefill, setWhatIfSeed } from '../src/state/nav';
@@ -37,7 +37,7 @@ export default function Afford() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-        <LinkButton title="Close" color="textSecondary" onPress={() => router.back()} />
+        <LinkButton title={tr('Close', 'Cerrar')} color="textSecondary" onPress={() => router.back()} />
         <T variant="headline" accessibilityRole="header">{TERMS.canIAfford}</T>
         <View style={{ width: 44 }} />
       </View>
@@ -47,21 +47,21 @@ export default function Afford() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {data.accounts.filter((a) => !a.archived).map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}
         </ScrollView>
-        <DateField label="When" value={date} minimum={today} onChange={setDate} testID="afford-date" />
+        <DateField label={tr('When', 'Cuándo')} value={date} minimum={today} onChange={setDate} testID="afford-date" />
         {r && (
           <Card>
             <T variant="title2" color={tone} testID="afford-headline">{r.headline}</T>
             {r.verdict !== 'unverified' && <>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
-              <View><T variant="caption" color="textTertiary">{TERMS.safeToSpend} now</T><Money cents={r.before.cents} currency={cur} variant="headline" /></View>
-              <View style={{ alignItems: 'flex-end' }}><T variant="caption" color="textTertiary">Safe to Spend after</T><Money cents={r.after.cents} currency={cur} variant="headline" color={r.after.cents < 0 ? 'negative' : 'text'} /></View>
+              <View><T variant="caption" color="textTertiary">{tr(`${TERMS.safeToSpend} now`, `${TERMS.safeToSpend} ahora`)}</T><Money cents={r.before.cents} currency={cur} variant="headline" /></View>
+              <View style={{ alignItems: 'flex-end' }}><T variant="caption" color="textTertiary">{tr('Safe to Spend after', 'Disponible para gastar después')}</T><Money cents={r.after.cents} currency={cur} variant="headline" color={r.after.cents < 0 ? 'negative' : 'text'} /></View>
             </View>
-            <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>New lowest point: {formatShortDate(r.after.lowPoint.date)}</T>
+            <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>{tr(`New lowest point: ${formatShortDate(r.after.lowPoint.date)}`, `Nuevo punto más bajo: ${formatShortDate(r.after.lowPoint.date)}`)}</T>
             </>}
-            {r.verdict === 'no' && <T color="negative">You'd be short {/* engine value */}<Money cents={r.shortfallCents} currency={cur} color="negative" />.</T>}
+            {r.verdict === 'no' && <T color="negative">{tr('You\'d be short', 'Te faltarían')} {/* engine value */}<Money cents={r.shortfallCents} currency={cur} color="negative" />.</T>}
             <T variant="footnote" color="textSecondary" testID="afford-scope">{r.scope}</T>
             {r.notes.map((n) => <T key={n} variant="footnote" color="textSecondary">{n}</T>)}
-            <T variant="caption" color="textTertiary" style={{ marginTop: 6 }}>This is a what-if. Nothing has been saved.</T>
+            <T variant="caption" color="textTertiary" style={{ marginTop: 6 }}>{tr('This is a what-if. Nothing has been saved.', 'Esto es una simulación. No se guardó nada.')}</T>
           </Card>
         )}
       </ScrollView>
@@ -69,7 +69,7 @@ export default function Afford() {
         <Keypad value={amount} onChange={setAmount} />
         {/* Phase 5B.2 (D1): carry this purchase into What-if, in memory only; nothing is recorded */}
         <Button title={WHATIF_FROM_AFFORD} kind="secondary" disabled={!r} testID="afford-whatif" onPress={() => { setWhatIfSeed({ id: 'afford', kind: 'purchase', accountId, date, amountCents: cents, label: whatIfRecordLabel('', 'purchase') }); router.replace('/what-if'); }} />
-        <Button title="Add as transaction" kind="secondary" disabled={!r} onPress={() => { setAddPrefill({ kind: 'expense', amountCents: cents, accountId, date }); router.replace('/add'); }} />
+        <Button title={tr('Add as transaction', 'Agregar como movimiento')} kind="secondary" disabled={!r} onPress={() => { setAddPrefill({ kind: 'expense', amountCents: cents, accountId, date }); router.replace('/add'); }} />
       </View>
     </View>
   );

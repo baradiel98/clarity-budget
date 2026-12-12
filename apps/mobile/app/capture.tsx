@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -35,23 +36,23 @@ export default function CaptureScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
-        <LinkButton title="Close" color="textSecondary" onPress={() => router.back()} />
-        <T variant="headline" accessibilityRole="header">Clarity Capture</T>
+        <LinkButton title={tr('Close', 'Cerrar')} color="textSecondary" onPress={() => router.back()} />
+        <T variant="headline" accessibilityRole="header">{tr('Clarity Capture', 'Clarity Capture')}</T>
         <View style={{ width: 52 }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 14 }}>
-        <T color="textSecondary">Tell Clarity what you spent. We’ll organize it for you.</T>
-        {demo && <T variant="footnote" color="textTertiary">Sample data: approving is turned off in demo mode.</T>}
+        <T color="textSecondary">{tr('Tell Clarity what you spent. We’ll organize it for you.', 'Dile a Clarity lo que gastaste. Nosotros lo organizamos.')}</T>
+        {demo && <T variant="footnote" color="textTertiary">{tr('Sample data: approving is turned off in demo mode.', 'Datos de ejemplo: aprobar está desactivado en el modo de ejemplo.')}</T>}
         <CaptureView
           data={data}
           today={today}
           disabled={demo}
           onAddManually={() => router.push('/add')}
           approve={async (inputs) => {
-            const r = await run((ctx) => saveCaptured(ctx, inputs), { undoLabel: `Captured ${inputs.length}` }); // Phase 4A.7: returns recorded as returns
+            const r = await run((ctx) => saveCaptured(ctx, inputs), { undoLabel: tr(`Captured ${inputs.length}`, `Capturados: ${inputs.length}`) }); // Phase 4A.7: returns recorded as returns
             if (!r.ok) return r.errors.map((e) => e.message).join(' ');
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            toast({ message: inputs.length === 1 ? 'Saved 1 transaction' : `Saved ${inputs.length} transactions`, action: { label: 'Undo', run: () => void store.undo() } });
+            toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
             return null;
           }}
         />

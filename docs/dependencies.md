@@ -60,3 +60,6 @@ react-dom, motion, lucide-react, @fontsource-variable/nunito, vite, @vitejs/plug
 
 ## Phase 20a (Spanish)
 No new dependency. Translations are typed TypeScript dictionaries (`packages/shared/src/i18n.ts`, `terms.es.ts`, `apps/landing/src/copy.ts`); the device language comes from `navigator.languages` (web) and `Intl.DateTimeFormat().resolvedOptions().locale` (native), so expo-localization is not needed.
+
+## Phase 20b (Spanish everywhere)
+No new dependency. Spanish input for Ask and Capture uses fixed phrase tables in TypeScript; the mobile Spanish scan reuses the web detector's word list (`apps/web/e2e/spanishWords.ts`).

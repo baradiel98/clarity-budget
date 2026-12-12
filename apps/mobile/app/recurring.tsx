@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createRecurring, previewScheduleDates, updateRecurring, type RecurringInput } from '@clarity/data';
 import { nextScheduleDate } from '@clarity/engine';
-import { addDays, centsToDecimalString, formatWeekdayDate, parseAmountInput, parseISO, type DayOfMonth, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type WeekendRule } from '@clarity/shared';
+import { addDays, centsToDecimalString, formatWeekdayDate, parseAmountInput, parseISO, type DayOfMonth, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type WeekendRule, tr } from '@clarity/shared';
 import { Check } from '../src/features/Welcome';
 import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
 import { DayChips } from '../src/ui/DayChips';
@@ -69,11 +69,11 @@ export default function RecurringForm() {
   const preview = freq === 'once' ? [] : previewScheduleDates(draftSchedule(), weekendRule, today, 3);
   const save = async () => {
     const cents = parseAmountInput(amount, cur);
-    if ((amountType === 'fixed' || amountType === 'variable') && !cents) return setError('Enter an amount.');
-    if (freq === 'twice' && d1 === d2) return setError('Choose two different days.');
+    if ((amountType === 'fixed' || amountType === 'variable') && !cents) return setError(tr('Enter an amount.', 'Escribe un monto.'));
+    if (freq === 'twice' && d1 === d2) return setError(tr('Choose two different days.', 'Elige dos días distintos.'));
     const schedule: Schedule = draftSchedule();
     const amt: RecurringAmount = amountType === 'fixed' || amountType === 'variable' ? { type: amountType, cents: cents! } : { type: amountType };
-    const input: RecurringInput = { name: name.trim() || (kind === 'income' ? 'Income' : 'Bill'), kind, accountId, ...(isTransfer && toAccountId ? { toAccountId } : {}), categoryId: isTransfer ? null : categoryId, schedule, amount: amt, weekendRule };
+    const input: RecurringInput = { name: name.trim() || (kind === 'income' ? tr('Income', 'Ingreso') : tr('Bill', 'Factura')), kind, accountId, ...(isTransfer && toAccountId ? { toAccountId } : {}), categoryId: isTransfer ? null : categoryId, schedule, amount: amt, weekendRule };
     if (proposal) {
       // Phase 8D: checked against the records as they are now; an equivalent item stops it, a similar one needs a tick
       const ck = checkScheduleProposal(proposal, { name: input.name, kind, accountId }, { transactions: store.data.transactions, accounts: store.data.accounts, recurring: store.data.recurring, today });
@@ -92,8 +92,8 @@ export default function RecurringForm() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-        <LinkButton title="Cancel" color="textSecondary" onPress={cancel} testID="recurring-cancel" />
-        <T variant="headline" accessibilityRole="header">{proposal ? SCHEDULE_PROPOSAL_UI.title : item ? `Edit ${item.name}` : kind === 'income' ? 'Add income' : isTransfer ? 'Add transfer' : 'Add bill'}</T>
+        <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={cancel} testID="recurring-cancel" />
+        <T variant="headline" accessibilityRole="header">{proposal ? SCHEDULE_PROPOSAL_UI.title : item ? tr(`Edit ${item.name}`, `Editar ${item.name}`) : kind === 'income' ? tr('Add income', 'Agregar ingreso') : isTransfer ? tr('Add transfer', 'Agregar transferencia') : tr('Add bill', 'Agregar factura')}</T>
         <View style={{ width: 52 }} />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 16, paddingBottom: 24 }}>
@@ -104,48 +104,48 @@ export default function RecurringForm() {
           </View>
         )}
         {!item && kind !== 'income' && (
-          <Segmented label="Kind" value={kind} onChange={setKind} options={isTransfer ? [{ value: 'savings', label: 'Savings' }, { value: 'transfer', label: 'Transfer / card' }] : [{ value: 'bill', label: 'Bill' }, { value: 'subscription', label: 'Subscription' }]} />
+          <Segmented label={tr('Kind', 'Tipo')} value={kind} onChange={setKind} options={isTransfer ? [{ value: 'savings', label: tr('Savings', 'Ahorros') }, { value: 'transfer', label: tr('Transfer / card', 'Transferencia / tarjeta') }] : [{ value: 'bill', label: tr('Bill', 'Factura') }, { value: 'subscription', label: tr('Subscription', 'Suscripción') }]} />
         )}
-        <Field label="Name"><Input value={name} onChangeText={setName} placeholder={kind === 'income' ? 'Paycheck' : isTransfer ? 'Savings, Card payment' : 'Rent, Phone'} accessibilityLabel="Name" /></Field>
+        <Field label={tr('Name', 'Nombre')}><Input value={name} onChangeText={setName} placeholder={kind === 'income' ? tr('Paycheck', 'Sueldo') : isTransfer ? tr('Savings, Card payment', 'Ahorros, Pago de tarjeta') : tr('Rent, Phone', 'Renta, Teléfono')} accessibilityLabel={tr('Name', 'Nombre')} /></Field>
         {proposal && !nameRecognized(name, proposal) && <T variant="footnote" color="textSecondary" testID="proposal-renamed">{SCHEDULE_PROPOSAL_UI.renamed(proposal.payee)}</T>}
-        <Field label={kind === 'income' ? 'Paid into' : 'From account'}>
+        <Field label={kind === 'income' ? tr('Paid into', 'Se deposita en') : tr('From account', 'Desde la cuenta')}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{accounts.map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}</ScrollView>
         </Field>
         {isTransfer && (
-          <Field label="To account">
+          <Field label={tr('To account', 'A la cuenta')}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{accounts.filter((a) => a.id !== accountId).map((a) => <Chip key={a.id} label={a.name} on={a.id === toAccountId} onPress={() => setToAccountId(a.id)} />)}</ScrollView>
           </Field>
         )}
         {!isTransfer && (
-          <Field label="Category">
+          <Field label={tr('Category', 'Categoría')}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{data.categories.filter((x) => !x.archived && x.kind === (kind === 'income' ? 'income' : 'expense')).map((x) => <Chip key={x.id} label={x.name} on={x.id === categoryId} onPress={() => setCategoryId(x.id)} />)}</ScrollView>
           </Field>
         )}
-        <Field label="Amount" hint={amountType === 'variable' ? 'Uses your estimate until there is history, then the average of the last 3 payments.' : amountType === 'unknown' ? 'Counts as $0 until you add an amount. Clarity never invents income.' : amountType === 'card_full_balance' ? 'Pays whatever the card owes that day.' : undefined}>
-          <Segmented label="Amount type" value={amountType} onChange={setAmountType} options={[{ value: 'fixed', label: 'Fixed' }, { value: 'variable', label: 'Varies' }, ...(kind === 'income' ? [{ value: 'unknown' as const, label: "Don't know" }] : []), ...(isTransfer && toCard ? [{ value: 'card_full_balance' as const, label: 'Full balance' }] : [])]} />
+        <Field label={tr('Amount', 'Monto')} hint={amountType === 'variable' ? tr('Uses your estimate until there is history, then the average of the last 3 payments.', 'Usa tu estimación hasta que haya historial; después, el promedio de los últimos 3 pagos.') : amountType === 'unknown' ? tr('Counts as $0 until you add an amount. Clarity never invents income.', 'Cuenta como $0 hasta que agregues un monto. Clarity nunca inventa ingresos.') : amountType === 'card_full_balance' ? tr('Pays whatever the card owes that day.', 'Paga lo que deba la tarjeta ese día.') : undefined}>
+          <Segmented label={tr('Amount type', 'Tipo de monto')} value={amountType} onChange={setAmountType} options={[{ value: 'fixed', label: tr('Fixed', 'Fijo') }, { value: 'variable', label: tr('Varies', 'Variable') }, ...(kind === 'income' ? [{ value: 'unknown' as const, label: tr('Don\'t know', 'No lo sé') }] : []), ...(isTransfer && toCard ? [{ value: 'card_full_balance' as const, label: tr('Full balance', 'Saldo total') }] : [])]} />
           {(amountType === 'fixed' || amountType === 'variable') && <Input value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" />}
           {(amountType === 'fixed' || amountType === 'variable') && <AmountNote text={amount} currency={cur} />}
         </Field>
-        <Field label="How often">
+        <Field label={tr('How often', 'Frecuencia')}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {([['once', 'One time'], ['weekly', 'Weekly'], ['biweekly', 'Every 2 weeks'], ['twice', 'Twice a month'], ['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['yearly', 'Yearly']] as [Freq, string][]).map(([v, l]) => <Chip key={v} label={l} on={freq === v} onPress={() => setFreq(v)} />)}
+            {([['once', tr('One time', 'Una vez')], ['weekly', tr('Weekly', 'Semanal')], ['biweekly', tr('Every 2 weeks', 'Cada 2 semanas')], ['twice', tr('Twice a month', 'Dos veces al mes')], ['monthly', tr('Monthly', 'Mensual')], ['quarterly', tr('Quarterly', 'Trimestral')], ['yearly', tr('Yearly', 'Anual')]] as [Freq, string][]).map(([v, l]) => <Chip key={v} label={l} on={freq === v} onPress={() => setFreq(v)} />)}
           </ScrollView>
         </Field>
         {freq === 'twice' ? (
           <>
-            <Field label={kind === 'income' ? 'First payday' : 'First date'}><DayChips value={d1} onChange={setD1} label="First day of the month" testID="twice-d1" /></Field>
-            <Field label={kind === 'income' ? 'Second payday' : 'Second date'}><DayChips value={d2} onChange={setD2} label="Second day of the month" testID="twice-d2" /></Field>
+            <Field label={kind === 'income' ? tr('First payday', 'Primer día de pago') : tr('First date', 'Primera fecha')}><DayChips value={d1} onChange={setD1} label={tr('First day of the month', 'Primer día del mes')} testID="twice-d1" /></Field>
+            <Field label={kind === 'income' ? tr('Second payday', 'Segundo día de pago') : tr('Second date', 'Segunda fecha')}><DayChips value={d2} onChange={setD2} label={tr('Second day of the month', 'Segundo día del mes')} testID="twice-d2" /></Field>
           </>
         ) : (
-          <Field label={freq === 'once' ? 'Date' : 'Next date'}><DateField label="Date" value={date} onChange={setDate} /></Field>
+          <Field label={freq === 'once' ? tr('Date', 'Fecha') : tr('Next date', 'Próxima fecha')}><DateField label={tr('Date', 'Fecha')} value={date} onChange={setDate} /></Field>
         )}
-        {(freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && <Check label="Always on the last day of the month" value={lastDay} onChange={setLastDay} />}
+        {(freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && <Check label={tr('Always on the last day of the month', 'Siempre el último día del mes')} value={lastDay} onChange={setLastDay} />}
         {freq !== 'once' && (
-          <Field label="If it falls on a weekend">
-            <Segmented label="Weekend rule" value={weekendRule} onChange={setWeekendRule} options={[{ value: 'none', label: 'Keep date' }, { value: 'before', label: 'Friday before' }, { value: 'after', label: 'Monday after' }]} />
+          <Field label={tr('If it falls on a weekend', 'Si cae en fin de semana')}>
+            <Segmented label={tr('Weekend rule', 'Regla de fin de semana')} value={weekendRule} onChange={setWeekendRule} options={[{ value: 'none', label: tr('Keep date', 'Mantener fecha') }, { value: 'before', label: tr('Friday before', 'Viernes anterior') }, { value: 'after', label: tr('Monday after', 'Lunes siguiente') }]} />
           </Field>
         )}
-        {preview.length > 0 && <T variant="footnote" color="textSecondary" testID="schedule-preview">{kind === 'income' ? 'Next paydays' : 'Next dates'}: {preview.map((x) => formatWeekdayDate(x)).join(' · ')}</T>}
+        {preview.length > 0 && <T variant="footnote" color="textSecondary" testID="schedule-preview">{kind === 'income' ? tr('Next paydays', 'Próximos días de pago') : tr('Next dates', 'Próximas fechas')}: {preview.map((x) => formatWeekdayDate(x)).join(' · ')}</T>}
         {confirmNeeded && (
           <View testID="proposal-confirm" style={{ gap: 8 }}>
             <T color="warning" accessibilityRole="alert">{confirmNeeded}</T>
@@ -154,7 +154,7 @@ export default function RecurringForm() {
         )}
         {error && <T color="negative" accessibilityRole="alert" testID="recurring-error">{error}</T>}
       </ScrollView>
-      <View style={{ padding: 16, paddingBottom: insets.bottom + 12 }}><Button title="Save" onPress={() => void save()} testID="recurring-save" /></View>
+      <View style={{ padding: 16, paddingBottom: insets.bottom + 12 }}><Button title={tr('Save', 'Guardar')} onPress={() => void save()} testID="recurring-save" /></View>
     </View>
   );
 }

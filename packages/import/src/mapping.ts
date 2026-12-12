@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { ColumnMapping, DateFormat, DecimalSeparator } from '@clarity/shared';
 import { detectDateFormats, detectDecimalSeparator, looksLikeAmount, looksLikeDate } from './normalize';
 import type { RawTable } from './parsers';
@@ -45,9 +46,9 @@ export function guessMapping(table: RawTable): MappingGuess {
   const problems: string[] = [];
   const start = findTableStart(table);
   const rows = table.rows.slice(start).filter((r) => r.some((c) => c !== ''));
-  if (rows.length === 0) return { hasHeader: false, headers: [], columns: null, dateFormats: [], decimalSeparator: '.', problems: ['The file has no rows.'] };
+  if (rows.length === 0) return { hasHeader: false, headers: [], columns: null, dateFormats: [], decimalSeparator: '.', problems: [tr('The file has no rows.', 'El archivo no tiene filas.')] };
   const hasHeader = isHeaderRow(rows[0]!, rows[1]);
-  const headers = hasHeader ? rows[0]!.map((h) => h.trim()) : rows[0]!.map((_, i) => `Column ${i + 1}`);
+  const headers = hasHeader ? rows[0]!.map((h) => h.trim()) : rows[0]!.map((_, i) => tr(`Column ${i + 1}`, `Columna ${i + 1}`));
   const body = (hasHeader ? rows.slice(1) : rows).slice(0, 200);
   const width = headers.length;
   const col = (i: number) => body.map((r) => r[i] ?? '');
@@ -81,9 +82,9 @@ export function guessMapping(table: RawTable): MappingGuess {
     description = best;
   }
 
-  if (date < 0) problems.push('Could not find a date column.');
-  if (description < 0) problems.push('Could not find a description column.');
-  if (amount < 0 && (debit < 0 || credit < 0)) problems.push('Could not find an amount column (or debit and credit columns).');
+  if (date < 0) problems.push(tr('Could not find a date column.', 'No se encontró una columna de fecha.'));
+  if (description < 0) problems.push(tr('Could not find a description column.', 'No se encontró una columna de descripción.'));
+  if (amount < 0 && (debit < 0 || credit < 0)) problems.push(tr('Could not find an amount column (or debit and credit columns).', 'No se encontró una columna de monto (ni columnas de cargo y abono).'));
 
   const columns: ColumnMapping | null =
     date >= 0 && description >= 0 && (amount >= 0 || (debit >= 0 && credit >= 0))

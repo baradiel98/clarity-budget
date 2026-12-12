@@ -1861,7 +1861,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Translated in 20a:** shared terms + dates + amount messages; web shell (nav, banners, shortcuts, update banner, error
   screen), Home, Settings main page, pace words, bank-today card; native tabs, Home, Settings, Preferences, demo banner;
   the landing page.
-- **NOT yet translated (later 20 phases):** engine sentences (STS caption, "Next after…", explanations, warnings),
+- **SUPERSEDED by Phase 20b (everything below is now translated):** ~~NOT yet translated~~ engine sentences (STS caption, "Next after…", explanations, warnings),
   sample-data names, `boot.js`/`index.html` boot text, Welcome, Lock, Onboarding, every other screen and dialog (incl.
   Settings dialogs). A Spanish user currently sees these in English.
 - **Tests:** shared `phase20-i18n.test.ts` (7), web `e2e/phase20a.spec.ts` (4), native `test/language.test.tsx` (3).
@@ -1871,10 +1871,45 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   samples the thumb every frame and requires every position to be on Home or on Budget (never between) and on Budget
   by the 3rd frame after the route changes. Passes 25/25; a 140 ms slide would still fail it.
 
+## Phase 20b (2026-12-12): Spanish everywhere (web, mobile, shared packages) + Spanish input for Ask and Capture
+- **Owner request (CONFIRMED):** "check everything is running ok and make sure every single part is spanish, I saw some
+  parts in spanglish". **NEEDS NATIVE-SPEAKER REVIEW before release** (all Spanish written by me, unreviewed).
+- **Done (verified by tests):** every web screen and dialog, every mobile screen, boot screen (`public/boot.js` reads
+  `clarity.language`, else the browser language) and `<noscript>`, engine/insights/data/import/simulation sentences,
+  validation and conflict messages, Ask answers, Capture review notes, sample data (built in the current language),
+  explanations ("¿Por qué este número?", Detalles del día), import-undo text. The import worker gets the locale with each
+  message (it has its own module state).
+- **Category names: display-only localization** (`localizeWorkspace` in `packages/data/src/localize.ts`, applied in both
+  apps' `useData()`): default category names show in the current language; stored data is unchanged. User-typed names
+  (merchants, accounts, own categories) are never translated. CSV export headers stay English (a file format, not UI).
+- **Spanish input (limited coverage, say so if asked):** Ask (`packages/ask/src/spanish.ts`) and Capture
+  (`packages/capture/src/spanish.ts`) rewrite Spanish grammar words with fixed phrase tables into the English the existing
+  rules know; names and amounts pass through untouched; answers/drafts show the user's original Spanish text. It covers
+  the suggested questions/examples and common variants (dates "15 de diciembre", "el mes pasado", "gasté $45 en Walmart",
+  "me pagaron", splits "$70 de supermercado"), not free-form Spanish. No AI, no network. The intent-rule example lists in
+  `intents.ts` (not shown in the UI) stay English. Spanish done-claim check in `validate.ts` mirrors the English strictness.
+- **Glossary additions:** Left to spend → "Queda por gastar" (NOT "Disponible para gastar", which is Safe to Spend only) ·
+  Posted → Procesado · Pending → Pendiente · transaction → movimiento · Insights → Análisis · What-if badge → Simulación ·
+  Paycheck → Sueldo · Net worth → Patrimonio neto · in credit → a favor · Owed → Adeudado · Done → Listo · Income (kind)
+  → Ingreso, Income/Spending (totals) → Ingresos/Gastos · biometric labels: Face ID/Touch ID kept, "reconocimiento
+  facial", "huella digital".
+- **Left English on purpose:** product names (Clarity, Clarity Capture), Face ID/Touch ID, file formats, the passkey's OS
+  credential name "Clarity unlock" (web), date-format option values (MM/DD/YYYY), SQL/IDs.
+- **Detectors (keep them; extend when adding screens):** web `e2e/phase20b.spec.ts` crawls every route in Spanish at
+  1280 and 390 px (FOUND 0); word list in `e2e/spanishWords.ts` (DOM-free, shared). Mobile `test/spanish-scan.test.tsx`
+  renders 30 screens + archive review + recovery key + every "¿Por qué este número?" on Home/Planning + Day details in
+  Spanish (34 tests) and has a control test proving the scan finds English on the English Home.
+- **Tooling lesson:** module-level strings must be live (`let X = X__(); onLocale(...)`) or getters, or they freeze in
+  the language at import time. In RNTL here `fireEvent.press` is async: await it inside `act`, or later renders go blank.
+  In `it.each`, a 3rd parameter without a default makes jest wait for a `done` callback (30 s timeouts).
+- **Tests added/changed:** ask `spanish.test.ts` (6) + Spanish claims in `integrity.test.ts`; capture `spanish.test.ts`
+  (5); data Spanish undo text in `statement-matching`/`transfer-settlement`; mobile `spanish-scan.test.tsx` (34);
+  mobile `reconciliation.test.tsx` reads the preview as one string or pieces (same expected text).
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
   Latin America / US Spanish (es-419, decimals typed with a point); "Safe to Spend" = **"Disponible para gastar"**.
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
-- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → 19h bar glass on controls (done) → Spanish (infra + landing + shell/Home done in 20a; then the rest).
+- **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → 19h bar glass on controls (done) → Spanish (infra + landing + shell/Home done in 20a; everything else in 20b).

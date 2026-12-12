@@ -1,5 +1,5 @@
 import { merchantKey, normalizeDescription } from '@clarity/engine';
-import { addDays, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction } from '@clarity/shared';
+import { addDays, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type RecurringItem, type Transaction, tr, onLocale } from '@clarity/shared';
 import { detectRecurringPayments } from './recurring';
 import { insightResolver, markOf, type InsightMark, type InsightStates } from './state';
 import { compare, joinList, lastMonthTarget, medianCents, monthsBefore, monthShortLabel, spendingAccountRecords, SPENDING_RULES } from './spending';
@@ -60,18 +60,25 @@ export const UNUSUAL_RULES = {
 } as const;
 
 export type UnusualKind = 'duplicate' | 'large' | 'new_payee' | 'frequency';
-export const UNUSUAL_TITLE = 'Unusual activity';
-export const UNUSUAL_INTRO = 'Recorded transactions that stand out from your own recorded history. This doesn’t mean anything is wrong: it can only compare with what you have recorded or imported, and spending that was never entered isn’t included.';
-export const UNUSUAL_KIND_LABEL: Record<UnusualKind, string> = {
-  duplicate: 'Possible duplicate',
-  large: 'Unusually large',
-  new_payee: 'Large first purchase',
-  frequency: 'More often than usual',
-};
-export const UNUSUAL_INSUFFICIENT_TITLE = 'Not enough recorded history yet';
-export const UNUSUAL_INSUFFICIENT = `Clarity needs more recorded history to tell what is unusual: ${UNUSUAL_RULES.large.minHistory} earlier purchases from a payee, ${UNUSUAL_RULES.newPayee.minHistory} purchases over ${UNUSUAL_RULES.newPayee.minHistoryMonths} months, or ${UNUSUAL_RULES.frequency.minHistoryMonths} earlier months with recorded transactions. Possible duplicates are still checked.`;
-export const UNUSUAL_NONE_TITLE = 'Nothing unusual in your recent records';
-export const UNUSUAL_NONE = `Nothing recorded in the last ${UNUSUAL_RULES.recentDays} days stands out from your recorded history, and no possible duplicates were found.`;
+const UNUSUAL_TITLE__ = () => (tr('Unusual activity', 'Actividad inusual'));
+export let UNUSUAL_TITLE = UNUSUAL_TITLE__();
+const UNUSUAL_INTRO__ = () => (tr('Recorded transactions that stand out from your own recorded history. This doesn’t mean anything is wrong: it can only compare with what you have recorded or imported, and spending that was never entered isn’t included.', 'Movimientos registrados que destacan frente a tu propio historial registrado. No significa que algo esté mal: solo puede comparar con lo que registraste o importaste, y los gastos que nunca se ingresaron no se incluyen.'));
+export let UNUSUAL_INTRO = UNUSUAL_INTRO__();
+const UNUSUAL_KIND_LABEL__ = (): Record<UnusualKind, string> => ({
+  duplicate: tr('Possible duplicate', 'Posible duplicado'),
+  large: tr('Unusually large', 'Inusualmente grande'),
+  new_payee: tr('Large first purchase', 'Primera compra grande'),
+  frequency: tr('More often than usual', 'Más seguido de lo usual'),
+});
+export let UNUSUAL_KIND_LABEL: Record<UnusualKind, string> = UNUSUAL_KIND_LABEL__();
+const UNUSUAL_INSUFFICIENT_TITLE__ = () => (tr('Not enough recorded history yet', 'Todavía no hay suficiente historial registrado'));
+export let UNUSUAL_INSUFFICIENT_TITLE = UNUSUAL_INSUFFICIENT_TITLE__();
+const UNUSUAL_INSUFFICIENT__ = () => (tr(`Clarity needs more recorded history to tell what is unusual: ${UNUSUAL_RULES.large.minHistory} earlier purchases from a payee, ${UNUSUAL_RULES.newPayee.minHistory} purchases over ${UNUSUAL_RULES.newPayee.minHistoryMonths} months, or ${UNUSUAL_RULES.frequency.minHistoryMonths} earlier months with recorded transactions. Possible duplicates are still checked.`, `Clarity necesita más historial registrado para saber qué es inusual: ${UNUSUAL_RULES.large.minHistory} compras anteriores a un beneficiario, ${UNUSUAL_RULES.newPayee.minHistory} compras en ${UNUSUAL_RULES.newPayee.minHistoryMonths} meses, o ${UNUSUAL_RULES.frequency.minHistoryMonths} meses anteriores con movimientos registrados. Los posibles duplicados se revisan de todos modos.`));
+export let UNUSUAL_INSUFFICIENT = UNUSUAL_INSUFFICIENT__();
+const UNUSUAL_NONE_TITLE__ = () => (tr('Nothing unusual in your recent records', 'Nada inusual en tus registros recientes'));
+export let UNUSUAL_NONE_TITLE = UNUSUAL_NONE_TITLE__();
+const UNUSUAL_NONE__ = () => (tr(`Nothing recorded in the last ${UNUSUAL_RULES.recentDays} days stands out from your recorded history, and no possible duplicates were found.`, `Nada registrado en los últimos ${UNUSUAL_RULES.recentDays} días destaca frente a tu historial registrado, y no se encontraron posibles duplicados.`));
+export let UNUSUAL_NONE = UNUSUAL_NONE__();
 
 export interface UnusualEvidence { transactionId: ID; date: ISODate; dateText: string; label: string; amountText: string; accountName: string; note?: string }
 
@@ -174,7 +181,7 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
   const resolve = insightResolver(states);
   const mk = (key: string, fingerprint: string, txIds: readonly ID[], period?: string) => { const { hidden: _h, ...m } = markOf(resolve, key, fingerprint, txIds, period); return m; };
   const curOf = new Map(input.accounts.map((a) => [a.id, a.currency] as const));
-  const accountName = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Account';
+  const accountName = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? tr('Account', 'Cuenta');
   const catName = new Map(input.categories.map((c) => [c.id, c.name] as const));
   const all = input.transactions.filter((t) => t.date <= input.today).slice().sort(byDateId); // order-independent
   const since = addDays(input.today, -(UNUSUAL_RULES.recentDays - 1));
@@ -188,12 +195,12 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
     const txs = all.filter((t) => curOf.get(t.accountId) === cur);
     if (txs.length === 0) continue;
     const money = (c: Cents) => formatCents(c, cur);
-    const curNote = cur !== input.baseCurrency ? { currencyNote: `Amounts in ${cur}` } : {};
+    const curNote = cur !== input.baseCurrency ? { currencyNote: tr(`Amounts in ${cur}`, `Montos en ${cur}`) } : {};
     // net amount of each purchase: refunds that point to it are taken off (engine semantics: refunds reduce spending)
     const refunded = new Map<ID, Cents>();
     for (const t of txs) if (t.kind === 'refund' && t.refundOfId) refunded.set(t.refundOfId, (refunded.get(t.refundOfId) ?? 0) + t.amountCents);
     const purchases = txs.filter(isPurchase).map((t) => ({ t, cents: Math.max(0, -t.amountCents - (refunded.get(t.id) ?? 0)), key: merchantKey(t.merchant) }));
-    const ev = (t: Transaction, cents: Cents, note?: string): UnusualEvidence => ({ transactionId: t.id, date: t.date, dateText: formatShortDate(t.date), label: t.merchant || 'Purchase', amountText: money(cents), accountName: accountName(t.accountId), ...(note ? { note } : {}) });
+    const ev = (t: Transaction, cents: Cents, note?: string): UnusualEvidence => ({ transactionId: t.id, date: t.date, dateText: formatShortDate(t.date), label: t.merchant || tr('Purchase', 'Compra'), amountText: money(cents), accountName: accountName(t.accountId), ...(note ? { note } : {}) });
     const recent = purchases.filter((p) => p.t.date >= since && p.key);
     // Phase 9C (performance only): each purchase's position in `purchases` (sorted by date and id) and, per payee key,
     // its purchases in that same order. They replace a scan of every purchase for each recent one.
@@ -224,10 +231,10 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
       found.push({
         ...mk(id, group.map((t) => t.id).join('+'), group.map((t) => t.id)),
         id, kind: 'duplicate', kindLabel: UNUSUAL_KIND_LABEL.duplicate, currency: cur, ...curNote,
-        title: p.t.merchant || 'Purchase', transactionId: group.at(-1)!.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(-p.t.amountCents),
-        reason: `${group.length} recorded transactions have the same account, date, amount and payee. They may be one purchase recorded twice, or separate purchases; only you can tell.`,
-        baseline: `Matched on: ${accountName(p.t.accountId)}, ${formatWeekdayDate(p.t.date)}, ${money(-p.t.amountCents)}, ${p.t.merchant || 'no payee'}.`,
-        evidence: group.map((t) => ev(t, -t.amountCents, t.provenance.source === 'import' ? 'Imported' : 'Entered by hand')),
+        title: p.t.merchant || tr('Purchase', 'Compra'), transactionId: group.at(-1)!.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(-p.t.amountCents),
+        reason: tr(`${group.length} recorded transactions have the same account, date, amount and payee. They may be one purchase recorded twice, or separate purchases; only you can tell.`, `${group.length} movimientos registrados tienen la misma cuenta, fecha, monto y beneficiario. Pueden ser una compra registrada dos veces o compras distintas; solo tú lo sabes.`),
+        baseline: tr(`Matched on: ${accountName(p.t.accountId)}, ${formatWeekdayDate(p.t.date)}, ${money(-p.t.amountCents)}, ${p.t.merchant || 'no payee'}.`, `Coincide en: ${accountName(p.t.accountId)}, ${formatWeekdayDate(p.t.date)}, ${money(-p.t.amountCents)}, ${p.t.merchant || 'sin beneficiario'}.`),
+        evidence: group.map((t) => ev(t, -t.amountCents, t.provenance.source === 'import' ? tr('Imported', 'Importado') : tr('Entered by hand', 'Ingresado a mano'))),
       });
     }
 
@@ -257,9 +264,9 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
         ...mk(`unusual:${cur}:large:${p.t.id}`, String(p.cents), [p.t.id]),
         id: `unusual:${cur}:large:${p.t.id}`, kind: 'large', kindLabel: UNUSUAL_KIND_LABEL.large, currency: cur, ...curNote,
         title: p.t.merchant, transactionId: p.t.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(p.cents),
-        reason: `Unusually large compared with your recorded history: ${money(p.cents)} is ${money(p.cents - r.median)} more than the usual (median) amount of your ${history.length} earlier recorded purchases from this payee.`,
-        baseline: `Median of ${history.length} earlier purchases: ${money(r.median)}; their usual variation (median absolute deviation): ${money(r.mad)}.`,
-        evidence: [ev(p.t, p.cents, 'This purchase'), ...history.slice().reverse().slice(0, 12).map((h) => ev(h.t, h.cents))],
+        reason: tr(`Unusually large compared with your recorded history: ${money(p.cents)} is ${money(p.cents - r.median)} more than the usual (median) amount of your ${history.length} earlier recorded purchases from this payee.`, `Inusualmente grande frente a tu historial registrado: ${money(p.cents)} es ${money(p.cents - r.median)} más que el monto usual (mediana) de tus ${history.length} compras anteriores registradas a este beneficiario.`),
+        baseline: tr(`Median of ${history.length} earlier purchases: ${money(r.median)}; their usual variation (median absolute deviation): ${money(r.mad)}.`, `Mediana de ${history.length} compras anteriores: ${money(r.median)}; su variación usual (desviación absoluta mediana): ${money(r.mad)}.`),
+        evidence: [ev(p.t, p.cents, tr('This purchase', 'Esta compra')), ...history.slice().reverse().slice(0, 12).map((h) => ev(h.t, h.cents))],
         transactions: { q: p.t.merchant, from: history[0]!.t.date, to: p.t.date },
       });
     }
@@ -285,9 +292,9 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
         ...mk(`unusual:${cur}:new_payee:${p.t.id}`, String(p.cents), [p.t.id]),
         id: `unusual:${cur}:new_payee:${p.t.id}`, kind: 'new_payee', kindLabel: UNUSUAL_KIND_LABEL.new_payee, currency: cur, ...curNote,
         title: p.t.merchant, transactionId: p.t.id, date: p.t.date, dateText: formatWeekdayDate(p.t.date), amountText: money(p.cents),
-        reason: `Your first recorded purchase from this payee, and larger than ${UNUSUAL_RULES.newPayee.percentile}% of your ${earlier.length} earlier recorded purchases in ${cur}.`,
-        baseline: `${UNUSUAL_RULES.newPayee.percentile}th percentile of ${earlier.length} earlier purchases over ${months.size} months: ${money(p95)}. Your largest earlier purchases are listed.`,
-        evidence: [ev(p.t, p.cents, 'This purchase'), ...largest.map((h) => ev(h.t, h.cents))],
+        reason: tr(`Your first recorded purchase from this payee, and larger than ${UNUSUAL_RULES.newPayee.percentile}% of your ${earlier.length} earlier recorded purchases in ${cur}.`, `Tu primera compra registrada a este beneficiario, y mayor que el ${UNUSUAL_RULES.newPayee.percentile}% de tus ${earlier.length} compras anteriores registradas en ${cur}.`),
+        baseline: tr(`${UNUSUAL_RULES.newPayee.percentile}th percentile of ${earlier.length} earlier purchases over ${months.size} months: ${money(p95)}. Your largest earlier purchases are listed.`, `Percentil ${UNUSUAL_RULES.newPayee.percentile} de ${earlier.length} compras anteriores en ${months.size} meses: ${money(p95)}. Se muestran tus compras anteriores más grandes.`),
+        evidence: [ev(p.t, p.cents, tr('This purchase', 'Esta compra')), ...largest.map((h) => ev(h.t, h.cents))],
       });
     }
 
@@ -313,7 +320,7 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
         for (const c of ids2) { const l = cats.get(c ?? 'none'); if (l) l.push(p); else cats.set(c ?? 'none', [p]); } // a split purchase counts once per category it touches (Phase 9C: appended, not copied)
       }
       // a category whose purchases are all from one payee would only repeat that payee's card
-      for (const [k, ms] of cats) if (new Set(ms.map((m) => m.key)).size > 1) groups.push({ kind: 'category', key: k, title: k === 'none' ? 'Uncategorized' : catName.get(k) ?? 'Unknown category', members: ms, link: { category: k === 'none' ? '__none' : k } });
+      for (const [k, ms] of cats) if (new Set(ms.map((m) => m.key)).size > 1) groups.push({ kind: 'category', key: k, title: k === 'none' ? tr('Uncategorized', 'Sin categoría') : catName.get(k) ?? tr('Unknown category', 'Categoría desconocida'), members: ms, link: { category: k === 'none' ? '__none' : k } });
       const used = cmp.used.map((p) => monthShortLabel(p.month));
       for (const g of groups) {
         const n = g.members.filter((m) => inPeriod(m, target.from, target.to)).length;
@@ -326,9 +333,9 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
         found.push({
           ...mk(fkey, String(n), these.map((m) => m.t.id), target.month),
           id: fkey, kind: 'frequency', kindLabel: UNUSUAL_KIND_LABEL.frequency, currency: cur, ...curNote,
-          title: g.title, date: target.to, dateText: target.label, amountText: `${n} purchases`,
-          reason: `${n} recorded purchases ${g.kind === 'payee' ? 'from' : 'in'} ${g.title} in ${target.label}, compared with a usual (median) ${med} a month.`,
-          baseline: `Median of ${cmp.used.length} earlier months with recorded transactions (${joinList(used)}): ${past.join(', ')} a month. Accounts compared: ${joinList(cmp.accounts.map((a) => a.name))}.`,
+          title: g.title, date: target.to, dateText: target.label, amountText: tr(`${n} purchases`, `${n} compras`),
+          reason: tr(`${n} recorded purchases ${g.kind === 'payee' ? 'from' : 'in'} ${g.title} in ${target.label}, compared with a usual (median) ${med} a month.`, `${n} compras registradas ${g.kind === 'payee' ? 'a' : 'en'} ${g.title} en ${target.label}, frente a lo usual (mediana) de ${med} al mes.`),
+          baseline: tr(`Median of ${cmp.used.length} earlier months with recorded transactions (${joinList(used)}): ${past.join(', ')} a month. Accounts compared: ${joinList(cmp.accounts.map((a) => a.name))}.`, `Mediana de ${cmp.used.length} meses anteriores con movimientos registrados (${joinList(used)}): ${past.join(', ')} al mes. Cuentas comparadas: ${joinList(cmp.accounts.map((a) => a.name))}.`),
           evidence: these.slice(0, 15).map((m) => ev(m.t, m.cents)),
           transactions: { from: target.from, to: target.to, ...g.link },
         });
@@ -353,3 +360,14 @@ export function buildUnusualView(input: UnusualInput, states: InsightStates = ne
     dismissedKeys: found.filter((c) => resolve(c.id, c.fingerprint).hidden).map((c) => c.id),
   };
 }
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  UNUSUAL_TITLE = UNUSUAL_TITLE__();
+  UNUSUAL_INTRO = UNUSUAL_INTRO__();
+  UNUSUAL_KIND_LABEL = UNUSUAL_KIND_LABEL__();
+  UNUSUAL_INSUFFICIENT_TITLE = UNUSUAL_INSUFFICIENT_TITLE__();
+  UNUSUAL_INSUFFICIENT = UNUSUAL_INSUFFICIENT__();
+  UNUSUAL_NONE_TITLE = UNUSUAL_NONE_TITLE__();
+  UNUSUAL_NONE = UNUSUAL_NONE__();
+});

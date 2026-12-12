@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { merchantHistory } from '@clarity/data';
-import { formatMonthYear, formatWeekdayDate, type WorkspaceData } from '@clarity/shared';
+import { formatMonthYear, formatWeekdayDate, type WorkspaceData, tr } from '@clarity/shared';
 import { Money } from './Money';
 
 const SHOWN = 3;
@@ -17,10 +17,10 @@ export function MerchantHistory({ data, txId, today }: { data: WorkspaceData; tx
   const accountName = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? '';
   return (
     <section className="mh12" aria-labelledby="mh12-h" data-testid="merchant-history">
-      <h3 id="mh12-h">{h.merchant}, recorded <span className="faint">· by month</span></h3>
+      <h3 id="mh12-h">{h.merchant}{tr(', recorded', ', registrado')} <span className="faint">{tr('· by month', '· por mes')}</span></h3>
       {months.map((m) => (
         <div key={m.month} className="mh12-month" data-testid="merchant-month">
-          <div className="mh12-head"><span>{formatMonthYear(`${m.month}-01`)}{m.month === today.slice(0, 7) ? ' so far' : ''}</span><b className="num"><Money cents={m.totalCents} currency={h.currency} /></b></div>
+          <div className="mh12-head"><span>{formatMonthYear(`${m.month}-01`)}{m.month === today.slice(0, 7) ? tr(' so far', ' hasta ahora') : ''}</span><b className="num"><Money cents={m.totalCents} currency={h.currency} /></b></div>
           {m.rows.map((t) => (
             <div key={t.id} className="mh12-row"><span>{formatWeekdayDate(t.date)} · {accountName(t.accountId)}</span><span className="num"><Money cents={t.amountCents} currency={h.currency} /></span></div>
           ))}
@@ -28,10 +28,10 @@ export function MerchantHistory({ data, txId, today }: { data: WorkspaceData; tx
       ))}
       {h.months.length > SHOWN && (
         <button type="button" className="btn-link" data-testid="merchant-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
-          {all ? 'Show fewer' : `Show ${h.months.length - SHOWN} earlier month${h.months.length - SHOWN === 1 ? '' : 's'}`}
+          {all ? tr('Show fewer', 'Mostrar menos') : tr(`Show ${h.months.length - SHOWN} earlier month${h.months.length - SHOWN === 1 ? '' : 's'}`, `Mostrar ${h.months.length - SHOWN === 1 ? `1 mes anterior` : `${h.months.length - SHOWN} meses anteriores`}`)}
         </button>
       )}
-      {h.otherCurrencyCount > 0 && <p className="hint">{h.otherCurrencyCount} more in accounts of another currency, not added in.</p>}
+      {h.otherCurrencyCount > 0 && <p className="hint">{tr(`${h.otherCurrencyCount} more in accounts of another currency, not added in.`, `${h.otherCurrencyCount} más en cuentas de otra moneda, no se suman.`)}</p>}
     </section>
   );
 }

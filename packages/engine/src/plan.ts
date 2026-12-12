@@ -14,6 +14,7 @@ import {
   type OccurrenceException,
   type RecurringItem,
   type Transaction,
+  tr,
 } from '@clarity/shared';
 import { balanceSummary, type BalanceSummary } from './balances';
 import { buildForecast, dayOf, lowestBetween, type AccountShortfall, type CashAdvance, type CoveredPayment, type Forecast, type ForecastEvent, type Hypothetical, type LowPoint } from './forecast';
@@ -116,10 +117,10 @@ export interface SafeToSpend {
   cardDebtToday: CardReserve[];
 }
 
-export const ASSUMPTIONS_BASE = [
-  'Uses only balances and transactions you recorded or imported. Nothing is pulled from a bank.',
-  'On any day, money going out is applied before money coming in (so a bill due on payday is covered by the balance you already have).',
-  'Unpaid bills that are past due are treated as still owed today.',
+export const ASSUMPTIONS_BASE = (): string[] => [
+  tr('Uses only balances and transactions you recorded or imported. Nothing is pulled from a bank.', 'Usa solo los saldos y movimientos que registraste o importaste. No se toma nada de un banco.'),
+  tr('On any day, money going out is applied before money coming in (so a bill due on payday is covered by the balance you already have).', 'En cualquier día, el dinero que sale se aplica antes que el que entra (así, una factura que vence el día de pago se cubre con el saldo que ya tienes).'),
+  tr('Unpaid bills that are past due are treated as still owed today.', 'Las facturas sin pagar que ya vencieron se tratan como si se debieran hoy.'),
 ];
 
 /** Look this far past month-end for the next paycheck when choosing the Safe to Spend horizon. */
@@ -184,15 +185,15 @@ function forecastTo(input: EngineInput, horizonEnd: ISODate, includeEstimatedInc
 
 /** Phase 5A: the notes on an event that explain an amount different from the scheduled one (shared with the daily ledger). */
 export function eventDetailNotes(e: ForecastEvent, cur: CurrencyCode): string[] {
-  const short = e.unfundedCents ? `only ${formatCents(e.cashDeltaCents, cur)} is available to move; ${formatCents(e.unfundedCents, cur)} not counted` : undefined;
-  const cover = e.source === 'archived_balance' ? (e.label.includes('(archived)') ? 'an archived account\'s negative balance; still owed' : 'a negative balance on an account not counted as spendable; still owed') : e.coverCents ? `the account it's paid from is short; ${formatCents(e.coverCents, cur)} has to come from your spendable accounts` : undefined;
-  const repaid = e.repaidCents ? `${formatCents(e.repaidCents, cur)} of it repays an overdrawn balance already counted, so it isn't counted again` : undefined;
+  const short = e.unfundedCents ? tr(`only ${formatCents(e.cashDeltaCents, cur)} is available to move; ${formatCents(e.unfundedCents, cur)} not counted`, `solo hay ${formatCents(e.cashDeltaCents, cur)} disponibles para mover; ${formatCents(e.unfundedCents, cur)} no se cuentan`) : undefined;
+  const cover = e.source === 'archived_balance' ? (e.label.includes('(archived)') ? tr('an archived account\'s negative balance; still owed', 'saldo negativo de una cuenta archivada; se sigue debiendo') : tr('a negative balance on an account not counted as spendable; still owed', 'saldo negativo en una cuenta que no se cuenta como disponible; se sigue debiendo')) : e.coverCents ? tr(`the account it's paid from is short; ${formatCents(e.coverCents, cur)} has to come from your spendable accounts`, `a la cuenta de la que se paga le falta dinero; ${formatCents(e.coverCents, cur)} tienen que salir de tus cuentas disponibles`) : undefined;
+  const repaid = e.repaidCents ? tr(`${formatCents(e.repaidCents, cur)} of it repays an overdrawn balance already counted, so it isn't counted again`, `${formatCents(e.repaidCents, cur)} de esto pagan un sobregiro que ya se contó, así que no se vuelve a contar`) : undefined;
   const earlier = e.coveredByEarlierPayment ? FULL_BALANCE_COVERED.toLowerCase() : undefined;
   return [short, cover, repaid, earlier].filter((x): x is string => !!x);
 }
 
 function eventLine(e: ForecastEvent, cur: CurrencyCode): ExplainLine {
-  const base = e.source === 'overdue' ? 'overdue, counted today' : e.estimated ? 'estimated' : e.source === 'hypothetical' ? 'hypothetical' : e.source === 'scheduled_tx' ? 'planned' : undefined;
+  const base = e.source === 'overdue' ? tr('overdue, counted today', 'vencido, contado hoy') : e.estimated ? tr('estimated', 'estimado') : e.source === 'hypothetical' ? tr('hypothetical', 'hipotético') : e.source === 'scheduled_tx' ? tr('planned', 'planeado') : undefined;
   const status = [base, ...eventDetailNotes(e, cur)].filter(Boolean).join('; ') || undefined;
   return {
     kind: e.cashDeltaCents < 0 ? 'out' : 'in',
@@ -206,12 +207,12 @@ function eventLine(e: ForecastEvent, cur: CurrencyCode): ExplainLine {
 export function excludedLine(e: ForecastEvent): ExplainLine {
   const note =
     e.excluded === 'unknown_amount'
-      ? 'amount unknown, not counted'
+      ? tr('amount unknown, not counted', 'monto desconocido, no se cuenta')
       : e.excluded === 'estimated_income'
-        ? 'estimated income, not counted in Safe to Spend'
+        ? tr('estimated income, not counted in Safe to Spend', 'ingreso estimado, no se cuenta en Disponible para gastar')
         : e.excluded === 'pending_credit'
-          ? 'pending, not counted until it clears'
-          : 'past payday not recorded, not counted';
+          ? tr('pending, not counted until it clears', 'pendiente, no se cuenta hasta que se procese')
+          : tr('past payday not recorded, not counted', 'día de pago pasado sin registrar, no se cuenta');
   return { kind: 'excluded', label: e.label, date: e.date, note, ...(e.occurrence?.amountCents ? { cents: e.occurrence.amountCents } : {}) };
 }
 
@@ -221,17 +222,17 @@ export function excludedLine(e: ForecastEvent): ExplainLine {
  * Pending credits on non-spendable accounts are listed for information (they can't fund transfers or bills).
  */
 export function startLines(f: Forecast, accounts: readonly Account[], cur: CurrencyCode): ExplainLine[] {
-  const name = (id: ID) => accounts.find((a) => a.id === id)?.name ?? 'Account';
+  const name = (id: ID) => accounts.find((a) => a.id === id)?.name ?? tr('Account', 'Cuenta');
   return [
     { kind: 'start', label: TERMS.recordedBalance, cents: f.recordedStartCashCents },
     ...f.pendingCredits.map((p): ExplainLine => p.spendable
-      ? { kind: 'out', label: `${name(p.accountId)}: pending credit not yet available`, cents: -p.cents, note: "pending; it's in your recorded balance but not counted until it clears" }
-      : { kind: 'info', label: `${name(p.accountId)}: ${formatCents(p.cents, cur)} pending credit`, note: "pending; not counted (it can't fund transfers or bills) until it clears" }),
+      ? { kind: 'out', label: tr(`${name(p.accountId)}: pending credit not yet available`, `${name(p.accountId)}: abono pendiente aún no disponible`), cents: -p.cents, note: tr('pending; it\'s in your recorded balance but not counted until it clears', 'pendiente; está en tu saldo registrado pero no se cuenta hasta que se procese') }
+      : { kind: 'info', label: tr(`${name(p.accountId)}: ${formatCents(p.cents, cur)} pending credit`, `${name(p.accountId)}: abono pendiente de ${formatCents(p.cents, cur)}`), note: tr('pending; not counted (it can\'t fund transfers or bills) until it clears', 'pendiente; no se cuenta (no puede cubrir transferencias ni facturas) hasta que se procese') }),
     // Phase 4A.5.15: a card payment on its way is counted once: from the account it comes from, not again as card debt
     ...f.cardPaymentsInTransit.map((p): ExplainLine => ({
-      kind: 'info', label: `${name(p.cardId)}: ${formatCents(p.cents, cur)} payment${p.fromAccountId ? ` from ${name(p.fromAccountId)}` : ''} not yet posted by the card issuer`,
+      kind: 'info', label: tr(`${name(p.cardId)}: ${formatCents(p.cents, cur)} payment${p.fromAccountId ? ` from ${name(p.fromAccountId)}` : ''} not yet posted by the card issuer`, `${name(p.cardId)}: pago de ${formatCents(p.cents, cur)}${p.fromAccountId ? ` desde ${name(p.fromAccountId)}` : ''} que el emisor de la tarjeta aún no procesa`),
       // Phase 4A.5.17: what to do if it fails (the workflow the import review offers)
-      note: `already counted from ${p.fromAccountId ? name(p.fromAccountId) : 'the paying account'}, so the ${formatCents(p.cents, cur)} of card debt it pays isn't counted again. If it's returned or rejected: when the returned money shows on a statement, choose "It's the return of this card payment" in the import review (not a separate deposit), and the card debt is counted in full again; if the money never left ${p.fromAccountId ? name(p.fromAccountId) : 'the paying account'}, delete the payment`,
+      note: tr(`already counted from ${p.fromAccountId ? name(p.fromAccountId) : 'the paying account'}, so the ${formatCents(p.cents, cur)} of card debt it pays isn't counted again. If it's returned or rejected: when the returned money shows on a statement, choose "It's the return of this card payment" in the import review (not a separate deposit), and the card debt is counted in full again; if the money never left ${p.fromAccountId ? name(p.fromAccountId) : 'the paying account'}, delete the payment`, `ya se contó desde ${p.fromAccountId ? name(p.fromAccountId) : 'la cuenta que paga'}, así que los ${formatCents(p.cents, cur)} de deuda de tarjeta que paga no se vuelven a contar. Si lo devuelven o rechazan: cuando el dinero devuelto aparezca en un estado de cuenta, elige "Es la devolución de este pago de tarjeta" en la revisión de la importación (no un depósito aparte) y la deuda de la tarjeta vuelve a contarse completa; si el dinero nunca salió de ${p.fromAccountId ? name(p.fromAccountId) : 'la cuenta que paga'}, elimina el pago`),
     })),
   ];
 }
@@ -259,35 +260,35 @@ export interface CardReserve {
 /** "Why this number?" lines for card debt at the low point (Phase 4A.5.2): card, amount, owed now or covered, date. */
 function cardLines(low: LowPoint, input: EngineInput, horizonEnd: ISODate, nextAfterEnd: (id: ID) => ISODate | null): ExplainLine[] {
   const cur = input.baseCurrency;
-  const name = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Card';
+  const name = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? tr('Card', 'Tarjeta');
   const lines: ExplainLine[] = [];
   for (const r of low.cardReserves ?? []) {
     // Payments go to purchases first, so an uncovered amount is the planned cash advance first (Phase 4A.4 rule).
     const advance = Math.min(r.advanceTotalCents, r.uncoveredCents) + r.advanceCents;
     const ownDebt = r.uncoveredCents - Math.min(r.advanceTotalCents, r.uncoveredCents);
-    if (advance > 0) lines.push({ kind: 'out', label: 'Cash advance still owed', cents: -advance, note: `borrowed from ${name(r.accountId)}; not counted as your money until it's paid back` });
+    if (advance > 0) lines.push({ kind: 'out', label: tr('Cash advance still owed', 'Disposición de efectivo aún adeudada'), cents: -advance, note: tr(`borrowed from ${name(r.accountId)}; not counted as your money until it's paid back`, `prestado por ${name(r.accountId)}; no se cuenta como tu dinero hasta que se pague`) });
     const plannedPayment = (date: ISODate | null) =>
-      !date ? 'a payment you planned'
-        : date > horizonEnd ? `your planned payment on ${formatShortDate(date)}, which is after the forecast ends, so that part is set aside on ${formatShortDate(horizonEnd)}`
-          : `your planned payment on ${formatShortDate(date)}`;
+      !date ? tr('a payment you planned', 'un pago que planeaste')
+        : date > horizonEnd ? tr(`your planned payment on ${formatShortDate(date)}, which is after the forecast ends, so that part is set aside on ${formatShortDate(horizonEnd)}`, `tu pago planeado del ${formatShortDate(date)}, que es después de que termina el pronóstico, así que esa parte se aparta el ${formatShortDate(horizonEnd)}`)
+          : tr(`your planned payment on ${formatShortDate(date)}`, `tu pago planeado del ${formatShortDate(date)}`);
     if (ownDebt > 0) {
-      lines.push({ kind: 'out', label: `${name(r.accountId)}: owed now`, cents: -ownDebt, note: r.coveredCents > 0 ? `not covered by a payment you've scheduled; the other ${formatCents(r.coveredCents, cur)} is covered by ${plannedPayment(r.paymentDate)}` : 'no payment is scheduled for it, so it is counted as owed now' });
+      lines.push({ kind: 'out', label: tr(`${name(r.accountId)}: owed now`, `${name(r.accountId)}: adeudado ahora`), cents: -ownDebt, note: r.coveredCents > 0 ? tr(`not covered by a payment you've scheduled; the other ${formatCents(r.coveredCents, cur)} is covered by ${plannedPayment(r.paymentDate)}`, `no lo cubre un pago que hayas programado; los otros ${formatCents(r.coveredCents, cur)} los cubre ${plannedPayment(r.paymentDate)}`) : tr('no payment is scheduled for it, so it is counted as owed now', 'no hay un pago programado para esto, así que se cuenta como adeudado ahora') });
     }
     if (r.coveredCents > 0 && r.uncoveredCents === 0) {
-      lines.push({ kind: 'info', label: `${name(r.accountId)}: ${formatCents(r.coveredCents, cur)} owed`, note: r.paymentDate && r.paymentDate > horizonEnd
-        ? `covered by the payment you planned for ${formatShortDate(r.paymentDate)} (a date you entered, not a statement due date); that is after the forecast ends, so it is set aside on ${formatShortDate(horizonEnd)}`
-        : `covered by the payment you planned for ${r.paymentDate ? formatShortDate(r.paymentDate) : '(no date)'} (a date you entered, not a statement due date); counted on that day` });
+      lines.push({ kind: 'info', label: tr(`${name(r.accountId)}: ${formatCents(r.coveredCents, cur)} owed`, `${name(r.accountId)}: ${formatCents(r.coveredCents, cur)} adeudados`), note: r.paymentDate && r.paymentDate > horizonEnd
+        ? tr(`covered by the payment you planned for ${formatShortDate(r.paymentDate)} (a date you entered, not a statement due date); that is after the forecast ends, so it is set aside on ${formatShortDate(horizonEnd)}`, `lo cubre el pago que planeaste para el ${formatShortDate(r.paymentDate)} (una fecha que tú ingresaste, no la fecha de vencimiento del estado de cuenta); eso es después de que termina el pronóstico, así que se aparta el ${formatShortDate(horizonEnd)}`)
+        : tr(`covered by the payment you planned for ${r.paymentDate ? formatShortDate(r.paymentDate) : '(no date)'} (a date you entered, not a statement due date); counted on that day`, `lo cubre el pago que planeaste para el ${r.paymentDate ? formatShortDate(r.paymentDate) : '(sin fecha)'} (una fecha que tú ingresaste, no la fecha de vencimiento del estado de cuenta); se cuenta ese día`) });
     }
     if (r.pendingCreditCents > 0) {
-      lines.push({ kind: 'info', label: `${name(r.accountId)}: ${formatCents(r.pendingCreditCents, cur)} pending refund, deposit or incoming transfer`, note: "not counted until it posts; it is included in what's owed above" });
+      lines.push({ kind: 'info', label: tr(`${name(r.accountId)}: ${formatCents(r.pendingCreditCents, cur)} pending refund, deposit or incoming transfer`, `${name(r.accountId)}: ${formatCents(r.pendingCreditCents, cur)} en reembolso, depósito o transferencia entrante pendiente`), note: tr('not counted until it posts; it is included in what\'s owed above', 'no se cuenta hasta que se procese; está incluido en lo adeudado arriba') });
     }
     if (r.nextCredit) {
-      lines.push({ kind: 'info', label: `${name(r.accountId)}: ${formatCents(r.nextCredit.cents, cur)} refund or credit expected ${formatShortDate(r.nextCredit.date)}`, note: "not a payment; it lowers what's owed only from the day it arrives" });
+      lines.push({ kind: 'info', label: tr(`${name(r.accountId)}: ${formatCents(r.nextCredit.cents, cur)} refund or credit expected ${formatShortDate(r.nextCredit.date)}`, `${name(r.accountId)}: reembolso o abono de ${formatCents(r.nextCredit.cents, cur)} esperado el ${formatShortDate(r.nextCredit.date)}`), note: tr('not a payment; it lowers what\'s owed only from the day it arrives', 'no es un pago; reduce lo adeudado solo desde el día en que llega') });
     }
   }
   for (const x of low.cardsOwed ?? []) {
     const later = nextAfterEnd(x.accountId);
-    lines.push({ kind: 'out', label: `${name(x.accountId)} still owed on ${formatShortDate(horizonEnd)}`, cents: -x.cents, note: later ? `your planned payment on ${formatShortDate(later)} is after the forecast ends, so it is set aside here` : 'no payment is scheduled for it; set aside' });
+    lines.push({ kind: 'out', label: tr(`${name(x.accountId)} still owed on ${formatShortDate(horizonEnd)}`, `${name(x.accountId)} sigue debiendo al ${formatShortDate(horizonEnd)}`), cents: -x.cents, note: later ? tr(`your planned payment on ${formatShortDate(later)} is after the forecast ends, so it is set aside here`, `tu pago planeado del ${formatShortDate(later)} es después de que termina el pronóstico, así que se aparta aquí`) : tr('no payment is scheduled for it; set aside', 'no hay un pago programado para esto; se aparta') });
   }
   return lines;
 }
@@ -312,11 +313,11 @@ function unreliableCards(input: EngineInput, f: Forecast, horizonEnd: ISODate): 
     if (a.currency !== input.baseCurrency) {
       const owes = (f.endBalances[a.id] ?? 0) < 0;
       const active = f.occurrences.some((o) => o.date <= horizonEnd && (touches(o.accountId) || touches(o.toAccountId)));
-      if (owes || active) out.push({ accountId: a.id, name: a.name, reason: `it's in ${a.currency}, and Clarity doesn't convert currencies` });
+      if (owes || active) out.push({ accountId: a.id, name: a.name, reason: tr(`it's in ${a.currency}, and Clarity doesn't convert currencies`, `está en ${a.currency} y Clarity no convierte monedas`) });
       continue;
     }
     if (f.excludedEvents.some((e) => e.excluded === 'unknown_amount' && e.date <= horizonEnd && (touches(e.occurrence?.accountId) || touches(e.occurrence?.toAccountId)))) {
-      out.push({ accountId: a.id, name: a.name, reason: 'something scheduled on it has no amount' });
+      out.push({ accountId: a.id, name: a.name, reason: tr('something scheduled on it has no amount', 'algo programado en ella no tiene monto') });
     }
   }
   return out;
@@ -326,7 +327,7 @@ function unreliableCards(input: EngineInput, f: Forecast, horizonEnd: ISODate): 
 export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly Hypothetical[]): SafeToSpend {
   const h = horizonFor(input);
   const f = forecastTo(input, h.end, false, hypotheticals);
-  if (!f.days.length) throw new Error('Forecast produced no days');
+  if (!f.days.length) throw new Error(tr('Forecast produced no days', 'El pronóstico no produjo días'));
   // Phase 4A.5.2 (Policy B): card debt that no later payment or refund covers is owed now. Payments pay the oldest
   // debt first, so on each day the debt a card already owes is covered by the PAYMENTS still to come (later that day
   // after the low point, later in the forecast, or within the lookahead after it); the rest is reserved that day.
@@ -404,10 +405,10 @@ export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly 
   const afterIn = afterEvents.reduce((a, e) => a + Math.max(0, e.cashDeltaCents), 0);
   const afterOut = afterEvents.reduce((a, e) => a + Math.max(0, -e.cashDeltaCents), 0);
   const outs = afterEvents.filter((e) => e.cashDeltaCents < 0).map((e) => e.label);
-  const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+  const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : tr(`${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`, `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`));
   const afterNote =
     afterOut > 0
-      ? `${list(outs)} (${formatCents(afterOut, cur)}) ${outs.length === 1 ? 'comes' : 'come'} after ${formatShortDate(low.date)}${afterIn > 0 ? `, once ${formatCents(afterIn, cur)} has come in` : ''}. Your balance stays at or above the ${formatShortDate(low.date)} low through ${formatShortDate(h.end)}, so ${outs.length === 1 ? "it doesn't" : "they don't"} lower Safe to Spend.`
+      ? tr(`${list(outs)} (${formatCents(afterOut, cur)}) ${outs.length === 1 ? 'comes' : 'come'} after ${formatShortDate(low.date)}${afterIn > 0 ? `, once ${formatCents(afterIn, cur)} has come in` : ''}. Your balance stays at or above the ${formatShortDate(low.date)} low through ${formatShortDate(h.end)}, so ${outs.length === 1 ? "it doesn't" : "they don't"} lower Safe to Spend.`, `${list(outs)} (${formatCents(afterOut, cur)}) ${outs.length === 1 ? 'llega' : 'llegan'} después del ${formatShortDate(low.date)}${afterIn > 0 ? `, una vez que entren ${formatCents(afterIn, cur)}` : ''}. Tu saldo se mantiene igual o por encima del mínimo del ${formatShortDate(low.date)} hasta el ${formatShortDate(h.end)}, así que ${outs.length === 1 ? 'no reduce' : 'no reducen'} Disponible para gastar.`)
       : null;
 
   const lines: ExplainLine[] = [
@@ -415,10 +416,10 @@ export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly 
     ...low.incomeBefore.map((e) => eventLine(e, cur)),
     ...low.obligations.map((e) => eventLine(e, cur)),
     ...cardLines(low, input, h.end, nextAfterEnd),
-    { kind: 'info', label: `Lowest point: ${formatShortDate(low.date)}`, cents: low.cents },
-    ...afterEvents.map((e): ExplainLine => ({ ...eventLine(e, cur), note: [eventLine(e, cur).note, `after the lowest point, doesn't lower it`].filter(Boolean).join('; ') })),
-    { kind: 'reserve', label: 'Minimum cash reserve', cents: -reserve },
-    { kind: 'result', label: cents >= 0 ? 'Safe to Spend' : 'Short by', cents },
+    { kind: 'info', label: tr(`Lowest point: ${formatShortDate(low.date)}`, `Punto más bajo: ${formatShortDate(low.date)}`), cents: low.cents },
+    ...afterEvents.map((e): ExplainLine => ({ ...eventLine(e, cur), note: [eventLine(e, cur).note, tr(`after the lowest point, doesn't lower it`, 'después del punto más bajo, no lo reduce')].filter(Boolean).join('; ') })),
+    { kind: 'reserve', label: tr('Minimum cash reserve', 'Reserva mínima de efectivo'), cents: -reserve },
+    { kind: 'result', label: cents >= 0 ? tr('Safe to Spend', 'Disponible para gastar') : tr('Short by', 'Faltan'), cents },
     ...excludedIncome.map(excludedLine),
   ];
   const dependableIncome = f.days.some((d) => d.events.some((e) => e.occurrence?.kind === 'income' && e.cashDeltaCents > 0 && !e.estimated));
@@ -433,14 +434,14 @@ export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly 
   })();
   const H = formatShortDate(h.end);
   const caption = dependableIncome
-    ? `Covers what's scheduled through ${H}, if your paychecks arrive as scheduled.`
-    : `No regular income is scheduled, so this only covers bills through ${H}.`;
-  const nextAfterNote = nextAfter ? `Next after ${H}: ${nextAfter.label} ${nextAfter.estimated ? '≈' : ''}${formatCents(-nextAfter.cents, cur)} on ${formatShortDate(nextAfter.date)}, not included.` : null;
-  const horizonText = h.reason === 'next_income' ? `your first known paycheck after this month (${formatShortDate(h.end)})` : `the end of next month (${formatShortDate(h.end)})`;
+    ? tr(`Covers what's scheduled through ${H}, if your paychecks arrive as scheduled.`, `Cubre lo programado hasta el ${H}, si tus sueldos llegan según lo programado.`)
+    : tr(`No regular income is scheduled, so this only covers bills through ${H}.`, `No hay ingresos regulares programados, así que esto solo cubre facturas hasta el ${H}.`);
+  const nextAfterNote = nextAfter ? tr(`Next after ${H}: ${nextAfter.label} ${nextAfter.estimated ? '≈' : ''}${formatCents(-nextAfter.cents, cur)} on ${formatShortDate(nextAfter.date)}, not included.`, `Lo siguiente después del ${H}: ${nextAfter.label} ${nextAfter.estimated ? '≈' : ''}${formatCents(-nextAfter.cents, cur)} el ${formatShortDate(nextAfter.date)}, no incluido.`) : null;
+  const horizonText = h.reason === 'next_income' ? tr(`your first known paycheck after this month (${formatShortDate(h.end)})`, `tu primer sueldo conocido después de este mes (${formatShortDate(h.end)})`) : tr(`the end of next month (${formatShortDate(h.end)})`, `el fin del próximo mes (${formatShortDate(h.end)})`);
   const summary =
     cents >= 0
-      ? `You can spend up to ${formatCents(cents, cur)} today and still cover everything scheduled through ${horizonText}, keeping your ${formatCents(reserve, cur)} reserve. Your balance is lowest on ${formatShortDate(low.date)}${afterOut > 0 ? '; everything after that is covered' : ''}.`
-      : `Your scheduled obligations through ${horizonText} are ${formatCents(-cents, cur)} more than your cash and reserve allow. Your balance is lowest on ${formatShortDate(low.date)}.`;
+      ? tr(`You can spend up to ${formatCents(cents, cur)} today and still cover everything scheduled through ${horizonText}, keeping your ${formatCents(reserve, cur)} reserve. Your balance is lowest on ${formatShortDate(low.date)}${afterOut > 0 ? '; everything after that is covered' : ''}.`, `Puedes gastar hasta ${formatCents(cents, cur)} hoy y aun así cubrir todo lo programado hasta ${horizonText}, manteniendo tu reserva de ${formatCents(reserve, cur)}. Tu saldo llega a lo más bajo el ${formatShortDate(low.date)}${afterOut > 0 ? '; todo lo que sigue queda cubierto' : ''}.`)
+      : tr(`Your scheduled obligations through ${horizonText} are ${formatCents(-cents, cur)} more than your cash and reserve allow. Your balance is lowest on ${formatShortDate(low.date)}.`, `Tus obligaciones programadas hasta ${horizonText} superan en ${formatCents(-cents, cur)} lo que permiten tu efectivo y tu reserva. Tu saldo llega a lo más bajo el ${formatShortDate(low.date)}.`);
 
   return {
     cents,
@@ -453,20 +454,20 @@ export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly 
     afterLow: { events: afterEvents, inCents: afterIn, outCents: afterOut, note: afterNote },
     excludedIncome,
     explanation: {
-      title: 'Safe to Spend',
+      title: tr('Safe to Spend', 'Disponible para gastar'),
       resultCents: cents,
       summary,
       lines,
       assumptions: [
-        ...ASSUMPTIONS_BASE,
-        'Only income with a fixed amount is counted. Estimated or unknown income is listed but not counted.',
-        "Credit card debt that no payment you've scheduled covers is counted as owed now. Debt a scheduled payment covers is counted on that payment's date (a date you entered, not a statement due date); a payment more than 62 days after the forecast ends doesn't count. Refunds and other card credits are not payments: they lower what's owed only from the day they arrive, and pending ones only once they post.",
-        'Combines your spendable accounts. It assumes you can move money between them; a bill paid from an account that would run short is flagged.',
-        'A transfer from savings counts only up to what that account is projected to hold. A bill paid from savings that savings can\'t cover is counted against your spendable accounts.',
+        ...ASSUMPTIONS_BASE(),
+        tr('Only income with a fixed amount is counted. Estimated or unknown income is listed but not counted.', 'Solo se cuentan los ingresos con monto fijo. Los ingresos estimados o desconocidos se muestran pero no se cuentan.'),
+        tr('Credit card debt that no payment you\'ve scheduled covers is counted as owed now. Debt a scheduled payment covers is counted on that payment\'s date (a date you entered, not a statement due date); a payment more than 62 days after the forecast ends doesn\'t count. Refunds and other card credits are not payments: they lower what\'s owed only from the day they arrive, and pending ones only once they post.', 'La deuda de tarjeta de crédito que no cubre ningún pago programado se cuenta como adeudada ahora. La deuda que cubre un pago programado se cuenta en la fecha de ese pago (una fecha que tú ingresaste, no la fecha de vencimiento del estado de cuenta); un pago más de 62 días después de que termina el pronóstico no cuenta. Los reembolsos y otros abonos a la tarjeta no son pagos: reducen lo adeudado solo desde el día en que llegan, y los pendientes solo cuando se procesan.'),
+        tr('Combines your spendable accounts. It assumes you can move money between them; a bill paid from an account that would run short is flagged.', 'Combina tus cuentas disponibles. Supone que puedes mover dinero entre ellas; si una factura se paga desde una cuenta a la que le faltaría dinero, se marca.'),
+        tr('A transfer from savings counts only up to what that account is projected to hold. A bill paid from savings that savings can\'t cover is counted against your spendable accounts.', 'Una transferencia desde ahorros cuenta solo hasta lo que se proyecta que tendrá esa cuenta. Una factura que se paga desde ahorros y que los ahorros no alcanzan a cubrir se cuenta contra tus cuentas disponibles.'),
         ...(f.cashAdvances.some((a) => a.date <= h.end)
-          ? ["Money borrowed from a credit card (a cash advance) isn't counted as yours until a scheduled card payment pays it back. Interest, fees and your card limit are not known, so the advance may cost more or may not be available."]
+          ? [tr('Money borrowed from a credit card (a cash advance) isn\'t counted as yours until a scheduled card payment pays it back. Interest, fees and your card limit are not known, so the advance may cost more or may not be available.', 'El dinero que pides prestado a una tarjeta de crédito (una disposición de efectivo) no se cuenta como tuyo hasta que un pago de tarjeta programado lo cubra. No se conocen los intereses, las comisiones ni el límite de tu tarjeta, así que la disposición podría costar más o no estar disponible.')]
           : []),
-        `Covers everything scheduled from today through ${H}. Anything scheduled after ${H} is not included.${nextAfterNote ? ` ${nextAfterNote}` : ''}`,
+        tr(`Covers everything scheduled from today through ${H}. Anything scheduled after ${H} is not included.${nextAfterNote ? ` ${nextAfterNote}` : ''}`, `Cubre todo lo programado de hoy hasta el ${H}. Lo programado después del ${H} no se incluye.${nextAfterNote ? ` ${nextAfterNote}` : ''}`),
       ],
     },
     dependableIncome,
@@ -512,29 +513,29 @@ export interface AffordResult {
 
 /** "Can I afford this?" — runs the same Safe to Spend calculation with one hypothetical purchase. Never saves anything. */
 export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
-  if (!Number.isSafeInteger(q.amountCents) || q.amountCents <= 0) throw new Error('Amount must be a positive number of cents');
+  if (!Number.isSafeInteger(q.amountCents) || q.amountCents <= 0) throw new Error(tr('Amount must be a positive number of cents', 'El monto debe ser un número positivo de centavos'));
   const cur = input.baseCurrency;
   const before = computeSafeToSpend(input);
   const H = formatShortDate(before.horizonEnd);
   const date = q.date < input.today ? input.today : q.date;
-  const hyp: Hypothetical = { id: 'afford', accountId: q.accountId, date, amountCents: -q.amountCents, label: q.label?.trim() || 'This purchase' };
+  const hyp: Hypothetical = { id: 'afford', accountId: q.accountId, date, amountCents: -q.amountCents, label: q.label?.trim() || tr('This purchase', 'Esta compra') };
   const acct = input.accounts.find((a) => a.id === q.accountId);
-  const name = acct?.name ?? 'that account';
+  const name = acct?.name ?? tr('that account', 'esa cuenta');
   const scope = [
     before.dependableIncome
-      ? `Checked against everything scheduled through ${H}, assuming your paychecks arrive as scheduled.`
-      : `Checked against everything scheduled through ${H}. No regular income is scheduled, so nothing after that is covered.`,
+      ? tr(`Checked against everything scheduled through ${H}, assuming your paychecks arrive as scheduled.`, `Comparado con todo lo programado hasta el ${H}, suponiendo que tus sueldos llegan según lo programado.`)
+      : tr(`Checked against everything scheduled through ${H}. No regular income is scheduled, so nothing after that is covered.`, `Comparado con todo lo programado hasta el ${H}. No hay ingresos regulares programados, así que nada después de eso queda cubierto.`),
     before.nextAfterNote,
   ].filter(Boolean).join(' ');
   const notes: string[] = [];
   const notCounted = before.unknownAmounts.map((e) => e.label);
-  if (notCounted.length) notes.push(`Not counted because no amount is entered: ${[...new Set(notCounted)].join(', ')}. Add the amount for a complete answer.`);
+  if (notCounted.length) notes.push(tr(`Not counted because no amount is entered: ${[...new Set(notCounted)].join(', ')}. Add the amount for a complete answer.`, `No se cuenta porque no tiene monto: ${[...new Set(notCounted)].join(', ')}. Agrega el monto para una respuesta completa.`));
 
   // Clarity never converts currencies (Phase 4A.4.2): a purchase from an account in another currency can't be checked.
   if (acct && acct.currency !== cur) {
     return {
       verdict: 'unverified',
-      headline: `Can't check this: ${name} is in ${acct.currency}`,
+      headline: tr(`Can't check this: ${name} is in ${acct.currency}`, `No se puede revisar: ${name} está en ${acct.currency}`),
       scope: `Safe to Spend is in ${cur}, and Clarity doesn't convert currencies, so a purchase from ${name} can't be checked against it.`,
       before,
       after: before,
@@ -547,7 +548,7 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
   if (date > before.horizonEnd) {
     return {
       verdict: 'unverified',
-      headline: `Can't check ${formatShortDate(date)} yet: the forecast ends ${H}`,
+      headline: tr(`Can't check ${formatShortDate(date)} yet: the forecast ends ${H}`, `Aún no se puede revisar el ${formatShortDate(date)}: el pronóstico termina el ${H}`),
       scope: `Your forecast only covers what's scheduled through ${H}, so a purchase on ${formatShortDate(date)} can't be checked yet. Bills and income after ${H} aren't counted.${before.nextAfterNote ? ` ${before.nextAfterNote}` : ''}`,
       before,
       after: before,
@@ -564,8 +565,8 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
     );
     notes.push(
       paysCard
-        ? 'Charged to your card. It reduces cash when your scheduled full-balance card payment happens.'
-        : "Charged to your card. Unless a payment you've scheduled covers it, it's counted as owed from the day of the purchase.",
+        ? tr('Charged to your card. It reduces cash when your scheduled full-balance card payment happens.', 'Se carga a tu tarjeta. Reduce el efectivo cuando ocurre tu pago programado del saldo total de la tarjeta.')
+        : tr('Charged to your card. Unless a payment you\'ve scheduled covers it, it\'s counted as owed from the day of the purchase.', 'Se carga a tu tarjeta. A menos que lo cubra un pago que hayas programado, se cuenta como adeudado desde el día de la compra.'),
     );
   }
 
@@ -573,7 +574,7 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
   let requiredMove: AffordResult['requiredMove'] = null;
   const cover = after.coveredPayments.find((c) => c.eventId === 'hyp:afford');
   if (cover) {
-    notes.push(`${name} is projected to have ${formatCents(cover.accountBalanceCents, cur)} on ${formatShortDate(date)}, so ${formatCents(cover.coveredCents, cur)} of this would have to come from your spendable accounts. That is counted above.`);
+    notes.push(tr(`${name} is projected to have ${formatCents(cover.accountBalanceCents, cur)} on ${formatShortDate(date)}, so ${formatCents(cover.coveredCents, cur)} of this would have to come from your spendable accounts. That is counted above.`, `Se proyecta que ${name} tenga ${formatCents(cover.accountBalanceCents, cur)} el ${formatShortDate(date)}, así que ${formatCents(cover.coveredCents, cur)} de esto tendría que salir de tus cuentas disponibles. Eso ya se cuenta arriba.`));
     requiredMove = { accountId: q.accountId, cents: cover.coveredCents, by: date };
   } else if (acct && acct.type !== 'credit_card') {
     const beforeLow = new Map(before.accountShortfalls.filter((x) => x.accountId === acct.id).map((x) => [x.date, x.lowCents]));
@@ -582,25 +583,25 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
     if (caused.length) {
       const deepest = Math.min(...mine.map((x) => x.lowCents));
       requiredMove = { accountId: acct.id, cents: -deepest, by: caused[0]!.date };
-      notes.push(`${name} would go to ${formatCents(caused[0]!.lowCents, cur)} on ${formatShortDate(caused[0]!.date)}. You'd need to move ${formatCents(-deepest, cur)} into ${name} by ${formatShortDate(caused[0]!.date)} from your other spendable accounts.`);
+      notes.push(tr(`${name} would go to ${formatCents(caused[0]!.lowCents, cur)} on ${formatShortDate(caused[0]!.date)}. You'd need to move ${formatCents(-deepest, cur)} into ${name} by ${formatShortDate(caused[0]!.date)} from your other spendable accounts.`, `${name} bajaría a ${formatCents(caused[0]!.lowCents, cur)} el ${formatShortDate(caused[0]!.date)}. Tendrías que pasar ${formatCents(-deepest, cur)} a ${name} antes del ${formatShortDate(caused[0]!.date)} desde tus otras cuentas disponibles.`));
     } else if (mine.length) {
-      notes.push(`${name} is already projected to go to ${formatCents(mine[0]!.lowCents, cur)} on ${formatShortDate(mine[0]!.date)} without this purchase; see the warning on your dashboard.`);
+      notes.push(tr(`${name} is already projected to go to ${formatCents(mine[0]!.lowCents, cur)} on ${formatShortDate(mine[0]!.date)} without this purchase; see the warning on your dashboard.`, `Ya se proyecta que ${name} baje a ${formatCents(mine[0]!.lowCents, cur)} el ${formatShortDate(mine[0]!.date)} sin esta compra; revisa el aviso en tu inicio.`));
     }
   }
 
   const newLow = after.lowPoint.cents;
   const combined: 'yes' | 'tight' | 'no' = newLow >= input.minReserveCents ? 'yes' : newLow >= 0 ? 'tight' : 'no';
-  if (combined === 'tight') notes.push('You would dip into your minimum cash reserve.');
+  if (combined === 'tight') notes.push(tr('You would dip into your minimum cash reserve.', 'Usarías parte de tu reserva mínima de efectivo.'));
   const verdict: AffordResult['verdict'] = combined === 'no' ? 'no' : requiredMove ? 'move_first' : combined;
   const headline =
-    verdict === 'yes' ? `Yes, through ${H}`
-      : verdict === 'tight' ? `Tight: it dips into your reserve before ${H}`
-        : verdict === 'move_first' ? `Only if you move ${formatCents(requiredMove!.cents, cur)} into ${name} by ${formatShortDate(requiredMove!.by)}`
-          : 'Not without coming up short';
+    verdict === 'yes' ? tr(`Yes, through ${H}`, `Sí, hasta el ${H}`)
+      : verdict === 'tight' ? tr(`Tight: it dips into your reserve before ${H}`, `Justo: toca tu reserva antes del ${H}`)
+        : verdict === 'move_first' ? tr(`Only if you move ${formatCents(requiredMove!.cents, cur)} into ${name} by ${formatShortDate(requiredMove!.by)}`, `Solo si mueves ${formatCents(requiredMove!.cents, cur)} a ${name} antes del ${formatShortDate(requiredMove!.by)}`)
+          : tr('Not without coming up short', 'No sin quedarte corto');
   // Phase 4A.5: never an unqualified answer when a card's balance couldn't be included.
   const unreliable = before.unreliableCards;
-  if (unreliable.length) notes.push(`Not included because the balance can't be calculated: ${unreliable.map((u) => `${u.name} (${u.reason})`).join('; ')}.`);
-  const qualified = unreliable.length && verdict !== 'no' ? `${headline}, not counting ${unreliable.map((u) => u.name).join(', ')}` : headline;
+  if (unreliable.length) notes.push(tr(`Not included because the balance can't be calculated: ${unreliable.map((u) => `${u.name} (${u.reason})`).join('; ')}.`, `No se incluye porque no se puede calcular el saldo: ${unreliable.map((u) => `${u.name} (${u.reason})`).join('; ')}.`));
+  const qualified = unreliable.length && verdict !== 'no' ? tr(`${headline}, not counting ${unreliable.map((u) => u.name).join(', ')}`, `${headline}, sin contar ${unreliable.map((u) => u.name).join(', ')}`) : headline;
   return { verdict, headline: qualified, scope, before, after, shortfallCents: after.cents < 0 ? -after.cents : 0, requiredMove, notes };
 }
 
@@ -668,12 +669,12 @@ function projectionExplanation(f: Forecast, upTo: ISODate, title: string, cur: C
   const result = day ? day.endCashCents : f.startCashCents;
   lines.push({ kind: 'result', label: title, cents: result });
   for (const e of f.excludedEvents) if (e.date <= upTo) lines.push(excludedLine(e));
-  const assumptions = [...ASSUMPTIONS_BASE];
-  if (estimatedIncome > 0) assumptions.push(`Includes ${formatCents(estimatedIncome, cur)} of estimated income, which may differ.`);
+  const assumptions = [...ASSUMPTIONS_BASE()];
+  if (estimatedIncome > 0) assumptions.push(tr(`Includes ${formatCents(estimatedIncome, cur)} of estimated income, which may differ.`, `Incluye ${formatCents(estimatedIncome, cur)} de ingresos estimados, que pueden variar.`));
   return {
     title,
     resultCents: result,
-    summary: `Based on your recorded balance, expected income, upcoming bills, and planned expenses through ${formatShortDate(upTo)}.`,
+    summary: tr(`Based on your recorded balance, expected income, upcoming bills, and planned expenses through ${formatShortDate(upTo)}.`, `Según tu saldo registrado, los ingresos esperados, las próximas facturas y los gastos planeados hasta el ${formatShortDate(upTo)}.`),
     lines,
     assumptions,
   };
@@ -684,13 +685,13 @@ function lowExplanation(low: LowPoint, f: Forecast, title: string, cur: Currency
     ...startLines(f, accounts, cur),
     ...low.incomeBefore.map((e) => eventLine(e, cur)),
     ...low.obligations.map((e) => eventLine(e, cur)),
-    { kind: 'result', label: `Lowest on ${formatShortDate(low.date)}`, cents: low.cents },
+    { kind: 'result', label: tr(`Lowest on ${formatShortDate(low.date)}`, `Más bajo el ${formatShortDate(low.date)}`), cents: low.cents },
   ];
-  let summary = `Your cash is lowest on ${formatShortDate(low.date)}`;
-  if (low.obligations.length) summary += `, after ${low.obligations.map((o) => o.label).slice(0, 3).join(', ')}${low.obligations.length > 3 ? ' and others' : ''}`;
-  if (next) summary += next.date > low.date ? `, before your next paycheck on ${formatShortDate(next.date)}.` : `. Your paycheck on ${formatShortDate(next.date)} arrives before then.`;
-  else summary += '. No upcoming income with a known amount is scheduled.';
-  return { title, resultCents: low.cents, summary, lines, assumptions: [...ASSUMPTIONS_BASE, 'Only income with a fixed amount is counted.'] };
+  let summary = tr(`Your cash is lowest on ${formatShortDate(low.date)}`, `Tu efectivo llega a lo más bajo el ${formatShortDate(low.date)}`);
+  if (low.obligations.length) summary += tr(`, after ${low.obligations.map((o) => o.label).slice(0, 3).join(', ')}${low.obligations.length > 3 ? ' and others' : ''}`, `, después de ${low.obligations.map((o) => o.label).slice(0, 3).join(', ')}${low.obligations.length > 3 ? ' y otros' : ''}`);
+  if (next) summary += next.date > low.date ? tr(`, before your next paycheck on ${formatShortDate(next.date)}.`, `, antes de tu próximo sueldo el ${formatShortDate(next.date)}.`) : tr(`. Your paycheck on ${formatShortDate(next.date)} arrives before then.`, `. Tu sueldo del ${formatShortDate(next.date)} llega antes.`);
+  else summary += tr('. No upcoming income with a known amount is scheduled.', '. No hay ingresos próximos con monto conocido programados.');
+  return { title, resultCents: low.cents, summary, lines, assumptions: [...ASSUMPTIONS_BASE(), tr('Only income with a fixed amount is counted.', 'Solo se cuentan los ingresos con monto fijo.')] };
 }
 
 export function buildDashboard(input: EngineInput): Dashboard {
@@ -703,8 +704,8 @@ export function buildDashboard(input: EngineInput): Dashboard {
   const balances = balanceSummary(input.accounts, input.transactions, input.today, cur);
   const next = horizonFor(input).next;
 
-  const monthEndExpl = projectionExplanation(inclusive, eom, 'Projected month-end balance', cur, input.accounts);
-  const eodExpl = projectionExplanation(inclusive, input.today, 'Projected end of today', cur, input.accounts);
+  const monthEndExpl = projectionExplanation(inclusive, eom, tr('Projected month-end balance', 'Saldo proyectado a fin de mes'), cur, input.accounts);
+  const eodExpl = projectionExplanation(inclusive, input.today, tr('Projected end of today', 'Proyección al final de hoy'), cur, input.accounts);
 
   const lowMonth = lowestBetween(conservative, input.today, eom)!;
   const lowBefore = next ? lowestBetween(conservative, input.today, next.date) : null;
@@ -759,35 +760,35 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: 'shortfall',
       severity: 'critical',
-      title: `Short by ${formatCents(sts.shortfallCents, cur)}`,
-      detail: `Scheduled obligations before ${formatShortDate(sts.lowPoint.date)} exceed your cash and minimum reserve.`,
+      title: tr(`Short by ${formatCents(sts.shortfallCents, cur)}`, `Faltan ${formatCents(sts.shortfallCents, cur)}`),
+      detail: tr(`Scheduled obligations before ${formatShortDate(sts.lowPoint.date)} exceed your cash and minimum reserve.`, `Las obligaciones programadas antes del ${formatShortDate(sts.lowPoint.date)} superan tu efectivo y tu reserva mínima.`),
     });
   }
   if (lowMonth.cents < 0) {
     warnings.push({
       id: 'below-zero',
       severity: 'critical',
-      title: `Cash projected below zero on ${formatShortDate(lowMonth.date)}`,
-      detail: `Lowest projected balance is ${formatCents(lowMonth.cents, cur)}.`,
+      title: tr(`Cash projected below zero on ${formatShortDate(lowMonth.date)}`, `Efectivo proyectado bajo cero el ${formatShortDate(lowMonth.date)}`),
+      detail: tr(`Lowest projected balance is ${formatCents(lowMonth.cents, cur)}.`, `El saldo proyectado más bajo es ${formatCents(lowMonth.cents, cur)}.`),
     });
   }
   for (const o of conservative.occurrences) {
     if (o.status !== 'overdue') continue;
     warnings.push(
       o.kind === 'income'
-        ? { id: `overdue:${o.key}`, severity: 'info', title: `${o.name} not recorded`, detail: `Expected ${formatShortDate(o.date)}. It isn't counted until you record it.` }
-        : { id: `overdue:${o.key}`, severity: 'warning', title: `${o.name} is overdue`, detail: `Due ${formatShortDate(o.date)} and not recorded as paid. It's counted as still owed today.` },
+        ? { id: `overdue:${o.key}`, severity: 'info', title: tr(`${o.name} not recorded`, `${o.name} sin registrar`), detail: tr(`Expected ${formatShortDate(o.date)}. It isn't counted until you record it.`, `Esperado el ${formatShortDate(o.date)}. No se cuenta hasta que lo registres.`) }
+        : { id: `overdue:${o.key}`, severity: 'warning', title: tr(`${o.name} is overdue`, `${o.name} está vencido`), detail: tr(`Due ${formatShortDate(o.date)} and not recorded as paid. It's counted as still owed today.`, `Vencía el ${formatShortDate(o.date)} y no se registró como pagado. Se cuenta como adeudado hoy.`) },
     );
   }
   for (const e of conservative.excludedEvents) {
     if (e.excluded === 'unknown_amount' && e.date <= horizon) {
-      warnings.push({ id: `unknown:${e.id}`, severity: 'info', title: `${e.label} has no amount`, detail: `Expected ${formatShortDate(e.date)}. Add an amount to include it in your forecast.` });
+      warnings.push({ id: `unknown:${e.id}`, severity: 'info', title: tr(`${e.label} has no amount`, `${e.label} no tiene monto`), detail: tr(`Expected ${formatShortDate(e.date)}. Add an amount to include it in your forecast.`, `Esperado el ${formatShortDate(e.date)}. Agrega un monto para incluirlo en tu pronóstico.`) });
     }
   }
   // Phase 4A.4.4: amounts are formatted in the currency of the account they belong to; repeated dates of one
   // scheduled item are one warning (every date is still in `items`).
   const acctOf = (id: ID) => input.accounts.find((a) => a.id === id);
-  const nameOf = (id: ID) => acctOf(id)?.name ?? 'an account';
+  const nameOf = (id: ID) => acctOf(id)?.name ?? tr('an account', 'una cuenta');
   const curOf = (id: ID): CurrencyCode => acctOf(id)?.currency ?? cur;
   const H = formatShortDate(sts.horizonEnd);
   const dateList = (ds: ISODate[]) => ds.map(formatShortDate).join(', ');
@@ -801,7 +802,7 @@ export function buildDashboard(input: EngineInput): Dashboard {
   const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
   const cardWarned = new Set<ID>();
-  const acctName = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Card';
+  const acctName = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? tr('Card', 'Tarjeta');
   for (const line of balances.lines) {
     if (line.type !== 'credit_card' || line.balanceCents >= 0) continue;
     const scheduled = input.recurring.some((r) => !r.paused && r.toAccountId === line.accountId);
@@ -810,12 +811,12 @@ export function buildDashboard(input: EngineInput): Dashboard {
       warnings.push({
         id: `card-unscheduled:${line.accountId}`,
         severity: 'warning',
-        title: `${formatCents(-line.balanceCents, cur)} on ${line.name} with no payment scheduled`,
+        title: tr(`${formatCents(-line.balanceCents, cur)} on ${line.name} with no payment scheduled`, `${formatCents(-line.balanceCents, cur)} en ${line.name} sin pago programado`),
         detail: (() => {
           const r = sts.cardDebtToday.find((x) => x.accountId === line.accountId);
           const reserved = r ? r.uncoveredCents + r.advanceCents : -line.balanceCents;
           const pending = r?.pendingCreditCents ?? 0;
-          return `No payment is scheduled, so Safe to Spend counts the ${formatCents(reserved, cur)} as owed now.${pending > 0 ? ` That includes ${formatCents(pending, cur)} of pending refunds or payments, which aren't counted until they post.` : ''}${line.archived ? ` ${line.name} is archived; archiving doesn't clear what it owes.` : ''}`;
+          return tr(`No payment is scheduled, so Safe to Spend counts the ${formatCents(reserved, cur)} as owed now.${pending > 0 ? ` That includes ${formatCents(pending, cur)} of pending refunds or payments, which aren't counted until they post.` : ''}${line.archived ? ` ${line.name} is archived; archiving doesn't clear what it owes.` : ''}`, `No hay pago programado, así que Disponible para gastar cuenta los ${formatCents(reserved, cur)} como adeudados ahora.${pending > 0 ? ` Eso incluye ${formatCents(pending, cur)} en reembolsos o pagos pendientes, que no se cuentan hasta que se procesen.` : ''}${line.archived ? ` ${line.name} está archivada; archivarla no borra lo que debe.` : ''}`);
         })(),
         accountId: line.accountId,
       });
@@ -829,8 +830,8 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: `card-uncovered:${r.accountId}`,
       severity: 'warning',
-      title: `${n}: ${formatCents(r.uncoveredCents, cur)} of ${formatCents(r.owedCents, cur)} isn't covered by a scheduled payment`,
-      detail: `Safe to Spend counts the ${formatCents(r.uncoveredCents, cur)} as owed now. The payment you planned for ${r.paymentDate ? formatShortDate(r.paymentDate) : 'later'} covers the other ${formatCents(r.coveredCents, cur)} on that day.`,
+      title: tr(`${n}: ${formatCents(r.uncoveredCents, cur)} of ${formatCents(r.owedCents, cur)} isn't covered by a scheduled payment`, `${n}: ${formatCents(r.uncoveredCents, cur)} de ${formatCents(r.owedCents, cur)} no los cubre un pago programado`),
+      detail: tr(`Safe to Spend counts the ${formatCents(r.uncoveredCents, cur)} as owed now. The payment you planned for ${r.paymentDate ? formatShortDate(r.paymentDate) : 'later'} covers the other ${formatCents(r.coveredCents, cur)} on that day.`, `Disponible para gastar cuenta los ${formatCents(r.uncoveredCents, cur)} como adeudados ahora. El pago que planeaste para el ${r.paymentDate ? formatShortDate(r.paymentDate) : 'después'} cubre los otros ${formatCents(r.coveredCents, cur)} ese día.`),
       accountId: r.accountId,
     });
   }
@@ -847,27 +848,27 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: `card-projected:${a.id}`,
       severity: 'warning',
-      title: `${a.name} is projected to owe ${formatCents(owedEnd, cur)} on ${H}, and no payment is scheduled for it`,
-      detail: `Your scheduled payments to ${a.name} don't cover all of it, and nothing after the forecast pays it. Safe to Spend counts each unpaid charge as owed from the day it's made (${formatCents(owedEnd, cur)} by ${H}). Schedule a card payment to change when it's counted.`,
+      title: tr(`${a.name} is projected to owe ${formatCents(owedEnd, cur)} on ${H}, and no payment is scheduled for it`, `Se proyecta que ${a.name} deba ${formatCents(owedEnd, cur)} al ${H}, y no hay pago programado para ella`),
+      detail: tr(`Your scheduled payments to ${a.name} don't cover all of it, and nothing after the forecast pays it. Safe to Spend counts each unpaid charge as owed from the day it's made (${formatCents(owedEnd, cur)} by ${H}). Schedule a card payment to change when it's counted.`, `Tus pagos programados a ${a.name} no lo cubren todo, y nada después del pronóstico lo paga. Disponible para gastar cuenta cada cargo sin pagar como adeudado desde el día en que se hace (${formatCents(owedEnd, cur)} al ${H}). Programa un pago de tarjeta para cambiar cuándo se cuenta.`),
       accountId: a.id,
-      items: [{ date: sts.horizonEnd, label: `${a.name} owed`, cents: -owedEnd, currency: cur }],
+      items: [{ date: sts.horizonEnd, label: tr(`${a.name} owed`, `${a.name} adeudado`), cents: -owedEnd, currency: cur }],
     });
   }
   for (const u of sts.unreliableCards) {
     warnings.push({
       id: `card-unreliable:${u.accountId}`,
       severity: 'warning',
-      title: `${u.name}'s balance isn't included in Safe to Spend`,
-      detail: `It can't be calculated reliably: ${u.reason}. Safe to Spend and "Can I afford this?" don't include what ${u.name} owes.`,
+      title: tr(`${u.name}'s balance isn't included in Safe to Spend`, `El saldo de ${u.name} no se incluye en Disponible para gastar`),
+      detail: tr(`It can't be calculated reliably: ${u.reason}. Safe to Spend and "Can I afford this?" don't include what ${u.name} owes.`, `No se puede calcular con fiabilidad: ${u.reason}. Disponible para gastar y "¿Me alcanza para esto?" no incluyen lo que debe ${u.name}.`),
       accountId: u.accountId,
     });
   }
   const competingText = (cs: { label: string; requestedCents: Cents; fundedCents: Cents; sameGroup: boolean }[], c: CurrencyCode) => {
-    const first = cs.filter((x) => !x.sameGroup).map((x) => `${x.label} (${formatCents(x.fundedCents, c)} of ${formatCents(x.requestedCents, c)})`);
-    const shared = cs.filter((x) => x.sameGroup).map((x) => `${x.label} (${formatCents(x.fundedCents, c)} of ${formatCents(x.requestedCents, c)})`);
-    return [first.length ? `Counted first: ${first.join(', ')}.` : '', shared.length ? `Shared in proportion with: ${shared.join(', ')}.` : ''].filter(Boolean).join(' ');
+    const first = cs.filter((x) => !x.sameGroup).map((x) => tr(`${x.label} (${formatCents(x.fundedCents, c)} of ${formatCents(x.requestedCents, c)})`, `${x.label} (${formatCents(x.fundedCents, c)} de ${formatCents(x.requestedCents, c)})`));
+    const shared = cs.filter((x) => x.sameGroup).map((x) => tr(`${x.label} (${formatCents(x.fundedCents, c)} of ${formatCents(x.requestedCents, c)})`, `${x.label} (${formatCents(x.fundedCents, c)} de ${formatCents(x.requestedCents, c)})`));
+    return [first.length ? tr(`Counted first: ${first.join(', ')}.`, `Se cuenta primero: ${first.join(', ')}.`) : '', shared.length ? tr(`Shared in proportion with: ${shared.join(', ')}.`, `Se comparte en proporción con: ${shared.join(', ')}.`) : ''].filter(Boolean).join(' ');
   };
-  const PRIORITY_NOTE = 'When one account can\'t cover every transfer on the same day, the forecast assumes card payments go first, then moves to other non-spendable accounts, then moves into your spendable accounts. That is a cautious assumption, not how your bank will necessarily process them.';
+  const PRIORITY_NOTE = tr('When one account can\'t cover every transfer on the same day, the forecast assumes card payments go first, then moves to other non-spendable accounts, then moves into your spendable accounts. That is a cautious assumption, not how your bank will necessarily process them.', 'Cuando una cuenta no puede cubrir todas las transferencias del mismo día, el pronóstico supone que primero van los pagos de tarjeta, luego los movimientos a otras cuentas no disponibles y luego los movimientos a tus cuentas disponibles. Es una suposición prudente, no necesariamente la forma en que tu banco los procesará.');
   for (const list of groupBy(conservative.unfundedTransfers.filter((u) => u.date <= sts.horizonEnd), (u) => groupKey(u.eventId))) {
     const u = list[0]!;
     const c = curOf(u.fromAccountId);
@@ -878,10 +879,10 @@ export function buildDashboard(input: EngineInput): Dashboard {
       warnings.push({
         id: `unfunded:${u.eventId}`,
         severity: 'warning',
-        title: u.fundedCents === 0 ? `${u.label}: ${from} won't have the money` : `${u.label}: only ${f(u.fundedCents)} of ${f(u.requestedCents)} is available`,
+        title: u.fundedCents === 0 ? tr(`${u.label}: ${from} won't have the money`, `${u.label}: ${from} no tendrá el dinero`) : tr(`${u.label}: only ${f(u.fundedCents)} of ${f(u.requestedCents)} is available`, `${u.label}: solo hay ${f(u.fundedCents)} de ${f(u.requestedCents)} disponibles`),
         detail: u.competing.length === 0
-          ? `Scheduled for ${formatShortDate(u.date)} from ${from}, which is projected to have ${f(u.sourceBalanceCents)} then. Only that amount is counted; ${f(short)} is not.`
-          : `Scheduled for ${formatShortDate(u.date)} from ${from}, which is projected to have ${f(u.sourceBalanceCents)} then. Requested ${f(u.requestedCents)}; counted ${f(u.fundedCents)}; not counted ${f(short)}. ${competingText(u.competing, c)} ${PRIORITY_NOTE}`,
+          ? tr(`Scheduled for ${formatShortDate(u.date)} from ${from}, which is projected to have ${f(u.sourceBalanceCents)} then. Only that amount is counted; ${f(short)} is not.`, `Programado para el ${formatShortDate(u.date)} desde ${from}, que se proyecta que tenga ${f(u.sourceBalanceCents)} ese día. Solo se cuenta ese monto; ${f(short)} no.`)
+          : tr(`Scheduled for ${formatShortDate(u.date)} from ${from}, which is projected to have ${f(u.sourceBalanceCents)} then. Requested ${f(u.requestedCents)}; counted ${f(u.fundedCents)}; not counted ${f(short)}. ${competingText(u.competing, c)} ${PRIORITY_NOTE}`, `Programado para el ${formatShortDate(u.date)} desde ${from}, que se proyecta que tenga ${f(u.sourceBalanceCents)} ese día. Solicitado ${f(u.requestedCents)}; contado ${f(u.fundedCents)}; no contado ${f(short)}. ${competingText(u.competing, c)} ${PRIORITY_NOTE}`),
         accountId: u.fromAccountId,
         items: [{ date: u.date, label: u.label, cents: -short, currency: c }],
       });
@@ -892,10 +893,10 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: `unfunded:${groupKey(u.eventId)}`,
       severity: 'warning',
-      title: `${u.label}: ${from} can't fully fund ${list.length} transfers`,
-      detail: `Scheduled on ${dateList(list.map((x) => x.date))} from ${from}. Requested ${f(req)} in total; counted ${f(got)}; not counted ${f(req - got)}.${list.some((x) => x.competing.length) ? ` ${PRIORITY_NOTE}` : ''}`,
+      title: tr(`${u.label}: ${from} can't fully fund ${list.length} transfers`, `${u.label}: ${from} no puede cubrir del todo ${list.length} transferencias`),
+      detail: tr(`Scheduled on ${dateList(list.map((x) => x.date))} from ${from}. Requested ${f(req)} in total; counted ${f(got)}; not counted ${f(req - got)}.${list.some((x) => x.competing.length) ? ` ${PRIORITY_NOTE}` : ''}`, `Programado el ${dateList(list.map((x) => x.date))} desde ${from}. Solicitado ${f(req)} en total; contado ${f(got)}; no contado ${f(req - got)}.${list.some((x) => x.competing.length) ? ` ${PRIORITY_NOTE}` : ''}`),
       accountId: u.fromAccountId,
-      items: list.map((x) => ({ date: x.date, label: `${x.label}: ${f(x.fundedCents)} of ${f(x.requestedCents)} counted`, cents: -(x.requestedCents - x.fundedCents), currency: c })),
+      items: list.map((x) => ({ date: x.date, label: tr(`${x.label}: ${f(x.fundedCents)} of ${f(x.requestedCents)} counted`, `${x.label}: ${f(x.fundedCents)} de ${f(x.requestedCents)} contados`), cents: -(x.requestedCents - x.fundedCents), currency: c })),
     });
   }
   for (const list of groupBy(conservative.coveredPayments.filter((x) => x.date <= sts.horizonEnd && x.kind !== 'overdrawn'), (x) => groupKey(x.eventId))) {
@@ -907,8 +908,8 @@ export function buildDashboard(input: EngineInput): Dashboard {
       warnings.push({
         id: `covered:${p.eventId}`,
         severity: 'warning',
-        title: p.fundedCents === 0 ? `${p.label}: ${name} can't cover it` : `${p.label}: ${name} can cover only ${f(p.fundedCents)} of ${f(p.requestedCents)}`,
-        detail: `Due ${formatShortDate(p.date)} from ${name}, which is projected to have ${f(p.accountBalanceCents)} then. Safe to Spend counts the other ${f(p.coveredCents)} against your spendable accounts. Move ${f(p.coveredCents)} into ${name} before ${formatShortDate(p.date)}, or change the account it's paid from.`,
+        title: p.fundedCents === 0 ? tr(`${p.label}: ${name} can't cover it`, `${p.label}: ${name} no puede cubrirlo`) : tr(`${p.label}: ${name} can cover only ${f(p.fundedCents)} of ${f(p.requestedCents)}`, `${p.label}: ${name} solo puede cubrir ${f(p.fundedCents)} de ${f(p.requestedCents)}`),
+        detail: tr(`Due ${formatShortDate(p.date)} from ${name}, which is projected to have ${f(p.accountBalanceCents)} then. Safe to Spend counts the other ${f(p.coveredCents)} against your spendable accounts. Move ${f(p.coveredCents)} into ${name} before ${formatShortDate(p.date)}, or change the account it's paid from.`, `Vence el ${formatShortDate(p.date)} desde ${name}, que se proyecta que tenga ${f(p.accountBalanceCents)} ese día. Disponible para gastar cuenta los otros ${f(p.coveredCents)} contra tus cuentas disponibles. Mueve ${f(p.coveredCents)} a ${name} antes del ${formatShortDate(p.date)}, o cambia la cuenta de la que se paga.`),
         accountId: p.accountId,
         items: [{ date: p.date, label: p.label, cents: -p.coveredCents, currency: c }],
       });
@@ -918,10 +919,10 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: `covered:${groupKey(p.eventId)}`,
       severity: 'warning',
-      title: `${p.label}: ${name} can't fully cover ${list.length} payments`,
-      detail: `Due ${dateList(list.map((x) => x.date))} from ${name}, which is projected to have ${f(p.accountBalanceCents)} on ${formatShortDate(p.date)}. Safe to Spend counts ${f(total)} in total against your spendable accounts. Move ${f(total)} into ${name} before ${formatShortDate(p.date)} to cover all of them, or change the account it's paid from.`,
+      title: tr(`${p.label}: ${name} can't fully cover ${list.length} payments`, `${p.label}: ${name} no puede cubrir del todo ${list.length} pagos`),
+      detail: tr(`Due ${dateList(list.map((x) => x.date))} from ${name}, which is projected to have ${f(p.accountBalanceCents)} on ${formatShortDate(p.date)}. Safe to Spend counts ${f(total)} in total against your spendable accounts. Move ${f(total)} into ${name} before ${formatShortDate(p.date)} to cover all of them, or change the account it's paid from.`, `Vencen el ${dateList(list.map((x) => x.date))} desde ${name}, que se proyecta que tenga ${f(p.accountBalanceCents)} el ${formatShortDate(p.date)}. Disponible para gastar cuenta ${f(total)} en total contra tus cuentas disponibles. Mueve ${f(total)} a ${name} antes del ${formatShortDate(p.date)} para cubrirlos todos, o cambia la cuenta de la que se pagan.`),
       accountId: p.accountId,
-      items: list.map((x) => ({ date: x.date, label: `${x.label}: ${f(x.coveredCents)} not covered by ${name}`, cents: -x.coveredCents, currency: c })),
+      items: list.map((x) => ({ date: x.date, label: tr(`${x.label}: ${f(x.coveredCents)} not covered by ${name}`, `${x.label}: ${f(x.coveredCents)} no los cubre ${name}`), cents: -x.coveredCents, currency: c })),
     });
   }
   // Archived and overdrawn: the debt is still counted (Phase 4A.4.4).
@@ -933,20 +934,20 @@ export function buildDashboard(input: EngineInput): Dashboard {
       warnings.push({
         id: `overdrawn:${p.accountId}`,
         severity: 'warning',
-        title: `${name} is overdrawn by ${f(p.coveredCents)}`,
-        detail: `${name} isn't counted as spendable, but its negative balance is owed, so Safe to Spend counts ${f(p.coveredCents)} against your spendable accounts. Bring ${name} back to ${f(0)} to clear this.`,
+        title: tr(`${name} is overdrawn by ${f(p.coveredCents)}`, `${name} está sobregirada por ${f(p.coveredCents)}`),
+        detail: tr(`${name} isn't counted as spendable, but its negative balance is owed, so Safe to Spend counts ${f(p.coveredCents)} against your spendable accounts. Bring ${name} back to ${f(0)} to clear this.`, `${name} no se cuenta como disponible, pero su saldo negativo se debe, así que Disponible para gastar cuenta ${f(p.coveredCents)} contra tus cuentas disponibles. Lleva ${name} de vuelta a ${f(0)} para resolverlo.`),
         accountId: p.accountId,
-        items: [{ date: p.date, label: `${name} balance`, cents: p.accountBalanceCents, currency: curOf(p.accountId) }],
+        items: [{ date: p.date, label: tr(`${name} balance`, `Saldo de ${name}`), cents: p.accountBalanceCents, currency: curOf(p.accountId) }],
       });
       continue;
     }
     warnings.push({
       id: `archived-overdrawn:${p.accountId}`,
       severity: 'warning',
-      title: `${name} is archived and overdrawn by ${f(p.coveredCents)}`,
-      detail: `Archiving doesn't clear it: Safe to Spend still counts ${f(p.coveredCents)} against your spendable accounts, as it did before ${name} was archived. Bring ${name} back to ${f(0)} (or restore it) to clear this.`,
+      title: tr(`${name} is archived and overdrawn by ${f(p.coveredCents)}`, `${name} está archivada y sobregirada por ${f(p.coveredCents)}`),
+      detail: tr(`Archiving doesn't clear it: Safe to Spend still counts ${f(p.coveredCents)} against your spendable accounts, as it did before ${name} was archived. Bring ${name} back to ${f(0)} (or restore it) to clear this.`, `Archivarla no lo resuelve: Disponible para gastar sigue contando ${f(p.coveredCents)} contra tus cuentas disponibles, como antes de archivar ${name}. Lleva ${name} de vuelta a ${f(0)} (o restáurala) para resolverlo.`),
       accountId: p.accountId,
-      items: [{ date: p.date, label: `${name} balance`, cents: p.accountBalanceCents, currency: curOf(p.accountId) }],
+      items: [{ date: p.date, label: tr(`${name} balance`, `Saldo de ${name}`), cents: p.accountBalanceCents, currency: curOf(p.accountId) }],
     });
   }
   const lastDay = conservative.days.filter((d) => d.date <= sts.horizonEnd).at(-1);
@@ -957,10 +958,10 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: `advance:${adv.eventId}`,
       severity: 'warning',
-      title: `${adv.label}: ${formatCents(adv.cents, c)} borrowed from ${nameOf(adv.cardId)}`,
+      title: tr(`${adv.label}: ${formatCents(adv.cents, c)} borrowed from ${nameOf(adv.cardId)}`, `${adv.label}: ${formatCents(adv.cents, c)} prestados por ${nameOf(adv.cardId)}`),
       accountId: adv.cardId,
       items: [{ date: adv.date, label: adv.label, cents: adv.cents, currency: c }],
-      detail: `A cash advance on ${formatShortDate(adv.date)} is borrowed money, so Safe to Spend doesn't count it as yours until a scheduled card payment pays it back.${owedAtEnd > 0 ? ` Through ${H}, ${formatCents(owedAtEnd, c)} of planned cash advances is not paid back.` : ''} Interest, fees and your card limit are not known, so it may cost more or may not be available.`,
+      detail: tr(`A cash advance on ${formatShortDate(adv.date)} is borrowed money, so Safe to Spend doesn't count it as yours until a scheduled card payment pays it back.${owedAtEnd > 0 ? ` Through ${H}, ${formatCents(owedAtEnd, c)} of planned cash advances is not paid back.` : ''} Interest, fees and your card limit are not known, so it may cost more or may not be available.`, `Una disposición de efectivo en ${formatShortDate(adv.date)} es dinero prestado, así que Disponible para gastar no la cuenta como tuya hasta que un pago de tarjeta programado la cubra.${owedAtEnd > 0 ? ` Hasta el ${H}, ${formatCents(owedAtEnd, c)} de disposiciones de efectivo planeadas no se pagan.` : ''} No se conocen los intereses, las comisiones ni el límite de tu tarjeta, así que podría costar más o no estar disponible.`),
     });
   }
   const shortByAccount = new Map<ID, AccountShortfall[]>();
@@ -982,30 +983,30 @@ export function buildDashboard(input: EngineInput): Dashboard {
     const first = list[0]!;
     const deepestDay = list.reduce((a, x) => (x.lowCents < a.lowCents ? x : a));
     const deepest = deepestDay.lowCents;
-    const what = (x: AccountShortfall) => (x.labels.length ? x.labels.join(', ') : 'its balance today');
-    const laterAll = list.slice(1).map((x) => `${formatCents(x.lowCents, c)} on ${formatShortDate(x.date)} (${what(x)})`);
-    const later = laterAll.length > 4 ? [...laterAll.slice(0, 4), `${laterAll.length - 4} more`] : laterAll;
+    const what = (x: AccountShortfall) => (x.labels.length ? x.labels.join(', ') : tr('its balance today', 'su saldo de hoy'));
+    const laterAll = list.slice(1).map((x) => tr(`${formatCents(x.lowCents, c)} on ${formatShortDate(x.date)} (${what(x)})`, `${formatCents(x.lowCents, c)} el ${formatShortDate(x.date)} (${what(x)})`));
+    const later = laterAll.length > 4 ? [...laterAll.slice(0, 4), tr(`${laterAll.length - 4} more`, `${laterAll.length - 4} más`)] : laterAll;
     if (list.length === 1 && first.labels.length === 0) {
       // Phase 4A.5.8: overdrawn today, nothing paid from it today
       warnings.push({
         id: `account-short:${id}`,
         severity: 'warning',
-        title: `${name} is overdrawn: ${formatCents(first.lowCents, c)} today`,
-        detail: `Your other spendable accounts have enough, and Safe to Spend already counts the ${formatCents(-first.lowCents, c)}. Move ${formatCents(-first.lowCents, c)} into ${name} to bring it back to ${formatCents(0, c)}.`,
+        title: tr(`${name} is overdrawn: ${formatCents(first.lowCents, c)} today`, `${name} está sobregirada: ${formatCents(first.lowCents, c)} hoy`),
+        detail: tr(`Your other spendable accounts have enough, and Safe to Spend already counts the ${formatCents(-first.lowCents, c)}. Move ${formatCents(-first.lowCents, c)} into ${name} to bring it back to ${formatCents(0, c)}.`, `Tus otras cuentas disponibles tienen suficiente, y Disponible para gastar ya cuenta los ${formatCents(-first.lowCents, c)}. Mueve ${formatCents(-first.lowCents, c)} a ${name} para dejarla en ${formatCents(0, c)}.`),
         accountId: id,
-        items: [{ date: first.date, label: `${name} balance`, cents: first.lowCents, currency: c }],
+        items: [{ date: first.date, label: tr(`${name} balance`, `Saldo de ${name}`), cents: first.lowCents, currency: c }],
       });
       continue;
     }
     warnings.push({
       id: `account-short:${id}`,
       severity: 'warning',
-      title: `${name} would go to ${formatCents(first.lowCents, c)} on ${formatShortDate(first.date)}`,
+      title: tr(`${name} would go to ${formatCents(first.lowCents, c)} on ${formatShortDate(first.date)}`, `${name} llegaría a ${formatCents(first.lowCents, c)} el ${formatShortDate(first.date)}`),
       detail: list.length === 1
-        ? `${what(first)} is paid from ${name}. Your other spendable accounts have enough, and Safe to Spend assumes you move money between them. Move ${formatCents(-first.lowCents, c)} into ${name} before ${formatShortDate(first.date)}, or change the account it's paid from.`
-        : `${first.labels.length ? `${what(first)} is paid from ${name}` : `${name} is overdrawn today`}. Later: ${later.join('; ')}. Lowest: ${formatCents(deepest, c)} on ${formatShortDate(deepestDay.date)}. Safe to Spend assumes you move money between your spendable accounts. Move ${formatCents(-deepest, c)} into ${name} before ${formatShortDate(first.date)} to cover all of these, or change the accounts they're paid from.`,
+        ? tr(`${what(first)} is paid from ${name}. Your other spendable accounts have enough, and Safe to Spend assumes you move money between them. Move ${formatCents(-first.lowCents, c)} into ${name} before ${formatShortDate(first.date)}, or change the account it's paid from.`, `${what(first)} se paga desde ${name}. Tus otras cuentas disponibles tienen suficiente, y Disponible para gastar supone que mueves dinero entre ellas. Mueve ${formatCents(-first.lowCents, c)} a ${name} antes del ${formatShortDate(first.date)}, o cambia la cuenta de la que se paga.`)
+        : tr(`${first.labels.length ? `${what(first)} is paid from ${name}` : `${name} is overdrawn today`}. Later: ${later.join('; ')}. Lowest: ${formatCents(deepest, c)} on ${formatShortDate(deepestDay.date)}. Safe to Spend assumes you move money between your spendable accounts. Move ${formatCents(-deepest, c)} into ${name} before ${formatShortDate(first.date)} to cover all of these, or change the accounts they're paid from.`, `${first.labels.length ? `${what(first)} se paga desde ${name}` : `${name} está sobregirada hoy`}. Después: ${later.join('; ')}. Lo más bajo: ${formatCents(deepest, c)} el ${formatShortDate(deepestDay.date)}. Disponible para gastar supone que mueves dinero entre tus cuentas disponibles. Mueve ${formatCents(-deepest, c)} a ${name} antes del ${formatShortDate(first.date)} para cubrir todo esto, o cambia las cuentas de las que se pagan.`),
       accountId: id,
-      items: list.map((x) => ({ date: x.date, label: x.labels.length ? `${name} after ${x.labels.join(', ')}` : `${name} balance`, cents: x.lowCents, currency: c })),
+      items: list.map((x) => ({ date: x.date, label: x.labels.length ? tr(`${name} after ${x.labels.join(', ')}`, `${name} después de ${x.labels.join(', ')}`) : tr(`${name} balance`, `Saldo de ${name}`), cents: x.lowCents, currency: c })),
     });
   }
   // Possible duplicates: a planned transaction (not linked to a bill) on the same account, for the same amount,
@@ -1025,14 +1026,14 @@ export function buildDashboard(input: EngineInput): Dashboard {
         ? {
             id: `duplicate:${t.id}`,
             severity: 'warning',
-            title: `Possible duplicate: ${best.name} on ${formatShortDate(best.date)}`,
-            detail: `A planned transaction for ${amount} on ${formatShortDate(t.date)} looks like the scheduled ${best.name}. Both are counted until you delete the planned one or mark the bill paid with it.`,
+            title: tr(`Possible duplicate: ${best.name} on ${formatShortDate(best.date)}`, `Posible duplicado: ${best.name} el ${formatShortDate(best.date)}`),
+            detail: tr(`A planned transaction for ${amount} on ${formatShortDate(t.date)} looks like the scheduled ${best.name}. Both are counted until you delete the planned one or mark the bill paid with it.`, `Un movimiento planeado de ${amount} el ${formatShortDate(t.date)} se parece al pago programado ${best.name}. Ambos se cuentan hasta que elimines el planeado o marques la factura como pagada con él.`),
           }
         : {
             id: `duplicate:${t.id}`,
             severity: 'warning',
-            title: `Possible duplicate: ${t.merchant || 'planned transaction'} on ${formatShortDate(t.date)}`,
-            detail: `A planned transaction for ${amount} on ${formatShortDate(t.date)} matches more than one scheduled bill by amount and date (${candidates.map((o) => `${o.name} on ${formatShortDate(o.date)}`).join(', ')}), so it isn't clear which one it pays. Everything is counted until you delete it or mark the right bill paid with it.`,
+            title: tr(`Possible duplicate: ${t.merchant || 'planned transaction'} on ${formatShortDate(t.date)}`, `Posible duplicado: ${t.merchant || 'planned transaction'} el ${formatShortDate(t.date)}`),
+            detail: tr(`A planned transaction for ${amount} on ${formatShortDate(t.date)} matches more than one scheduled bill by amount and date (${candidates.map((o) => `${o.name} on ${formatShortDate(o.date)}`).join(', ')}), so it isn't clear which one it pays. Everything is counted until you delete it or mark the right bill paid with it.`, `Un movimiento planeado de ${amount} el ${formatShortDate(t.date)} coincide por monto y fecha con más de una factura programada (${candidates.map((o) => `${o.name} el ${formatShortDate(o.date)}`).join(', ')}), así que no está claro cuál paga. Todo se cuenta hasta que lo elimines o marques la factura correcta como pagada con él.`),
           },
     );
   }
@@ -1042,10 +1043,10 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: `currency-transfer:${list.length === 1 ? x.eventId : groupKey(x.eventId)}`,
       severity: 'warning',
-      title: `${x.label}: ${nameOf(x.fromAccountId)} (${x.fromCurrency}) to ${nameOf(x.toAccountId)} (${x.toCurrency}) isn't converted`,
+      title: tr(`${x.label}: ${nameOf(x.fromAccountId)} (${x.fromCurrency}) to ${nameOf(x.toAccountId)} (${x.toCurrency}) isn't converted`, `${x.label}: ${nameOf(x.fromAccountId)} (${x.fromCurrency}) a ${nameOf(x.toAccountId)} (${x.toCurrency}) no se convierte`),
       detail: x.counted
-        ? `Clarity doesn't convert currencies. On ${dateList(list.map((y) => y.date))} the money leaving ${nameOf(x.fromAccountId)} is counted there, but nothing is counted as arriving in ${nameOf(x.toAccountId)}.`
-        : `Clarity doesn't convert currencies, so this full-balance card payment on ${dateList(list.map((y) => y.date))} has no amount in ${x.fromCurrency} and isn't counted. Enter it as a fixed amount, or pay the card from an account in ${x.toCurrency}.`,
+        ? tr(`Clarity doesn't convert currencies. On ${dateList(list.map((y) => y.date))} the money leaving ${nameOf(x.fromAccountId)} is counted there, but nothing is counted as arriving in ${nameOf(x.toAccountId)}.`, `Clarity no convierte monedas. El ${dateList(list.map((y) => y.date))}, el dinero que sale de ${nameOf(x.fromAccountId)} se cuenta ahí, pero no se cuenta nada como llegada a ${nameOf(x.toAccountId)}.`)
+        : tr(`Clarity doesn't convert currencies, so this full-balance card payment on ${dateList(list.map((y) => y.date))} has no amount in ${x.fromCurrency} and isn't counted. Enter it as a fixed amount, or pay the card from an account in ${x.toCurrency}.`, `Clarity no convierte monedas, así que este pago del saldo total de la tarjeta el ${dateList(list.map((y) => y.date))} no tiene monto en ${x.fromCurrency} y no se cuenta. Ingrésalo como monto fijo o paga la tarjeta desde una cuenta en ${x.toCurrency}.`),
       accountId: x.fromAccountId,
       items: list.map((y) => ({ date: y.date, label: y.label, cents: y.cents, currency: y.fromCurrency })),
     });
@@ -1063,7 +1064,7 @@ export function buildDashboard(input: EngineInput): Dashboard {
       else if (o.toAccountId && pred(o.toAccountId)) add(o.toAccountId, { date: o.date, label: o.name, cents: o.amountCents, currency: curOf(o.accountId), key: o.recurringId });
     }
     for (const t of input.transactions) {
-      if (t.date > input.today && t.date <= sts.horizonEnd && pred(t.accountId)) add(t.accountId, { date: t.date, label: t.merchant || 'Planned transaction', cents: t.amountCents, currency: curOf(t.accountId), key: t.id });
+      if (t.date > input.today && t.date <= sts.horizonEnd && pred(t.accountId)) add(t.accountId, { date: t.date, label: t.merchant || tr('Planned transaction', 'Movimiento planeado'), cents: t.amountCents, currency: curOf(t.accountId), key: t.id });
     }
     return out;
   };
@@ -1075,8 +1076,8 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: 'currency',
       severity: 'info',
-      title: 'Some accounts are not included',
-      detail: `Accounts in a currency other than ${cur} are left out of totals.${items.length ? ` Their scheduled items aren't counted in Safe to Spend either: ${items.map((x) => `${x.label} (${formatShortDate(x.date)})`).join(', ')}.` : ''}`,
+      title: tr('Some accounts are not included', 'Algunas cuentas no se incluyen'),
+      detail: tr(`Accounts in a currency other than ${cur} are left out of totals.${items.length ? ` Their scheduled items aren't counted in Safe to Spend either: ${items.map((x) => `${x.label} (${formatShortDate(x.date)})`).join(', ')}.` : ''}`, `Las cuentas en una moneda distinta de ${cur} quedan fuera de los totales.${items.length ? ` Sus elementos programados tampoco se cuentan en Disponible para gastar: ${items.map((x) => `${x.label} (${formatShortDate(x.date)})`).join(', ')}.` : ''}`),
       ...(items.length ? { items: strip(items) } : {}),
     });
   }
@@ -1090,11 +1091,11 @@ export function buildDashboard(input: EngineInput): Dashboard {
     warnings.push({
       id: `archived:${id}`,
       severity: 'warning',
-      title: `${distinct} scheduled ${distinct === 1 ? 'item still uses' : 'items still use'} ${name}, which is archived`,
+      title: tr(`${distinct} scheduled ${distinct === 1 ? 'item still uses' : 'items still use'} ${name}, which is archived`, `${distinct === 1 ? '1 elemento programado sigue usando' : `${distinct} elementos programados siguen usando`} ${name}, que está archivada`),
       // Currency first (Phase 4A.4.4): an archived account in another currency is never counted, so never claim it is.
       detail: acctCur !== cur
-        ? `${list}. ${name} is in ${acctCur}, and Clarity doesn't convert currencies, so none of these are counted in Safe to Spend (${cur}). Move them to an account in ${cur}, or restore ${name}.`
-        : `${list}. Bills and transfers out of ${name} are still counted: they're paid from what ${name} holds, and anything it can't cover is counted against your spendable accounts. Money going into it isn't counted as spendable. Move them to an active account in Planning, or restore ${name}.`,
+        ? tr(`${list}. ${name} is in ${acctCur}, and Clarity doesn't convert currencies, so none of these are counted in Safe to Spend (${cur}). Move them to an account in ${cur}, or restore ${name}.`, `${list}. ${name} está en ${acctCur} y Clarity no convierte monedas, así que ninguno se cuenta en Disponible para gastar (${cur}). Muévelos a una cuenta en ${cur} o restaura ${name}.`)
+        : tr(`${list}. Bills and transfers out of ${name} are still counted: they're paid from what ${name} holds, and anything it can't cover is counted against your spendable accounts. Money going into it isn't counted as spendable. Move them to an active account in Planning, or restore ${name}.`, `${list}. Las facturas y transferencias que salen de ${name} se siguen contando: se pagan con lo que tenga ${name}, y lo que no alcance a cubrir se cuenta contra tus cuentas disponibles. El dinero que entra no se cuenta como disponible. Muévelos a una cuenta activa en Planificación o restaura ${name}.`),
       accountId: id,
       items: strip(items),
     });
@@ -1108,7 +1109,7 @@ export function buildDashboard(input: EngineInput): Dashboard {
     kind: l.countsAsCash ? 'in' : 'info',
     label: l.name,
     cents: l.balanceCents,
-    note: l.archived ? (l.type === 'credit_card' ? 'archived card, still owed' : 'archived and overdrawn, still owed') : l.countsAsCash ? (l.pendingCreditCents ? `includes ${formatCents(l.pendingCreditCents, cur)} of pending credits, which aren't available to spend until they clear (not counted in Safe to Spend)` : l.pendingCents ? `includes ${formatCents(l.pendingCents, cur)} pending` : 'counts as available cash') : l.type === 'credit_card' ? 'owed on card, not cash' : 'not marked as spendable',
+    note: l.archived ? (l.type === 'credit_card' ? tr('archived card, still owed', 'tarjeta archivada, se sigue debiendo') : tr('archived and overdrawn, still owed', 'archivada y sobregirada, se sigue debiendo')) : l.countsAsCash ? (l.pendingCreditCents ? tr(`includes ${formatCents(l.pendingCreditCents, cur)} of pending credits, which aren't available to spend until they clear (not counted in Safe to Spend)`, `incluye ${formatCents(l.pendingCreditCents, cur)} en abonos pendientes, que no están disponibles para gastar hasta que se procesen (no se cuentan en Disponible para gastar)`) : l.pendingCents ? tr(`includes ${formatCents(l.pendingCents, cur)} pending`, `incluye ${formatCents(l.pendingCents, cur)} pendientes`) : tr('counts as available cash', 'cuenta como efectivo disponible')) : l.type === 'credit_card' ? tr('owed on card, not cash', 'adeudado en tarjeta, no es efectivo') : tr('not marked as spendable', 'no marcada como disponible'),
   }));
   recordedLines.push({ kind: 'result', label: TERMS.recordedBalance, cents: balances.availableCashCents });
 
@@ -1120,7 +1121,7 @@ export function buildDashboard(input: EngineInput): Dashboard {
     safeToSpend: sts,
     lowestThroughMonthEnd: { ...lowMonth, explanation: lowExplanation(lowMonth, conservative, TERMS.lowestBalance, cur, next, input.accounts) },
     lowestBeforeNextIncome:
-      lowBefore && next ? { ...lowBefore, nextIncome: next, explanation: lowExplanation(lowBefore, conservative, 'Lowest before next income', cur, next, input.accounts) } : null,
+      lowBefore && next ? { ...lowBefore, nextIncome: next, explanation: lowExplanation(lowBefore, conservative, tr('Lowest before next income', 'Más bajo antes del próximo ingreso'), cur, next, input.accounts) } : null,
     nextIncome: next,
     upcoming,
     upcomingUntil: until,
@@ -1128,11 +1129,11 @@ export function buildDashboard(input: EngineInput): Dashboard {
     upcomingLaterUntil: sts.horizonEnd > until ? sts.horizonEnd : until,
     warnings,
     recordedBalanceExplanation: {
-      title: 'Current recorded balance',
+      title: tr('Current recorded balance', 'Saldo registrado actual'),
       resultCents: balances.availableCashCents,
-      summary: 'Opening balances you entered plus every transaction recorded or imported since. Future-dated transactions are not included until their date.',
+      summary: tr('Opening balances you entered plus every transaction recorded or imported since. Future-dated transactions are not included until their date.', 'Los saldos iniciales que ingresaste más cada movimiento registrado o importado desde entonces. Los movimientos con fecha futura no se incluyen hasta su fecha.'),
       lines: recordedLines,
-      assumptions: ['Pending transactions are included.', 'Credit card balances are shown separately and never counted as cash.'],
+      assumptions: [tr('Pending transactions are included.', 'Se incluyen los movimientos pendientes.'), tr('Credit card balances are shown separately and never counted as cash.', 'Los saldos de tarjetas de crédito se muestran aparte y nunca se cuentan como efectivo.')],
     },
     forecast: { ...inclusive, horizonEnd: until, days: inclusive.days.filter((d) => d.date <= until), excludedEvents: inclusive.excludedEvents.filter((e) => e.date <= until) },
   };
@@ -1142,6 +1143,6 @@ export function buildDashboard(input: EngineInput): Dashboard {
 export function balanceOnDate(input: EngineInput, date: ISODate): Projection {
   const target = date < input.today ? input.today : date;
   const f = forecastTo(input, target, true);
-  const ex = projectionExplanation(f, target, `Projected balance on ${formatShortDate(target)}`, input.baseCurrency, input.accounts);
+  const ex = projectionExplanation(f, target, tr(`Projected balance on ${formatShortDate(target)}`, `Saldo proyectado al ${formatShortDate(target)}`), input.baseCurrency, input.accounts);
   return { cents: ex.resultCents ?? 0, date: target, explanation: ex };
 }

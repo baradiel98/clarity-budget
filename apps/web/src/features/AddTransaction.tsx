@@ -2,7 +2,7 @@ import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { addTransaction, deleteTransaction, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
-import { WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice } from '@clarity/shared';
+import { WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import type { AddPrefill } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -14,11 +14,11 @@ import { Spinner } from '../ui/Spinner';
 import { MerchantHistory } from '../ui/MerchantHistory';
 
 type Kind = TxInput['kind'];
-const KINDS: { value: Kind; label: string }[] = [
-  { value: 'expense', label: 'Expense' },
-  { value: 'income', label: 'Income' },
-  { value: 'transfer', label: 'Transfer' },
-  { value: 'refund', label: 'Refund' },
+const KINDS = (): { value: Kind; label: string }[] => [
+  { value: 'expense', label: tr('Expense', 'Gasto') },
+  { value: 'income', label: tr('Income', 'Ingreso') },
+  { value: 'transfer', label: tr('Transfer', 'Transferencia') },
+  { value: 'refund', label: tr('Refund', 'Reembolso') },
 ];
 
 export function CategorySelect({ id, value, onChange, kind, allowNone = true }: { id?: string; value: string | null; onChange: (v: string | null) => void; kind: 'expense' | 'income'; allowNone?: boolean }) {
@@ -34,7 +34,7 @@ export function CategorySelect({ id, value, onChange, kind, allowNone = true }: 
   }, [data.categories, kind, value]);
   return (
     <select id={id} className="select" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
-      {allowNone && <option value="">Uncategorized</option>}
+      {allowNone && <option value="">{tr('Uncategorized', 'Sin categoría')}</option>}
       {groups.map(([g, cs]) => (
         <optgroup key={g} label={g}>
           {cs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -49,7 +49,7 @@ export function AccountSelect({ id, value, onChange, exclude }: { id?: string; v
   return (
     <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
       {/* Phase 8D: no account chosen yet (e.g. payments from two accounts): say so instead of showing the first one */}
-      {value === '' && <option value="" disabled>Choose…</option>}
+      {value === '' && <option value="" disabled>{tr('Choose…', 'Elegir…')}</option>}
       {data.accounts.filter((a) => (!a.archived || a.id === value) && a.id !== exclude).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
     </select>
   );
@@ -217,28 +217,28 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
     if (needsPayChoice) { setErrors({ paid: MARK_PAID_CHOOSE }); return; }
     if (linkingTx && prefill?.occurrenceRef) {
       setBusy(true);
-      const r = await run((ctx) => linkTransactionToOccurrence(ctx, linkingTx.id, prefill.occurrenceRef!, { older: showOlder }), { undoLabel: `Linked to ${prefill.occurrenceName ?? 'the scheduled payment'}` });
+      const r = await run((ctx) => linkTransactionToOccurrence(ctx, linkingTx.id, prefill.occurrenceRef!, { older: showOlder }), { undoLabel: tr(`Linked to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Vinculado a ${prefill.occurrenceName ?? 'el pago programado'}`) });
       setBusy(false);
       if (!r.ok) { setErrors({ paid: r.errors.map((x) => x.message).join(' ') }); return; }
-      toast({ message: `Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, action: { label: 'Undo', run: () => void store.undo() } });
+      toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
       onClose();
       return;
     }
     const e: Record<string, string> = {};
-    if (cents === null || cents <= 0) e.amount = 'Enter an amount greater than zero.';
-    if (kind !== 'income' && kind !== 'transfer' && !merchant.trim()) e.merchant = 'Add a merchant or description.';
-    if (kind === 'transfer' && !toAccountId) e.toAccountId = 'Choose where the money goes.';
-    if (splits.length > 0 && cents !== null && splitTotal !== cents) e.splits = `Split parts add up to ${formatCents(splitTotal, cur)}, not ${formatCents(cents, cur)}.`;
-    if (splits.some((s) => !s.categoryId || (parseAmountInput(s.amount, cur) ?? 0) <= 0)) e.splits = 'Each split part needs a category and an amount.';
+    if (cents === null || cents <= 0) e.amount = tr('Enter an amount greater than zero.', 'Escribe un monto mayor que cero.');
+    if (kind !== 'income' && kind !== 'transfer' && !merchant.trim()) e.merchant = tr('Add a merchant or description.', 'Agrega un comercio o una descripción.');
+    if (kind === 'transfer' && !toAccountId) e.toAccountId = tr('Choose where the money goes.', 'Elige a dónde va el dinero.');
+    if (splits.length > 0 && cents !== null && splitTotal !== cents) e.splits = tr(`Split parts add up to ${formatCents(splitTotal, cur)}, not ${formatCents(cents, cur)}.`, `Las partes suman ${formatCents(splitTotal, cur)}, no ${formatCents(cents, cur)}.`);
+    if (splits.some((s) => !s.categoryId || (parseAmountInput(s.amount, cur) ?? 0) <= 0)) e.splits = tr('Each split part needs a category and an amount.', 'Cada parte necesita una categoría y un monto.');
     setErrors(e);
     if (Object.keys(e).length) return;
     if (needsReturnDecision) { setErrors({ form: RETURN_NEEDS_DECISION }); return; }
     if (chosenReturn) {
       setBusy(true);
-      const r = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents!, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: existing![0]!.id } : {}) }), { undoLabel: 'Recorded returned payment' });
+      const r = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents!, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: existing![0]!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
       setBusy(false);
       if (!r.ok) { setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message]))); return; }
-      toast({ message: `Recorded a returned card payment of ${formatCents(cents!, cur)}`, action: { label: 'Undo', run: () => void store.undo() } });
+      toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents!, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents!, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
       onClose();
       return;
     }
@@ -265,22 +265,22 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
       ...(!isEdit && returnChoice === 'separate' && suggestedReturns.length ? { provenance: { source: 'manual' as const, separateFrom: suggestedReturns.map((m) => m.txId) } } : {}),
     };
     setBusy(true);
-    const label = `${merchant.trim() || (kind === 'transfer' ? 'Transfer' : 'Income')} ${formatCents(signed!, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
-    const r = await run((ctx) => (isEdit ? updateTransaction(ctx, existing![0]!.id, input) : addTransaction(ctx, input)), { undoLabel: isEdit ? `Edited ${label}` : `Added ${label}` });
+    const label = `${merchant.trim() || (kind === 'transfer' ? tr('Transfer', 'Transferencia') : tr('Income', 'Ingreso'))} ${formatCents(signed!, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
+    const r = await run((ctx) => (isEdit ? updateTransaction(ctx, existing![0]!.id, input) : addTransaction(ctx, input)), { undoLabel: isEdit ? tr(`Edited ${label}`, `Se editó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`) });
     setBusy(false);
     if (!r.ok) {
       setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message])));
       return;
     }
-    toast({ message: isEdit ? `Saved ${label}` : `Added ${label}`, action: { label: 'Undo', run: () => void store.undo() } });
+    toast({ message: isEdit ? tr(`Saved ${label}`, `Se guardó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
     onClose();
   };
 
   const remove = async () => {
     if (!existing) return;
-    const r = await run((ctx) => deleteTransaction(ctx, existing[0]!.id), { undoLabel: 'Deleted transaction' });
+    const r = await run((ctx) => deleteTransaction(ctx, existing[0]!.id), { undoLabel: tr('Deleted transaction', 'Movimiento eliminado') });
     if (r.ok) {
-      toast({ message: 'Transaction deleted', action: { label: 'Undo', run: () => void store.undo() } });
+      toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
       onClose();
     } else setErrors({ delete: r.errors.map((x) => x.message).join(' ') }); // Phase 4A.7: e.g. a payment with returns
   };
@@ -288,35 +288,35 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
   if (data.accounts.filter((a) => !a.archived).length === 0) {
     return (
       <Dialog title={TERMS.addTransaction} onClose={onClose}>
-        <p>Add an account first in Settings → Accounts.</p>
+        <p>{tr('Add an account first in Settings → Accounts.', 'Primero agrega una cuenta en Ajustes → Cuentas.')}</p>
       </Dialog>
     );
   }
 
   return (
     <Dialog
-      title={isEdit ? 'Edit transaction' : prefill?.occurrenceName ? `Record ${prefill.occurrenceName}` : TERMS.addTransaction}
+      title={isEdit ? tr('Edit transaction', 'Editar movimiento') : prefill?.occurrenceName ? tr(`Record ${prefill.occurrenceName}`, `Registrar ${prefill.occurrenceName}`) : TERMS.addTransaction}
       onClose={onClose}
       footer={
         <>
           {isEdit && (
             <button type="button" className="btn btn-ghost" onClick={() => void remove()} style={{ marginRight: 'auto' }}>
-              <Trash2 size={15} /> Delete
+              <Trash2 size={15} /> {tr('Delete', 'Eliminar')}
             </button>
           )}
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button>
           <button type="submit" form="tx-form" className="btn btn-primary" disabled={busy || isAdjustment} aria-busy={busy} data-testid="save-tx">
-            {busy && <Spinner />}{linkingTx ? 'Link transaction' : duplicates.length && dupConfirmed ? 'Save anyway' : 'Save'} <kbd aria-hidden="true" style={{ background: 'transparent', color: 'inherit', borderColor: 'currentColor', opacity: 0.9 }}>↵</kbd>
+            {busy && <Spinner />}{linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')} <kbd aria-hidden="true" style={{ background: 'transparent', color: 'inherit', borderColor: 'currentColor', opacity: 0.9 }}>↵</kbd>
           </button>
         </>
       }
     >
       <form id="tx-form" onSubmit={(e) => { e.preventDefault(); void save(); }} className="stack">
         {fromWhatIf && <div className="callout warn" role="note" data-testid="add-real-note">{WHATIF_REAL_TX}</div>}
-        {isAdjustment && <div className="callout warn" role="alert" data-testid="adjustment-locked">Balance adjustments can’t be edited: changing it here would turn it into an expense or income and could flip its sign. Delete it, or use Update balance again in Settings.</div>}
+        {isAdjustment && <div className="callout warn" role="alert" data-testid="adjustment-locked">{tr('Balance adjustments can’t be edited: changing it here would turn it into an expense or income and could flip its sign. Delete it, or use Update balance again in Settings.', 'Los ajustes de saldo no se pueden editar: cambiarlo aquí lo convertiría en un gasto o un ingreso y podría invertir su signo. Elimínalo o vuelve a usar Actualizar saldo en Ajustes.')}</div>}
         {markPaid?.occurrence && (() => { const o = markPaid.occurrence; return (
           <div className="callout" data-testid="mark-paid">
-            <div className="hint" data-testid="mark-paid-scheduled">{MARK_PAID_SCHEDULED(o.name, formatShortDate(o.date), o.amountCents ? formatCents(o.amountCents, cur) : 'amount not set', data.accounts.find((a) => a.id === o.accountId)?.name ?? '')}</div>
+            <div className="hint" data-testid="mark-paid-scheduled">{MARK_PAID_SCHEDULED(o.name, formatShortDate(o.date), o.amountCents ? formatCents(o.amountCents, cur) : tr('amount not set', 'monto sin definir'), data.accounts.find((a) => a.id === o.accountId)?.name ?? '')}</div>
             {overdue && showOlder && <div className="hint" data-testid="mark-paid-older-hint">{MARK_PAID_OLDER_HINT(OVERDUE_LINK_WINDOW_DAYS)}</div>}
             {overdue && showOlder && markPaid.candidates.length === 0 && <div className="hint" data-testid="mark-paid-no-older">{MARK_PAID_NO_OLDER(OVERDUE_LINK_WINDOW_DAYS)}</div>}
             {markPaid.candidates.length > 0 && (
@@ -335,24 +335,24 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
           </div>
         ); })()}
         {linkState && (() => {
-          const name = linkState.name ?? 'the scheduled payment';
+          const name = linkState.name ?? tr('the scheduled payment', 'el pago programado');
           const due = formatShortDate(linkState.ref.originalDate);
           const text = linkState.state === 'ok' ? LINKED_TO_OCCURRENCE(name, due) : linkState.state === 'item_missing' ? LINK_ITEM_MISSING : linkState.state === 'occurrence_missing' ? LINK_OCCURRENCE_MISSING(name, due) : LINK_INVALID(name, due);
           return (
             <div className={`callout ${linkState.state === 'ok' ? '' : 'warn'}`} data-testid="linked-occurrence" data-state={linkState.state}>
               <span className="grow">{text}</span>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: `Unlinked from ${name}` }); if (r.ok) { toast({ message: linkState.state === 'ok' ? `Unlinked from ${name}; it counts as due again` : 'Link removed', action: { label: 'Undo', run: () => void store.undo() } }); onClose(); } else setErrors({ form: r.errors.map((x) => x.message).join(' ') }); }}>Unlink</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); onClose(); } else setErrors({ form: r.errors.map((x) => x.message).join(' ') }); }}>{tr('Unlink', 'Desvincular')}</button>
             </div>
           );
         })()}
         {!linkingTx && <>
-        {!prefill?.occurrenceRef && !isEdit && <Segmented label="Type" value={kind} options={KINDS} onChange={(k) => { changeKind(k); if (!categoryTouched) setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} block />}
-        <Field label="Amount" error={errors.amount}>
+        {!prefill?.occurrenceRef && !isEdit && <Segmented label={tr('Type', 'Tipo')} value={kind} options={KINDS()} onChange={(k) => { changeKind(k); if (!categoryTouched) setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} block />}
+        <Field label={tr('Amount', 'Monto')} error={errors.amount}>
           {(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus aria-invalid={!!errors.amount} data-testid="amount" />}
         </Field>
         <div className="form-grid">
           {kind !== 'transfer' && (
-            <Field label={kind === 'income' ? 'From (optional)' : 'Merchant'} error={errors.merchant} className="full">
+            <Field label={kind === 'income' ? tr('From (optional)', 'De (opcional)') : tr('Merchant', 'Comercio')} error={errors.merchant} className="full">
               {(id) => (
                 <div style={{ position: 'relative' }}>
                   <input
@@ -363,7 +363,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
                     onChange={(e) => { setMerchant(e.target.value); setShowSuggest(true); }}
                     onBlur={() => { setTimeout(() => setShowSuggest(false), 120); applyMerchant(merchant); }}
                     onKeyDown={(e) => { if (e.key === 'Tab' && showSuggest && matches[0]) applyMerchant(matches[0]); }}
-                    placeholder={kind === 'income' ? 'Employer or source' : 'Where did you spend?'}
+                    placeholder={kind === 'income' ? tr('Employer or source', 'Empleador u origen') : tr('Where did you spend?', '¿Dónde gastaste?')}
                     data-testid="merchant"
                   />
                   {showSuggest && matches.length > 0 && (
@@ -380,26 +380,26 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
             </Field>
           )}
           {kind !== 'transfer' && splits.length === 0 && !chosenReturn && (
-            <Field label="Category" hint={!categoryTouched && categoryId ? 'Suggested from your history' : undefined}>
+            <Field label={tr('Category', 'Categoría')} hint={!categoryTouched && categoryId ? tr('Suggested from your history', 'Sugerida según tu historial') : undefined}>
               {(id) => <CategorySelect id={id} value={categoryId} onChange={(v) => { setCategoryId(v); setCategoryTouched(true); }} kind={kind === 'income' ? 'income' : 'expense'} />}
             </Field>
           )}
-          <Field label={kind === 'transfer' ? 'From account' : 'Account'}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
+          <Field label={kind === 'transfer' ? tr('From account', 'Desde la cuenta') : tr('Account', 'Cuenta')}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
           {kind === 'transfer' && (
-            <Field label="To account" error={errors.toAccountId}>
+            <Field label={tr('To account', 'A la cuenta')} error={errors.toAccountId}>
               {(id) => (
                 <select id={id} className="select" value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>
-                  <option value="">Choose…</option>
-                  {data.accounts.filter((a) => !a.archived && a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}{a.type === 'credit_card' ? ' (card payment)' : ''}</option>)}
+                  <option value="">{tr('Choose…', 'Elegir…')}</option>
+                  {data.accounts.filter((a) => !a.archived && a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}{a.type === 'credit_card' ? tr(' (card payment)', ' (pago de tarjeta)') : ''}</option>)}
                 </select>
               )}
             </Field>
           )}
           {/* Phase 10G: Today and Tomorrow in one tap; the third button is the date field itself (any date) */}
-          <Field label="Date">{(id) => (
+          <Field label={tr('Date', 'Fecha')}>{(id) => (
             <div className="date-chips">
-              <button type="button" className={`dchip ${date === today ? 'on' : ''}`} aria-pressed={date === today} onClick={() => setDate(today)}>Today</button>
-              <button type="button" className={`dchip ${date === addDays(today, 1) ? 'on' : ''}`} aria-pressed={date === addDays(today, 1)} onClick={() => setDate(addDays(today, 1))}>Tomorrow</button>
+              <button type="button" className={`dchip ${date === today ? 'on' : ''}`} aria-pressed={date === today} onClick={() => setDate(today)}>{tr('Today', 'Hoy')}</button>
+              <button type="button" className={`dchip ${date === addDays(today, 1) ? 'on' : ''}`} aria-pressed={date === addDays(today, 1)} onClick={() => setDate(addDays(today, 1))}>{tr('Tomorrow', 'Mañana')}</button>
               <input id={id} className={`input dchip-date ${date !== today && date !== addDays(today, 1) ? 'on' : ''}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
           )}</Field>
@@ -417,7 +417,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
           {isPreOpeningPending && (() => { const a = data.accounts.find((x) => x.id === existing![0]!.accountId)!; return (
             <div className="callout full" data-testid="opening-posted">
               <div className="hint">{OPENING_POSTED_HINT(a.name, formatShortDate(a.openingDate))}</div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await run((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: 'Marked as already in the opening balance' }); if (r.ok) { toast({ message: `Marked as already in ${a.name}'s opening balance`, action: { label: 'Undo', run: () => void store.undo() } }); onClose(); } }}>{OPENING_POSTED_LABEL(a.name)}</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await run((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${a.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${a.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); onClose(); } }}>{OPENING_POSTED_LABEL(a.name)}</button>
             </div>
           ); })()}
           {kind === 'transfer' && (
@@ -434,7 +434,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
         {occurrence && (
           <label className="check callout" data-testid="occurrence-link">
             <input type="checkbox" checked={linkOcc} onChange={(e) => setLinkOcc(e.target.checked)} />
-            <span>This {occurrence.kind === 'income' ? 'is' : 'pays'} <strong>{occurrence.name}</strong> {occurrence.kind === 'income' ? 'expected' : 'due'} {formatShortDate(occurrence.date)}, so it won't be counted again in your forecast.{!occurrenceSuggestion!.strong && <span className="hint" data-testid="occurrence-weak"> {OCCURRENCE_WEAK_HINT}</span>}</span>
+            <span>{tr(<>This {occurrence.kind === 'income' ? 'is' : 'pays'} <strong>{occurrence.name}</strong> {occurrence.kind === 'income' ? 'expected' : 'due'} {formatShortDate(occurrence.date)}, so it won't be counted again in your forecast.</>, <>{occurrence.kind === 'income' ? 'Es' : 'Paga'} <strong>{occurrence.name}</strong>, {occurrence.kind === 'income' ? 'esperado' : 'con vencimiento'} el {formatShortDate(occurrence.date)}, así que no se volverá a contar en tu pronóstico.</>)}{!occurrenceSuggestion!.strong && <span className="hint" data-testid="occurrence-weak"> {OCCURRENCE_WEAK_HINT}</span>}</span>
           </label>
         )}
         {fromInc && (
@@ -449,34 +449,34 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
             <span>{ALREADY_INCLUDED_LABEL(formatShortDate(toInc.date), toInc.account.name)}. <span className="hint">{ALREADY_INCLUDED_HINT}</span></span>
           </label>
         )}
-        {date > today && <div className="callout">Dated in the future: it will appear as planned in your forecast and count toward your balance on {formatShortDate(date)}.</div>}
+        {date > today && <div className="callout">{tr(`Dated in the future: it will appear as planned in your forecast and count toward your balance on ${formatShortDate(date)}.`, `Con fecha futura: aparecerá como planeado en tu pronóstico y contará en tu saldo el ${formatShortDate(date)}.`)}</div>}
         {duplicates.length > 0 && (
           <div className="callout warn" role="alert">
-            <AlertTriangle size={14} /> A {formatCents(Math.abs(duplicates[0]!.amountCents), cur)} transaction at {duplicates[0]!.merchant} on this date already exists. {dupConfirmed ? 'Press Save again to add it anyway.' : 'Is this a duplicate?'}
+            <AlertTriangle size={14} /> {tr(`A ${formatCents(Math.abs(duplicates[0]!.amountCents), cur)} transaction at ${duplicates[0]!.merchant} on this date already exists.`, `Ya existe un movimiento de ${formatCents(Math.abs(duplicates[0]!.amountCents), cur)} en ${duplicates[0]!.merchant} con esta fecha.`)} {dupConfirmed ? tr('Press Save again to add it anyway.', 'Vuelve a presionar Guardar para agregarlo de todos modos.') : tr('Is this a duplicate?', '¿Es un duplicado?')}
           </div>
         )}
 
         {kind !== 'transfer' && (
           <div>
             {!more ? (
-              <button type="button" className="btn-link" onClick={() => setMore(true)}>Notes, split or pending</button>
+              <button type="button" className="btn-link" onClick={() => setMore(true)}>{tr('Notes, split or pending', 'Notas, dividir o pendiente')}</button>
             ) : (
               <div className="stack">
-                <Field label="Notes">{(id) => <textarea id={id} className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />}</Field>
-                <label className="check"><input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} /> Pending (not yet cleared by the bank)</label>
+                <Field label={tr('Notes', 'Notas')}>{(id) => <textarea id={id} className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />}</Field>
+                <label className="check"><input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} /> {tr('Pending (not yet cleared by the bank)', 'Pendiente (el banco aún no lo procesa)')}</label>
                 <div className="field">
-                  <div className="row between"><span className="label">Split across categories</span>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSplits([...(splits.length ? splits : [{ categoryId: categoryId ?? '', amount: amount }]), { categoryId: '', amount: '' }])}><Plus size={14} /> Add part</button>
+                  <div className="row between"><span className="label">{tr('Split across categories', 'Dividir entre categorías')}</span>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSplits([...(splits.length ? splits : [{ categoryId: categoryId ?? '', amount: amount }]), { categoryId: '', amount: '' }])}><Plus size={14} /> {tr('Add part', 'Agregar parte')}</button>
                   </div>
                   {splits.map((s, i) => (
                     <div key={i} className="row">
                       <div style={{ flex: 1 }}><CategorySelect value={s.categoryId || null} onChange={(v) => setSplits(splits.map((x, j) => (j === i ? { ...x, categoryId: v ?? '' } : x)))} kind={kind === 'income' ? 'income' : 'expense'} /></div>
-                      <div style={{ width: 140 }}><AmountInput value={s.amount} onChange={(v) => setSplits(splits.map((x, j) => (j === i ? { ...x, amount: v } : x)))} currency={cur} aria-label={`Split ${i + 1} amount`} /></div>
-                      <button type="button" className="icon-btn" aria-label="Remove part" onClick={() => setSplits(splits.length <= 2 ? [] : splits.filter((_, j) => j !== i))}><X size={16} /></button>
+                      <div style={{ width: 140 }}><AmountInput value={s.amount} onChange={(v) => setSplits(splits.map((x, j) => (j === i ? { ...x, amount: v } : x)))} currency={cur} aria-label={tr(`Split ${i + 1} amount`, `Monto de la parte ${i + 1}`)} /></div>
+                      <button type="button" className="icon-btn" aria-label={tr('Remove part', 'Quitar parte')} onClick={() => setSplits(splits.length <= 2 ? [] : splits.filter((_, j) => j !== i))}><X size={16} /></button>
                     </div>
                   ))}
                   {splits.length > 0 && cents !== null && (
-                    <div className={`hint ${splitTotal !== cents ? 'warn' : ''}`}>{splitTotal === cents ? 'Parts add up to the total.' : `${formatCents(cents - splitTotal, cur)} left to assign.`}</div>
+                    <div className={`hint ${splitTotal !== cents ? 'warn' : ''}`}>{splitTotal === cents ? tr('Parts add up to the total.', 'Las partes suman el total.') : tr(`${formatCents(cents - splitTotal, cur)} left to assign.`, `Faltan ${formatCents(cents - splitTotal, cur)} por asignar.`)}</div>
                   )}
                   {errors.splits && <div className="error-text">{errors.splits}</div>}
                 </div>

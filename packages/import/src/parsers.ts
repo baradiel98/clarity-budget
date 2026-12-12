@@ -1,3 +1,4 @@
+import { tr, onLocale } from '@clarity/shared';
 import { parseCsv } from './csv';
 
 /**
@@ -22,7 +23,7 @@ export interface StatementParser {
 
 export const csvParser: StatementParser = {
   id: 'csv',
-  label: 'CSV (comma-separated values)',
+  get label() { return tr('CSV (comma-separated values)', 'CSV (valores separados por comas)'); },
   extensions: ['.csv', '.txt', '.tsv'],
   mimeTypes: ['text/csv', 'text/plain', 'application/vnd.ms-excel', 'text/tab-separated-values', 'application/csv'],
   detect(fileName, text) {
@@ -51,17 +52,17 @@ export type FileCheck = { ok: true; parser: StatementParser } | { ok: false; rea
 /** Validate a file before parsing: size, extension, content sniffing (binary / other formats). */
 export function checkImportFile(fileName: string, sizeBytes: number, head: string): FileCheck {
   const ext = fileName.toLowerCase().slice(fileName.lastIndexOf('.'));
-  if (sizeBytes > MAX_IMPORT_BYTES) return { ok: false, reason: 'This file is larger than 10 MB. Export a shorter date range from your bank.' };
-  if (sizeBytes === 0) return { ok: false, reason: 'This file is empty.' };
+  if (sizeBytes > MAX_IMPORT_BYTES) return { ok: false, reason: tr('This file is larger than 10 MB. Export a shorter date range from your bank.', 'Este archivo pesa más de 10 MB. Exporta un rango de fechas más corto desde tu banco.') };
+  if (sizeBytes === 0) return { ok: false, reason: tr('This file is empty.', 'Este archivo está vacío.') };
   if ((PLANNED_FORMATS as readonly string[]).includes(ext)) {
-    return { ok: false, reason: `${ext.slice(1).toUpperCase()} statements are not supported yet. Download a CSV export from your bank instead.` };
+    return { ok: false, reason: tr(`${ext.slice(1).toUpperCase()} statements are not supported yet. Download a CSV export from your bank instead.`, `Los estados de cuenta ${ext.slice(1).toUpperCase()} todavía no se admiten. Descarga una exportación CSV de tu banco.`) };
   }
   // Binary content (NUL bytes or many control characters) is rejected.
   // eslint-disable-next-line no-control-regex -- detecting binary content is the point
   const control = (head.match(/[\u0000-\u0008\u000e-\u001f]/g) ?? []).length;
-  if (head.includes('\u0000') || control > head.length * 0.01) return { ok: false, reason: 'This does not look like a text CSV file.' };
+  if (head.includes('\u0000') || control > head.length * 0.01) return { ok: false, reason: tr('This does not look like a text CSV file.', 'No parece un archivo CSV de texto.') };
   const parser = PARSERS.map((p) => ({ p, s: p.detect(fileName, head) })).sort((a, b) => b.s - a.s)[0];
-  if (!parser || parser.s === 0) return { ok: false, reason: 'Only CSV statements can be imported right now.' };
+  if (!parser || parser.s === 0) return { ok: false, reason: tr('Only CSV statements can be imported right now.', 'Por ahora solo se pueden importar estados de cuenta CSV.') };
   return { ok: true, parser: parser.p };
 }
 
@@ -75,4 +76,10 @@ export function dataRowCount(nonBlankRows: number, hasHeader: boolean): number {
   return Math.max(0, nonBlankRows - (hasHeader ? 1 : 0));
 }
 
-export const NO_DATA_ROWS_MESSAGE = 'This file has column names but no transactions in it. Check that the export from your bank covers the dates you want, then choose the file again.';
+const NO_DATA_ROWS_MESSAGE__ = () => (tr('This file has column names but no transactions in it. Check that the export from your bank covers the dates you want, then choose the file again.', 'Este archivo tiene nombres de columna pero ningún movimiento. Revisa que la exportación de tu banco cubra las fechas que quieres y vuelve a elegir el archivo.'));
+export let NO_DATA_ROWS_MESSAGE = NO_DATA_ROWS_MESSAGE__();
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  NO_DATA_ROWS_MESSAGE = NO_DATA_ROWS_MESSAGE__();
+});

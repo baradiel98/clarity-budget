@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { ScrollView } from 'react-native';
 import { Chip } from './Chip';
 
@@ -6,7 +7,7 @@ export function DayChips({ value, onChange, label, testID }: { value: string; on
   const days = [...Array.from({ length: 28 }, (_, i) => String(i + 1)), 'last'];
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={label} testID={testID}>
-      {days.map((d) => <Chip key={d} label={d === 'last' ? 'Last day' : ordinal(Number(d))} on={value === d} onPress={() => onChange(d)} />)}
+      {days.map((d) => <Chip key={d} label={d === 'last' ? tr('Last day', 'Último día') : ordinal(Number(d))} on={value === d} onPress={() => onChange(d)} />)}
     </ScrollView>
   );
 }

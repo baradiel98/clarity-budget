@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -16,7 +17,7 @@ export async function pickTextFile(types: string[]): Promise<PickedFile | null> 
   const f = new File(a.uri);
   try {
     const size = a.size ?? f.size ?? 0;
-    if (size > 50 * 1024 * 1024) throw new Error('This file is too large.');
+    if (size > 50 * 1024 * 1024) throw new Error(tr('This file is too large.', 'Este archivo es demasiado grande.'));
     return { name: a.name, size, text: await f.text() };
   } finally {
     try {

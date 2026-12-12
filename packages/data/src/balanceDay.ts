@@ -138,6 +138,6 @@ function label(data: WorkspaceData, t: WorkspaceData['transactions'][number]): s
     const name = other ? data.accounts.find((a) => a.id === other.accountId)?.name : undefined;
     return `${t.amountCents < 0 ? 'To' : 'From'} ${name ?? 'another account'}`;
   }
-  if (t.kind === 'adjustment') return 'Balance update';
-  return t.merchant || data.categories.find((c) => c.id === t.categoryId)?.name || (t.kind === 'income' ? 'Income' : 'Spending');
+  if (t.kind === 'adjustment') return tr('Balance update', 'Actualización de saldo');
+  return t.merchant || data.categories.find((c) => c.id === t.categoryId)?.name || (t.kind === 'income' ? tr('Income', 'Ingresos') : tr('Spending', 'Gastos'));
 }

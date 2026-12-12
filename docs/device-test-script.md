@@ -307,6 +307,10 @@ be locked). Do it on one phone and one computer.
 2. Ajustes → Preferencias → Idioma → English: the app redraws in English, stays unlocked, and returns to Preferences.
 3. Choose Sistema, then change the phone language to English and come back to the app: it follows the phone.
 4. Close and reopen the app: the chosen language is kept. Note any text cut off or overlapping (Spanish is longer).
+5. (Phase 20b) In Español, open every tab and Más → each screen (Movimientos, Presupuesto, Planificación, Reportes, Análisis, Patrimonio neto, Importar, Ajustes and its pages, ¿Me alcanza para esto?, Simulación, Saldo por día) and the lock screen: no English words except Clarity, Clarity Capture, Face ID/Touch ID and file formats. Note any Spanglish with the screen name.
+6. Clarity Capture in Español: type "Ayer gasté $45 en Walmart en supermercado" → one draft, $45, Walmart, Supermercado, yesterday's date; "Hoy recibí mi sueldo de $1,850" → income $1,850.
+7. Pregúntale a Clarity in Español: tap each suggested question; each gets an answer (none says it can't answer). Type "¿Cuánto gasté en Supermercado el mes pasado?" → a total for last month.
+8. Unlock prompt in Español: the biometric prompt reads "Desbloquear Clarity"; with fingerprint the Settings label says "huella digital".
 
 ## 3. Desktop web only
 | # | Step | Expected |

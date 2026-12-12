@@ -1,8 +1,7 @@
 import { expandOccurrences, isCashAccount, ledgerAccounts, ledgerDayExplanation, OVERDUE_LOOKBACK_DAYS, planningWindowEnd, type DailyLedger, type Explanation, type LedgerEntry, type Occurrence, type Warning } from '@clarity/engine';
 import {
   addDays, formatCents, formatShortDate, legsPendingOf, transferChoiceOf, WHATIF_BADGE, WHATIF_KIND_LABELS, WHATIF_RECORD_LABEL, WHATIF_STATUS_PENDING,
-  WHATIF_STATUS_PLANNED, WHATIF_STATUS_POSTED, WHATIF_STATUS_SCHEDULED, type Account, type ID, type ISODate, type TransferSettlementChoice, type WorkspaceData,
-} from '@clarity/shared';
+  WHATIF_STATUS_PLANNED, WHATIF_STATUS_POSTED, WHATIF_STATUS_SCHEDULED, type Account, type ID, type ISODate, type TransferSettlementChoice, type WorkspaceData, tr } from '@clarity/shared';
 import { engineInput } from '../selectors';
 import { occurrenceKeyOf } from './validate';
 import type { DayChange, Outcome, ScenarioEdit, ScenarioIssue, ScenarioMarks, SimulationResult, WarningChange } from './types';
@@ -92,16 +91,16 @@ export function describeEdit(e: ScenarioEdit, data: WorkspaceData): { title: str
   switch (e.kind) {
     case 'purchase':
     case 'income':
-      return { title: named(WHATIF_KIND_LABELS[e.kind], e.label), detail: `${formatCents(e.amountCents, cur(e.accountId))} · ${acct(e.accountId)?.name ?? 'Account'} · ${formatShortDate(e.date)}` };
+      return { title: named(WHATIF_KIND_LABELS[e.kind], e.label), detail: `${formatCents(e.amountCents, cur(e.accountId))} · ${acct(e.accountId)?.name ?? tr('Account', 'Cuenta')} · ${formatShortDate(e.date)}` };
     case 'transfer':
-      return { title: named('Transfer', e.label), detail: `${formatCents(e.amountCents, cur(e.fromAccountId))} · ${acct(e.fromAccountId)?.name ?? 'Account'} → ${acct(e.toAccountId)?.name ?? 'Account'} · ${formatShortDate(e.date)}` };
+      return { title: named(tr('Transfer', 'Transferencia'), e.label), detail: `${formatCents(e.amountCents, cur(e.fromAccountId))} · ${acct(e.fromAccountId)?.name ?? tr('Account', 'Cuenta')} → ${acct(e.toAccountId)?.name ?? tr('Account', 'Cuenta')} · ${formatShortDate(e.date)}` };
     case 'skip':
-      return { title: `Skip ${occ(e.recurringId)?.name ?? 'scheduled item'}`, detail: `Scheduled ${formatShortDate(e.originalDate)}` };
+      return { title: tr(`Skip ${occ(e.recurringId)?.name ?? 'scheduled item'}`, `Omitir ${occ(e.recurringId)?.name ?? 'elemento programado'}`), detail: tr(`Scheduled ${formatShortDate(e.originalDate)}`, `Programado el ${formatShortDate(e.originalDate)}`) };
     case 'move':
-      return { title: `Move ${occ(e.recurringId)?.name ?? 'scheduled item'}`, detail: `Scheduled ${formatShortDate(e.originalDate)} → ${formatShortDate(e.newDate)}` };
+      return { title: tr(`Move ${occ(e.recurringId)?.name ?? 'scheduled item'}`, `Mover ${occ(e.recurringId)?.name ?? 'elemento programado'}`), detail: tr(`Scheduled ${formatShortDate(e.originalDate)} → ${formatShortDate(e.newDate)}`, `Programado el ${formatShortDate(e.originalDate)} → ${formatShortDate(e.newDate)}`) };
     case 'setAmount': {
       const r = occ(e.recurringId);
-      return { title: `Change ${r?.name ?? 'scheduled item'}`, detail: `${formatCents(e.amountCents, r ? cur(r.accountId) : data.settings.baseCurrency)} on ${formatShortDate(e.originalDate)}` };
+      return { title: tr(`Change ${r?.name ?? 'scheduled item'}`, `Cambiar ${r?.name ?? 'elemento programado'}`), detail: tr(`${formatCents(e.amountCents, r ? cur(r.accountId) : data.settings.baseCurrency)} on ${formatShortDate(e.originalDate)}`, `${formatCents(e.amountCents, r ? cur(r.accountId) : data.settings.baseCurrency)} el ${formatShortDate(e.originalDate)}`) };
     }
   }
 }
@@ -125,7 +124,7 @@ export interface SummaryRow {
 }
 /** The low point is Safe to Spend's: through its horizon, which can end after month-end (review F1). */
 export const lowPointLabel = (before: ISODate, after: ISODate) =>
-  before === after ? `Lowest point through ${formatShortDate(before)}` : `Lowest point through ${formatShortDate(before)} (now) / ${formatShortDate(after)} (with changes)`;
+  before === after ? tr(`Lowest point through ${formatShortDate(before)}`, `Punto más bajo hasta el ${formatShortDate(before)}`) : tr(`Lowest point through ${formatShortDate(before)} (now) / ${formatShortDate(after)} (with changes)`, `Punto más bajo hasta el ${formatShortDate(before)} (ahora) / ${formatShortDate(after)} (con cambios)`);
 /**
  * The explanation behind a summary row, for the version shown: Safe to Spend's own explanation for Safe to Spend, its
  * shortfall and its low point (it lists "Lowest point: <date>" with that amount); the dashboard's for month-end.
@@ -136,27 +135,30 @@ export function rowExplanation(key: SummaryRow['key'], o: Outcome): Explanation 
   if (key === 'lowNext') return o.dashboard.lowestBeforeNextIncome?.explanation ?? null;
   return null;
 }
-const HORIZON_REASON = { next_month_end: 'end of next month', next_income: 'first dependable paycheck after this month' } as const;
+const HORIZON_REASON = {
+  get next_month_end() { return tr('end of next month', 'fin del próximo mes'); },
+  get next_income() { return tr('first dependable paycheck after this month', 'primer sueldo fiable después de este mes'); },
+};
 export function summaryRows(r: Extract<SimulationResult, { ok: true }>): SummaryRow[] {
   const d = r.diff;
   const s = d.safeToSpend;
   const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const rows: SummaryRow[] = [
-    { key: 'sts', label: 'Safe to Spend', before: { cents: s.cents.before }, after: { cents: s.cents.after }, deltaCents: s.deltaCents, changed: s.deltaCents !== 0 },
-    { key: 'shortfall', label: 'Shortfall', before: { cents: s.shortfallCents.before }, after: { cents: s.shortfallCents.after }, changed: s.shortfallCents.before !== s.shortfallCents.after },
+    { key: 'sts', label: tr('Safe to Spend', 'Disponible para gastar'), before: { cents: s.cents.before }, after: { cents: s.cents.after }, deltaCents: s.deltaCents, changed: s.deltaCents !== 0 },
+    { key: 'shortfall', label: tr('Shortfall', 'Faltante'), before: { cents: s.shortfallCents.before }, after: { cents: s.shortfallCents.after }, changed: s.shortfallCents.before !== s.shortfallCents.after },
     { key: 'low', label: lowPointLabel(s.horizonEnd.before, s.horizonEnd.after), before: { cents: s.lowPoint.before.cents, date: s.lowPoint.before.date }, after: { cents: s.lowPoint.after.cents, date: s.lowPoint.after.date }, changed: !eq(s.lowPoint.before, s.lowPoint.after) },
-    { key: 'monthEnd', label: 'Month-end', before: { cents: d.monthEnd.before }, after: { cents: d.monthEnd.after }, deltaCents: d.monthEnd.deltaCents, changed: d.monthEnd.deltaCents !== 0 },
+    { key: 'monthEnd', label: tr('Month-end', 'Fin de mes'), before: { cents: d.monthEnd.before }, after: { cents: d.monthEnd.after }, deltaCents: d.monthEnd.deltaCents, changed: d.monthEnd.deltaCents !== 0 },
     {
-      key: 'lowNext', label: 'Lowest before next income',
-      before: d.lowestBeforeNextIncome.before ? { cents: d.lowestBeforeNextIncome.before.cents, date: d.lowestBeforeNextIncome.before.date } : { text: 'No dependable paycheck in the forecast' },
-      after: d.lowestBeforeNextIncome.after ? { cents: d.lowestBeforeNextIncome.after.cents, date: d.lowestBeforeNextIncome.after.date } : { text: 'No dependable paycheck in the forecast' },
+      key: 'lowNext', label: tr('Lowest before next income', 'Más bajo antes del próximo ingreso'),
+      before: d.lowestBeforeNextIncome.before ? { cents: d.lowestBeforeNextIncome.before.cents, date: d.lowestBeforeNextIncome.before.date } : { text: tr('No dependable paycheck in the forecast', 'No hay un sueldo fiable en el pronóstico') },
+      after: d.lowestBeforeNextIncome.after ? { cents: d.lowestBeforeNextIncome.after.cents, date: d.lowestBeforeNextIncome.after.date } : { text: tr('No dependable paycheck in the forecast', 'No hay un sueldo fiable en el pronóstico') },
       changed: !eq(d.lowestBeforeNextIncome.before, d.lowestBeforeNextIncome.after),
     },
   ];
   if (!eq(s.horizonEnd.before, s.horizonEnd.after) || s.horizonReason.before !== s.horizonReason.after) {
-    rows.push({ key: 'horizon', label: 'Safe to Spend counts through', before: { date: s.horizonEnd.before, text: HORIZON_REASON[s.horizonReason.before] }, after: { date: s.horizonEnd.after, text: HORIZON_REASON[s.horizonReason.after] }, changed: true });
+    rows.push({ key: 'horizon', label: tr('Safe to Spend counts through', 'Disponible para gastar cuenta hasta'), before: { date: s.horizonEnd.before, text: HORIZON_REASON[s.horizonReason.before] }, after: { date: s.horizonEnd.after, text: HORIZON_REASON[s.horizonReason.after] }, changed: true });
   }
-  if (d.windowEnd.before !== d.windowEnd.after) rows.push({ key: 'window', label: 'Forecast runs through', before: { date: d.windowEnd.before }, after: { date: d.windowEnd.after }, changed: true });
+  if (d.windowEnd.before !== d.windowEnd.after) rows.push({ key: 'window', label: tr('Forecast runs through', 'El pronóstico llega hasta'), before: { date: d.windowEnd.before }, after: { date: d.windowEnd.after }, changed: true });
   return rows;
 }
 
@@ -207,6 +209,6 @@ export function whatIfDayExplanation(o: Outcome, scope: 'cash' | ID, date: ISODa
 /** Short spoken summary for the live region after a calculation (engine values, formatted). */
 export function resultAnnouncement(r: Extract<SimulationResult, { ok: true }>, currency: string): string {
   const s = r.diff.safeToSpend;
-  const dir = s.deltaCents === 0 ? 'unchanged' : `${s.deltaCents > 0 ? 'up' : 'down'} ${formatCents(Math.abs(s.deltaCents), currency)}`;
-  return `With these changes, Safe to Spend would be ${formatCents(s.cents.after, currency)}, ${dir}.`;
+  const dir = s.deltaCents === 0 ? tr('unchanged', 'sin cambios') : tr(`${s.deltaCents > 0 ? 'up' : 'down'} ${formatCents(Math.abs(s.deltaCents), currency)}`, `${s.deltaCents > 0 ? 'sube' : 'baja'} ${formatCents(Math.abs(s.deltaCents), currency)}`);
+  return tr(`With these changes, Safe to Spend would be ${formatCents(s.cents.after, currency)}, ${dir}.`, `Con estos cambios, Disponible para gastar sería ${formatCents(s.cents.after, currency)}, ${dir}.`);
 }

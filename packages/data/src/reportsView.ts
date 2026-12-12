@@ -9,35 +9,35 @@ import { addDays, daysInMonth, endOfMonth, maxISO, minISO, parseISO, type Catego
  */
 
 export const BUDGET_UI = {
-  title: 'Budget',
-  intro: 'A monthly amount for each category you want to keep an eye on. Budgets repeat every month.',
-  noBudgets: 'No budgets set yet',
-  allWithin: 'Every budgeted category is within its amount',
-  over: (n: number) => `${n} ${n === 1 ? 'category is' : 'categories are'} over budget`,
-  monthMark: (pct: number) => `The small mark shows how far through the month you are (${pct}%).`,
+  get title() { return tr('Budget', 'Presupuesto'); },
+  get intro() { return tr('A monthly amount for each category you want to keep an eye on. Budgets repeat every month.', 'Un monto mensual para cada categoría que quieras vigilar. Los presupuestos se repiten cada mes.'); },
+  get noBudgets() { return tr('No budgets set yet', 'Todavía no hay presupuestos'); },
+  get allWithin() { return tr('Every budgeted category is within its amount', 'Todas las categorías con presupuesto están dentro de su monto'); },
+  over: (n: number) => tr(`${n} ${n === 1 ? 'category is' : 'categories are'} over budget`, `${n} ${n === 1 ? 'categoría se pasó' : 'categorías se pasaron'} del presupuesto`),
+  monthMark: (pct: number) => tr(`The small mark shows how far through the month you are (${pct}%).`, `La pequeña marca muestra qué tanto del mes ha pasado (${pct}%).`),
   get notBudgeted() { return tr('Not budgeted', 'Sin presupuesto'); },
   /** Phase 8G, mobile: how to set one (the web says to type in the Budget column). */
-  howToMobile: 'Tap a category to set a monthly amount. Leave it empty for categories you don’t want to track.',
-  uncategorized: 'Uncategorized spending',
+  get howToMobile() { return tr('Tap a category to set a monthly amount. Leave it empty for categories you don’t want to track.', 'Toca una categoría para ponerle un monto mensual. Déjala vacía si no quieres darle seguimiento.'); },
+  get uncategorized() { return tr('Uncategorized spending', 'Gastos sin categoría'); },
   /** Phase 9A: planned (dated after today) is never spent; said wherever it is shown. */
-  planned: (amount: string) => `${amount} planned`,
-  plannedTotal: (amount: string) => `Planned later this month: ${amount}, dated after today and not spent yet.`,
-  plannedRule: 'Spent counts recorded transactions dated today or earlier. Planned ones dated later this month are shown separately and aren’t counted until that date.',
+  planned: (amount: string) => tr(`${amount} planned`, `${amount} planeados`),
+  plannedTotal: (amount: string) => tr(`Planned later this month: ${amount}, dated after today and not spent yet.`, `Planeado para más adelante este mes: ${amount}, con fecha posterior a hoy y aún sin gastar.`),
+  get plannedRule() { return tr('Spent counts recorded transactions dated today or earlier. Planned ones dated later this month are shown separately and aren’t counted until that date.', 'Lo gastado cuenta los movimientos registrados con fecha de hoy o anterior. Los planeados con fecha posterior este mes se muestran aparte y no se cuentan hasta esa fecha.'); },
 } as const;
 
 export const REPORTS_UI = {
-  title: 'Reports',
+  get title() { return tr('Reports', 'Reportes'); },
   // Phase 8G: the refund rule (engine `periodTotals`) is now said on the screen; it was already how spending was counted
-  intro: 'What you recorded: income, spending and where it went. Spending is purchases minus refunds. Transfers between your accounts are never counted.',
-  empty: 'Nothing to report yet',
-  emptyCurrency: (currency: string) => `No ${currency} activity to report`,
-  emptyHint: 'Reports appear once you add or import transactions.',
-  noSpending: 'No spending recorded in this month.',
+  get intro() { return tr('What you recorded: income, spending and where it went. Spending is purchases minus refunds. Transfers between your accounts are never counted.', 'Lo que registraste: ingresos, gastos y a dónde se fue el dinero. Los gastos son compras menos reembolsos. Las transferencias entre tus cuentas nunca se cuentan.'); },
+  get empty() { return tr('Nothing to report yet', 'Todavía no hay nada que reportar'); },
+  emptyCurrency: (currency: string) => tr(`No ${currency} activity to report`, `No hay actividad en ${currency} que reportar`),
+  get emptyHint() { return tr('Reports appear once you add or import transactions.', 'Los reportes aparecen cuando agregas o importas movimientos.'); },
+  get noSpending() { return tr('No spending recorded in this month.', 'No hay gastos registrados en este mes.'); },
   /** Phase 9A (audit M2): how the category list adds up. */
-  categoryNote: 'Amounts are purchases minus refunds. Shares are of purchases.',
-  reconcile: (purchases: string, refunds: string, net: string) => `Purchases ${purchases} − refunds ${refunds} = spending ${net}`,
-  rowRefunds: (purchases: string, refunds: string) => `Purchases ${purchases} · refunds ${refunds}`,
-  pctOfPurchases: (pct: number) => `${pct}% of purchases`,
+  get categoryNote() { return tr('Amounts are purchases minus refunds. Shares are of purchases.', 'Los montos son compras menos reembolsos. Los porcentajes son de las compras.'); },
+  reconcile: (purchases: string, refunds: string, net: string) => tr(`Purchases ${purchases} − refunds ${refunds} = spending ${net}`, `Compras ${purchases} − reembolsos ${refunds} = gastos ${net}`),
+  rowRefunds: (purchases: string, refunds: string) => tr(`Purchases ${purchases} · refunds ${refunds}`, `Compras ${purchases} · reembolsos ${refunds}`),
+  pctOfPurchases: (pct: number) => tr(`${pct}% of purchases`, `${pct}% de las compras`),
 } as const;
 
 /** 'YYYY-MM' moved by `by` months. */
@@ -199,7 +199,7 @@ export function buildReportsView(data: WorkspaceData, today: ISODate, spanMonths
   const rows = keys.map((id) => {
     const p = purchases.get(id) ?? 0;
     const r = 0 - (refunds.get(id) ?? 0); // refunds come back negative (they reduce spending); 0 - x: never −0
-    return { id, name: id ? names.get(id) ?? 'Unknown category' : 'Uncategorized', cents: p - r, purchasesCents: p, refundsCents: r };
+    return { id, name: id ? names.get(id) ?? tr('Unknown category', 'Categoría desconocida') : tr('Uncategorized', 'Sin categoría'), cents: p - r, purchasesCents: p, refundsCents: r };
   });
   rows.sort((a, b) => b.purchasesCents - a.purchasesCents || b.cents - a.cents || a.name.localeCompare(b.name));
   const purchasesTotal = rows.reduce((s, r) => s + r.purchasesCents, 0);
@@ -284,7 +284,7 @@ export function buildSpendingShare(data: WorkspaceData, today: ISODate, month: s
   const purchases = from <= to ? spendingByCategory(data.transactions.filter((t) => t.kind === 'expense'), from, to, ids) : new Map<string | null, number>();
   let spendingCents = 0;
   if (from <= to) for (const v of spendingByCategory(data.transactions, from, to, ids).values()) spendingCents += v;
-  const rows = [...purchases].filter(([, c]) => c > 0).map(([id, cents]) => ({ id, name: id ? names.get(id) ?? 'Unknown category' : 'Uncategorized', cents }));
+  const rows = [...purchases].filter(([, c]) => c > 0).map(([id, cents]) => ({ id, name: id ? names.get(id) ?? tr('Unknown category', 'Categoría desconocida') : tr('Uncategorized', 'Sin categoría'), cents }));
   rows.sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
   const purchasesCents = rows.reduce((s, r) => s + r.cents, 0);
   return {

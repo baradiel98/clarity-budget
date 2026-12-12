@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { setLocale } from '@clarity/shared';
 import { createNobleProvider } from '@clarity/security/noble';
 import { canIAfford, computeSafeToSpend } from '@clarity/engine';
 import { snapshotOf } from '@clarity/import';
@@ -173,6 +174,10 @@ describe('D3: undo reverses only its own leg and its own changes', () => {
     const r1 = b.commit(b.review(s, [['2026-09-11', 'TO CHECKING', -10000, 90000]]), { 'TO CHECKING': t.out.id });
     const r2 = b.commit(b.review(c, [['2026-09-12', 'FROM SAVINGS', 10000, 110000]]), { 'FROM SAVINGS': t.in.id });
     expect(describeImportUndo(b.data, r1.batch.id)).toBe('Import undone. Removed 0 imported transactions; “Transfer” in Savings is pending again and no longer linked to the statement; the other side in Checking is unchanged (posted).');
+    setLocale('es'); // Phase 20b: same facts in Spanish
+    try {
+      expect(describeImportUndo(b.data, r1.batch.id)).toBe('Importación deshecha. Se eliminaron 0 movimientos importados; “Transfer” en Savings vuelve a estar pendiente y ya no está vinculado al estado de cuenta; el otro lado en Checking no cambia (procesado).');
+    } finally { setLocale('en'); }
     b.undo(r1.batch.id);
     expect([statuses(b, t.out.id, t.in.id), !!b.tx(t.out.id).statementMatch, b.tx(t.in.id).statementMatch?.importBatchId, b.posted(c), b.posted(s)]).toEqual([['pending', 'confirmed'], false, r2.batch.id, 110000, 100000]);
     // the checking statement still recognises its row (no re-link, no duplicate)

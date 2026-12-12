@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { addPerson, householdPeople, HOUSEHOLD_UI, removePerson, renamePerson } from '@clarity/data';
@@ -23,21 +24,21 @@ export default function Household() {
   const people = householdPeople(data);
   const owns = (id: string) => data.accounts.filter((a) => a.ownerId === id).length + data.holdings.filter((h) => h.ownerId === id).length;
   const add = async () => {
-    const r = await run((ctx) => addPerson(ctx, name), { undoLabel: 'Add person' });
+    const r = await run((ctx) => addPerson(ctx, name), { undoLabel: tr('Add person', 'Agregar persona') });
     if (!r.ok) return setError(r.errors[0]?.message ?? '');
     setName('');
     setError(null);
   };
   const rename = async () => {
     if (!renaming) return;
-    const r = await run((ctx) => renamePerson(ctx, renaming.id, renaming.name), { undoLabel: 'Rename' });
+    const r = await run((ctx) => renamePerson(ctx, renaming.id, renaming.name), { undoLabel: tr('Rename', 'Cambiar nombre') });
     if (!r.ok) return setError(r.errors[0]?.message ?? '');
     setRenaming(null);
     setError(null);
   };
   const remove = (id: string, who: string) => Alert.alert(HOUSEHOLD_UI.removeConfirm(who), undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Remove', style: 'destructive', onPress: async () => { const r = await run((ctx) => removePerson(ctx, id), { undoLabel: `Removed ${who}` }); if (r.ok) toast({ message: `Removed ${who}`, action: { label: 'Undo', run: () => void store.undo() } }); } },
+    { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
+    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => removePerson(ctx, id), { undoLabel: tr(`Removed ${who}`, `Se quitó a ${who}`) }); if (r.ok) toast({ message: tr(`Removed ${who}`, `Se quitó a ${who}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); } },
   ]);
   return (
     <SubScreen title={HOUSEHOLD_UI.title}>
@@ -52,18 +53,18 @@ export default function Household() {
                 <View style={{ gap: 8 }}>
                   <Input value={renaming.name} onChangeText={(t) => setRenaming({ id: p.id, name: t })} autoFocus testID="household-rename" />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button small title="Save" onPress={() => void rename()} testID="household-rename-save" />
-                    <Button small kind="secondary" title="Cancel" onPress={() => setRenaming(null)} />
+                    <Button small title={tr('Save', 'Guardar')} onPress={() => void rename()} testID="household-rename-save" />
+                    <Button small kind="secondary" title={tr('Cancel', 'Cancelar')} onPress={() => setRenaming(null)} />
                   </View>
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <T>{p.name}</T>
-                    <T variant="footnote" color="textTertiary">{n === 0 ? 'Nothing marked as theirs yet' : `${n} account${n === 1 ? '' : 's'} or asset${n === 1 ? '' : 's'}`}</T>
+                    <T variant="footnote" color="textTertiary">{n === 0 ? tr('Nothing marked as theirs yet', 'Aún no hay nada marcado como suyo') : tr(`${n} account${n === 1 ? '' : 's'} or asset${n === 1 ? '' : 's'}`, `${n} ${n === 1 ? 'cuenta o activo' : 'cuentas o activos'}`)}</T>
                   </View>
-                  <LinkButton title="Rename" accessibilityLabel={`Rename ${p.name}`} onPress={() => setRenaming({ id: p.id, name: p.name })} />
-                  <LinkButton title="Remove" color="negative" accessibilityLabel={`Remove ${p.name}`} onPress={() => remove(p.id, p.name)} />
+                  <LinkButton title={tr('Rename', 'Cambiar nombre')} accessibilityLabel={tr(`Rename ${p.name}`, `Cambiar nombre de ${p.name}`)} onPress={() => setRenaming({ id: p.id, name: p.name })} />
+                  <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove ${p.name}`, `Quitar a ${p.name}`)} onPress={() => remove(p.id, p.name)} />
                 </View>
               )}
             </View>
@@ -72,7 +73,7 @@ export default function Household() {
       </Card>
       <Card title={HOUSEHOLD_UI.add}>
         <View style={{ gap: 12 }}>
-          <Field label="Name" error={error}><Input value={name} onChangeText={(t) => { setName(t); setError(null); }} placeholder={HOUSEHOLD_UI.placeholder} testID="household-name" /></Field>
+          <Field label={tr('Name', 'Nombre')} error={error}><Input value={name} onChangeText={(t) => { setName(t); setError(null); }} placeholder={HOUSEHOLD_UI.placeholder} testID="household-name" /></Field>
           <Button small title={HOUSEHOLD_UI.add} onPress={() => void add()} testID="household-add" />
         </View>
       </Card>

@@ -165,7 +165,7 @@ export function Home() {
                     {pace && words ? (
                       <>
                         <PaceChart pace={pace} flag={words.flag} under={words.under} testId="home-budget-pace"
-                          label={`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone. ${words.line}`} />
+                          label={tr(`${budget.totalPct}% of the budget spent, ${budget.monthPct}% of the month gone. ${words.line}`, `${budget.totalPct}% del presupuesto gastado, ${budget.monthPct}% del mes transcurrido. ${words.line}`)} />
                         <div className="h12-legend" aria-hidden><span><i className="k-now" />{formatMonthYear(today).split(' ')[0]}</span><span><i className="k-last" />{monthNameLong(pace.lastMonthLabel.m)}</span><span><i className="k-even" />{tr('Even pace', 'Ritmo parejo')}</span></div>
                         <p className={`h12-paceline ${words.under ? 'under' : 'over'}`} data-testid="home-pace-line">{words.line}</p>
                       </>

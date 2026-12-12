@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import Dexie, { type Table } from 'dexie';
 import { canonicalJSON, WorkspaceChangedError, wipeMismatch, workspaceChange, type StorageAdapter, type WipeExpectation, type WorkspaceChange, type WorkspaceIdentity } from '@clarity/data';
 import type { EncryptedRow, VaultMeta } from '@clarity/security';
@@ -73,7 +74,7 @@ export class DexieAdapter implements StorageAdapter {
   async createWorkspace(meta: VaultMeta, generation: string): Promise<void> {
     this.check();
     await this.db.transaction('rw', this.db.rows, this.db.meta, async () => {
-      if (await this.db.meta.get('vault')) throw new Error('A workspace already exists on this device.');
+      if (await this.db.meta.get('vault')) throw new Error(tr('A workspace already exists on this device.', 'Ya existe un espacio de trabajo en este dispositivo.'));
       // Phase 9K: records (and a generation) left by an interrupted delete of an older version: with no vault record they
       // can never be decrypted, and would make the new workspace fail to open
       await this.db.rows.clear();

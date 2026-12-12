@@ -1,8 +1,7 @@
 import {
   addDays, defaultCategories, diffDays, formatCents, formatShortDate, localISODate, MATCH_AMOUNT_NOTE, MATCH_PARTIAL_RETURN_LABEL, MATCH_PARTIAL_RETURN_NOTE, RETURN_ROW_TEXT, MATCH_RETURN_LABEL, MATCH_RETURN_NOTE, MATCH_FEE_LABEL, MATCH_FEE_NOTE, MATCH_NOT_FEE, MATCH_PENDING_NOTE, MATCH_POSTED_NOTE, MATCH_TRANSFER_NOTE, STATEMENT_RETURN_ROW_TEXT, FEE_BLOCKED_BY_RETURNS, type Account, type AccountType, type Cents, type Category, type ID, type ISODate, type ImportBatch,
   type MappingProfile, type OccurrenceException, type Provenance, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type Settings,
-  type Split, type Transaction, type TxKind, type TxStatus, type WeekendRule, type WorkspaceData,
-} from '@clarity/shared';
+  type Split, type Transaction, type TxKind, type TxStatus, type WeekendRule, type WorkspaceData, tr, getLocale } from '@clarity/shared';
 import { accountBalance, balanceAsOfDate, expandOccurrences, inclusionProblem, occurrenceEligible, occurrenceEvidence, occurrenceLinkProblem, paymentReturnStatus, suggestOccurrenceLink, type OccurrenceSuggestion, pendingMatches, pendingPartialMatches, postedBalance, validateTransaction, validateTransferPair, type InclusionProblem, type Occurrence, type ValidationIssue } from '@clarity/engine';
 import { candidateLabel, feeOfLeg, findExactDuplicate, findMatchCandidates, findReturnCandidates, returnedBlocksFee, sameSnapshot, snapshotOf, statementReturnOptions, type CandidateSnapshot, type ImportCandidate, type ImportSettings, type MatchCandidate, type ReconciliationPreview, type StatementReturnOption } from '@clarity/import';
 import { applyOps as applyLocal, type Op } from './ops';
@@ -45,11 +44,11 @@ export function defaultSettings(now: number, baseCurrency = 'USD'): Settings {
 }
 
 export function updateSettings(ctx: Ctx, patch: Partial<Omit<Settings, 'id' | 'createdAt'>>): Op[] {
-  if (patch.minReserveCents !== undefined && (!Number.isSafeInteger(patch.minReserveCents) || patch.minReserveCents < 0)) fail('Reserve must be zero or more.', 'minReserveCents');
-  if (patch.autoLockMinutes !== undefined && (patch.autoLockMinutes < 1 || patch.autoLockMinutes > 240)) fail('Auto-lock must be between 1 and 240 minutes.', 'autoLockMinutes');
-  if (patch.theme !== undefined && !['system', 'light', 'dark'].includes(patch.theme)) fail('Choose System, Light or Dark.', 'theme');
-  if (patch.darkStyle !== undefined && !['dim', 'oled'].includes(patch.darkStyle)) fail('Choose Dim or OLED.', 'darkStyle');
-  if (patch.barStyle !== undefined && !['liquid', 'clear', 'classic'].includes(patch.barStyle)) fail('Choose Liquid, Clear or Classic.', 'barStyle');
+  if (patch.minReserveCents !== undefined && (!Number.isSafeInteger(patch.minReserveCents) || patch.minReserveCents < 0)) fail(tr('Reserve must be zero or more.', 'La reserva debe ser cero o más.'), 'minReserveCents');
+  if (patch.autoLockMinutes !== undefined && (patch.autoLockMinutes < 1 || patch.autoLockMinutes > 240)) fail(tr('Auto-lock must be between 1 and 240 minutes.', 'El bloqueo automático debe estar entre 1 y 240 minutos.'), 'autoLockMinutes');
+  if (patch.theme !== undefined && !['system', 'light', 'dark'].includes(patch.theme)) fail(tr('Choose System, Light or Dark.', 'Elige Sistema, Claro u Oscuro.'), 'theme');
+  if (patch.darkStyle !== undefined && !['dim', 'oled'].includes(patch.darkStyle)) fail(tr('Choose Dim or OLED.', 'Elige Atenuado u OLED.'), 'darkStyle');
+  if (patch.barStyle !== undefined && !['liquid', 'clear', 'classic'].includes(patch.barStyle)) fail(tr('Choose Liquid, Clear or Classic.', 'Elige Líquido, Transparente o Clásico.'), 'barStyle');
   return [{ t: 'put', table: 'settings', value: { ...ctx.data.settings, ...patch, updatedAt: ctx.now } }];
 }
 
@@ -74,8 +73,8 @@ export interface AccountInput {
 
 export function createAccount(ctx: Ctx, input: AccountInput): { ops: Op[]; account: Account } {
   const name = input.name.trim();
-  if (!name) fail('Give the account a name.', 'name');
-  if (!Number.isSafeInteger(input.currentBalanceCents)) fail('Enter a valid balance.', 'balance');
+  if (!name) fail(tr('Give the account a name.', 'Ponle un nombre a la cuenta.'), 'name');
+  if (!Number.isSafeInteger(input.currentBalanceCents)) fail(tr('Enter a valid balance.', 'Ingresa un saldo válido.'), 'balance');
   const isCard = input.type === 'credit_card';
   const owner = checkOwner(ctx.data, input.ownerId);
   const account: Account = {
@@ -97,8 +96,8 @@ export function createAccount(ctx: Ctx, input: AccountInput): { ops: Op[]; accou
 }
 
 export function updateAccount(ctx: Ctx, id: ID, patch: Partial<Pick<Account, 'name' | 'spendable' | 'archived'>> & { /** Phase 19b: null = shared. */ ownerId?: ID | null }): Op[] {
-  const a = ctx.data.accounts.find((x) => x.id === id) ?? fail('Account not found.');
-  if (patch.name !== undefined && !patch.name.trim()) fail('Give the account a name.', 'name');
+  const a = ctx.data.accounts.find((x) => x.id === id) ?? fail(tr('Account not found.', 'No se encontró la cuenta.'));
+  if (patch.name !== undefined && !patch.name.trim()) fail(tr('Give the account a name.', 'Ponle un nombre a la cuenta.'), 'name');
   const { ownerId, ...rest } = patch;
   const next: Account = { ...a, ...rest, ...(patch.name ? { name: patch.name.trim() } : {}), updatedAt: ctx.now };
   if (ownerId !== undefined) {
@@ -129,8 +128,8 @@ export function archiveBalanceReview(data: WorkspaceData, accountId: ID, today: 
 }
 
 /** Shown wherever pausing is offered with archiving (Phase 4A.4.4): the existing pause/resume rule. */
-export const PAUSE_NOTE =
-  'Pausing skips every payment due while it is paused. When you resume it, payments that fell due during the pause are not brought back and won\'t show as overdue.';
+export const PAUSE_NOTE = (): string =>
+  tr('Pausing skips every payment due while it is paused. When you resume it, payments that fell due during the pause are not brought back and won\'t show as overdue.', 'Pausar omite cada pago que vence mientras está en pausa. Cuando lo reanudas, los pagos que vencieron durante la pausa no se recuperan ni aparecen como vencidos.');
 
 /** Plain-language note about an account's debt before it is archived (Phase 4A.4.4). */
 export function archiveBalanceNote(account: Account, balanceCents: Cents, baseCurrency: string): string | null {
@@ -138,16 +137,16 @@ export function archiveBalanceNote(account: Account, balanceCents: Cents, baseCu
   const name = account.name;
   if (account.type === 'credit_card') {
     return balanceCents < 0
-      ? `${name} still owes ${f(-balanceCents)}. Archiving doesn't clear it: the card stays in your totals, and the "no payment scheduled" warning stays until it's paid or a payment is scheduled.`
+      ? tr(`${name} still owes ${f(-balanceCents)}. Archiving doesn't clear it: the card stays in your totals, and the "no payment scheduled" warning stays until it's paid or a payment is scheduled.`, `${name} todavía debe ${f(-balanceCents)}. Archivarla no lo borra: la tarjeta sigue en tus totales, y el aviso de "sin pago programado" sigue hasta que se pague o se programe un pago.`)
       : null;
   }
   if (balanceCents >= 0) return null;
   if (account.currency !== baseCurrency) {
-    return `${name} is at ${f(balanceCents)}. It's in ${account.currency}, so it isn't counted in Safe to Spend (${baseCurrency}), before or after archiving.`;
+    return tr(`${name} is at ${f(balanceCents)}. It's in ${account.currency}, so it isn't counted in Safe to Spend (${baseCurrency}), before or after archiving.`, `${name} tiene ${f(balanceCents)}. Está en ${account.currency}, así que no se cuenta en Disponible para gastar (${baseCurrency}), ni antes ni después de archivarla.`);
   }
   // Phase 4A.5.9 (owner decision): a negative balance counts against Safe to Spend whether or not the account is
   // spendable (savings included), before and after archiving.
-  return `${name} is overdrawn by ${f(-balanceCents)}. Archiving doesn't clear it: Safe to Spend keeps counting ${f(-balanceCents)} against your spendable accounts until ${name} is back to ${f(0)}.`;
+  return tr(`${name} is overdrawn by ${f(-balanceCents)}. Archiving doesn't clear it: Safe to Spend keeps counting ${f(-balanceCents)} against your spendable accounts until ${name} is back to ${f(0)}.`, `${name} está sobregirada por ${f(-balanceCents)}. Archivarla no lo resuelve: Disponible para gastar sigue contando ${f(-balanceCents)} contra tus cuentas disponibles hasta que ${name} vuelva a ${f(0)}.`);
 }
 
 export function accountUsage(data: WorkspaceData, accountId: ID, today: ISODate): AccountUsage {
@@ -165,11 +164,11 @@ export function accountUsage(data: WorkspaceData, accountId: ID, today: ISODate)
 
 /** One line describing how a scheduled item uses the account (shared by web and mobile). */
 export function describeUsage(use: AccountUsage['recurring'][number], accounts: readonly Account[]): string {
-  const name = (id?: ID) => accounts.find((a) => a.id === id)?.name ?? 'another account';
+  const name = (id?: ID) => accounts.find((a) => a.id === id)?.name ?? tr('another account', 'otra cuenta');
   const r = use.item;
-  if (r.kind === 'income') return `${r.name}: income paid into ${name(r.accountId)}`;
-  if (r.toAccountId) return `${r.name}: ${r.amount.type === 'card_full_balance' ? 'card payment' : 'transfer'} from ${name(r.accountId)} to ${name(r.toAccountId)}`;
-  return `${r.name}: ${r.kind === 'subscription' ? 'subscription' : 'bill'} paid from ${name(r.accountId)}`;
+  if (r.kind === 'income') return tr(`${r.name}: income paid into ${name(r.accountId)}`, `${r.name}: ingreso depositado en ${name(r.accountId)}`);
+  if (r.toAccountId) return tr(`${r.name}: ${r.amount.type === 'card_full_balance' ? 'card payment' : 'transfer'} from ${name(r.accountId)} to ${name(r.toAccountId)}`, `${r.name}: ${r.amount.type === 'card_full_balance' ? 'pago de tarjeta' : 'transferencia'} de ${name(r.accountId)} a ${name(r.toAccountId)}`);
+  return tr(`${r.name}: ${r.kind === 'subscription' ? 'subscription' : 'bill'} paid from ${name(r.accountId)}`, `${r.name}: ${r.kind === 'subscription' ? 'suscripción' : 'factura'} pagada desde ${name(r.accountId)}`);
 }
 
 /** Active accounts a scheduled item can be moved to instead of the account being archived. */
@@ -194,8 +193,8 @@ export interface ArchivePlan {
  * (paid from what the archived account holds; the rest is counted against the spendable accounts).
  */
 export function archiveAccount(ctx: Ctx, id: ID, plan: ArchivePlan = {}): Op[] {
-  const account = ctx.data.accounts.find((a) => a.id === id) ?? fail('Account not found.');
-  if (account.archived) fail('This account is already archived.');
+  const account = ctx.data.accounts.find((a) => a.id === id) ?? fail(tr('Account not found.', 'No se encontró la cuenta.'));
+  if (account.archived) fail(tr('This account is already archived.', 'Esta cuenta ya está archivada.'));
   const usage = accountUsage(ctx.data, id, ctx.today);
   let data = ctx.data;
   const ops: Op[] = [];
@@ -205,10 +204,10 @@ export function archiveAccount(ctx: Ctx, id: ID, plan: ArchivePlan = {}): Op[] {
   };
   const c = (): Ctx => ({ ...ctx, data });
   for (const [recId, targetId] of Object.entries(plan.reassign ?? {})) {
-    const use = usage.recurring.find((u) => u.item.id === recId) ?? fail('That scheduled item no longer uses this account.');
-    if (plan.pause?.includes(recId)) fail('Choose either a new account or pause, not both.');
+    const use = usage.recurring.find((u) => u.item.id === recId) ?? fail(tr('That scheduled item no longer uses this account.', 'Ese elemento programado ya no usa esta cuenta.'));
+    if (plan.pause?.includes(recId)) fail(tr('Choose either a new account or pause, not both.', 'Elige una cuenta nueva o pausar, no ambas.'));
     const target = data.accounts.find((a) => a.id === targetId);
-    if (!target || target.archived || target.id === id) fail(`Choose an active account for ${use.item.name}.`, 'accountId');
+    if (!target || target.archived || target.id === id) fail(tr(`Choose an active account for ${use.item.name}.`, `Elige una cuenta activa para ${use.item.name}.`), 'accountId');
     const r = use.item;
     step(updateRecurring(c(), r.id, {
       name: r.name, kind: r.kind, categoryId: r.categoryId, schedule: r.schedule, amount: r.amount, weekendRule: r.weekendRule,
@@ -218,7 +217,7 @@ export function archiveAccount(ctx: Ctx, id: ID, plan: ArchivePlan = {}): Op[] {
     }));
   }
   for (const recId of plan.pause ?? []) {
-    if (!usage.recurring.some((u) => u.item.id === recId)) fail('That scheduled item no longer uses this account.');
+    if (!usage.recurring.some((u) => u.item.id === recId)) fail(tr('That scheduled item no longer uses this account.', 'Ese elemento programado ya no usa esta cuenta.'));
     step(setRecurringPaused(c(), recId, true));
   }
   step(updateAccount(c(), id, { archived: true }));
@@ -243,7 +242,7 @@ export interface BalanceUpdatePreview {
 }
 
 export function previewBalanceUpdate(data: WorkspaceData, accountId: ID, enteredCents: Cents, date: ISODate): BalanceUpdatePreview {
-  const a = data.accounts.find((x) => x.id === accountId) ?? fail('Account not found.');
+  const a = data.accounts.find((x) => x.id === accountId) ?? fail(tr('Account not found.', 'No se encontró la cuenta.'));
   // Cards are entered as the amount owed (positive = owed, negative = in credit); stored as the negative of that.
   const bankCents = a.type === 'credit_card' ? 0 - enteredCents : enteredCents;
   const postedCents = postedBalance(a, data.transactions, date);
@@ -268,28 +267,28 @@ export function adjustBalance(
   date: ISODate = ctx.today,
   opts: { unrelatedToPending?: boolean } = {},
 ): { ops: Op[]; tx: Transaction | null; reconciled: boolean } {
-  const a = ctx.data.accounts.find((x) => x.id === accountId) ?? fail('Account not found.');
-  if (!Number.isSafeInteger(actualBalanceCents)) fail('Enter a valid balance.', 'balance');
+  const a = ctx.data.accounts.find((x) => x.id === accountId) ?? fail(tr('Account not found.', 'No se encontró la cuenta.'));
+  if (!Number.isSafeInteger(actualBalanceCents)) fail(tr('Enter a valid balance.', 'Ingresa un saldo válido.'), 'balance');
   const p = previewBalanceUpdate(ctx.data, accountId, actualBalanceCents, date);
   const latest = !(a.balanceConfirmedDate && a.balanceConfirmedDate > date);
   // Phase 5A: remember the figure entered (the bank's posted balance, signed like the account) for the daily ledger
   const confirmed: Account = { ...a, balanceConfirmedDate: latest ? date : a.balanceConfirmedDate!, ...(latest ? { balanceConfirmation: { date, postedCents: p.bankCents, at: ctx.now } } : {}), updatedAt: ctx.now };
   const confirmOp: Op = { t: 'put', table: 'accounts', value: confirmed };
   if (p.differenceCents === 0) return { ops: [confirmOp], tx: null, reconciled: true };
-  const describe = (t: Transaction) => `${t.merchant || t.kind} ${formatCents(t.amountCents, a.currency, { sign: 'always' })} on ${formatShortDate(t.date)}`;
+  const describe = (t: Transaction) => tr(`${t.merchant || t.kind} ${formatCents(t.amountCents, a.currency, { sign: 'always' })} on ${formatShortDate(t.date)}`, `${t.merchant || t.kind} ${formatCents(t.amountCents, a.currency, { sign: 'always' })} el ${formatShortDate(t.date)}`);
   if (p.matches.length && !opts.unrelatedToPending) {
     const items = [...new Map(p.matches.flat().map((t) => [t.id, t])).values()];
-    throw new CommandError([{ field: 'pending_match', message: `The difference (${formatCents(p.differenceCents, a.currency, { sign: 'always' })}) matches pending ${items.length === 1 ? 'item' : 'items'}: ${items.map(describe).join('; ')}. If it has cleared at your bank, mark it posted first; otherwise confirm the difference isn't related.` }]);
+    throw new CommandError([{ field: 'pending_match', message: tr(`The difference (${formatCents(p.differenceCents, a.currency, { sign: 'always' })}) matches pending ${items.length === 1 ? 'item' : 'items'}: ${items.map(describe).join('; ')}. If it has cleared at your bank, mark it posted first; otherwise confirm the difference isn't related.`, `La diferencia (${formatCents(p.differenceCents, a.currency, { sign: 'always' })}) coincide con ${items.length === 1 ? 'un elemento pendiente' : 'elementos pendientes'}: ${items.map(describe).join('; ')}. Si ya se procesó en tu banco, márcalo como procesado primero; si no, confirma que la diferencia no está relacionada.`) }]);
   }
   // Phase 4A.5.9: a pending item in the same direction could explain part of the difference
   if (p.partial.length && !opts.unrelatedToPending) {
-    throw new CommandError([{ field: 'pending_match', message: `Part of the difference (${formatCents(p.differenceCents, a.currency, { sign: 'always' })}) could be pending ${p.partial.length === 1 ? 'item' : 'items'} that cleared: ${p.partial.map(describe).join('; ')}. If one has cleared, mark it posted first; otherwise confirm the difference isn't related.` }]);
+    throw new CommandError([{ field: 'pending_match', message: tr(`Part of the difference (${formatCents(p.differenceCents, a.currency, { sign: 'always' })}) could be pending ${p.partial.length === 1 ? 'item' : 'items'} that cleared: ${p.partial.map(describe).join('; ')}. If one has cleared, mark it posted first; otherwise confirm the difference isn't related.`, `Parte de la diferencia (${formatCents(p.differenceCents, a.currency, { sign: 'always' })}) podría ser ${p.partial.length === 1 ? 'un elemento pendiente que ya se procesó' : 'elementos pendientes que ya se procesaron'}: ${p.partial.map(describe).join('; ')}. Si alguno ya se procesó, márcalo como procesado primero; si no, confirma que la diferencia no está relacionada.`) }]);
   }
   const unrelated = [...new Map([...p.matches.flat(), ...p.partial].map((t) => [t.id, t])).values()];
   const tx: Transaction = {
-    id: ctx.newId('tx'), accountId, date, amountCents: p.differenceCents, kind: 'adjustment', status: 'confirmed', merchant: 'Balance adjustment',
-    categoryId: null, notes: unrelated.length ? `Confirmed not related to pending ${unrelated.length === 1 ? 'item' : 'items'} (kept pending): ${unrelated.map(describe).join('; ')}` : '',
-    adjustmentReason: reason.trim() || 'Balance updated to match bank', provenance: { source: 'manual' },
+    id: ctx.newId('tx'), accountId, date, amountCents: p.differenceCents, kind: 'adjustment', status: 'confirmed', merchant: tr('Balance adjustment', 'Ajuste de saldo'),
+    categoryId: null, notes: unrelated.length ? tr(`Confirmed not related to pending ${unrelated.length === 1 ? 'item' : 'items'} (kept pending): ${unrelated.map(describe).join('; ')}`, `Confirmado sin relación con ${unrelated.length === 1 ? 'el elemento pendiente' : 'los elementos pendientes'} (siguen pendientes): ${unrelated.map(describe).join('; ')}`) : '',
+    adjustmentReason: reason.trim() || tr('Balance updated to match bank', 'Saldo actualizado para coincidir con el banco'), provenance: { source: 'manual' },
     createdAt: ctx.now, updatedAt: ctx.now,
   };
   assertValid(tx, ctx);
@@ -302,17 +301,17 @@ export function adjustBalance(
  * (the bank shows them as one row). Ids, amounts and history are unchanged.
  */
 export function markTransactionPosted(ctx: Ctx, id: ID): Op[] {
-  const t = ctx.data.transactions.find((x) => x.id === id) ?? fail('Transaction not found.');
+  const t = ctx.data.transactions.find((x) => x.id === id) ?? fail(tr('Transaction not found.', 'No se encontró el movimiento.'));
   if (t.status !== 'pending') return [];
   const fee = feeOfLeg(t, ctx.data.transactions);
   return [t, ...(fee && fee.status === 'pending' ? [fee] : [])].map((l): Op => { const pd = postedDateOnManualPosting(ctx, l.accountId, l.date); return { t: 'put', table: 'transactions', value: { ...l, status: 'confirmed', ...(pd ? { postedDate: pd } : {}), updatedAt: ctx.now } }; });
 }
 
 const INCLUSION_MESSAGE: Record<InclusionProblem, (name: string, bd: ISODate) => string> = {
-  pending: (n) => `A pending transaction can't already be in ${n}'s posted balance. Mark it posted first, or untick “Already included”.`,
-  future: (n) => `A future-dated transaction can't already be in ${n}'s balance.`,
-  before_opening: (n) => `This is dated before ${n} was added, so it's already history only. Untick “Already included”.`,
-  after_balance_date: (n, bd) => `This is dated after ${n}'s confirmed balance (${formatShortDate(bd)}), so it can't already be included in it.`,
+  pending: (n) => tr(`A pending transaction can't already be in ${n}'s posted balance. Mark it posted first, or untick “Already included”.`, `Un movimiento pendiente no puede estar ya en el saldo procesado de ${n}. Márcalo como procesado primero o desmarca “Ya incluido”.`),
+  future: (n) => tr(`A future-dated transaction can't already be in ${n}'s balance.`, `Un movimiento con fecha futura no puede estar ya en el saldo de ${n}.`),
+  before_opening: (n) => tr(`This is dated before ${n} was added, so it's already history only. Untick “Already included”.`, `Tiene fecha anterior a cuando se agregó ${n}, así que ya es solo historial. Desmarca “Ya incluido”.`),
+  after_balance_date: (n, bd) => tr(`This is dated after ${n}'s confirmed balance (${formatShortDate(bd)}), so it can't already be included in it.`, `Tiene fecha posterior al saldo confirmado de ${n} (${formatShortDate(bd)}), así que no puede estar incluido en él.`),
 };
 
 /**
@@ -388,7 +387,7 @@ function signFor(kind: TxInput['kind']): 1 | -1 {
  */
 function settled(ctx: Ctx, prev: Transaction | undefined, status: TxStatus, accountId: ID, date: ISODate): Pick<Transaction, 'status' | 'postedDate'> {
   if (prev?.statementMatch && status !== prev.status) {
-    fail(`“${prev.merchant || prev.kind}” is linked to a statement row (${formatShortDate(prev.statementMatch.date)}), which shows it posted. To make it pending again, undo that import.`, 'status');
+    fail(tr(`“${prev.merchant || prev.kind}” is linked to a statement row (${formatShortDate(prev.statementMatch.date)}), which shows it posted. To make it pending again, undo that import.`, `“${prev.merchant || prev.kind}” está vinculado a una fila de un estado de cuenta (${formatShortDate(prev.statementMatch.date)}), que lo muestra procesado. Para volver a dejarlo pendiente, deshaz esa importación.`), 'status');
   }
   if (status === 'pending') return { status };
   if (prev && prev.status === status && prev.postedDate) return { status, postedDate: prev.postedDate };
@@ -408,7 +407,7 @@ function postedDateOnManualPosting(ctx: Ctx, accountId: ID, date: ISODate): ISOD
 }
 
 function buildTxs(ctx: Ctx, input: TxInput, ids: { id?: ID; pairId?: ID; groupId?: ID; createdAt?: number; prev?: Transaction; prevPair?: Transaction }): Transaction[] {
-  if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0) fail('Enter an amount greater than zero.', 'amount');
+  if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0) fail(tr('Enter an amount greater than zero.', 'Ingresa un monto mayor que cero.'), 'amount');
   const status: TxStatus = input.status ?? 'confirmed';
   const base = {
     date: input.date,
@@ -421,15 +420,15 @@ function buildTxs(ctx: Ctx, input: TxInput, ids: { id?: ID; pairId?: ID; groupId
     ...(input.occurrenceRef ? { occurrenceRef: input.occurrenceRef } : {}),
   };
   if (input.kind === 'transfer') {
-    if (!input.toAccountId) fail('Choose the account the money goes to.', 'toAccountId');
+    if (!input.toAccountId) fail(tr('Choose the account the money goes to.', 'Elige la cuenta a la que va el dinero.'), 'toAccountId');
     const groupId = ids.groupId ?? ctx.newId('tg');
     // Phase 4A.5.14: each leg has its own status. On an edit that doesn't change the sending status, the receiving leg
     // keeps its own (an older caller that doesn't know about legs can't post or un-post the other side by accident).
     const toStatus: TxStatus = input.toStatus ?? (ids.prev && ids.prevPair && ids.prev.status === status ? ids.prevPair.status : status);
     // Phase 4A.5.8: each leg is one account's effect; "already included" is decided per leg against that account's date.
     const legs: Transaction[] = [
-      { ...base, ...settled(ctx, ids.prev, status, input.accountId, input.date), ...inclusionFor(ctx, input.accountId, input.date, status, input.includedInBalance, ids.prev), id: ids.id ?? ctx.newId('tx'), accountId: input.accountId, amountCents: -input.amountCents, kind: 'transfer', categoryId: null, transferGroupId: groupId, merchant: base.merchant || 'Transfer' },
-      { ...base, ...settled(ctx, ids.prevPair, toStatus, input.toAccountId!, input.date), ...inclusionFor(ctx, input.toAccountId!, input.date, toStatus, input.toIncludedInBalance, ids.prevPair), id: ids.pairId ?? ctx.newId('tx'), accountId: input.toAccountId!, amountCents: input.amountCents, kind: 'transfer', categoryId: null, transferGroupId: groupId, merchant: base.merchant || 'Transfer' },
+      { ...base, ...settled(ctx, ids.prev, status, input.accountId, input.date), ...inclusionFor(ctx, input.accountId, input.date, status, input.includedInBalance, ids.prev), id: ids.id ?? ctx.newId('tx'), accountId: input.accountId, amountCents: -input.amountCents, kind: 'transfer', categoryId: null, transferGroupId: groupId, merchant: base.merchant || tr('Transfer', 'Transferencia') },
+      { ...base, ...settled(ctx, ids.prevPair, toStatus, input.toAccountId!, input.date), ...inclusionFor(ctx, input.toAccountId!, input.date, toStatus, input.toIncludedInBalance, ids.prevPair), id: ids.pairId ?? ctx.newId('tx'), accountId: input.toAccountId!, amountCents: input.amountCents, kind: 'transfer', categoryId: null, transferGroupId: groupId, merchant: base.merchant || tr('Transfer', 'Transferencia') },
     ];
     const issues = validateTransferPair(legs, ctx.data.accounts);
     if (issues.length) throw new CommandError(issues);
@@ -451,7 +450,7 @@ function buildTxs(ctx: Ctx, input: TxInput, ids: { id?: ID; pairId?: ID; groupId
     ...(splits ? { splits } : {}),
     ...(input.refundOfId ? { refundOfId: input.refundOfId } : {}),
   };
-  if (!tx.merchant && input.kind !== 'income') fail('Add a merchant or description.', 'merchant');
+  if (!tx.merchant && input.kind !== 'income') fail(tr('Add a merchant or description.', 'Agrega un comercio o una descripción.'), 'merchant');
   assertValid(tx, ctx);
   return [tx];
 }
@@ -466,15 +465,15 @@ function occurrenceRefProblem(ctx: Ctx, input: TxInput, ownIds: readonly ID[] = 
   const ref = input.occurrenceRef;
   if (!ref) return null;
   const item = ctx.data.recurring.find((r) => r.id === ref.recurringId);
-  if (!item) return 'That scheduled item no longer exists.';
+  if (!item) return tr('That scheduled item no longer exists.', 'Ese elemento programado ya no existe.');
   const other = ctx.data.transactions.find((t) => !ownIds.includes(t.id) && t.occurrenceRef?.recurringId === ref.recurringId && t.occurrenceRef.originalDate === ref.originalDate);
-  if (other) return `${item.name} due ${formatShortDate(ref.originalDate)} is already recorded by ${txLabel(other, ctx.data.settings.baseCurrency)}. A scheduled payment is settled by one transaction.`;
-  if (item.accountId !== input.accountId) return `${item.name} is scheduled from ${ctx.data.accounts.find((a) => a.id === item.accountId)?.name ?? 'another account'}, not this account.`;
+  if (other) return tr(`${item.name} due ${formatShortDate(ref.originalDate)} is already recorded by ${txLabel(other, ctx.data.settings.baseCurrency)}. A scheduled payment is settled by one transaction.`, `${item.name} del ${formatShortDate(ref.originalDate)} ya lo registra ${txLabel(other, ctx.data.settings.baseCurrency)}. Un pago programado se liquida con un solo movimiento.`);
+  if (item.accountId !== input.accountId) return tr(`${item.name} is scheduled from ${ctx.data.accounts.find((a) => a.id === item.accountId)?.name ?? 'another account'}, not this account.`, `${item.name} se programó desde ${ctx.data.accounts.find((a) => a.id === item.accountId)?.name ?? 'otra cuenta'}, no desde esta cuenta.`);
   // Phase 4A.10: the type and direction must fit too (a refund never pays a bill; only a transfer is a transfer)
   const income = item.kind === 'income';
   const transfer = item.kind === 'transfer' || item.kind === 'savings';
   const fits = transfer ? input.kind === 'transfer' && (!item.toAccountId || input.toAccountId === item.toAccountId) : income ? input.kind === 'income' : input.kind === 'expense';
-  if (!fits) return `${item.name} is ${transfer ? `a scheduled transfer${item.toAccountId ? ` to ${ctx.data.accounts.find((a) => a.id === item.toAccountId)?.name ?? 'another account'}` : ''}` : income ? 'expected income' : 'a bill'}; a ${input.kind} can't record it.`;
+  if (!fits) return tr(`${item.name} is ${transfer ? `a scheduled transfer${item.toAccountId ? ` to ${ctx.data.accounts.find((a) => a.id === item.toAccountId)?.name ?? 'another account'}` : ''}` : income ? 'expected income' : 'a bill'}; a ${input.kind} can't record it.`, `${item.name} es ${transfer ? `una transferencia programada${item.toAccountId ? ` a ${ctx.data.accounts.find((a) => a.id === item.toAccountId)?.name ?? 'otra cuenta'}` : ''}` : income ? 'un ingreso esperado' : 'una factura'}; ${input.kind === 'income' ? 'un ingreso' : input.kind === 'expense' ? 'un gasto' : input.kind === 'transfer' ? 'una transferencia' : input.kind === 'refund' ? 'un reembolso' : 'un ajuste'} no puede registrarlo.`);
   return null;
 }
 
@@ -544,16 +543,16 @@ export function linkCandidatesForOccurrence(data: WorkspaceData, ref: { recurrin
  * occurrence (unless `replace`: the user moves the link).
  */
 export function linkTransactionToOccurrence(ctx: Ctx, txId: ID, ref: { recurringId: ID; originalDate: ISODate }, opts: { replace?: boolean; older?: boolean } = {}): Op[] {
-  const t = ctx.data.transactions.find((x) => x.id === txId) ?? fail('That transaction no longer exists.', 'occurrence');
-  const item = ctx.data.recurring.find((r) => r.id === ref.recurringId) ?? fail('That scheduled item no longer exists.', 'occurrence');
-  const o = findOccurrence(ctx.data, ref, ctx.today) ?? fail(`${item.name} due ${formatShortDate(ref.originalDate)} is no longer scheduled (it was changed, paused or ended).`, 'occurrence');
+  const t = ctx.data.transactions.find((x) => x.id === txId) ?? fail(tr('That transaction no longer exists.', 'Ese movimiento ya no existe.'), 'occurrence');
+  const item = ctx.data.recurring.find((r) => r.id === ref.recurringId) ?? fail(tr('That scheduled item no longer exists.', 'Ese elemento programado ya no existe.'), 'occurrence');
+  const o = findOccurrence(ctx.data, ref, ctx.today) ?? fail(tr(`${item.name} due ${formatShortDate(ref.originalDate)} is no longer scheduled (it was changed, paused or ended).`, `${item.name} del ${formatShortDate(ref.originalDate)} ya no está programado (se cambió, se pausó o terminó).`), 'occurrence');
   const { leg, legs, toAccountId } = linkLeg(ctx.data, t);
   const own = leg.occurrenceRef;
-  if (own && own.recurringId === ref.recurringId && own.originalDate === ref.originalDate) fail(`This transaction already records ${item.name} due ${formatShortDate(ref.originalDate)}.`, 'occurrence');
+  if (own && own.recurringId === ref.recurringId && own.originalDate === ref.originalDate) fail(tr(`This transaction already records ${item.name} due ${formatShortDate(ref.originalDate)}.`, `Este movimiento ya registra ${item.name} del ${formatShortDate(ref.originalDate)}.`), 'occurrence');
   // Phase 4A.11: `older` (the user asked for older transactions) allows a late payment of an OVERDUE occurrence, up to 62
   // days after its due date; the occurrence's status is re-checked here against the current data
   const problem = occurrenceLinkProblem(leg, o, { toAccountId, ignoreOwnLink: !!opts.replace, older: !!opts.older });
-  if (problem) fail(problem.replace(/ due (\d{4}-\d{2}-\d{2})/, (_m, d: string) => ` due ${formatShortDate(d)}`), 'occurrence');
+  if (problem) fail(problem.replace(/ (due|del) (\d{4}-\d{2}-\d{2})/, (_m, w: string, d: string) => ` ${w} ${formatShortDate(d)}`), 'occurrence');
   return legs.map((l): Op => ({ t: 'put', table: 'transactions', value: { ...l, occurrenceRef: { recurringId: ref.recurringId, originalDate: ref.originalDate }, updatedAt: ctx.now } }));
 }
 
@@ -565,7 +564,7 @@ export function linkCandidateLabel(c: OccurrenceLinkCandidate, data: WorkspaceDa
   if (c.evidence === 'history') parts.push('this payee paid it before');
   if (c.amountDifferenceCents) parts.push(`differs from the scheduled amount by ${formatCents(c.amountDifferenceCents, cur, { sign: 'always' })}`);
   // Phase 4A.11: in the older list, how far each one is from the due date
-  if (opts.showDays) parts.push(c.daysAfterDue === 0 ? 'on the due date' : `${Math.abs(c.daysAfterDue)} day${Math.abs(c.daysAfterDue) === 1 ? '' : 's'} ${c.daysAfterDue > 0 ? 'after' : 'before'} the due date`);
+  if (opts.showDays) parts.push(c.daysAfterDue === 0 ? tr('on the due date', 'en la fecha de vencimiento') : tr(`${Math.abs(c.daysAfterDue)} day${Math.abs(c.daysAfterDue) === 1 ? '' : 's'} ${c.daysAfterDue > 0 ? 'after' : 'before'} the due date`, `${Math.abs(c.daysAfterDue)} ${Math.abs(c.daysAfterDue) === 1 ? 'día' : 'días'} ${c.daysAfterDue > 0 ? 'después de' : 'antes de'} la fecha de vencimiento`));
   return parts.join(' · ');
 }
 
@@ -593,9 +592,9 @@ export function linkedOccurrenceState(data: WorkspaceData, txId: ID, today: ISOD
 
 /** Phase 4A.10: remove a transaction's scheduled-payment link (the occurrence is unpaid again; nothing else changes). */
 export function unlinkTransactionFromOccurrence(ctx: Ctx, txId: ID): Op[] {
-  const t = ctx.data.transactions.find((x) => x.id === txId) ?? fail('That transaction no longer exists.', 'occurrence');
+  const t = ctx.data.transactions.find((x) => x.id === txId) ?? fail(tr('That transaction no longer exists.', 'Ese movimiento ya no existe.'), 'occurrence');
   const { legs } = linkLeg(ctx.data, t);
-  if (!legs.some((l) => l.occurrenceRef)) fail('This transaction isn\'t linked to a scheduled payment.', 'occurrence');
+  if (!legs.some((l) => l.occurrenceRef)) fail(tr('This transaction isn\'t linked to a scheduled payment.', 'Este movimiento no está vinculado a un pago programado.'), 'occurrence');
   return legs.map((l): Op => { const v: Transaction = { ...l, updatedAt: ctx.now }; delete v.occurrenceRef; return { t: 'put', table: 'transactions', value: v }; });
 }
 
@@ -606,7 +605,7 @@ export function addTransaction(ctx: Ctx, input: TxInput): { ops: Op[]; txs: Tran
   const warnings: string[] = [];
   if (input.refundOfId) {
     const orig = ctx.data.transactions.find((t) => t.id === input.refundOfId);
-    if (orig && input.amountCents > Math.abs(orig.amountCents)) warnings.push('This refund is larger than the original purchase.');
+    if (orig && input.amountCents > Math.abs(orig.amountCents)) warnings.push(tr('This refund is larger than the original purchase.', 'Este reembolso es mayor que la compra original.'));
   }
   return { ops: [...txs.map((value): Op => ({ t: 'put', table: 'transactions', value })), ...bumpBackupCounter(ctx, txs.length)], txs, warnings };
 }
@@ -616,7 +615,7 @@ export function addTransaction(ctx: Ctx, input: TxInput): { ops: Op[]; txs: Tran
  * with the same rules as a single add; if any one fails, nothing is saved.
  */
 export function addTransactions(ctx: Ctx, inputs: readonly TxInput[]): { ops: Op[]; txs: Transaction[] } {
-  if (inputs.length === 0) fail('Nothing to save.');
+  if (inputs.length === 0) fail(tr('Nothing to save.', 'No hay nada que guardar.'));
   let data = ctx.data;
   const ops: Op[] = [];
   const txs: Transaction[] = [];
@@ -625,7 +624,7 @@ export function addTransactions(ctx: Ctx, inputs: readonly TxInput[]): { ops: Op
     try {
       r = addTransaction({ ...ctx, data }, input);
     } catch (e) {
-      if (e instanceof CommandError) throw new CommandError(e.issues.map((x) => ({ ...x, message: `Item ${i + 1}: ${x.message}` })));
+      if (e instanceof CommandError) throw new CommandError(e.issues.map((x) => ({ ...x, message: tr(`Item ${i + 1}: ${x.message}`, `Elemento ${i + 1}: ${x.message}`) })));
       throw e;
     }
     ops.push(...r.ops);
@@ -647,7 +646,7 @@ export type CaptureItem = { input: TxInput } | { paymentReturn: PaymentReturnInp
  * tab). Payments captured in the same batch don't count: the user reviewed the drafts together.
  */
 export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op[]; txs: Transaction[] } {
-  if (items.length === 0) fail('Nothing to save.');
+  if (items.length === 0) fail(tr('Nothing to save.', 'No hay nada que guardar.'));
   const before = ctx.data;
   let data = ctx.data;
   const ops: Op[] = [];
@@ -656,7 +655,7 @@ export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op
     let r: { ops: Op[]; txs: Transaction[] };
     try {
       if ('paymentReturn' in item) {
-        if (item.paymentReturn.replaceTxId) fail('A captured return is always new.');
+        if (item.paymentReturn.replaceTxId) fail(tr('A captured return is always new.', 'Una devolución capturada siempre es nueva.'));
         r = recordPaymentReturn({ ...ctx, data }, item.paymentReturn);
       } else {
         const x = item.input;
@@ -664,7 +663,7 @@ export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op
           const open = returnOptionsForEntry(before, { kind: x.kind, accountId: x.accountId, amountCents: x.amountCents, date: x.date, merchant: x.merchant });
           const separate = new Set(x.provenance?.separateFrom ?? []);
           const undecided = open.filter((m) => !separate.has(m.txId));
-          if (undecided.length) fail(`this could be the return of the card payment ${txLabel(before.transactions.find((t) => t.id === undecided[0]!.txId), before.settings.baseCurrency)}. Choose whether it is, or that it's separate income.`, 'return');
+          if (undecided.length) fail(tr(`this could be the return of the card payment ${txLabel(before.transactions.find((t) => t.id === undecided[0]!.txId), before.settings.baseCurrency)}. Choose whether it is, or that it's separate income.`, `esto podría ser la devolución del pago de tarjeta ${txLabel(before.transactions.find((t) => t.id === undecided[0]!.txId), before.settings.baseCurrency)}. Elige si lo es o si es un ingreso aparte.`), 'return');
         }
         // Phase 9A: a link chosen in the review is made only if that occurrence is still open now (the schedule may have
         // changed since, e.g. in another tab); an earlier draft in this batch recording it counts too
@@ -675,7 +674,7 @@ export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op
         r = addTransaction({ ...ctx, data }, x);
       }
     } catch (e) {
-      if (e instanceof CommandError) throw new CommandError(e.issues.map((x) => ({ ...x, message: `Item ${i + 1}: ${x.message}` })));
+      if (e instanceof CommandError) throw new CommandError(e.issues.map((x) => ({ ...x, message: tr(`Item ${i + 1}: ${x.message}`, `Elemento ${i + 1}: ${x.message}`) })));
       throw e;
     }
     ops.push(...r.ops);
@@ -709,18 +708,18 @@ export function occurrenceSuggestionFor(
  */
 export function occurrenceStillOpenProblem(data: WorkspaceData, ref: { recurringId: ID; originalDate: ISODate }, today: ISODate): string | null {
   const o = findOccurrence(data, ref, today);
-  const name = data.recurring.find((r) => r.id === ref.recurringId)?.name ?? 'That scheduled payment';
-  if (!o) return `${name} due ${formatShortDate(ref.originalDate)} is no longer in your schedule. Review the link again.`;
-  if (o.status === 'skipped') return `${name} due ${formatShortDate(ref.originalDate)} was skipped since you reviewed this. Review the link again.`;
-  if (o.status === 'confirmed') return `${name} due ${formatShortDate(ref.originalDate)} is already recorded. A scheduled payment is settled by one transaction.`;
+  const name = data.recurring.find((r) => r.id === ref.recurringId)?.name ?? tr('That scheduled payment', 'Ese pago programado');
+  if (!o) return tr(`${name} due ${formatShortDate(ref.originalDate)} is no longer in your schedule. Review the link again.`, `${name} del ${formatShortDate(ref.originalDate)} ya no está en tu programación. Revisa el vínculo de nuevo.`);
+  if (o.status === 'skipped') return tr(`${name} due ${formatShortDate(ref.originalDate)} was skipped since you reviewed this. Review the link again.`, `${name} del ${formatShortDate(ref.originalDate)} se omitió desde que revisaste esto. Revisa el vínculo de nuevo.`);
+  if (o.status === 'confirmed') return tr(`${name} due ${formatShortDate(ref.originalDate)} is already recorded. A scheduled payment is settled by one transaction.`, `${name} del ${formatShortDate(ref.originalDate)} ya está registrado. Un pago programado se liquida con un solo movimiento.`);
   return null;
 }
 
 /** Transfer legs are always edited together. */
 export function updateTransaction(ctx: Ctx, id: ID, input: TxInput): { ops: Op[]; txs: Transaction[] } {
-  const existing = ctx.data.transactions.find((t) => t.id === id) ?? fail('Transaction not found.');
+  const existing = ctx.data.transactions.find((t) => t.id === id) ?? fail(tr('Transaction not found.', 'No se encontró el movimiento.'));
   // Phase 4A.5.8: an adjustment is a reconciliation record; editing it as an expense or income would flip its sign.
-  if (existing.kind === 'adjustment') fail('Balance adjustments can’t be edited. Delete it, or use Update balance again.');
+  if (existing.kind === 'adjustment') fail(tr('Balance adjustments can’t be edited. Delete it, or use Update balance again.', 'Los ajustes de saldo no se pueden editar. Elimínalo o usa Actualizar saldo de nuevo.'));
   // Phase 4A.7: a payment with returns, or a return, keeps the relationship between them (see returnEditProblem)
   const retProblem = returnEditProblem(ctx.data, existing, input);
   if (retProblem) fail(retProblem, 'return');
@@ -736,7 +735,7 @@ export function updateTransaction(ctx: Ctx, id: ID, input: TxInput): { ops: Op[]
     // Phase 4A.10: an edit that keeps the link must still fit it (account, type, direction); otherwise refused, with
     // the way out: unlink first. (Amount and date may change: the link records what was actually paid.)
     const kept = occurrenceRefProblem(ctx, { ...input, occurrenceRef: prevRef }, legs.map((l) => l.id));
-    if (kept) fail(`This transaction is recorded as paying a scheduled item, and this change doesn't fit it: ${kept} Unlink it first, or keep its account and type.`, 'occurrence');
+    if (kept) fail(tr(`This transaction is recorded as paying a scheduled item, and this change doesn't fit it: ${kept} Unlink it first, or keep its account and type.`, `Este movimiento está registrado como pago de un elemento programado, y este cambio no encaja: ${kept} Desvincúlalo primero o mantén su cuenta y su tipo.`), 'occurrence');
   }
   const ops: Op[] = legs.map((l): Op => ({ t: 'del', table: 'transactions', id: l.id }));
   const txs = buildTxs(ctx, { ...input, ...(existing.occurrenceRef && !input.occurrenceRef ? { occurrenceRef: existing.occurrenceRef } : {}) }, {
@@ -758,7 +757,7 @@ export function updateTransaction(ctx: Ctx, id: ID, input: TxInput): { ops: Op[]
 }
 
 export function deleteTransaction(ctx: Ctx, id: ID): Op[] {
-  const t = ctx.data.transactions.find((x) => x.id === id) ?? fail('Transaction not found.');
+  const t = ctx.data.transactions.find((x) => x.id === id) ?? fail(tr('Transaction not found.', 'No se encontró el movimiento.'));
   // Phase 4A.7: a card payment with recorded returns is never deleted together with them (that silently erased the
   // returns and their statement evidence); the user resolves the returns first. See deleteProblem.
   const problem = deleteProblem(ctx.data, id);
@@ -774,7 +773,7 @@ export function deleteTransaction(ctx: Ctx, id: ID): Op[] {
  * refused (nothing is deleted). Transfer legs and fees go with their transfer, once.
  */
 export function deleteTransactions(ctx: Ctx, ids: readonly ID[]): Op[] {
-  const picked = ids.map((id) => ctx.data.transactions.find((x) => x.id === id) ?? fail('Transaction not found.'));
+  const picked = ids.map((id) => ctx.data.transactions.find((x) => x.id === id) ?? fail(tr('Transaction not found.', 'No se encontró el movimiento.')));
   const order = [...picked].sort((a, b) => Number(!a.returnOf) - Number(!b.returnOf));
   let data = ctx.data;
   const ops: Op[] = [];
@@ -813,7 +812,7 @@ function returnLabel(data: WorkspaceData, r: Transaction): string {
 /** Phase 4A.7: what the user must do with a payment's returns before the payment can be changed or removed. */
 function resolveReturnsHint(data: WorkspaceData, returns: readonly Transaction[]): string {
   const imported = returns.some((r) => data.transactions.some((t) => t.transferGroupId === r.transferGroupId && t.provenance.importBatchId && data.importBatches.some((b) => b.id === t.provenance.importBatchId && !b.undoneAt)));
-  return imported ? 'Undo the import that recorded a return (Import history), or delete the return itself, first.' : 'Delete the return first (it is listed with your transactions as “Returned card payment”).';
+  return imported ? tr('Undo the import that recorded a return (Import history), or delete the return itself, first.', 'Primero deshaz la importación que registró una devolución (Historial de importaciones) o elimina la devolución.') : tr('Delete the return first (it is listed with your transactions as “Returned card payment”).', 'Primero elimina la devolución (aparece en tus movimientos como “Pago de tarjeta devuelto”).');
 }
 
 /**
@@ -826,7 +825,7 @@ export function deleteProblem(data: WorkspaceData, id: ID): string | null {
   if (!t || !t.transferGroupId || t.returnOf) return null;
   const returns = paymentReturns(data, t.transferGroupId);
   if (!returns.length) return null;
-  return `This card payment can't be deleted while ${returns.length === 1 ? 'a return is' : `${returns.length} returns are`} recorded against it: ${returns.map((r) => returnLabel(data, r)).join('; ')}. ${resolveReturnsHint(data, returns)}`;
+  return tr(`This card payment can't be deleted while ${returns.length === 1 ? 'a return is' : `${returns.length} returns are`} recorded against it: ${returns.map((r) => returnLabel(data, r)).join('; ')}. ${resolveReturnsHint(data, returns)}`, `Este pago de tarjeta no se puede eliminar mientras ${returns.length === 1 ? 'haya una devolución registrada' : `haya ${returns.length} devoluciones registradas`} contra él: ${returns.map((r) => returnLabel(data, r)).join('; ')}. ${resolveReturnsHint(data, returns)}`);
 }
 
 /**
@@ -845,12 +844,12 @@ export function returnEditProblem(data: WorkspaceData, existing: Transaction, in
     const pair = legs.find((l) => l.id !== source.id)!;
     const st = paymentReturnStatus(existing.transferGroupId, data.transactions);
     const c = cur(source.accountId);
-    const what = `This card payment has ${formatCents(st.returnedCents, c)} returned (${returns.map((r) => returnLabel(data, r)).join('; ')})`;
-    const fix = `To correct it, ${resolveReturnsHint(data, returns).replace(/^./, (x) => x.toLowerCase())}`;
-    if (input.kind !== 'transfer') return `${what}, so it must stay a transfer. ${fix}`;
-    if (input.accountId !== source.accountId || input.toAccountId !== pair.accountId) return `${what}, so its accounts can't change: the money came back to ${data.accounts.find((a) => a.id === source.accountId)?.name ?? 'the account it was paid from'}. ${fix}`;
-    if (input.amountCents < st.returnedCents) return `${what}, so it can't be less than ${formatCents(st.returnedCents, c)}. ${fix}`;
-    if (input.date > returns[0]!.date) return `${what}, so it can't be dated after its first return (${formatShortDate(returns[0]!.date)}). ${fix}`;
+    const what = tr(`This card payment has ${formatCents(st.returnedCents, c)} returned (${returns.map((r) => returnLabel(data, r)).join('; ')})`, `A este pago de tarjeta se le devolvieron ${formatCents(st.returnedCents, c)} (${returns.map((r) => returnLabel(data, r)).join('; ')})`);
+    const fix = tr(`To correct it, ${resolveReturnsHint(data, returns).replace(/^./, (x) => x.toLowerCase())}`, `Para corregirlo, ${resolveReturnsHint(data, returns).replace(/^./, (x) => x.toLowerCase())}`);
+    if (input.kind !== 'transfer') return tr(`${what}, so it must stay a transfer. ${fix}`, `${what}, así que debe seguir siendo una transferencia. ${fix}`);
+    if (input.accountId !== source.accountId || input.toAccountId !== pair.accountId) return tr(`${what}, so its accounts can't change: the money came back to ${data.accounts.find((a) => a.id === source.accountId)?.name ?? 'the account it was paid from'}. ${fix}`, `${what}, así que sus cuentas no pueden cambiar: el dinero regresó a ${data.accounts.find((a) => a.id === source.accountId)?.name ?? 'la cuenta desde la que se pagó'}. ${fix}`);
+    if (input.amountCents < st.returnedCents) return tr(`${what}, so it can't be less than ${formatCents(st.returnedCents, c)}. ${fix}`, `${what}, así que no puede ser menor que ${formatCents(st.returnedCents, c)}. ${fix}`);
+    if (input.date > returns[0]!.date) return tr(`${what}, so it can't be dated after its first return (${formatShortDate(returns[0]!.date)}). ${fix}`, `${what}, así que no puede tener fecha posterior a su primera devolución (${formatShortDate(returns[0]!.date)}). ${fix}`);
     return null;
   }
   if (existing.returnOf) {
@@ -861,10 +860,10 @@ export function returnEditProblem(data: WorkspaceData, existing: Transaction, in
     const st = paymentReturnStatus(existing.returnOf, data.transactions);
     const mine = Math.abs(source.amountCents);
     const c = cur(source.accountId);
-    if (input.kind !== 'transfer' || input.accountId !== source.accountId || input.toAccountId !== pair.accountId) return 'A returned card payment keeps its accounts and type. If it isn’t a return, delete it and enter the money again.';
-    if (input.amountCents > st.remainingCents + mine) return `Only ${formatCents(st.remainingCents + mine, c)} of this ${formatCents(st.paymentCents, c)} payment can be returned (other returns already cover the rest). Returns can't exceed the payment.`;
+    if (input.kind !== 'transfer' || input.accountId !== source.accountId || input.toAccountId !== pair.accountId) return tr('A returned card payment keeps its accounts and type. If it isn’t a return, delete it and enter the money again.', 'Un pago de tarjeta devuelto conserva sus cuentas y su tipo. Si no es una devolución, elimínalo e ingresa el dinero de nuevo.');
+    if (input.amountCents > st.remainingCents + mine) return tr(`Only ${formatCents(st.remainingCents + mine, c)} of this ${formatCents(st.paymentCents, c)} payment can be returned (other returns already cover the rest). Returns can't exceed the payment.`, `Solo se pueden devolver ${formatCents(st.remainingCents + mine, c)} de este pago de ${formatCents(st.paymentCents, c)} (otras devoluciones ya cubren el resto). Las devoluciones no pueden superar el pago.`);
     const paidOn = payment.map((p) => p.date).sort()[0];
-    if (paidOn && input.date < paidOn) return `A return can't be dated before the payment (${formatShortDate(paidOn)}).`;
+    if (paidOn && input.date < paidOn) return tr(`A return can't be dated before the payment (${formatShortDate(paidOn)}).`, `Una devolución no puede tener fecha anterior al pago (${formatShortDate(paidOn)}).`);
   }
   return null;
 }
@@ -885,18 +884,18 @@ export interface RecurringInput {
 }
 
 function validateRecurring(ctx: Ctx, input: RecurringInput) {
-  if (!input.name.trim()) fail('Give it a name.', 'name');
-  if (!ctx.data.accounts.some((a) => a.id === input.accountId)) fail('Choose an account.', 'accountId');
-  if ((input.kind === 'transfer' || input.kind === 'savings') && !input.toAccountId) fail('Choose the destination account.', 'toAccountId');
-  if (input.toAccountId && input.toAccountId === input.accountId) fail('Choose two different accounts.', 'toAccountId');
+  if (!input.name.trim()) fail(tr('Give it a name.', 'Ponle un nombre.'), 'name');
+  if (!ctx.data.accounts.some((a) => a.id === input.accountId)) fail(tr('Choose an account.', 'Elige una cuenta.'), 'accountId');
+  if ((input.kind === 'transfer' || input.kind === 'savings') && !input.toAccountId) fail(tr('Choose the destination account.', 'Elige la cuenta de destino.'), 'toAccountId');
+  if (input.toAccountId && input.toAccountId === input.accountId) fail(tr('Choose two different accounts.', 'Elige dos cuentas distintas.'), 'toAccountId');
   if (input.amount.type === 'card_full_balance') {
     const to = ctx.data.accounts.find((a) => a.id === input.toAccountId);
-    if (to?.type !== 'credit_card') fail('Full-balance payments must go to a credit card.', 'toAccountId');
+    if (to?.type !== 'credit_card') fail(tr('Full-balance payments must go to a credit card.', 'Los pagos del saldo total deben ir a una tarjeta de crédito.'), 'toAccountId');
   }
   if ((input.amount.type === 'fixed' || input.amount.type === 'variable') && (!Number.isSafeInteger(input.amount.cents) || input.amount.cents <= 0)) {
-    fail('Enter an amount greater than zero, or choose “It varies”.', 'amount');
+    fail(tr('Enter an amount greater than zero, or choose “It varies”.', 'Ingresa un monto mayor que cero o elige “Varía”.'), 'amount');
   }
-  if (input.amount.type === 'unknown' && input.kind !== 'income') fail('Bills need an amount. Use an estimate if it varies.', 'amount');
+  if (input.amount.type === 'unknown' && input.kind !== 'income') fail(tr('Bills need an amount. Use an estimate if it varies.', 'Las facturas necesitan un monto. Usa un estimado si varía.'), 'amount');
 }
 
 export function createRecurring(ctx: Ctx, input: RecurringInput): { ops: Op[]; item: RecurringItem } {
@@ -922,7 +921,7 @@ export function createRecurring(ctx: Ctx, input: RecurringInput): { ops: Op[]; i
 }
 
 export function updateRecurring(ctx: Ctx, id: ID, input: RecurringInput): Op[] {
-  const prev = ctx.data.recurring.find((r) => r.id === id) ?? fail('Not found.');
+  const prev = ctx.data.recurring.find((r) => r.id === id) ?? fail(tr('Not found.', 'No encontrado.'));
   validateRecurring(ctx, input);
   const next: RecurringItem = {
     ...prev,
@@ -944,7 +943,7 @@ export function updateRecurring(ctx: Ctx, id: ID, input: RecurringInput): Op[] {
 }
 
 export function setRecurringPaused(ctx: Ctx, id: ID, paused: boolean): Op[] {
-  const prev = ctx.data.recurring.find((r) => r.id === id) ?? fail('Not found.');
+  const prev = ctx.data.recurring.find((r) => r.id === id) ?? fail(tr('Not found.', 'No encontrado.'));
   const next: RecurringItem = { ...prev, paused, updatedAt: ctx.now };
   if (paused) next.pausedFrom = ctx.today;
   else {
@@ -966,8 +965,8 @@ export function setOccurrenceException(
   action: OccurrenceException['action'],
   extra: { newDate?: ISODate; amountCents?: Cents } = {},
 ): Op[] {
-  if (action === 'move' && !extra.newDate) fail('Choose the new date.', 'date');
-  if (action === 'override' && (!Number.isSafeInteger(extra.amountCents) || (extra.amountCents ?? 0) <= 0)) fail('Enter an amount greater than zero.', 'amount');
+  if (action === 'move' && !extra.newDate) fail(tr('Choose the new date.', 'Elige la nueva fecha.'), 'date');
+  if (action === 'override' && (!Number.isSafeInteger(extra.amountCents) || (extra.amountCents ?? 0) <= 0)) fail(tr('Enter an amount greater than zero.', 'Ingresa un monto mayor que cero.'), 'amount');
   const prev = ctx.data.exceptions.find((e) => e.recurringId === occ.recurringId && e.originalDate === occ.originalDate);
   const value: OccurrenceException = {
     id: prev?.id ?? ctx.newId('exc'),
@@ -989,7 +988,7 @@ export function clearOccurrenceException(ctx: Ctx, occ: Pick<Occurrence, 'recurr
 
 /** "Mark paid / received": creates the real transaction linked to the occurrence. */
 export function recordOccurrence(ctx: Ctx, occ: Occurrence, input: { date: ISODate; amountCents: Cents; accountId?: ID }): { ops: Op[]; txs: Transaction[] } {
-  const item = ctx.data.recurring.find((r) => r.id === occ.recurringId) ?? fail('Not found.');
+  const item = ctx.data.recurring.find((r) => r.id === occ.recurringId) ?? fail(tr('Not found.', 'No encontrado.'));
   const kind: TxInput['kind'] = item.kind === 'income' ? 'income' : item.kind === 'transfer' || item.kind === 'savings' ? 'transfer' : 'expense';
   return addTransaction(ctx, {
     kind,
@@ -1007,18 +1006,18 @@ export function recordOccurrence(ctx: Ctx, occ: Occurrence, input: { date: ISODa
 
 export function createCategory(ctx: Ctx, input: { name: string; kind: Category['kind']; icon?: string; group?: string }): { ops: Op[]; category: Category } {
   const name = input.name.trim();
-  if (!name) fail('Give the category a name.', 'name');
-  if (ctx.data.categories.some((c) => !c.archived && c.name.toLowerCase() === name.toLowerCase())) fail('A category with this name already exists.', 'name');
+  if (!name) fail(tr('Give the category a name.', 'Ponle un nombre a la categoría.'), 'name');
+  if (ctx.data.categories.some((c) => !c.archived && c.name.toLowerCase() === name.toLowerCase())) fail(tr('A category with this name already exists.', 'Ya existe una categoría con este nombre.'), 'name');
   const category: Category = { id: ctx.newId('cat'), name, kind: input.kind, icon: input.icon ?? 'tag', group: input.group ?? 'Custom', archived: false, createdAt: ctx.now, updatedAt: ctx.now };
   return { ops: [{ t: 'put', table: 'categories', value: category }], category };
 }
 
 export function updateCategory(ctx: Ctx, id: ID, patch: Partial<Pick<Category, 'name' | 'archived' | 'icon' | 'budgetCents'>>): Op[] {
-  const c = ctx.data.categories.find((x) => x.id === id) ?? fail('Category not found.');
-  if (patch.name !== undefined && !patch.name.trim()) fail('Give the category a name.', 'name');
+  const c = ctx.data.categories.find((x) => x.id === id) ?? fail(tr('Category not found.', 'No se encontró la categoría.'));
+  if (patch.name !== undefined && !patch.name.trim()) fail(tr('Give the category a name.', 'Ponle un nombre a la categoría.'), 'name');
   if (patch.budgetCents !== undefined && patch.budgetCents !== null) {
-    if (!Number.isSafeInteger(patch.budgetCents) || patch.budgetCents < 0) fail('Enter a budget of zero or more.', 'budget');
-    if (c.kind !== 'expense') fail('Only spending categories can have a budget.', 'budget');
+    if (!Number.isSafeInteger(patch.budgetCents) || patch.budgetCents < 0) fail(tr('Enter a budget of zero or more.', 'Ingresa un presupuesto de cero o más.'), 'budget');
+    if (c.kind !== 'expense') fail(tr('Only spending categories can have a budget.', 'Solo las categorías de gasto pueden tener presupuesto.'), 'budget');
   }
   return [{ t: 'put', table: 'categories', value: { ...c, ...patch, updatedAt: ctx.now } }];
 }
@@ -1080,7 +1079,7 @@ export interface CommitImportInput {
   knownDuplicateIds?: ID[];
 }
 
-const txLabel = (t: Transaction | undefined, currency: string) => (t ? `“${t.merchant || t.kind}” (${formatShortDate(t.date)}, ${formatCents(t.amountCents, currency, { sign: 'always' })})` : 'a transaction that no longer exists');
+const txLabel = (t: Transaction | undefined, currency: string) => (t ? `“${t.merchant || t.kind}” (${formatShortDate(t.date)}, ${formatCents(t.amountCents, currency, { sign: 'always' })})` : tr('a transaction that no longer exists', 'un movimiento que ya no existe'));
 
 /** Phase 4A.5.14: the category a confirmed transfer fee is filed under (the default "Fees & interest", if present). */
 const feeCategory = (ctx: Ctx): ID | null => ctx.data.categories.find((c) => c.id === 'cat_fees' && !c.archived)?.id ?? null;
@@ -1093,7 +1092,7 @@ const feeCategory = (ctx: Ctx): ID | null => ctx.data.categories.find((c) => c.i
  * if anything they depend on changed since the review was built.
  */
 export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; batch: ImportBatch; txs: Transaction[] } {
-  const account = ctx.data.accounts.find((a) => a.id === input.accountId) ?? fail('Account not found.');
+  const account = ctx.data.accounts.find((a) => a.id === input.accountId) ?? fail(tr('Account not found.', 'No se encontró la cuenta.'));
   const cur = account.currency;
   const batchId = ctx.newId('imp');
   const ops: Op[] = [];
@@ -1114,12 +1113,12 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
   const linkedOccurrences = new Set<string>(); // Phase 4A.9: scheduled occurrences linked by this import
   for (const d of input.decisions) {
     const c = d.candidate;
-    if (d.pairing && 'paymentRow' in d.pairing && d.match && 'txId' in d.match) fail(`Row ${c.rowNumber}: choose either an existing transaction or the payment in row ${d.pairing.paymentRow}, not both.`, 'match');
+    if (d.pairing && 'paymentRow' in d.pairing && d.match && 'txId' in d.match) fail(tr(`Row ${c.rowNumber}: choose either an existing transaction or the payment in row ${d.pairing.paymentRow}, not both.`, `Fila ${c.rowNumber}: elige un movimiento existente o el pago de la fila ${d.pairing.paymentRow}, no ambos.`), 'match');
     // Phase 4A.5.14 (D9): a row that wasn't already in Clarity when the review was built must not be now; otherwise
     // something else (another tab, an earlier commit of the same review) added or linked it since.
     if (c.duplicate?.level !== 'exact') {
       const ex = findExactDuplicate(c, acctTx, known);
-      if (ex) fail(`Row ${c.rowNumber}: this statement row is already in Clarity as ${txLabel(ex, cur)}; it was added or linked after this review was opened (for example in another tab). Review the statement again.`, 'stale');
+      if (ex) fail(tr(`Row ${c.rowNumber}: this statement row is already in Clarity as ${txLabel(ex, cur)}; it was added or linked after this review was opened (for example in another tab). Review the statement again.`, `Fila ${c.rowNumber}: esta fila del estado de cuenta ya está en Clarity como ${txLabel(ex, cur)}; se agregó o vinculó después de abrir esta revisión (por ejemplo, en otra pestaña). Revisa el estado de cuenta de nuevo.`), 'stale');
     }
     // Phase 4A.5.12: the data layer decides with the CURRENT data, not the review's: which transactions could this row
     // be? (Those listed when the review was built stay included, even if posted since.) Never merged automatically.
@@ -1128,27 +1127,27 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
     const choice = d.match ?? legacy;
     const label = (id: ID) => txLabel(ctx.data.transactions.find((x) => x.id === id), cur);
     const reviewed = (id: ID): CandidateSnapshot | undefined => { const m = (c.matchCandidates ?? []).find((x) => x.txId === id); return m && snapshotOf(m); };
-    const changed = (id: ID) => fail(`Row ${c.rowNumber}: ${label(id)} changed after you reviewed this row (its amount, date, status or details, or it was linked to another statement row). Review it again.`, 'stale');
+    const changed = (id: ID) => fail(tr(`Row ${c.rowNumber}: ${label(id)} changed after you reviewed this row (its amount, date, status or details, or it was linked to another statement row). Review it again.`, `Fila ${c.rowNumber}: ${label(id)} cambió después de que revisaste esta fila (su monto, fecha, estado o detalles, o se vinculó a otra fila del estado de cuenta). Revísala de nuevo.`), 'stale');
     if (choice && 'txId' in choice) {
-      const cand = live.find((m) => m.txId === choice.txId) ?? fail(`Row ${c.rowNumber}: ${label(choice.txId)} is no longer a possible match for this row; review it again.`, 'match');
+      const cand = live.find((m) => m.txId === choice.txId) ?? fail(tr(`Row ${c.rowNumber}: ${label(choice.txId)} is no longer a possible match for this row; review it again.`, `Fila ${c.rowNumber}: ${label(choice.txId)} ya no es una coincidencia posible para esta fila; revísala de nuevo.`), 'match');
       const seenSnap = choice.snapshot ?? reviewed(choice.txId);
       if (!seenSnap || !sameSnapshot(seenSnap, snapshotOf(cand))) changed(choice.txId);
       // one link per transaction; one return per payment (Phase 4A.5.17: the same statement can hold a payment's debit
       // AND its return, so a link and a return of the same payment may appear together)
       // (Phase 4A.5.18: several partial returns of one payment may be in a statement; their total is capped below)
-      if (cand.basis !== 'return' && matchedIds.has(choice.txId)) fail(`Row ${c.rowNumber}: ${label(choice.txId)} is already chosen for another row of this statement.`, 'match');
+      if (cand.basis !== 'return' && matchedIds.has(choice.txId)) fail(tr(`Row ${c.rowNumber}: ${label(choice.txId)} is already chosen for another row of this statement.`, `Fila ${c.rowNumber}: ${label(choice.txId)} ya está elegido para otra fila de este estado de cuenta.`), 'match');
       // Phase 4A.5.17: the user confirmed this row is the RETURN of that card payment (rejected, returned or reversed).
       // Recorded as a transfer back (returnOf = the payment): this account's side is the statement row (posted); the
       // other side is pending, awaiting that institution. The payment itself is not changed or posted; it simply no
       // longer counts as paying the card. If the card issuer never posted the payment, the two card-side legs cancel.
       if (cand.basis === 'return') {
-        if (choice.fee) fail(`Row ${c.rowNumber}: a returned payment has no transfer fee to confirm.`, 'match');
+        if (choice.fee) fail(tr(`Row ${c.rowNumber}: a returned payment has no transfer fee to confirm.`, `Fila ${c.rowNumber}: un pago devuelto no tiene comisión de transferencia que confirmar.`), 'match');
         const leg = get(cand.txId)!;
         const already = returnedInCommit.get(leg.transferGroupId!) ?? 0;
         const r = buildPaymentReturn(ctx, {
           leg, accountId: account.id, amountCents: Math.abs(c.amountCents), date: c.date, status: 'confirmed', extraReturned: already,
           provenance: { source: 'import', importBatchId: batchId, rowNumber: c.rowNumber, rawDescription: c.rawDescription, rowDate: c.date, rowAmountCents: c.amountCents, ...(c.externalId ? { externalId: c.externalId } : {}) },
-          note: `confirmed when importing ${input.fileName} (row ${c.rowNumber})`, where: `Row ${c.rowNumber}: `,
+          note: tr(`confirmed when importing ${input.fileName} (row ${c.rowNumber})`, `confirmado al importar ${input.fileName} (fila ${c.rowNumber})`), where: tr(`Row ${c.rowNumber}: `, `Fila ${c.rowNumber}: `),
         });
         returnedInCommit.set(leg.transferGroupId!, already + Math.abs(c.amountCents));
         Object.assign(r.here, inclusionFor(ctx, account.id, c.date, 'confirmed', undefined, undefined));
@@ -1160,9 +1159,9 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
       // Phase 4A.5.14: a transfer leg whose amount differs can only be linked with the difference explained as a fee
       // the user confirms; nothing else is recorded silently.
       if (cand.kind === 'transfer' && cand.differenceCents !== 0) {
-        if (!cand.feeOption) fail(`Row ${c.rowNumber}: ${label(cand.txId)} is a transfer of ${formatCents(cand.amountCents, cur, { sign: 'always' })}; the statement shows ${formatCents(c.amountCents, cur, { sign: 'always' })}. That difference can't be a transfer fee, so the row can't be linked to it. Leave the row out and check the transfer.`, 'match');
-        if (choice.fee?.feeCents !== cand.feeOption!.feeCents) fail(`Row ${c.rowNumber}: the statement shows ${formatCents(c.amountCents, cur, { sign: 'always' })} for the transfer ${label(cand.txId)}. Confirm the ${formatCents(cand.feeOption!.feeCents, cur)} transfer fee, or leave the row out.`, 'match');
-      } else if (choice.fee) fail(`Row ${c.rowNumber}: there is no difference to record as a transfer fee.`, 'match');
+        if (!cand.feeOption) fail(tr(`Row ${c.rowNumber}: ${label(cand.txId)} is a transfer of ${formatCents(cand.amountCents, cur, { sign: 'always' })}; the statement shows ${formatCents(c.amountCents, cur, { sign: 'always' })}. That difference can't be a transfer fee, so the row can't be linked to it. Leave the row out and check the transfer.`, `Fila ${c.rowNumber}: ${label(cand.txId)} es una transferencia de ${formatCents(cand.amountCents, cur, { sign: 'always' })}; el estado de cuenta muestra ${formatCents(c.amountCents, cur, { sign: 'always' })}. Esa diferencia no puede ser una comisión de transferencia, así que la fila no se puede vincular. Deja la fila fuera y revisa la transferencia.`), 'match');
+        if (choice.fee?.feeCents !== cand.feeOption!.feeCents) fail(tr(`Row ${c.rowNumber}: the statement shows ${formatCents(c.amountCents, cur, { sign: 'always' })} for the transfer ${label(cand.txId)}. Confirm the ${formatCents(cand.feeOption!.feeCents, cur)} transfer fee, or leave the row out.`, `Fila ${c.rowNumber}: el estado de cuenta muestra ${formatCents(c.amountCents, cur, { sign: 'always' })} para la transferencia ${label(cand.txId)}. Confirma la comisión de transferencia de ${formatCents(cand.feeOption!.feeCents, cur)} o deja la fila fuera.`), 'match');
+      } else if (choice.fee) fail(tr(`Row ${c.rowNumber}: there is no difference to record as a transfer fee.`, `Fila ${c.rowNumber}: no hay diferencia que registrar como comisión de transferencia.`), 'match');
       const leg = get(choice.txId)!;
       matchedIds.add(leg.id);
       const wasPending = leg.status === 'pending';
@@ -1184,14 +1183,14 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
         const partner = get(ctx.data.transactions.find((t) => t.transferGroupId === leg.transferGroupId && t.id !== leg.id)!.id)!;
         const feeTx: Transaction = {
           id: ctx.newId('tx'), accountId: opt.chargedToAccountId, date: leg.date, amountCents: -opt.feeCents, kind: 'expense', status: 'confirmed',
-          merchant: 'Transfer fee', categoryId: feeCategory(ctx), notes: `Fee on the transfer “${leg.merchant || 'Transfer'}”, confirmed when importing ${input.fileName} (row ${c.rowNumber}).`,
+          merchant: tr('Transfer fee', 'Comisión de transferencia'), categoryId: feeCategory(ctx), notes: tr(`Fee on the transfer “${leg.merchant || 'Transfer'}”, confirmed when importing ${input.fileName} (row ${c.rowNumber}).`, `Comisión de la transferencia “${leg.merchant || 'Transferencia'}”, confirmada al importar ${input.fileName} (fila ${c.rowNumber}).`),
           transferFeeOf: leg.transferGroupId!, provenance: { source: 'import', importBatchId: batchId }, createdAt: ctx.now, updatedAt: ctx.now,
         };
         if (leg.amountCents > 0) {
           // Phase 4A.8 (N2): checked here too (not only by the matching layer): the transfer can't become less than what
           // was already returned of it
           const returnedAlready = returnedBlocksFee(leg, c.amountCents, [...ctx.data.transactions, ...txs]);
-          if (returnedAlready !== null) fail(`Row ${c.rowNumber}: ${formatCents(returnedAlready, cur)} of the payment ${label(cand.txId)} was already returned, so it can't become ${formatCents(c.amountCents, cur)} with a ${formatCents(opt.feeCents, cur)} fee. Returns can't exceed the payment. Remove the return first, or leave the row out.`, 'match');
+          if (returnedAlready !== null) fail(tr(`Row ${c.rowNumber}: ${formatCents(returnedAlready, cur)} of the payment ${label(cand.txId)} was already returned, so it can't become ${formatCents(c.amountCents, cur)} with a ${formatCents(opt.feeCents, cur)} fee. Returns can't exceed the payment. Remove the return first, or leave the row out.`, `Fila ${c.rowNumber}: ya se devolvieron ${formatCents(returnedAlready, cur)} del pago ${label(cand.txId)}, así que no puede convertirse en ${formatCents(c.amountCents, cur)} con una comisión de ${formatCents(opt.feeCents, cur)}. Las devoluciones no pueden superar el pago. Elimina primero la devolución o deja la fila fuera.`), 'match');
           // receiving leg: what arrived is the transfer amount (both sides); the fee is charged to the sending account
           // with the sending leg's own status, so the sending total (and that bank's balance) is unchanged
           sm.fee = { feeTxId: feeTx.id, previousPrincipalCents: leg.amountCents };
@@ -1214,19 +1213,19 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
     }
     // a row that had candidates when the review was built always needs a decision, even if they have been linked
     // since (e.g. the same review committed twice): it is never imported silently
-    if (!choice && !live.length && c.matchCandidates?.length) fail(`Row ${c.rowNumber}: this row needed a decision and the transactions it could be have changed; review it again.`, 'match');
-    if (live.length && !choice) fail(`Row ${c.rowNumber}: this could be ${live.length === 1 ? label(live[0]!.txId) : `one of ${live.length} transactions already in Clarity (${live.map((m) => label(m.txId)).join('; ')})`}. Choose which one, or confirm it's a different transaction.`, 'match');
+    if (!choice && !live.length && c.matchCandidates?.length) fail(tr(`Row ${c.rowNumber}: this row needed a decision and the transactions it could be have changed; review it again.`, `Fila ${c.rowNumber}: esta fila necesitaba una decisión y los movimientos que podría ser cambiaron; revísala de nuevo.`), 'match');
+    if (live.length && !choice) fail(tr(`Row ${c.rowNumber}: this could be ${live.length === 1 ? label(live[0]!.txId) : `one of ${live.length} transactions already in Clarity (${live.map((m) => label(m.txId)).join('; ')})`}. Choose which one, or confirm it's a different transaction.`, `Fila ${c.rowNumber}: esto podría ser ${live.length === 1 ? label(live[0]!.txId) : `uno de ${live.length} movimientos que ya están en Clarity (${live.map((m) => label(m.txId)).join('; ')})`}. Elige cuál o confirma que es un movimiento distinto.`), 'match');
     if (choice && 'none' in choice) {
       const seen = choice.seen.map((x) => (typeof x === 'string' ? reviewed(x) ?? ({ txId: x } as CandidateSnapshot) : x));
       const unseen = live.filter((m) => !seen.some((s) => s.txId === m.txId));
-      if (unseen.length) fail(`Row ${c.rowNumber}: ${unseen.map((m) => label(m.txId)).join('; ')} could also be this row and wasn't reviewed; review it again.`, 'match');
+      if (unseen.length) fail(tr(`Row ${c.rowNumber}: ${unseen.map((m) => label(m.txId)).join('; ')} could also be this row and wasn't reviewed; review it again.`, `Fila ${c.rowNumber}: ${unseen.map((m) => label(m.txId)).join('; ')} también podría ser esta fila y no se revisó; revísala de nuevo.`), 'match');
       // Phase 4A.5.14 (D9): every candidate the user ruled out must be exactly as they saw it, and still a candidate
       // (not edited, posted, deleted, or linked to another statement row since).
       for (const s of seen) { const m = live.find((x) => x.txId === s.txId); if (!m || !sameSnapshot(s, snapshotOf(m))) changed(s.txId); }
     }
     // Phase 4A.8 (N1): a row that could be the return of a card payment in this statement needs the user's decision
     const proposed = [...new Set([...(c.statementReturnOf ?? []).map((o) => o.paymentRow), ...(pairs.get(c.rowNumber) ?? []).map((o) => o.paymentRow)])];
-    if (proposed.length && !d.pairing) fail(`Row ${c.rowNumber}: this could be the return of the card payment in ${proposed.length === 1 ? `row ${proposed[0]}` : `rows ${proposed.join(', ')}`} of this statement. Choose whether it is, or that it's a separate transaction.`, 'match');
+    if (proposed.length && !d.pairing) fail(tr(`Row ${c.rowNumber}: this could be the return of the card payment in ${proposed.length === 1 ? `row ${proposed[0]}` : `rows ${proposed.join(', ')}`} of this statement. Choose whether it is, or that it's a separate transaction.`, `Fila ${c.rowNumber}: esto podría ser la devolución del pago de tarjeta de ${proposed.length === 1 ? `la fila ${proposed[0]}` : `las filas ${proposed.join(', ')}`} de este estado de cuenta. Elige si lo es o si es un movimiento aparte.`), 'match');
     if (d.pairing && 'paymentRow' in d.pairing) { pairedReturns.push({ d, paymentRow: d.pairing.paymentRow }); continue; } // recorded after the payment rows
     const separateFrom = choice && 'none' in choice ? live.map((m) => m.txId) : [];
     const provenance = {
@@ -1245,23 +1244,23 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
     if (d.linkOccurrence && c.occurrenceMatch) {
       const m = c.occurrenceMatch;
       const item = ctx.data.recurring.find((r) => r.id === m.recurringId);
-      if (!item) fail(`Row ${c.rowNumber}: the scheduled item “${m.name}” no longer exists. Review the statement again.`, 'stale');
+      if (!item) fail(tr(`Row ${c.rowNumber}: the scheduled item “${m.name}” no longer exists. Review the statement again.`, `Fila ${c.rowNumber}: el elemento programado “${m.name}” ya no existe. Revisa el estado de cuenta de nuevo.`), 'stale');
       const occ = expandOccurrences(ctx.data.recurring, ctx.data.exceptions, ctx.data.transactions, { from: addDays(c.date, -45), to: addDays(c.date, 45), today: ctx.today }).find((o) => o.key === m.key);
-      if (!occ) fail(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} is no longer scheduled (it was changed, paused or ended). Review the statement again.`, 'stale');
-      if (occ!.status === 'confirmed') fail(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} is already recorded by another transaction. Leave this row unlinked, or review it again.`, 'stale');
-      if (occ!.status === 'skipped') fail(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} was skipped. Leave this row unlinked, or review it again.`, 'stale');
-      if (linkedOccurrences.has(m.key)) fail(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} is already linked to another row of this statement. A scheduled payment is settled by one transaction.`, 'occurrence');
+      if (!occ) fail(tr(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} is no longer scheduled (it was changed, paused or ended). Review the statement again.`, `Fila ${c.rowNumber}: “${m.name}” del ${formatShortDate(m.originalDate)} ya no está programado (se cambió, se pausó o terminó). Revisa el estado de cuenta de nuevo.`), 'stale');
+      if (occ!.status === 'confirmed') fail(tr(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} is already recorded by another transaction. Leave this row unlinked, or review it again.`, `Fila ${c.rowNumber}: “${m.name}” del ${formatShortDate(m.originalDate)} ya lo registra otro movimiento. Deja esta fila sin vincular o revísala de nuevo.`), 'stale');
+      if (occ!.status === 'skipped') fail(tr(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} was skipped. Leave this row unlinked, or review it again.`, `Fila ${c.rowNumber}: “${m.name}” del ${formatShortDate(m.originalDate)} se omitió. Deja esta fila sin vincular o revísala de nuevo.`), 'stale');
+      if (linkedOccurrences.has(m.key)) fail(tr(`Row ${c.rowNumber}: “${m.name}” due ${formatShortDate(m.originalDate)} is already linked to another row of this statement. A scheduled payment is settled by one transaction.`, `Fila ${c.rowNumber}: “${m.name}” del ${formatShortDate(m.originalDate)} ya está vinculado a otra fila de este estado de cuenta. Un pago programado se liquida con un solo movimiento.`), 'occurrence');
       const asTx = { accountId: account.id, date: c.date, amountCents: c.amountCents, merchant: d.merchant || c.merchant || c.rawDescription, kind: d.kind, toAccountId: d.otherAccountId ?? null };
-      if (!occurrenceEligible(asTx, occ!)) fail(`Row ${c.rowNumber}: this row (${formatCents(c.amountCents, cur, { sign: 'always' })} on ${formatShortDate(c.date)}, ${d.kind}) can't be the payment of “${m.name}” due ${formatShortDate(occ!.date)}: the amount, date, direction, type or account don't fit. Leave it unlinked.`, 'occurrence');
+      if (!occurrenceEligible(asTx, occ!)) fail(tr(`Row ${c.rowNumber}: this row (${formatCents(c.amountCents, cur, { sign: 'always' })} on ${formatShortDate(c.date)}, ${d.kind}) can't be the payment of “${m.name}” due ${formatShortDate(occ!.date)}: the amount, date, direction, type or account don't fit. Leave it unlinked.`, `Fila ${c.rowNumber}: esta fila (${formatCents(c.amountCents, cur, { sign: 'always' })} el ${formatShortDate(c.date)}, ${d.kind}) no puede ser el pago de “${m.name}” del ${formatShortDate(occ!.date)}: el monto, la fecha, la dirección, el tipo o la cuenta no coinciden. Déjala sin vincular.`), 'occurrence');
       linkedOccurrences.add(m.key);
     }
     created++;
     if (d.kind === 'transfer') {
-      if (!d.otherAccountId) fail(`Row ${c.rowNumber}: choose the other account for this transfer.`);
+      if (!d.otherAccountId) fail(tr(`Row ${c.rowNumber}: choose the other account for this transfer.`, `Fila ${c.rowNumber}: elige la otra cuenta para esta transferencia.`));
       const groupId = ctx.newId('tg');
       const legA: Transaction = {
         id: ctx.newId('tx'), accountId: account.id, date: c.date, amountCents: c.amountCents, kind: 'transfer', status: 'confirmed',
-        merchant: d.merchant || c.merchant || 'Transfer', categoryId: null, notes: '', transferGroupId: groupId, provenance: { ...provenance, ...(separateFrom.length ? { separateFrom } : {}) }, createdAt: ctx.now, updatedAt: ctx.now, ...occurrenceRef,
+        merchant: d.merchant || c.merchant || tr('Transfer', 'Transferencia'), categoryId: null, notes: '', transferGroupId: groupId, provenance: { ...provenance, ...(separateFrom.length ? { separateFrom } : {}) }, createdAt: ctx.now, updatedAt: ctx.now, ...occurrenceRef,
       };
       // Phase 4A.5.8: "already included" is decided per leg against each account's confirmed balance date (D6, D5).
       Object.assign(legA, inclusionFor(ctx, account.id, c.date, 'confirmed', undefined, undefined));
@@ -1272,24 +1271,24 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
       if (!legB.includedInBalance) { delete legB.includedInBalance; delete legB.includedAsOf; }
       delete legB.occurrenceRef;
       const issues = validateTransferPair([legA, legB], ctx.data.accounts);
-      if (issues.length) throw new CommandError(issues.map((i) => ({ ...i, message: `Row ${c.rowNumber}: ${i.message}` })));
+      if (issues.length) throw new CommandError(issues.map((i) => ({ ...i, message: tr(`Row ${c.rowNumber}: ${i.message}`, `Fila ${c.rowNumber}: ${i.message}`) })));
       txs.push(legA, legB);
       transferGroups.add(groupId);
       createdByRow.set(c.rowNumber, { out: legA, other: legB });
       continue;
     }
     const amount = d.kind === 'expense' ? -Math.abs(c.amountCents) : Math.abs(c.amountCents);
-    if (Math.sign(amount) !== Math.sign(c.amountCents)) fail(`Row ${c.rowNumber}: “${d.kind}” doesn't match the direction of the amount.`);
+    if (Math.sign(amount) !== Math.sign(c.amountCents)) fail(tr(`Row ${c.rowNumber}: “${d.kind}” doesn't match the direction of the amount.`, `Fila ${c.rowNumber}: “${d.kind}” no coincide con la dirección del monto.`));
     const tx: Transaction = {
       id: ctx.newId('tx'), accountId: account.id, date: c.date, amountCents: amount, kind: d.kind, status: 'confirmed',
-      merchant: d.merchant.trim() || c.merchant || c.rawDescription || 'Imported transaction', categoryId: d.categoryId, notes: '',
+      merchant: d.merchant.trim() || c.merchant || c.rawDescription || tr('Imported transaction', 'Movimiento importado'), categoryId: d.categoryId, notes: '',
       provenance: { ...provenance, ...(separateFrom.length ? { separateFrom } : {}) },
       createdAt: ctx.now, updatedAt: ctx.now, ...occurrenceRef,
       // Phase 4A.5.8 (D6): a row dated before the account's confirmed balance date is already in that balance
       ...inclusionFor(ctx, account.id, c.date, 'confirmed', undefined, undefined),
     };
     const issues = validateTransaction(tx, ctx.data.accounts, ctx.data.categories);
-    if (issues.length) throw new CommandError(issues.map((i) => ({ ...i, message: `Row ${c.rowNumber}: ${i.message}` })));
+    if (issues.length) throw new CommandError(issues.map((i) => ({ ...i, message: tr(`Row ${c.rowNumber}: ${i.message}`, `Fila ${c.rowNumber}: ${i.message}`) })));
     txs.push(tx);
   }
   // Phase 4A.8 (N1): returns of payments in this same statement, after every payment row is created. The payment row
@@ -1297,14 +1296,14 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
   // card; the return uses the same builder (and cap) as every other return. Any problem refuses the whole import.
   for (const { d, paymentRow } of pairedReturns) {
     const c = d.candidate;
-    const reviewed = (c.statementReturnOf ?? []).find((o: StatementReturnOption) => o.paymentRow === paymentRow) ?? fail(`Row ${c.rowNumber}: row ${paymentRow} wasn't offered as the payment this row returns; review the statement again.`, 'stale');
-    const now = (pairs.get(c.rowNumber) ?? []).find((o) => o.paymentRow === paymentRow) ?? fail(`Row ${c.rowNumber}: row ${paymentRow} can't be the payment this row returns (it is left out of this import, already in Clarity, or doesn't look like a card payment any more). Include row ${paymentRow}, or say this row is a separate transaction.`, 'match');
-    if (now.date !== reviewed.date || now.amountCents !== reviewed.amountCents || now.rawDescription !== reviewed.rawDescription) fail(`Row ${c.rowNumber}: row ${paymentRow} changed after you reviewed it; review the statement again.`, 'stale');
+    const reviewed = (c.statementReturnOf ?? []).find((o: StatementReturnOption) => o.paymentRow === paymentRow) ?? fail(tr(`Row ${c.rowNumber}: row ${paymentRow} wasn't offered as the payment this row returns; review the statement again.`, `Fila ${c.rowNumber}: la fila ${paymentRow} no se ofreció como el pago que esta fila devuelve; revisa el estado de cuenta de nuevo.`), 'stale');
+    const now = (pairs.get(c.rowNumber) ?? []).find((o) => o.paymentRow === paymentRow) ?? fail(tr(`Row ${c.rowNumber}: row ${paymentRow} can't be the payment this row returns (it is left out of this import, already in Clarity, or doesn't look like a card payment any more). Include row ${paymentRow}, or say this row is a separate transaction.`, `Fila ${c.rowNumber}: la fila ${paymentRow} no puede ser el pago que esta fila devuelve (quedó fuera de esta importación, ya está en Clarity o ya no parece un pago de tarjeta). Incluye la fila ${paymentRow} o indica que esta fila es un movimiento aparte.`), 'match');
+    if (now.date !== reviewed.date || now.amountCents !== reviewed.amountCents || now.rawDescription !== reviewed.rawDescription) fail(tr(`Row ${c.rowNumber}: row ${paymentRow} changed after you reviewed it; review the statement again.`, `Fila ${c.rowNumber}: la fila ${paymentRow} cambió después de que la revisaste; revisa el estado de cuenta de nuevo.`), 'stale');
     const payDecision = input.decisions.find((x) => x.candidate.rowNumber === paymentRow);
-    if (payDecision?.match && 'txId' in payDecision.match) fail(`Row ${c.rowNumber}: row ${paymentRow} is linked to a transaction already in Clarity, so it isn't imported as a new payment. Choose that payment's return option for this row instead, or say this row is a separate transaction.`, 'match');
-    const pay = createdByRow.get(paymentRow) ?? fail(`Row ${c.rowNumber}: import row ${paymentRow} as the card payment (a transfer to your credit card) to record this row as its return, or say this row is a separate transaction.`, 'match');
+    if (payDecision?.match && 'txId' in payDecision.match) fail(tr(`Row ${c.rowNumber}: row ${paymentRow} is linked to a transaction already in Clarity, so it isn't imported as a new payment. Choose that payment's return option for this row instead, or say this row is a separate transaction.`, `Fila ${c.rowNumber}: la fila ${paymentRow} está vinculada a un movimiento que ya está en Clarity, así que no se importa como pago nuevo. Elige la opción de devolución de ese pago para esta fila o indica que esta fila es un movimiento aparte.`), 'match');
+    const pay = createdByRow.get(paymentRow) ?? fail(tr(`Row ${c.rowNumber}: import row ${paymentRow} as the card payment (a transfer to your credit card) to record this row as its return, or say this row is a separate transaction.`, `Fila ${c.rowNumber}: importa la fila ${paymentRow} como pago de tarjeta (una transferencia a tu tarjeta de crédito) para registrar esta fila como su devolución, o indica que esta fila es un movimiento aparte.`), 'match');
     const card = ctx.data.accounts.find((a) => a.id === pay.other.accountId);
-    if (card?.type !== 'credit_card') fail(`Row ${c.rowNumber}: row ${paymentRow} is imported as a transfer to ${card?.name ?? 'another account'}, which isn't a credit card, so this row can't be its returned card payment. Choose the card for row ${paymentRow}, or say this row is a separate transaction.`, 'match');
+    if (card?.type !== 'credit_card') fail(tr(`Row ${c.rowNumber}: row ${paymentRow} is imported as a transfer to ${card?.name ?? 'another account'}, which isn't a credit card, so this row can't be its returned card payment. Choose the card for row ${paymentRow}, or say this row is a separate transaction.`, `Fila ${c.rowNumber}: la fila ${paymentRow} se importa como transferencia a ${card?.name ?? 'otra cuenta'}, que no es una tarjeta de crédito, así que esta fila no puede ser su pago de tarjeta devuelto. Elige la tarjeta para la fila ${paymentRow} o indica que esta fila es un movimiento aparte.`), 'match');
     const g = pay.out.transferGroupId!;
     const already = returnedInCommit.get(g) ?? 0;
     // the payment as created by this commit; returns already recorded by this commit are counted by `extraReturned`
@@ -1312,7 +1311,7 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
     const r = buildPaymentReturn(withNew, {
       leg: pay.out, accountId: account.id, amountCents: Math.abs(c.amountCents), date: c.date, status: 'confirmed', extraReturned: already,
       provenance: { source: 'import', importBatchId: batchId, rowNumber: c.rowNumber, rawDescription: c.rawDescription, rowDate: c.date, rowAmountCents: c.amountCents, ...(c.externalId ? { externalId: c.externalId } : {}) },
-      note: `confirmed when importing ${input.fileName} (row ${c.rowNumber}, the return of row ${paymentRow})`, where: `Row ${c.rowNumber}: `,
+      note: tr(`confirmed when importing ${input.fileName} (row ${c.rowNumber}, the return of row ${paymentRow})`, `confirmado al importar ${input.fileName} (fila ${c.rowNumber}, la devolución de la fila ${paymentRow})`), where: tr(`Row ${c.rowNumber}: `, `Fila ${c.rowNumber}: `),
     });
     returnedInCommit.set(g, already + Math.abs(c.amountCents));
     Object.assign(r.here, inclusionFor(ctx, account.id, c.date, 'confirmed', undefined, undefined));
@@ -1328,7 +1327,7 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
     for (const g of groups) {
       if (!after0.some((t) => t.returnOf === g)) continue;
       const st = paymentReturnStatus(g, after0);
-      if (st.returnedCents > st.paymentCents) fail(`This import would leave a card payment of ${formatCents(st.paymentCents, cur)} with ${formatCents(st.returnedCents, cur)} returned. Returns can't exceed the payment; nothing was imported. Review the statement again.`, 'match');
+      if (st.returnedCents > st.paymentCents) fail(tr(`This import would leave a card payment of ${formatCents(st.paymentCents, cur)} with ${formatCents(st.returnedCents, cur)} returned. Returns can't exceed the payment; nothing was imported. Review the statement again.`, `Esta importación dejaría un pago de tarjeta de ${formatCents(st.paymentCents, cur)} con ${formatCents(st.returnedCents, cur)} devueltos. Las devoluciones no pueden superar el pago; no se importó nada. Revisa el estado de cuenta de nuevo.`), 'match');
     }
   }
   for (const t of touched.values()) ops.push({ t: 'put', table: 'transactions', value: t });
@@ -1349,12 +1348,12 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
     // until the user resolves them (mark posted) or confirms it isn't related; nothing is posted automatically.
     const named = [...(input.reconciliation.pendingMatches ?? []).flat(), ...(input.reconciliation.pendingPartial ?? [])];
     const items = [...new Map(named.map((t) => [t.id, t])).values()];
-    const list = items.map((t) => `${t.merchant || t.kind} ${formatCents(t.amountCents, account.currency, { sign: 'always' })} on ${formatShortDate(t.date)}`).join('; ');
-    if (items.length && !input.adjustmentUnrelatedToPending) fail(`The statement difference could be pending ${items.length === 1 ? 'item' : 'items'} that cleared: ${list}. Mark it posted first, or confirm the difference isn't related.`, 'pending_match');
+    const list = items.map((t) => tr(`${t.merchant || t.kind} ${formatCents(t.amountCents, account.currency, { sign: 'always' })} on ${formatShortDate(t.date)}`, `${t.merchant || t.kind} ${formatCents(t.amountCents, account.currency, { sign: 'always' })} el ${formatShortDate(t.date)}`)).join('; ');
+    if (items.length && !input.adjustmentUnrelatedToPending) fail(tr(`The statement difference could be pending ${items.length === 1 ? 'item' : 'items'} that cleared: ${list}. Mark it posted first, or confirm the difference isn't related.`, `La diferencia del estado de cuenta podría ser ${items.length === 1 ? 'un elemento pendiente que ya se procesó' : 'elementos pendientes que ya se procesaron'}: ${list}. Márcalo como procesado primero o confirma que la diferencia no está relacionada.`), 'pending_match');
     const adj: Transaction = {
       id: ctx.newId('tx'), accountId: account.id, date: input.reconciliation.statementDate, amountCents: input.reconciliation.differenceCents,
-      kind: 'adjustment', status: 'confirmed', merchant: 'Balance adjustment', categoryId: null, notes: items.length ? `Confirmed not related to pending ${items.length === 1 ? 'item' : 'items'} (kept pending): ${list}` : '',
-      adjustmentReason: `Matched closing balance on imported statement ${input.fileName}`, provenance: { source: 'import', importBatchId: batchId },
+      kind: 'adjustment', status: 'confirmed', merchant: tr('Balance adjustment', 'Ajuste de saldo'), categoryId: null, notes: items.length ? tr(`Confirmed not related to pending ${items.length === 1 ? 'item' : 'items'} (kept pending): ${list}`, `Confirmado sin relación con ${items.length === 1 ? 'el elemento pendiente' : 'los elementos pendientes'} (siguen pendientes): ${list}`) : '',
+      adjustmentReason: tr(`Matched closing balance on imported statement ${input.fileName}`, `Saldo final coincidente con el estado de cuenta importado ${input.fileName}`), provenance: { source: 'import', importBatchId: batchId },
       createdAt: ctx.now, updatedAt: ctx.now,
     };
     ops.push({ t: 'put', table: 'transactions', value: adj });
@@ -1424,7 +1423,7 @@ export function matchOptionView(m: MatchCandidate, rowAmountCents: Cents, data: 
     const paying = [m.accountId, partner?.accountId].map((id) => data.accounts.find((a) => a.id === id)).find((a) => a && a.type !== 'credit_card');
     const ri = m.returnInfo;
     const partial = !!ri && ri.remainingAfterCents > 0;
-    const note = MATCH_RETURN_NOTE(paying?.name ?? 'the paying account', card?.name ?? 'the card') + (partial ? ` ${MATCH_PARTIAL_RETURN_NOTE(fmt(ri!.returnCents), fmt(ri!.paymentCents), fmt(ri!.remainingAfterCents), card?.name ?? 'the card')}` : '');
+    const note = MATCH_RETURN_NOTE(paying?.name ?? tr('the paying account', 'la cuenta que paga'), card?.name ?? tr('the card', 'la tarjeta')) + (partial ? ` ${MATCH_PARTIAL_RETURN_NOTE(fmt(ri!.returnCents), fmt(ri!.paymentCents), fmt(ri!.remainingAfterCents), card?.name ?? 'the card')}` : '');
     return { txId: m.txId, label: `${partial ? MATCH_PARTIAL_RETURN_LABEL : MATCH_RETURN_LABEL}: ${desc}`, disabledReason: null, note, stale: false, fee: null, isReturn: true };
   }
   const fee = isTransfer && m.differenceCents !== 0 && m.feeOption ? m.feeOption : null;
@@ -1436,7 +1435,7 @@ export function matchOptionView(m: MatchCandidate, rowAmountCents: Cents, data: 
   else if (m.differenceCents !== 0 && !isTransfer) notes.push(MATCH_AMOUNT_NOTE(fmt(m.amountCents, true), fmt(rowAmountCents, true), fmt(m.differenceCents, true)));
   return {
     txId: m.txId,
-    label: fee ? `${MATCH_FEE_LABEL(fmt(fee.feeCents), name(fee.chargedToAccountId))}: ${desc}` : `It's this one: ${desc}`,
+    label: fee ? `${MATCH_FEE_LABEL(fmt(fee.feeCents), name(fee.chargedToAccountId))}: ${desc}` : tr(`It's this one: ${desc}`, `Es este: ${desc}`),
     disabledReason: isTransfer && m.differenceCents !== 0 && !fee ? (m.feeBlockedByReturnsCents ? FEE_BLOCKED_BY_RETURNS(fmt(m.feeBlockedByReturnsCents), fmt(rowAmountCents)) : MATCH_NOT_FEE(fmt(m.differenceCents, true))) : null,
     note: notes.join(' '),
     stale: m.basis === 'stale',
@@ -1466,7 +1465,7 @@ export function returnRowText(m: MatchCandidate, data: WorkspaceData): string {
   const cur = data.settings.baseCurrency;
   const ri = m.returnInfo;
   const amt = ri ? formatCents(ri.returnCents, cur) : formatCents(Math.abs(m.amountCents), cur);
-  return RETURN_ROW_TEXT(amt, formatCents(ri?.paymentCents ?? Math.abs(m.amountCents), cur), formatShortDate(m.date), card?.name ?? 'the card');
+  return RETURN_ROW_TEXT(amt, formatCents(ri?.paymentCents ?? Math.abs(m.amountCents), cur), formatShortDate(m.date), card?.name ?? tr('the card', 'la tarjeta'));
 }
 
 /**
@@ -1514,20 +1513,20 @@ export function postedByMatchOf(choice: string, live: readonly MatchCandidate[],
 function buildPaymentReturn(ctx: Ctx, o: { leg: Transaction; accountId: ID; amountCents: Cents; date: ISODate; status: TxStatus; provenance: Provenance; note: string; where?: string; merchant?: string; extraReturned?: Cents }): { here: Transaction; there: Transaction } {
   const w = o.where ?? '';
   const { leg } = o;
-  if (!leg.transferGroupId || leg.returnOf || leg.kind !== 'transfer' || leg.accountId !== o.accountId) fail(`${w}that isn't a card payment from this account.`, 'return');
-  const partner = ctx.data.transactions.find((t) => t.transferGroupId === leg.transferGroupId && t.id !== leg.id) ?? fail(`${w}the other side of that payment is missing.`, 'return');
+  if (!leg.transferGroupId || leg.returnOf || leg.kind !== 'transfer' || leg.accountId !== o.accountId) fail(tr(`${w}that isn't a card payment from this account.`, `${w}no es un pago de tarjeta desde esta cuenta.`), 'return');
+  const partner = ctx.data.transactions.find((t) => t.transferGroupId === leg.transferGroupId && t.id !== leg.id) ?? fail(tr(`${w}the other side of that payment is missing.`, `${w}falta el otro lado de ese pago.`), 'return');
   const accts = [leg.accountId, partner.accountId].map((id) => ctx.data.accounts.find((a) => a.id === id));
-  if (accts.filter((a) => a?.type === 'credit_card').length !== 1) fail(`${w}only a payment between a card and another account can be returned.`, 'return');
-  if (!Number.isSafeInteger(o.amountCents) || o.amountCents <= 0) fail(`${w}enter the amount returned.`, 'amount');
-  if (o.date < leg.date) fail(`${w}a return can't be dated before the payment (${formatShortDate(leg.date)}).`, 'date');
+  if (accts.filter((a) => a?.type === 'credit_card').length !== 1) fail(tr(`${w}only a payment between a card and another account can be returned.`, `${w}solo se puede devolver un pago entre una tarjeta y otra cuenta.`), 'return');
+  if (!Number.isSafeInteger(o.amountCents) || o.amountCents <= 0) fail(tr(`${w}enter the amount returned.`, `${w}ingresa el monto devuelto.`), 'amount');
+  if (o.date < leg.date) fail(tr(`${w}a return can't be dated before the payment (${formatShortDate(leg.date)}).`, `${w}una devolución no puede tener fecha anterior al pago (${formatShortDate(leg.date)}).`), 'date');
   const st = paymentReturnStatus(leg.transferGroupId!, ctx.data.transactions);
   const left = st.remainingCents - (o.extraReturned ?? 0);
   const cur = ctx.data.accounts.find((a) => a.id === o.accountId)?.currency ?? ctx.data.settings.baseCurrency;
-  if (o.amountCents > left) fail(`${w}only ${formatCents(Math.max(0, left), cur)} of this ${formatCents(st.paymentCents, cur)} payment is left to return (${formatCents(st.paymentCents - Math.max(0, left), cur)} already returned). Returns can't exceed the payment.`, 'amount');
+  if (o.amountCents > left) fail(tr(`${w}only ${formatCents(Math.max(0, left), cur)} of this ${formatCents(st.paymentCents, cur)} payment is left to return (${formatCents(st.paymentCents - Math.max(0, left), cur)} already returned). Returns can't exceed the payment.`, `${w}solo quedan ${formatCents(Math.max(0, left), cur)} de este pago de ${formatCents(st.paymentCents, cur)} por devolver (${formatCents(st.paymentCents - Math.max(0, left), cur)} ya devueltos). Las devoluciones no pueden superar el pago.`), 'amount');
   const sign = leg.amountCents < 0 ? 1 : -1; // money comes back opposite to the leg
   const groupId = ctx.newId('tg');
-  const notes = `${o.amountCents === st.paymentCents ? 'Return' : 'Partial return'} of the card payment “${leg.merchant || 'Transfer'}” of ${formatShortDate(leg.date)} (${formatCents(st.paymentCents, cur)}), ${o.note}.`;
-  const base = { date: o.date, kind: 'transfer' as const, categoryId: null, notes, transferGroupId: groupId, returnOf: leg.transferGroupId, createdAt: ctx.now, updatedAt: ctx.now, merchant: o.merchant?.trim() || 'Returned payment' };
+  const notes = tr(`${o.amountCents === st.paymentCents ? 'Return' : 'Partial return'} of the card payment “${leg.merchant || 'Transfer'}” of ${formatShortDate(leg.date)} (${formatCents(st.paymentCents, cur)}), ${o.note}.`, `${o.amountCents === st.paymentCents ? 'Devolución' : 'Devolución parcial'} del pago de tarjeta “${leg.merchant || 'Transferencia'}” del ${formatShortDate(leg.date)} (${formatCents(st.paymentCents, cur)}), ${o.note}.`);
+  const base = { date: o.date, kind: 'transfer' as const, categoryId: null, notes, transferGroupId: groupId, returnOf: leg.transferGroupId, createdAt: ctx.now, updatedAt: ctx.now, merchant: o.merchant?.trim() || tr('Returned payment', 'Pago devuelto') };
   const here: Transaction = { ...base, id: ctx.newId('tx'), accountId: o.accountId, amountCents: sign * o.amountCents, status: o.status, provenance: o.provenance };
   const there: Transaction = { ...base, id: ctx.newId('tx'), accountId: partner.accountId, amountCents: -sign * o.amountCents, status: 'pending', provenance: { source: 'manual' } };
   const issues = validateTransferPair([here, there], ctx.data.accounts);
@@ -1545,15 +1544,15 @@ function buildPaymentReturn(ctx: Ctx, o: { leg: Transaction; accountId: ID; amou
 export interface PaymentReturnInput { paymentLegId: ID; accountId: ID; amountCents: Cents; date: ISODate; status?: TxStatus; merchant?: string; replaceTxId?: ID; /** Phase 4A.7: where it was entered (Capture); manual by default. */ provenance?: Provenance }
 
 export function recordPaymentReturn(ctx: Ctx, input: PaymentReturnInput): { ops: Op[]; txs: Transaction[] } {
-  const leg = ctx.data.transactions.find((t) => t.id === input.paymentLegId) ?? fail('That card payment no longer exists.', 'return');
-  const old = input.replaceTxId ? ctx.data.transactions.find((t) => t.id === input.replaceTxId) ?? fail('Transaction not found.') : undefined;
+  const leg = ctx.data.transactions.find((t) => t.id === input.paymentLegId) ?? fail(tr('That card payment no longer exists.', 'Ese pago de tarjeta ya no existe.'), 'return');
+  const old = input.replaceTxId ? ctx.data.transactions.find((t) => t.id === input.replaceTxId) ?? fail(tr('Transaction not found.', 'No se encontró el movimiento.')) : undefined;
   if (old) {
-    if (old.accountId !== input.accountId || old.transferGroupId || old.kind === 'adjustment' || Math.sign(old.amountCents) !== -Math.sign(leg.amountCents)) fail('Only money coming back into the account the payment was made from can be a return.', 'return');
-    if (Math.abs(old.amountCents) !== input.amountCents) fail('The amount must stay the same when you mark this as a returned payment.', 'amount');
+    if (old.accountId !== input.accountId || old.transferGroupId || old.kind === 'adjustment' || Math.sign(old.amountCents) !== -Math.sign(leg.amountCents)) fail(tr('Only money coming back into the account the payment was made from can be a return.', 'Solo el dinero que regresa a la cuenta desde la que se hizo el pago puede ser una devolución.'), 'return');
+    if (Math.abs(old.amountCents) !== input.amountCents) fail(tr('The amount must stay the same when you mark this as a returned payment.', 'El monto debe ser el mismo cuando marcas esto como pago devuelto.'), 'amount');
   }
   const r = buildPaymentReturn(ctx, {
     leg, accountId: input.accountId, amountCents: input.amountCents, date: old?.date ?? input.date, status: old?.status ?? input.status ?? 'confirmed',
-    provenance: old ? { ...old.provenance } : input.provenance ?? { source: 'manual' }, note: old ? 'confirmed by correcting the transaction' : input.provenance?.source === 'capture' ? 'entered with Clarity Capture' : 'entered by hand', ...(input.merchant ?? old?.merchant ? { merchant: input.merchant ?? old?.merchant } : {}),
+    provenance: old ? { ...old.provenance } : input.provenance ?? { source: 'manual' }, note: old ? tr('confirmed by correcting the transaction', 'confirmado al corregir el movimiento') : input.provenance?.source === 'capture' ? tr('entered with Clarity Capture', 'ingresado con Clarity Capture') : tr('entered by hand', 'ingresado a mano'), ...(input.merchant ?? old?.merchant ? { merchant: input.merchant ?? old?.merchant } : {}),
   });
   if (old?.statementMatch) r.here.statementMatch = old.statementMatch;
   if (old?.postedDate) r.here.postedDate = old.postedDate;
@@ -1580,9 +1579,9 @@ export function returnOptionsForEntry(data: WorkspaceData, e: { kind: TxKind; ac
  * (in the opening balance) and stops counting. The user's own decision; nothing is changed automatically.
  */
 export function markPostedBeforeOpening(ctx: Ctx, id: ID): Op[] {
-  const t = ctx.data.transactions.find((x) => x.id === id) ?? fail('Transaction not found.');
-  const a = ctx.data.accounts.find((x) => x.id === t.accountId) ?? fail('Account not found.');
-  if (t.status !== 'pending' || t.date >= a.openingDate) fail(`Only a pending transaction dated before ${a.name} was added (${formatShortDate(a.openingDate)}) can be marked as already in its opening balance.`, 'status');
+  const t = ctx.data.transactions.find((x) => x.id === id) ?? fail(tr('Transaction not found.', 'No se encontró el movimiento.'));
+  const a = ctx.data.accounts.find((x) => x.id === t.accountId) ?? fail(tr('Account not found.', 'No se encontró la cuenta.'));
+  if (t.status !== 'pending' || t.date >= a.openingDate) fail(tr(`Only a pending transaction dated before ${a.name} was added (${formatShortDate(a.openingDate)}) can be marked as already in its opening balance.`, `Solo un movimiento pendiente con fecha anterior a cuando se agregó ${a.name} (${formatShortDate(a.openingDate)}) se puede marcar como ya incluido en su saldo inicial.`), 'status');
   const v: Transaction = { ...t, status: 'confirmed', updatedAt: ctx.now };
   delete v.postedDate;
   return [{ t: 'put', table: 'transactions', value: v }];
@@ -1597,6 +1596,15 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
  */
 export function describeImportResult(batch: ImportBatch): string {
   const k = batch.counts;
+  if (getLocale() === 'es') {
+    const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const es = [`${pl(k.imported, 'movimiento nuevo importado', 'movimientos nuevos importados')}`];
+    if (k.matched) es.push(`${pl(k.matched, 'movimiento existente vinculado', 'movimientos existentes vinculados')}${k.markedPosted ? ` (${k.markedPosted} marcados como procesados)` : ''}`);
+    if (k.fees) es.push(`${pl(k.fees, 'comisión de transferencia registrada', 'comisiones de transferencia registradas')}`);
+    if (k.awaiting) es.push(`${pl(k.awaiting, 'transferencia pendiente del otro banco', 'transferencias pendientes del otro banco')}`);
+    if (k.returns) es.push(`${pl(k.returns, 'pago de tarjeta devuelto registrado', 'pagos de tarjeta devueltos registrados')}`);
+    return es.join(' · ');
+  }
   const parts = [`${plural(k.imported, 'new transaction')} imported`];
   if (k.matched) parts.push(`${plural(k.matched, 'existing transaction')} linked${k.markedPosted ? ` (${k.markedPosted} marked posted)` : ''}`);
   if (k.fees) parts.push(`${plural(k.fees, 'transfer fee')} recorded`);
@@ -1614,7 +1622,8 @@ export function describeImportUndo(data: WorkspaceData, batchId: ID): string {
   const fees = created.filter((t) => t.transferFeeOf);
   const removed = created.filter((t) => !t.transferFeeOf && !(t.transferGroupId && t.amountCents > 0 && created.some((x) => x.transferGroupId === t.transferGroupId && x.id !== t.id))).length;
   const restored = data.transactions.filter((t) => t.statementMatch?.importBatchId === batchId);
-  const acct = (id: ID) => data.accounts.find((a) => a.id === id)?.name ?? 'another account';
+  const acct = (id: ID) => data.accounts.find((a) => a.id === id)?.name ?? tr('another account', 'otra cuenta');
+  if (getLocale() === 'es') return describeImportUndoEs(data, created, fees, removed, restored, acct);
   const parts = [`Removed ${plural(removed, 'imported transaction')}`];
   // Phase 4A.5.17: a recorded return removed: the card payment counts as on its way (or posted) again
   const returnsRemoved = created.filter((t) => t.returnOf && t.amountCents > 0).length;
@@ -1645,7 +1654,7 @@ export function importUndoProblem(data: WorkspaceData, batchId: ID): string | nu
   for (const t of data.transactions) {
     if (t.provenance.importBatchId === batchId && t.statementMatch && t.statementMatch.importBatchId !== batchId) {
       const later = batches(t.statementMatch.importBatchId);
-      return `“${t.merchant || t.kind}” was added by this import and is now linked to a row of a later import${later ? ` (${later.fileName})` : ''}. Undo that import first.`;
+      return tr(`“${t.merchant || t.kind}” was added by this import and is now linked to a row of a later import${later ? ` (${later.fileName})` : ''}. Undo that import first.`, `“${t.merchant || t.kind}” se agregó con esta importación y ahora está vinculado a una fila de una importación posterior${later ? ` (${later.fileName})` : ''}. Deshaz esa importación primero.`);
     }
   }
   // Phase 4A.7: a card payment this import added that has a return recorded since (by hand, Capture or a later
@@ -1655,14 +1664,14 @@ export function importUndoProblem(data: WorkspaceData, batchId: ID): string | nu
     const dependents = paymentReturns(data, g).filter((r) => !created.has(r.transferGroupId!));
     if (!dependents.length) continue;
     const pay = data.transactions.find((t) => t.transferGroupId === g && t.amountCents < 0) ?? data.transactions.find((t) => t.transferGroupId === g)!;
-    return `the card payment “${pay.merchant || 'Transfer'}” (${formatShortDate(pay.date)}) was added by this import and has ${dependents.length === 1 ? 'a return' : `${dependents.length} returns`} recorded against it: ${dependents.map((r) => returnLabel(data, r)).join('; ')}. ${resolveReturnsHint(data, dependents)} Nothing was changed.`;
+    return tr(`the card payment “${pay.merchant || 'Transfer'}” (${formatShortDate(pay.date)}) was added by this import and has ${dependents.length === 1 ? 'a return' : `${dependents.length} returns`} recorded against it: ${dependents.map((r) => returnLabel(data, r)).join('; ')}. ${resolveReturnsHint(data, dependents)} Nothing was changed.`, `el pago de tarjeta “${pay.merchant || 'Transferencia'}” (${formatShortDate(pay.date)}) se agregó con esta importación y tiene ${dependents.length === 1 ? 'una devolución registrada' : `${dependents.length} devoluciones registradas`} contra él: ${dependents.map((r) => returnLabel(data, r)).join('; ')}. ${resolveReturnsHint(data, dependents)} No se cambió nada.`);
   }
   for (const t of data.transactions) {
     const fee = t.statementMatch?.importBatchId === batchId ? t.statementMatch.fee : undefined;
     if (!fee || fee.previousPrincipalCents === null) continue;
     const legs = data.transactions.filter((x) => x.transferGroupId === t.transferGroupId);
     if (legs.some((l) => Math.abs(l.amountCents) !== Math.abs(t.statementMatch!.amountCents ?? t.amountCents))) {
-      return `The transfer “${t.merchant || 'Transfer'}” was edited after this import confirmed its fee, so undo can't restore its original amount safely. Edit the transfer and the fee instead.`;
+      return tr(`The transfer “${t.merchant || 'Transfer'}” was edited after this import confirmed its fee, so undo can't restore its original amount safely. Edit the transfer and the fee instead.`, `La transferencia “${t.merchant || 'Transferencia'}” se editó después de que esta importación confirmara su comisión, así que deshacer no puede restaurar su monto original con seguridad. Edita la transferencia y la comisión.`);
     }
   }
   return null;
@@ -1675,10 +1684,10 @@ export function importUndoProblem(data: WorkspaceData, batchId: ID): string | nu
  * left as they are. Refused (nothing changed) when that would be unsafe; see importUndoProblem.
  */
 export function undoImportBatch(ctx: Ctx, batchId: ID): Op[] {
-  const batch = ctx.data.importBatches.find((b) => b.id === batchId) ?? fail('Import not found.');
-  if (batch.undoneAt) fail('This import was already undone.');
+  const batch = ctx.data.importBatches.find((b) => b.id === batchId) ?? fail(tr('Import not found.', 'No se encontró la importación.'));
+  if (batch.undoneAt) fail(tr('This import was already undone.', 'Esta importación ya se deshizo.'));
   const problem = importUndoProblem(ctx.data, batchId);
-  if (problem) fail(`This import can't be undone: ${problem}`, 'undo');
+  if (problem) fail(tr(`This import can't be undone: ${problem}`, `Esta importación no se puede deshacer: ${problem}`), 'undo');
   const ops: Op[] = [];
   const deleted = new Set<ID>();
   const groups = new Set<string>();
@@ -1736,17 +1745,17 @@ export function transferSettlement(tx: Transaction, transactions: readonly Trans
   const other = transactions.find((t) => t.transferGroupId === tx.transferGroupId && t.id !== tx.id);
   if (!other) return null;
   const [send, recv] = tx.amountCents < 0 ? [tx, other] : [other, tx];
-  const name = (id: ID) => accounts.find((a) => a.id === id)?.name ?? 'the other account';
+  const name = (id: ID) => accounts.find((a) => a.id === id)?.name ?? tr('the other account', 'la otra cuenta');
   // Phase 4A.5.17: a returned card payment, and the return itself
-  if (tx.returnOf) return 'Returned card payment';
-  if (transactions.some((t) => t.returnOf === tx.transferGroupId)) return 'Payment returned';
+  if (tx.returnOf) return tr('Returned card payment', 'Pago de tarjeta devuelto');
+  if (transactions.some((t) => t.returnOf === tx.transferGroupId)) return tr('Payment returned', 'Pago devuelto');
   if (send.status !== 'pending' && recv.status !== 'pending') return null;
-  if (send.status === 'pending' && recv.status === 'pending') return 'Not posted by either bank yet';
+  if (send.status === 'pending' && recv.status === 'pending') return tr('Not posted by either bank yet', 'Ningún banco lo ha procesado todavía');
   // Phase 4A.5.17: a card isn't deposited into; its issuer posts the payment
   const toCard = accounts.find((a) => a.id === recv.accountId)?.type === 'credit_card';
-  if (recv.status === 'pending' && toCard) return tx === send ? `Sent · awaiting posting by ${name(recv.accountId)}` : `Sent from ${name(send.accountId)} · awaiting posting by ${name(recv.accountId)}`;
-  if (recv.status === 'pending') return tx === send ? `Sent · awaiting deposit in ${name(recv.accountId)}` : `Sent from ${name(send.accountId)} · awaiting deposit`;
-  return tx === recv ? `Received · not yet posted by ${name(send.accountId)}` : `Received in ${name(recv.accountId)} · not yet posted here`;
+  if (recv.status === 'pending' && toCard) return tx === send ? tr(`Sent · awaiting posting by ${name(recv.accountId)}`, `Enviado · pendiente de procesar en ${name(recv.accountId)}`) : tr(`Sent from ${name(send.accountId)} · awaiting posting by ${name(recv.accountId)}`, `Enviado desde ${name(send.accountId)} · pendiente de procesar en ${name(recv.accountId)}`);
+  if (recv.status === 'pending') return tx === send ? tr(`Sent · awaiting deposit in ${name(recv.accountId)}`, `Enviado · pendiente de depósito en ${name(recv.accountId)}`) : tr(`Sent from ${name(send.accountId)} · awaiting deposit`, `Enviado desde ${name(send.accountId)} · pendiente de depósito`);
+  return tx === recv ? tr(`Received · not yet posted by ${name(send.accountId)}`, `Recibido · ${name(send.accountId)} aún no lo procesa`) : tr(`Received in ${name(recv.accountId)} · not yet posted here`, `Recibido en ${name(recv.accountId)} · aún no procesado aquí`);
 }
 
 // ───────────────────────── onboarding ─────────────────────────
@@ -1775,7 +1784,7 @@ export function onboard(ctx: Ctx, input: OnboardingInput): Op[] {
   const c = () => ({ ...ctx, data });
   if (data.categories.length === 0) step(seedCategories(c()));
   if (input.currency) step(updateSettings(c(), { baseCurrency: input.currency }));
-  const { ops: aOps, account } = createAccount(c(), { name: input.checkingName ?? 'Checking', type: 'checking', currentBalanceCents: input.checkingBalanceCents });
+  const { ops: aOps, account } = createAccount(c(), { name: input.checkingName ?? tr('Checking', 'Cuenta de cheques'), type: 'checking', currentBalanceCents: input.checkingBalanceCents });
   step(aOps);
   if (input.pay) {
     const { ops: pOps } = createRecurring(c(), {
@@ -1786,7 +1795,7 @@ export function onboard(ctx: Ctx, input: OnboardingInput): Op[] {
   }
   for (const p of input.pays ?? []) {
     const { ops: pOps } = createRecurring(c(), {
-      name: p.name.trim() || 'Paycheck', kind: 'income', accountId: account.id, categoryId: 'cat_paycheck', schedule: p.schedule,
+      name: p.name.trim() || tr('Paycheck', 'Sueldo'), kind: 'income', accountId: account.id, categoryId: 'cat_paycheck', schedule: p.schedule,
       amount: p.amountCents === null ? { type: 'unknown' } : { type: 'fixed', cents: p.amountCents },
     });
     step(pOps);
@@ -1807,3 +1816,24 @@ export function onboard(ctx: Ctx, input: OnboardingInput): Op[] {
 
 
 export const todayFrom = (d: Date) => localISODate(d);
+
+/** Spanish (es-419) wording of describeImportUndo; same facts, same order. */
+function describeImportUndoEs(data: WorkspaceData, created: Transaction[], fees: Transaction[], removed: number, restored: Transaction[], acct: (id: ID) => string): string {
+  const parts = [`Se ${removed === 1 ? 'eliminó 1 movimiento importado' : `eliminaron ${removed} movimientos importados`}`];
+  const returnsRemoved = created.filter((t) => t.returnOf && t.amountCents > 0).length;
+  if (returnsRemoved) parts.push(returnsRemoved === 1 ? 'el pago de tarjeta devuelto ya no está registrado, así que ese pago vuelve a contar como pago de la tarjeta' : `${returnsRemoved} pagos de tarjeta devueltos ya no están registrados, así que esos pagos vuelven a contar como pagos de la tarjeta`);
+  for (const t of restored) {
+    const sm = t.statementMatch!;
+    parts.push(`“${t.merchant || t.kind}” en ${acct(t.accountId)} ${sm.setStatus ?? sm.previousStatus === 'pending' ? 'vuelve a estar pendiente' : 'sigue procesado'} y ya no está vinculado al estado de cuenta`);
+    if (sm.fee) {
+      const fee = fees.find((f) => f.id === sm.fee!.feeTxId) ?? data.transactions.find((f) => f.id === sm.fee!.feeTxId);
+      const cur = data.accounts.find((a) => a.id === t.accountId)?.currency ?? data.settings.baseCurrency;
+      parts.push(`se elimina la comisión de transferencia${fee ? ` de ${formatCents(-fee.amountCents, cur)}` : ''}${sm.fee.previousPrincipalCents !== null ? ` y la transferencia vuelve a ser de ${formatCents(sm.fee.previousPrincipalCents, cur)}` : ''}`);
+    }
+    if (t.transferGroupId) {
+      const other = data.transactions.find((x) => x.transferGroupId === t.transferGroupId && x.id !== t.id);
+      if (other) parts.push(`el otro lado en ${acct(other.accountId)} no cambia (${other.status === 'pending' ? 'pendiente' : 'procesado'})`);
+    }
+  }
+  return `Importación deshecha. ${parts.join('; ')}.`;
+}

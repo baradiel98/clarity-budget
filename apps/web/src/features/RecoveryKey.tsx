@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { Copy, Download } from 'lucide-react';
 import { useState } from 'react';
 import { downloadText, stamp } from '../platform/files';
@@ -11,21 +12,26 @@ export function RecoveryKeyStep({ recoveryKey, onDone, inDialog }: { recoveryKey
   const ok = check.trim().toUpperCase() === last;
   const body = (
     <>
-      <h1 className="t-title1">Save your recovery key</h1>
-      <p className="muted t-callout">This is shown only once. Store it somewhere safe and separate from this device: a password manager, or printed and kept at home.</p>
+      <h1 className="t-title1">{tr('Save your recovery key', 'Guarda tu clave de recuperación')}</h1>
+      <p className="muted t-callout">{tr('This is shown only once. Store it somewhere safe and separate from this device: a password manager, or printed and kept at home.', 'Solo se muestra una vez. Guárdala en un lugar seguro y separado de este dispositivo: un administrador de contraseñas, o impresa y guardada en casa.')}</p>
       <div className="recovery-key" data-testid="recovery-key">{recoveryKey}</div>
       <div className="row" style={{ marginTop: 12 }}>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { void navigator.clipboard?.writeText(recoveryKey); setCopied(true); }}><Copy size={14} /> {copied ? 'Copied' : 'Copy'}</button>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`clarity-recovery-key-${stamp()}.txt`, `Clarity recovery key\n\n${recoveryKey}\n\nKeep this private. Anyone with this key and your data or backup file can read your finances.\n`, 'text/plain')}><Download size={14} /> Download</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { void navigator.clipboard?.writeText(recoveryKey); setCopied(true); }}><Copy size={14} /> {copied ? tr('Copied', 'Copiada') : tr('Copy', 'Copiar')}</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`clarity-recovery-key-${stamp()}.txt`, tr(`Clarity recovery key\n\n${recoveryKey}\n\nKeep this private. Anyone with this key and your data or backup file can read your finances.\n`, `Clave de recuperación de Clarity
+
+${recoveryKey}
+
+Mantenla en privado. Cualquiera con esta clave y tus datos o tu archivo de copia de seguridad puede leer tus finanzas.
+`), 'text/plain')}><Download size={14} /> {tr('Download', 'Descargar')}</button>
       </div>
-      <div className="callout warn" style={{ marginTop: 16 }}>If you lose both your passphrase and this recovery key, no one, including us, can recover your data.</div>
+      <div className="callout warn" style={{ marginTop: 16 }}>{tr('If you lose both your passphrase and this recovery key, no one, including us, can recover your data.', 'Si pierdes tu frase de contraseña y esta clave de recuperación, nadie, ni nosotros, puede recuperar tus datos.')}</div>
       <div style={{ marginTop: 16 }}>
-        <Field label={`To confirm you saved it, type the last group (${last.length} characters)`}>
+        <Field label={tr(`To confirm you saved it, type the last group (${last.length} characters)`, `Para confirmar que la guardaste, escribe el último grupo (${last.length} caracteres)`)}>
           {(id) => <input id={id} className="input" value={check} onChange={(e) => setCheck(e.target.value)} autoComplete="off" spellCheck={false} />}
         </Field>
       </div>
       <div className="dialog-foot">
-        <button type="button" className="btn btn-primary" disabled={!ok} onClick={onDone}>I've saved it</button>
+        <button type="button" className="btn btn-primary" disabled={!ok} onClick={onDone}>{tr('I\'ve saved it', 'Ya la guardé')}</button>
       </div>
     </>
   );

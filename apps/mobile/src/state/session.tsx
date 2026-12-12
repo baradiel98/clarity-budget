@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, View, type AppStateStatus } from 'react-native';
 import * as ExpoCrypto from 'expo-crypto';
-import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation } from '@clarity/data';
-import { localISODate, TABLES, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { buildDemoWorkspace, CommandError, localizeWorkspace, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation } from '@clarity/data';
+import { localISODate, TABLES, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 import { biometricSupport, disableBiometric, enableBiometric, isBiometricEnabled, readBiometricKey, type BiometricSupport } from '../platform/biometrics';
 import { provider } from '../platform/crypto';
 import { SQLiteAdapter } from '../platform/sqliteAdapter';
@@ -304,7 +304,7 @@ export function useWorkspaceRevision(): string | null {
 
 export function useData(): WorkspaceData {
   const { store } = useStore();
-  return useSyncExternalStore((cb) => store.subscribe(cb), () => store.data);
+  return useSyncExternalStore((cb) => store.subscribe(cb), () => localizeWorkspace(store.data));
 }
 
 export type RunResult = { ok: true } | { ok: false; errors: { field: string; message: string }[] };
@@ -322,7 +322,7 @@ export function useRun() {
         if (e instanceof CommandError) return { ok: false, errors: e.issues };
         // Phase 4A.5.14: another tab/window changed the data first; nothing was saved and the latest data is now shown
         if (e instanceof StaleDataError) return { ok: false, errors: [{ field: 'stale', message: e.message }] };
-        return { ok: false, errors: [{ field: 'form', message: e instanceof Error ? e.message : 'Something went wrong.' }] };
+        return { ok: false, errors: [{ field: 'form', message: e instanceof Error ? e.message : tr('Something went wrong.', 'Algo salió mal.') }] };
       }
     },
     [store, today],

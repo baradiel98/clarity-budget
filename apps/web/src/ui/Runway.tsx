@@ -1,5 +1,5 @@
 import type { UpcomingItem } from '@clarity/engine';
-import { formatCents, formatShortDate } from '@clarity/shared';
+import { formatCents, formatShortDate, tr } from '@clarity/shared';
 
 /** Whole days from `a` to `b` (ISO dates, no time zone involved). */
 function daysBetween(a: string, b: string): number {
@@ -27,7 +27,7 @@ export function Runway({ today, end, items, low, currency }: {
   const ins = inRange.filter((u) => u.isIncome);
   const outs = inRange.filter((u) => !u.isIncome);
   const lowText = formatCents(low.cents, currency);
-  const summary = `From today to ${formatShortDate(end)}: ${ins.length} payday${ins.length === 1 ? '' : 's'} and ${outs.length} bill${outs.length === 1 ? '' : 's'} or transfer${outs.length === 1 ? '' : 's'}; lowest ${lowText} on ${formatShortDate(low.date)}.`;
+  const summary = tr(`From today to ${formatShortDate(end)}: ${ins.length} payday${ins.length === 1 ? '' : 's'} and ${outs.length} bill${outs.length === 1 ? '' : 's'} or transfer${outs.length === 1 ? '' : 's'}; lowest ${lowText} on ${formatShortDate(low.date)}.`, `De hoy al ${formatShortDate(end)}: ${ins.length} día${ins.length === 1 ? '' : 's'} de pago y ${outs.length} factura${outs.length === 1 ? '' : 's'} o transferencia${outs.length === 1 ? '' : 's'}; lo más bajo ${lowText} el ${formatShortDate(low.date)}.`);
   return (
     <div className="runway" data-testid="runway">
       <div className="rw-pic" role="img" aria-label={summary}>
@@ -35,11 +35,11 @@ export function Runway({ today, end, items, low, currency }: {
         {ins.map((u) => <i key={u.id} className="rw-tick rw-in" style={{ left: pos(u.date) }} />)}
         {outs.map((u) => <i key={u.id} className="rw-tick rw-out" style={{ left: pos(u.date) }} />)}
         <i className={`rw-low ${low.cents < 0 ? 'short' : ''}`} style={{ left: pos(low.date) }} data-testid="runway-low" />
-        <span className="rw-edge" style={{ left: 0 }} aria-hidden>Today</span>
+        <span className="rw-edge" style={{ left: 0 }} aria-hidden>{tr('Today', 'Hoy')}</span>
         <span className="rw-edge" style={{ right: 0 }} aria-hidden>{formatShortDate(end)}</span>
       </div>
       <div className="rw-legend" aria-hidden>
-        <span><i className="in" />Paydays</span><span><i className="out" />Bills and transfers</span>
+        <span><i className="in" />{tr('Paydays', 'Días de pago')}</span><span><i className="out" />{tr('Bills and transfers', 'Facturas y transferencias')}</span>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accountBalance, computeSafeToSpend } from '@clarity/engine';
 import { buildPreview, csvParser, findMatchCandidates, guessMapping, reconcilePreview, snapshotOf, suggestSignConvention, type CandidateSnapshot, type ImportCandidate } from '@clarity/import';
-import type { WorkspaceData } from '@clarity/shared';
+import { setLocale, type WorkspaceData } from '@clarity/shared';
 import {
   addTransaction, adjustBalance, applyOps, CommandError, commitImport, createAccount, defaultSettings, deleteTransaction, emptyWorkspace, engineInput,
   archiveAccount, describeImportUndo, markTransactionPosted, undoImportBatch, updateTransaction, type Ctx, type TxInput,
@@ -307,7 +307,11 @@ describe('one coherent workflow: stale reviews, other actions, repeated actions'
     const { w, c } = setup();
     const d = pendingDeposit(w, c, 30000);
     const res = w.commit(c, w.review(c, H + '09/09/2026,AMAZON REFUND,300.00,1290.00\n09/06/2026,COFFEE,-10.00,990.00\n', undefined, { 'AMAZON REFUND': d.id }));
-    expect(describeImportUndo(w.data, res.batch.id)).toBe('Import undone. Removed 1 imported transaction; “Store return” in Checking is pending again and no longer linked to the statement.');
+    expect(describeImportUndo(w.data, res.batch.id)).toBe('Import undone. Removed 1 imported transaction; “Store return” in Checking is pending again and no longer linked to the statement.');    // Phase 20b: the same facts in Spanish (es-419); merchant and account names are the user's own and stay as typed
+    setLocale('es');
+    try {
+      expect(describeImportUndo(w.data, res.batch.id)).toBe('Importación deshecha. Se eliminó 1 movimiento importado; “Store return” en Checking vuelve a estar pendiente y ya no está vinculado al estado de cuenta.');
+    } finally { setLocale('en'); }
   });
 });
 

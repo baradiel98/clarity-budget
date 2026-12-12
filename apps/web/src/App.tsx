@@ -314,7 +314,7 @@ function Shell() {
           <div className="list">
             {[
               ['N', TERMS.addTransaction], ['C', 'Clarity Capture'], ['/', tr('Search transactions', 'Buscar movimientos')], [tr('1 to 6', '1 a 6'), NAV.map((n) => n.label).join(', ')],
-              ['↑ ↓', tr('Move between transactions', 'Moverte entre movimientos')], [tr('E or Enter', 'E o Enter'), tr('Edit selected transaction', 'Editar el movimiento seleccionado')], ['Delete', tr('Delete selected transaction', 'Eliminar el movimiento seleccionado')],
+              ['↑ ↓', tr('Move between transactions', 'Moverte entre movimientos')], [tr('E or Enter', 'E o Enter'), tr('Edit selected transaction', 'Editar el movimiento seleccionado')], [tr('Delete', 'Eliminar'), tr('Delete selected transaction', 'Eliminar el movimiento seleccionado')],
               ['← →', tr('Move along the forecast chart (when focused)', 'Recorrer la gráfica de proyección (cuando tiene el foco)')], ['Esc', tr('Close dialog', 'Cerrar el cuadro')], ['?', tr('Show this help', 'Mostrar esta ayuda')],
             ].map(([k, d]) => (
               <div key={k} className="kv"><span>{d}</span><kbd>{k}</kbd></div>

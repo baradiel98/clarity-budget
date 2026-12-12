@@ -68,6 +68,6 @@ describe('pause and resume (the existing rule, now stated in the archive review)
     expect(d.warnings.some((w) => w.id.startsWith('overdue:'))).toBe(false);
     expect(d.upcoming.some((u) => u.label === 'Rent' && u.date === '2026-12-01')).toBe(false);
     expect(d.upcomingLater.concat(d.upcoming).some((u) => u.label === 'Rent' && u.date === '2027-01-01')).toBe(true); // the next one is back
-    expect(PAUSE_NOTE).toContain('payments that fell due during the pause are not brought back');
+    expect(PAUSE_NOTE()).toContain('payments that fell due during the pause are not brought back');
   });
 });

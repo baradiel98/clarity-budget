@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Fingerprint, KeyRound, Lock as LockIcon, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { RECOVERY_RESET_UI } from '@clarity/data';
@@ -60,7 +61,7 @@ export function LockScreen() {
     if (inFlight.current) return; // one attempt at a time (Enter can repeat)
     if (!secret.trim()) {
       // Keep a real error (e.g. wrong passphrase) visible if Enter is pressed again on the cleared field.
-      if (!error) setError(view === 'passphrase' ? 'Enter your passphrase to unlock.' : 'Enter your recovery key to unlock.');
+      if (!error) setError(view === 'passphrase' ? tr('Enter your passphrase to unlock.', 'Escribe tu frase de contraseña para desbloquear.') : tr('Enter your recovery key to unlock.', 'Escribe tu clave de recuperación para desbloquear.'));
       setShake((n) => n + 1);
       input.current?.focus();
       return;
@@ -115,11 +116,11 @@ export function LockScreen() {
             <HelpView titleId={ids.title} hasRecovery={hasRecovery} onRecovery={() => go('recovery')} onBack={() => go('passphrase')} onErase={() => setErase(true)} />
           ) : (
             <form onSubmit={submit} noValidate aria-busy={busy}>
-              <h1 className="auth-title" id={ids.title}>{isPass ? 'Unlock Clarity' : 'Use your recovery key'}</h1>
+              <h1 className="auth-title" id={ids.title}>{isPass ? tr('Unlock Clarity', 'Desbloquear Clarity') : tr('Use your recovery key', 'Usa tu clave de recuperación')}</h1>
               <p className="auth-sub" id={ids.desc}>
                 {isPass
-                  ? 'Your financial world, securely stored on this device.'
-                  : 'Enter the recovery key you saved when you set up Clarity. Dashes and capital letters are optional.'}
+                  ? tr('Your financial world, securely stored on this device.', 'Tu mundo financiero, guardado de forma segura en este dispositivo.')
+                  : tr('Enter the recovery key you saved when you set up Clarity. Dashes and capital letters are optional.', 'Escribe la clave de recuperación que guardaste al configurar Clarity. Los guiones y las mayúsculas son opcionales.')}
               </p>
 
               {!isPass && <p className="auth-status" data-testid="recovery-reset-hint">{RECOVERY_RESET_UI.lockHint}</p>}
@@ -127,14 +128,14 @@ export function LockScreen() {
               {isPass && hasPasskey && (
                 <>
                   <button type="button" className="auth-primary auth-passkey" onClick={() => void withPasskey()} disabled={busy} autoFocus data-testid="passkey-unlock">
-                    <Fingerprint size={18} aria-hidden /> Unlock with passkey
+                    <Fingerprint size={18} aria-hidden /> {tr('Unlock with passkey', 'Desbloquear con llave de acceso')}
                   </button>
-                  <p className="auth-hint">Face ID, Touch ID, fingerprint or your device’s screen lock.</p>
-                  <div className="auth-or" role="separator"><span>or use your passphrase</span></div>
+                  <p className="auth-hint">{tr('Face ID, Touch ID, fingerprint or your device’s screen lock.', 'Face ID, Touch ID, huella o el bloqueo de pantalla de tu dispositivo.')}</p>
+                  <div className="auth-or" role="separator"><span>{tr('or use your passphrase', 'o usa tu frase de contraseña')}</span></div>
                 </>
               )}
-              {TEST_MODE && <p className="auth-status">Test mode: the sample data passphrase is “{TEST_PASSPHRASE}”.</p>}
-              <label className="auth-label" htmlFor={ids.field}>{isPass ? 'Passphrase' : 'Recovery key'}</label>
+              {TEST_MODE && <p className="auth-status">{tr(`Test mode: the sample data passphrase is “${TEST_PASSPHRASE}”.`, `Modo de prueba: la frase de contraseña de los datos de ejemplo es “${TEST_PASSPHRASE}”.`)}</p>}
+              <label className="auth-label" htmlFor={ids.field}>{isPass ? tr('Passphrase', 'Frase de contraseña') : tr('Recovery key', 'Clave de recuperación')}</label>
               <div className={`auth-input ${error ? 'invalid' : ''}`} data-shake={shake ? (shake % 2 ? 'a' : 'b') : undefined}>
                 <input
                   ref={input}
@@ -156,54 +157,54 @@ export function LockScreen() {
                   aria-describedby={describedBy}
                 />
                 {isPass && (
-                  <button type="button" className="auth-eye" onClick={() => { setShown((v) => !v); input.current?.focus(); }} aria-label={shown ? 'Hide passphrase' : 'Show passphrase'} aria-pressed={shown} aria-controls={ids.field}>
+                  <button type="button" className="auth-eye" onClick={() => { setShown((v) => !v); input.current?.focus(); }} aria-label={shown ? tr('Hide passphrase', 'Ocultar frase de contraseña') : tr('Show passphrase', 'Mostrar frase de contraseña')} aria-pressed={shown} aria-controls={ids.field}>
                     {shown ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 )}
               </div>
               <div className="auth-msgs" aria-live="polite">
                 {error && <p className="auth-error" id={ids.err} role="alert"><AlertCircle size={15} aria-hidden /> {error}</p>}
-                {!error && caps && isPass && <p className="auth-caps" id={ids.caps}>Caps Lock is on</p>}
+                {!error && caps && isPass && <p className="auth-caps" id={ids.caps}>{tr('Caps Lock is on', 'Bloq Mayús está activado')}</p>}
               </div>
 
               <div className="auth-remember">
                 <label className="auth-check">
                   <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} />
-                  <span>Remember this device</span>
+                  <span>{tr('Remember this device', 'Recordar este dispositivo')}</span>
                 </label>
                 {remember && (
-                  <div className="auth-days" role="radiogroup" aria-label="Remember for">
+                  <div className="auth-days" role="radiogroup" aria-label={tr('Remember for', 'Recordar durante')}>
                     {TRUST_CHOICES.map((d) => (
                       <label key={d} className={`auth-day ${days === d ? 'on' : ''}`}>
                         <input type="radio" name="trust-days" checked={days === d} onChange={() => setDays(d)} disabled={busy} />
-                        {d} days
+                        {d} {tr('days', 'días')}
                       </label>
                     ))}
                   </div>
                 )}
               </div>
-              {remember && <p className="auth-hint auth-remember-hint">You won't need your passphrase on this browser for {days} days, unless you lock Clarity. Only choose this on a device you don't share.</p>}
+              {remember && <p className="auth-hint auth-remember-hint">{tr(`You won't need your passphrase on this browser for ${days} days, unless you lock Clarity. Only choose this on a device you don't share.`, `No necesitarás tu frase de contraseña en este navegador durante ${days} días, a menos que bloquees Clarity. Elige esto solo en un dispositivo que no compartas.`)}</p>}
               <button type="submit" className={`auth-primary ${isPass && hasPasskey ? 'auth-primary-quiet' : ''}`} disabled={busy}>
-                {busy ? <><span className="auth-spinner" aria-hidden /> Unlocking…</> : 'Unlock'}
+                {busy ? <><span className="auth-spinner" aria-hidden /> {tr('Unlocking…', 'Desbloqueando…')}</> : tr('Unlock', 'Desbloquear')}
               </button>
 
               <div className="auth-secondary">
                 {isPass ? (
-                  hasRecovery !== false && <button type="button" className="auth-link" onClick={() => go('recovery')} disabled={busy}><KeyRound size={15} aria-hidden /> Use recovery key instead</button>
+                  hasRecovery !== false && <button type="button" className="auth-link" onClick={() => go('recovery')} disabled={busy}><KeyRound size={15} aria-hidden /> {tr('Use recovery key instead', 'Usar la clave de recuperación')}</button>
                 ) : (
-                  <button type="button" className="auth-link" onClick={() => go('passphrase')} disabled={busy}><ArrowLeft size={15} aria-hidden /> Use passphrase instead</button>
+                  <button type="button" className="auth-link" onClick={() => go('passphrase')} disabled={busy}><ArrowLeft size={15} aria-hidden /> {tr('Use passphrase instead', 'Usar la frase de contraseña')}</button>
                 )}
               </div>
               <div className="auth-rule" />
-              <button type="button" className="auth-help" onClick={() => go('help')} disabled={busy}>Forgot your passphrase?</button>
+              <button type="button" className="auth-help" onClick={() => go('help')} disabled={busy}>{tr('Forgot your passphrase?', '¿Olvidaste tu frase de contraseña?')}</button>
             </form>
           )}
         </section>
 
-        <p className="auth-foot"><ShieldCheck size={14} aria-hidden /> Encrypted on this device. No account, no server.</p>
-        <button type="button" className="auth-help auth-preview-link" onClick={() => navigate('/preview/sign-in')}>Preview: account sign-in (coming later)</button>
+        <p className="auth-foot"><ShieldCheck size={14} aria-hidden /> {tr('Encrypted on this device. No account, no server.', 'Cifrado en este dispositivo. Sin cuenta, sin servidor.')}</p>
+        <button type="button" className="auth-help auth-preview-link" onClick={() => navigate('/preview/sign-in')}>{tr('Preview: account sign-in (coming later)', 'Vista previa: inicio de sesión con cuenta (más adelante)')}</button>
       </div>
-      {erase && <DeleteEverything onClose={() => setErase(false)} onDone={() => setErase(false)} title="Erase data on this device" />}
+      {erase && <DeleteEverything onClose={() => setErase(false)} onDone={() => setErase(false)} title={tr('Erase data on this device', 'Borrar los datos de este dispositivo')} />}
     </main>
   );
 }
@@ -211,33 +212,33 @@ export function LockScreen() {
 function HelpView({ titleId, hasRecovery, onRecovery, onBack, onErase }: { titleId: string; hasRecovery: boolean | null; onRecovery: () => void; onBack: () => void; onErase: () => void }) {
   return (
     <div className="auth-help-view">
-      <h1 className="auth-title" id={titleId}>Can't unlock Clarity?</h1>
-      <p className="auth-sub">Clarity has no account and keeps no copy of your data or keys on a server, so there is no password reset. Here is what you can do.</p>
+      <h1 className="auth-title" id={titleId}>{tr('Can\'t unlock Clarity?', '¿No puedes desbloquear Clarity?')}</h1>
+      <p className="auth-sub">{tr('Clarity has no account and keeps no copy of your data or keys on a server, so there is no password reset. Here is what you can do.', 'Clarity no tiene cuenta y no guarda ninguna copia de tus datos ni de tus claves en un servidor, así que no hay forma de restablecer la contraseña. Esto es lo que puedes hacer.')}</p>
 
       <div className="auth-steps">
         <section>
-          <h2>Forgot your passphrase</h2>
+          <h2>{tr('Forgot your passphrase', 'Olvidaste tu frase de contraseña')}</h2>
           {hasRecovery === false ? (
-            <p>No recovery key was set up for the data on this device, so only the passphrase can unlock it.</p>
+            <p>{tr('No recovery key was set up for the data on this device, so only the passphrase can unlock it.', 'No se configuró una clave de recuperación para los datos de este dispositivo, así que solo la frase de contraseña puede desbloquearlos.')}</p>
           ) : (
             <>
-              <p>Unlock with the recovery key you saved during setup.</p>
-              <button type="button" className="auth-link" onClick={onRecovery}><KeyRound size={15} aria-hidden /> Use recovery key</button>
+              <p>{tr('Unlock with the recovery key you saved during setup.', 'Desbloquea con la clave de recuperación que guardaste al configurar.')}</p>
+              <button type="button" className="auth-link" onClick={onRecovery}><KeyRound size={15} aria-hidden /> {tr('Use recovery key', 'Usar la clave de recuperación')}</button>
             </>
           )}
         </section>
         <section>
-          <h2>Have a backup file?</h2>
-          <p>Erase the data on this device, then choose <strong>Restore a backup</strong>. You'll need the passphrase or recovery key that was in use when the backup was made.</p>
+          <h2>{tr('Have a backup file?', '¿Tienes un archivo de copia de seguridad?')}</h2>
+          <p>{tr('Erase the data on this device, then choose', 'Borra los datos de este dispositivo y luego elige')} <strong>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</strong>{tr('. You\'ll need the passphrase or recovery key that was in use when the backup was made.', '. Necesitarás la frase de contraseña o la clave de recuperación que se usaba cuando se hizo la copia.')}</p>
         </section>
         <section>
-          <h2>Lost your passphrase and recovery key</h2>
-          <p>The data on this device can't be decrypted by you, by us, or by anyone. The only option is to erase it and start over. This can't be undone.</p>
+          <h2>{tr('Lost your passphrase and recovery key', 'Perdiste tu frase de contraseña y tu clave de recuperación')}</h2>
+          <p>{tr('The data on this device can\'t be decrypted by you, by us, or by anyone. The only option is to erase it and start over. This can\'t be undone.', 'Ni tú, ni nosotros, ni nadie puede descifrar los datos de este dispositivo. La única opción es borrarlos y empezar de nuevo. Esto no se puede deshacer.')}</p>
         </section>
       </div>
 
-      <button type="button" className="auth-danger" onClick={onErase}>Erase data on this device…</button>
-      <button type="button" className="auth-link auth-back" onClick={onBack}><ArrowLeft size={15} aria-hidden /> Back to unlock</button>
+      <button type="button" className="auth-danger" onClick={onErase}>{tr('Erase data on this device…', 'Borrar los datos de este dispositivo…')}</button>
+      <button type="button" className="auth-link auth-back" onClick={onBack}><ArrowLeft size={15} aria-hidden /> {tr('Back to unlock', 'Volver a desbloquear')}</button>
     </div>
   );
 }
@@ -259,7 +260,7 @@ export function useForcedDark() {
   }, []);
 }
 
-export function DeleteEverything({ onClose, onDone, title = 'Delete all data on this device' }: { onClose: () => void; onDone: () => void; title?: string }) {
+export function DeleteEverything({ onClose, onDone, title = tr('Delete all data on this device', 'Eliminar todos los datos de este dispositivo') }: { onClose: () => void; onDone: () => void; title?: string }) {
   const session = useSession();
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -273,8 +274,8 @@ export function DeleteEverything({ onClose, onDone, title = 'Delete all data on 
       await session.wipe();
     } catch (e) {
       setBusy(false);
-      const reason = (e instanceof Error ? e.message.split('\n')[0]!.trim().replace(/[.\s]+$/, '') : '') || 'the data on this device could not be changed';
-      setError(`Nothing was deleted: ${reason}. Your data is unchanged. Try again; if it keeps failing, reload Clarity and try once more.`);
+      const reason = (e instanceof Error ? e.message.split('\n')[0]!.trim().replace(/[.\s]+$/, '') : '') || tr('the data on this device could not be changed', 'los datos de este dispositivo no se pudieron cambiar');
+      setError(tr(`Nothing was deleted: ${reason}. Your data is unchanged. Try again; if it keeps failing, reload Clarity and try once more.`, `No se eliminó nada: ${reason}. Tus datos no cambiaron. Inténtalo de nuevo; si sigue fallando, vuelve a cargar Clarity e inténtalo otra vez.`));
       return;
     }
     onDone();
@@ -285,16 +286,16 @@ export function DeleteEverything({ onClose, onDone, title = 'Delete all data on 
       onClose={onClose}
       footer={
         <>
-          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn btn-danger" disabled={typed !== 'DELETE' || busy} aria-busy={busy} onClick={() => void erase()}>
-            Delete permanently
+          <button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button>
+          <button className="btn btn-danger" disabled={typed.trim().toUpperCase() !== tr('DELETE', 'ELIMINAR') || busy} aria-busy={busy} onClick={() => void erase()}>
+            {tr('Delete permanently', 'Eliminar para siempre')}
           </button>
         </>
       }
     >
       <div className="stack">
-        <p className="t-callout" style={{ margin: 0 }}>This destroys the encryption keys stored on this device and then deletes all of its data from this browser. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.</p>
-        <Field label="Type DELETE to confirm">{(id) => <input id={id} className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}</Field>
+        <p className="t-callout" style={{ margin: 0 }}>{tr('This destroys the encryption keys stored on this device and then deletes all of its data from this browser. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.', 'Esto destruye las claves de cifrado guardadas en este dispositivo y luego elimina todos sus datos de este navegador. Nadie podrá descifrar los datos restantes. Las copias de seguridad que guardaste en otro lugar no se ven afectadas.')}</p>
+        <Field label={tr('Type DELETE to confirm', 'Escribe ELIMINAR para confirmar')}>{(id) => <input id={id} className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />}</Field>
         {error && <p className="error-text" role="alert" data-testid="erase-error">{error}</p>}
       </div>
     </Dialog>
@@ -302,11 +303,11 @@ export function DeleteEverything({ onClose, onDone, title = 'Delete all data on 
 }
 
 const REASON: Record<LockReason, string> = {
-  manual: 'Clarity is locked.',
-  idle: 'Locked after a period of inactivity.',
-  suspended: 'Clarity was locked on this device. Enter your passphrase to continue.',
-  expired: 'Your remembered access on this device has ended. Enter your passphrase to continue.',
-  forgotten: 'This device is no longer remembered. Enter your passphrase to continue.',
-  elsewhere: 'Clarity was changed in another tab or window (its passphrase, recovery key or data), so this tab was locked. Unlock again to continue.',
-  'erase-refused': 'Nothing was erased: the data on this device was changed in another tab or window (restored, deleted or replaced) after this screen opened. This is what is on the device now.',
+  get manual() { return tr('Clarity is locked.', 'Clarity está bloqueado.'); },
+  get idle() { return tr('Locked after a period of inactivity.', 'Se bloqueó después de un rato sin actividad.'); },
+  get suspended() { return tr('Clarity was locked on this device. Enter your passphrase to continue.', 'Clarity se bloqueó en este dispositivo. Escribe tu frase de contraseña para continuar.'); },
+  get expired() { return tr('Your remembered access on this device has ended. Enter your passphrase to continue.', 'Terminó tu acceso recordado en este dispositivo. Escribe tu frase de contraseña para continuar.'); },
+  get forgotten() { return tr('This device is no longer remembered. Enter your passphrase to continue.', 'Este dispositivo ya no se recuerda. Escribe tu frase de contraseña para continuar.'); },
+  get elsewhere() { return tr('Clarity was changed in another tab or window (its passphrase, recovery key or data), so this tab was locked. Unlock again to continue.', 'Clarity cambió en otra pestaña o ventana (su frase de contraseña, clave de recuperación o datos), así que esta pestaña se bloqueó. Desbloquea de nuevo para continuar.'); },
+  get 'erase-refused'() { return tr('Nothing was erased: the data on this device was changed in another tab or window (restored, deleted or replaced) after this screen opened. This is what is on the device now.', 'No se borró nada: los datos de este dispositivo cambiaron en otra pestaña o ventana (se restauraron, eliminaron o reemplazaron) después de abrir esta pantalla. Esto es lo que hay ahora en el dispositivo.'); },
 };

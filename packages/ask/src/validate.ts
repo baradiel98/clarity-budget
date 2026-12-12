@@ -19,12 +19,23 @@ export interface Validation { ok: boolean; issues: string[] }
 const MONEY_TEXT = /[$€£¥]\s?\d|\b(?:USD|EUR|GBP|MXN|CAD|AUD|JPY)\s?\d|\d[\d,]*\.\d{2}\b/;
 /** Claims that an action was completed (Ask never performs one). */
 const DONE_CLAIM = /\b(?:i(?:'ve|’ve| have)?|ask clarity(?: has)?|clarity has)\s+(?:just\s+)?(?:saved|recorded|added|created|paid|moved|transferred|deleted|scheduled|updated|changed|skipped)\b|\b(?:has|have) been\s+(?:saved|recorded|added|created|paid|moved|transferred|deleted|scheduled|updated|changed|skipped)\b|\b(?:is|are) now\s+(?:saved|recorded|added|scheduled|paid)\b|\b(?:was|were)\s+(?:saved|recorded|created|deleted)\b|^\s*(?:done|completed)\b/i;
-const SAFE_PHRASES = [/nothing was saved/gi, /was calculated on a temporary copy/gi];
+// Phase 20b: the same claims in Spanish ("He guardado…", "Se registró…", "Listo."), never after "no" ("No se guardó nada")
+const DONE_VERB_ES = '(?:guard|registr|agreg|cre|pag|mov|transfer|elimin|program|actualiz|cambi|omit)';
+const DONE_CLAIM_ES = new RegExp([
+  `(?<![\\p{L}])(?:he|hemos|ya|clarity ha|clarity ya ha)\\s+(?:ya\\s+)?${DONE_VERB_ES}(?:ado|ido)(?![\\p{L}])`,
+  `(?<![\\p{L}])(?:ha|han) sido\\s+${DONE_VERB_ES}(?:ad|id)[oa]s?(?![\\p{L}])`,
+  `(?<![\\p{L}])(?:ya\\s+(?:está|están|quedó|quedaron)|quedó|quedaron)\\s+(?:guardad|registrad|agregad|programad|pagad)[oa]s?(?![\\p{L}])`,
+  `(?<![\\p{L}])(?:clarity|ya)\\s+(?:guardó|registró|agregó|creó|pagó|movió|transfirió|eliminó|programó|actualizó|cambió|omitió)(?![\\p{L}])`,
+  // like "was saved/recorded/created/deleted": not after "no", and not other verbs ("se omitió" = "was skipped" is allowed in English too)
+  `(?<!(?:^|[^\\p{L}])no\\s)(?<![\\p{L}])se\\s+(?:guardó|registró|creó|eliminó)(?![\\p{L}])`,
+  `^\\s*(?:listo|hecho|completado)(?![\\p{L}])`,
+].join('|'), 'iu');
+const SAFE_PHRASES = [/nothing was saved/gi, /was calculated on a temporary copy/gi, /no se guardó nada/gi, /se calculó en una copia temporal/gi];
 
 function claimsDone(text: string): boolean {
   let t = text;
   for (const re of SAFE_PHRASES) t = t.replace(re, '');
-  return DONE_CLAIM.test(t);
+  return DONE_CLAIM.test(t) || DONE_CLAIM_ES.test(t);
 }
 
 /** What a transaction adds to a total under a rule, from the record itself; null when the rule doesn't apply to it. */

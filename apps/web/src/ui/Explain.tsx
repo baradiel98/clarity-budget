@@ -1,5 +1,5 @@
 import type { ExplanationView } from '@clarity/data';
-import { formatShortDate } from '@clarity/shared';
+import { formatShortDate, tr } from '@clarity/shared';
 import { LEDGER_BALANCE_AFTER, TERMS } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { Dialog } from './Dialog';
@@ -36,7 +36,7 @@ export function ExplainDialog({ ex, currency, onClose }: { ex: ExplanationView; 
       </div>
       {/* Visual V5: a way to the records behind a figure (presentation only) */}
       {ex.link && <p style={{ margin: '12px 0 0' }}><button type="button" className="btn btn-secondary btn-sm" data-testid="explain-link" onClick={() => { onClose(); navigate(`/${ex.link!.to}`); }}>{ex.link.label}</button></p>}
-      <h3 className="t-headline" style={{ marginTop: 24 }}>Assumptions</h3>
+      <h3 className="t-headline" style={{ marginTop: 24 }}>{tr('Assumptions', 'Supuestos')}</h3>
       <ul className="assumptions">
         {ex.assumptions.map((a) => (
           <li key={a}>{a}</li>

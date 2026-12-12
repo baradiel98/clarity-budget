@@ -1,6 +1,7 @@
 import { findAmounts } from '@clarity/capture';
 import { INTENT_RULES, looksLikeEntry, matchIntent, type IntentId } from './intents';
 import { parsePeriod } from './period';
+import { forRules } from './spanish';
 import type { AskRequest } from './resolve';
 
 /**
@@ -23,11 +24,14 @@ export const localAskInterpreter: AskInterpreter = {
   id: 'clarity-ask-local-v1',
   runsOn: 'device',
   interpret(text: string, today: string): unknown {
-    const t = text.replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION_LENGTH);
-    if (!t) return { v: 1, intent: 'unknown', rule: 'empty', text: t };
+    const original = text.replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION_LENGTH);
+    if (!original) return { v: 1, intent: 'unknown', rule: 'empty', text: original };
+    // Phase 20b: a Spanish question is read through its English wording (names unchanged); see spanish.ts
+    const t = forRules(original).slice(0, MAX_QUESTION_LENGTH);
     const pp = parsePeriod(t, today, 'past');
     const hasAmount = findAmounts(t, [...pp.matches, ...pp.unresolved]).length > 0;
-    if (looksLikeEntry(t, hasAmount)) return { v: 1, intent: 'capture', rule: 'entry', text: t };
+    // a record goes to Capture exactly as the person wrote it
+    if (looksLikeEntry(t, hasAmount)) return { v: 1, intent: 'capture', rule: 'entry', text: original };
     const rule = matchIntent(t);
     if (!rule) return { v: 1, intent: 'unknown', rule: 'none', text: t };
     return { v: 1, intent: rule.intent, rule: rule.id, text: t, ...(rule.params ? { params: rule.params } : {}) };

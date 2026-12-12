@@ -18,28 +18,28 @@ const fail = (message: string, field = 'form'): never => {
 
 function checkName(data: WorkspaceData, name: string, exceptId?: ID): string {
   const n = name.trim();
-  if (!n) fail('Enter a name.', 'name');
-  if (n.length > MAX_NAME) fail(`Keep the name to ${MAX_NAME} characters or fewer.`, 'name');
-  if (n.toLowerCase() === HOUSEHOLD_UI.shared.toLowerCase()) fail(`“${HOUSEHOLD_UI.shared}” is used for things that belong to everyone. Choose another name.`, 'name');
-  if (data.people.some((p) => p.id !== exceptId && p.name.toLowerCase() === n.toLowerCase())) fail('Someone in your household already has that name.', 'name');
+  if (!n) fail(tr('Enter a name.', 'Ingresa un nombre.'), 'name');
+  if (n.length > MAX_NAME) fail(tr(`Keep the name to ${MAX_NAME} characters or fewer.`, `Usa un nombre de ${MAX_NAME} caracteres o menos.`), 'name');
+  if (n.toLowerCase() === HOUSEHOLD_UI.shared.toLowerCase()) fail(tr(`“${HOUSEHOLD_UI.shared}” is used for things that belong to everyone. Choose another name.`, `“${HOUSEHOLD_UI.shared}” se usa para lo que es de todos. Elige otro nombre.`), 'name');
+  if (data.people.some((p) => p.id !== exceptId && p.name.toLowerCase() === n.toLowerCase())) fail(tr('Someone in your household already has that name.', 'Alguien en tu hogar ya tiene ese nombre.'), 'name');
   return n;
 }
 
 /** The owner to store: a person who exists, or undefined (shared). An unknown id is refused, never stored. */
 export function checkOwner(data: WorkspaceData, ownerId: ID | null | undefined): ID | undefined {
   if (ownerId === null || ownerId === undefined || ownerId === '') return undefined;
-  if (!data.people.some((p) => p.id === ownerId)) fail('That person is no longer in your household.', 'owner');
+  if (!data.people.some((p) => p.id === ownerId)) fail(tr('That person is no longer in your household.', 'Esa persona ya no está en tu hogar.'), 'owner');
   return ownerId;
 }
 
 export function addPerson(ctx: Ctx, name: string): { ops: Op[]; person: Person } {
-  if (ctx.data.people.length >= MAX_PEOPLE) fail(`A household can have up to ${MAX_PEOPLE} people.`, 'name');
+  if (ctx.data.people.length >= MAX_PEOPLE) fail(tr(`A household can have up to ${MAX_PEOPLE} people.`, `Un hogar puede tener hasta ${MAX_PEOPLE} personas.`), 'name');
   const person: Person = { id: ctx.newId('person'), name: checkName(ctx.data, name), createdAt: ctx.now, updatedAt: ctx.now };
   return { ops: [{ t: 'put', table: 'people', value: person }], person };
 }
 
 function findPerson(ctx: Ctx, id: ID): Person {
-  return ctx.data.people.find((p) => p.id === id) ?? fail('Not found. They may have been removed in another window.');
+  return ctx.data.people.find((p) => p.id === id) ?? fail(tr('Not found. They may have been removed in another window.', 'No encontrado. Puede que se haya eliminado en otra ventana.'));
 }
 
 export function renamePerson(ctx: Ctx, id: ID, name: string): Op[] {
@@ -64,14 +64,14 @@ export function removePerson(ctx: Ctx, id: ID): Op[] {
 
 /** Set who an account belongs to (`null` = shared). */
 export function setAccountOwner(ctx: Ctx, accountId: ID, ownerId: ID | null): Op[] {
-  const a: Account = ctx.data.accounts.find((x) => x.id === accountId) ?? fail('Account not found.');
+  const a: Account = ctx.data.accounts.find((x) => x.id === accountId) ?? fail(tr('Account not found.', 'No se encontró la cuenta.'));
   const owner = checkOwner(ctx.data, ownerId);
   return [{ t: 'put', table: 'accounts', value: { ...withoutOwner(a), ...(owner ? { ownerId: owner } : {}), updatedAt: ctx.now } }];
 }
 
 /** Set who an asset or debt belongs to (`null` = shared). */
 export function setHoldingOwner(ctx: Ctx, holdingId: ID, ownerId: ID | null): Op[] {
-  const h: Holding = ctx.data.holdings.find((x) => x.id === holdingId) ?? fail('Not found. It may have been removed in another window.');
+  const h: Holding = ctx.data.holdings.find((x) => x.id === holdingId) ?? fail(tr('Not found. It may have been removed in another window.', 'No encontrado. Puede que se haya eliminado en otra ventana.'));
   const owner = checkOwner(ctx.data, ownerId);
   return [{ t: 'put', table: 'holdings', value: { ...withoutOwner(h), ...(owner ? { ownerId: owner } : {}), updatedAt: ctx.now } }];
 }

@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { clearInsightStates, setInsightState } from '@clarity/data';
 import {
@@ -60,14 +61,14 @@ export function useInsightStates(): InsightStateApi {
         },
       };
     }
-    const r = await run((ctx) => setInsightState(ctx, input, status), { undoLabel: status === 'dismissed' ? 'Dismiss insight' : 'Mark insight as reviewed' });
+    const r = await run((ctx) => setInsightState(ctx, input, status), { undoLabel: status === 'dismissed' ? tr('Dismiss insight', 'Descartar hallazgo') : tr('Mark insight as reviewed', 'Marcar hallazgo como revisado') });
     return { ok: r.ok, undo: () => void store.undo() };
   }, [saved, session, run, store]);
   const dismiss = useCallback((c: InsightMark) => act(c, 'dismissed'), [act]);
   const acknowledge = useCallback((c: InsightMark) => act(c, 'acknowledged'), [act]);
   const restore = useCallback(async (keys: readonly string[]) => {
     if (!saved) { session.clear(keys); return; }
-    await run((ctx) => clearInsightStates(ctx, keys), { undoLabel: 'Show dismissed insights' });
+    await run((ctx) => clearInsightStates(ctx, keys), { undoLabel: tr('Show dismissed insights', 'Mostrar hallazgos descartados') });
   }, [saved, session, run]);
   return useMemo(() => ({ records, saved, dismiss, acknowledge, restore }), [records, saved, dismiss, acknowledge, restore]);
 }

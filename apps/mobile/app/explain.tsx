@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
-import { formatCents, formatShortDate, LEDGER_BALANCE_AFTER, TERMS } from '@clarity/shared';
+import { formatCents, formatShortDate, LEDGER_BALANCE_AFTER, TERMS, tr } from '@clarity/shared';
 import { takeExplain } from '../src/state/nav';
 import { useData } from '../src/state/session';
 import { LinkButton } from '../src/ui/Button';
@@ -19,8 +19,8 @@ export default function Explain() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-        <T variant="headline" accessibilityRole="header">{running ? 'Day details' : TERMS.whyThisNumber}</T>
-        <LinkButton title="Done" onPress={() => router.back()} />
+        <T variant="headline" accessibilityRole="header">{running ? tr('Day details', 'Detalles del día') : TERMS.whyThisNumber}</T>
+        <LinkButton title={tr('Done', 'Listo')} onPress={() => router.back()} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 4, paddingBottom: 40 }}>
         <T variant="title2">{ex.title}</T>
@@ -39,7 +39,7 @@ export default function Explain() {
         ))}
         {/* Visual V5: a way to the records behind a figure (presentation only) */}
         {ex.link && <View style={{ alignSelf: 'flex-start', marginTop: 8 }}><LinkButton title={ex.link.label} onPress={() => { router.back(); router.push(`/${ex.link!.to}`); }} testID="explain-link" /></View>}
-        <T variant="headline" style={{ marginTop: 20 }}>Assumptions</T>
+        <T variant="headline" style={{ marginTop: 20 }}>{tr('Assumptions', 'Supuestos')}</T>
         {ex.assumptions.map((a) => <T key={a} variant="footnote" color="textSecondary" style={{ marginTop: 6 }}>• {a}</T>)}
       </ScrollView>
     </View>

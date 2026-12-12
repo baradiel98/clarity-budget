@@ -3,10 +3,12 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
 
-const RING_TAB = { planned: 'Planned', spent: 'Spent', left: 'Left' } as const;
-const RING_TITLE = { planned: 'How it’s planned', spent: 'Where it went', left: 'What’s left' } as const;
+const RING_TAB__ = () => ({ planned: tr('Planned', 'Planeado'), spent: tr('Spent', 'Gastado'), left: tr('Left', 'Restante') } as const);
+let RING_TAB = RING_TAB__();
+const RING_TITLE__ = () => ({ planned: tr('How it’s planned', 'Cómo está planeado'), spent: tr('Where it went', 'En qué se fue'), left: tr('What’s left', 'Lo que queda') } as const);
+let RING_TITLE = RING_TITLE__();
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents, tr, onLocale } from '@clarity/shared';
 import { useData, useRun, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
@@ -64,33 +66,33 @@ export default function BudgetScreen() {
 
   return (
     <Screen title={BUDGET_UI.title}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -8 }} accessibilityRole="toolbar" accessibilityLabel="Month">
-        <NavButton label="Previous month" onPress={() => { setEditing(null); setMonth(shiftMonth(month, -1)); }} testID="budget-prev"><ChevronLeft size={22} color={c.accent} /></NavButton>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -8 }} accessibilityRole="toolbar" accessibilityLabel={tr('Month', 'Mes')}>
+        <NavButton label={tr('Previous month', 'Mes anterior')} onPress={() => { setEditing(null); setMonth(shiftMonth(month, -1)); }} testID="budget-prev"><ChevronLeft size={22} color={c.accent} /></NavButton>
         <T variant="headline" accessibilityLiveRegion="polite" testID="budget-month">{formatMonthYear(v.from)}</T>
-        <NavButton label="Next month" disabled={month >= thisMonth} onPress={() => { setEditing(null); setMonth(shiftMonth(month, 1)); }} testID="budget-next"><ChevronRight size={22} color={month >= thisMonth ? c.textTertiary : c.accent} /></NavButton>
+        <NavButton label={tr('Next month', 'Mes siguiente')} disabled={month >= thisMonth} onPress={() => { setEditing(null); setMonth(shiftMonth(month, 1)); }} testID="budget-next"><ChevronRight size={22} color={month >= thisMonth ? c.textTertiary : c.accent} /></NavButton>
       </View>
 
       {v.currencyNote && <Note testID="currency-note">{v.currencyNote}</Note>}
 
       <Card>
-        <T variant="callout" color="textTertiary" style={{ fontFamily: FONT.medium }}>{b.remainingCents < 0 ? 'Over budget' : 'Left to spend'}</T>
+        <T variant="callout" color="textTertiary" style={{ fontFamily: FONT.medium }}>{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</T>
         <Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" splitCents color={b.remainingCents < 0 ? 'negative' : 'text'} testID="budget-left" numberOfLines={1} adjustsFontSizeToFit />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, marginBottom: 6 }}>
-          <T variant="footnote" color="textSecondary"><Money cents={b.spentBudgetedCents} currency={cur} variant="footnote" testID="budget-spent" style={{ fontFamily: FONT.semibold }} /> spent</T>
-          <T variant="footnote" color="textSecondary">of <Money cents={b.budgetedCents} currency={cur} variant="footnote" testID="budget-total" style={{ fontFamily: FONT.semibold }} /></T>
+          <T variant="footnote" color="textSecondary"><Money cents={b.spentBudgetedCents} currency={cur} variant="footnote" testID="budget-spent" style={{ fontFamily: FONT.semibold }} /> {tr('spent', 'gastado')}</T>
+          <T variant="footnote" color="textSecondary">{tr('of', 'de')} <Money cents={b.budgetedCents} currency={cur} variant="footnote" testID="budget-total" style={{ fontFamily: FONT.semibold }} /></T>
         </View>
         <Meter large pct={v.totalPct} over={b.remainingCents < 0} mark={mark} testID="budget-meter"
-          label={v.anyBudget ? `${v.totalPct}% of the budget spent${v.isCurrent ? `, ${v.monthPct}% of the month gone` : ''}` : 'No budget set'} />
+          label={v.anyBudget ? tr(`${v.totalPct}% of the budget spent${v.isCurrent ? `, ${v.monthPct}% of the month gone` : ''}`, `${v.totalPct}% del presupuesto gastado${v.isCurrent ? `, ${v.monthPct}% del mes transcurrido` : ''}`) : tr('No budget set', 'Sin presupuesto')} />
         {mark !== null && <T variant="footnote" color="textTertiary" style={{ marginTop: 6 }}>{BUDGET_UI.monthMark(v.monthPct)}</T>}
         <T variant="footnote" color="textSecondary" testID="budget-status" style={{ marginTop: 6 }}>{v.status}</T>
-        {b.spentUnbudgetedCents > 0 && <T variant="footnote" color="textTertiary">Plus <Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" color="textTertiary" /> not budgeted.</T>}
+        {b.spentUnbudgetedCents > 0 && <T variant="footnote" color="textTertiary">{tr('Plus', 'Además,')} <Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" color="textTertiary" /> {tr('not budgeted.', 'sin presupuesto.')}</T>}
         {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
         {v.plannedCents !== 0 && <T variant="footnote" color="textSecondary" style={{ marginTop: 10 }} testID="budget-planned">{BUDGET_UI.plannedTotal(formatCents(v.plannedCents, cur))} {BUDGET_UI.plannedRule}</T>}
       </Card>
 
       {pace && words && (
-        <Card title="This month’s pace" testID="budget-pace">
-          <PaceChart pace={pace} flag={words.flag} under={words.under} testID="budget-pace-chart" label={`This month’s pace: ${words.line}`} />
+        <Card title={tr('This month’s pace', 'Ritmo de este mes')} testID="budget-pace">
+          <PaceChart pace={pace} flag={words.flag} under={words.under} testID="budget-pace-chart" label={tr(`This month’s pace: ${words.line}`, `Ritmo de este mes: ${words.line}`)} />
           <PaceLegend month={formatMonthYear(today).split(' ')[0]!} lastMonth={monthNameLong(pace.lastMonthLabel.m)} />
           <View style={{ marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: words.under ? c.positiveSoft : c.negativeSoft }}>
             <T variant="footnote" testID="budget-pace-line" style={{ fontFamily: 'Inter_500Medium' }}>{words.line}</T>
@@ -100,10 +102,10 @@ export default function BudgetScreen() {
 
       {!v.anyBudget && <Note>{BUDGET_UI.howToMobile}</Note>}
 
-      {budgeted.length > 0 && <Card title="Budgets" right={<T variant="footnote" color="textTertiary">{budgeted.length}</T>} testID="budget-budgeted">{rows(budgeted)}</Card>}
+      {budgeted.length > 0 && <Card title={tr('Budgets', 'Presupuestos')} right={<T variant="footnote" color="textTertiary">{budgeted.length}</T>} testID="budget-budgeted">{rows(budgeted)}</Card>}
 
       {(unbudgeted.length > 0 || idle.length > 0 || b.uncategorizedCents > 0) && (
-        <Card title={BUDGET_UI.notBudgeted} right={b.spentUnbudgetedCents > 0 ? <T variant="footnote" color="textTertiary"><Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" color="textTertiary" /> spent</T> : undefined} testID="budget-unbudgeted">
+        <Card title={BUDGET_UI.notBudgeted} right={b.spentUnbudgetedCents > 0 ? <T variant="footnote" color="textTertiary"><Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" color="textTertiary" /> {tr('spent', 'gastado')}</T> : undefined} testID="budget-unbudgeted">
           {rows(unbudgeted)}
           {b.uncategorizedCents > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: unbudgeted.length ? 12 : 0 }} testID="budget-uncategorized">
@@ -118,7 +120,7 @@ export default function BudgetScreen() {
           {idle.length > 0 && (
             <>
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: showIdle }} onPress={() => setShowIdle((x) => !x)} testID="budget-idle" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}>
-                <T color="accent" style={{ fontFamily: FONT.semibold }}>{showIdle ? 'Hide' : 'Show'} {idle.length} categor{idle.length === 1 ? 'y' : 'ies'} with no spending</T>
+                <T color="accent" style={{ fontFamily: FONT.semibold }}>{tr(`${showIdle ? 'Hide' : 'Show'} ${idle.length} categor${idle.length === 1 ? 'y' : 'ies'} with no spending`, `${showIdle ? 'Ocultar' : 'Mostrar'} ${idle.length} ${idle.length === 1 ? 'categoría' : 'categorías'} sin gastos`)}</T>
               </Pressable>
               {showIdle && rows(idle)}
             </>
@@ -141,9 +143,9 @@ export default function BudgetScreen() {
             share.slices.length > 0 ? <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(v.from).split(' ')[0]!} /> : <T color="textSecondary">{REPORTS_UI.noSpending}</T>
           ) : ring.slices.length > 0 ? (
             <SpendingRing share={{ ...share, slices: ring.slices, purchasesCents: ring.totalCents, spendingCents: ring.totalCents, refundsCents: 0 }} colors={colors} icons={icons} currency={cur} monthName=""
-              centre={ringTab === 'planned' ? 'budgeted' : 'left to spend'} pctOf={ringTab === 'planned' ? 'of the budget' : 'of what’s left'}
-              note={ringTab === 'planned' ? 'Your monthly budgets. Categories without a budget aren’t included.' : 'What is left of each budget this month; an overspent budget has nothing left.'} />
-          ) : <T color="textSecondary">{ringTab === 'planned' ? 'No budgets set yet.' : 'Nothing left in any budget this month.'}</T>}
+              centre={ringTab === 'planned' ? tr('budgeted', 'presupuestado') : tr('left to spend', 'queda por gastar')} pctOf={ringTab === 'planned' ? tr('of the budget', 'del presupuesto') : tr('of what’s left', 'de lo que queda')}
+              note={ringTab === 'planned' ? tr('Your monthly budgets. Categories without a budget aren’t included.', 'Tus presupuestos mensuales. Las categorías sin presupuesto no se incluyen.') : tr('What is left of each budget this month; an overspent budget has nothing left.', 'Lo que queda de cada presupuesto este mes; un presupuesto excedido no tiene nada restante.')} />
+          ) : <T color="textSecondary">{ringTab === 'planned' ? tr('No budgets set yet.', 'Aún no hay presupuestos.') : tr('Nothing left in any budget this month.', 'No queda nada en ningún presupuesto este mes.')}</T>}
         </Card>
       )}
     </Screen>
@@ -158,12 +160,12 @@ export default function BudgetScreen() {
         testID={`budget-${r.categoryId}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityHint={r.budgetCents === null ? 'Sets a monthly budget' : 'Changes or removes the monthly budget'}
+        accessibilityHint={r.budgetCents === null ? tr('Sets a monthly budget', 'Establece un presupuesto mensual') : tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
         onPress={() => setEditing(open ? null : r.categoryId)}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, opacity: pressed ? 0.7 : isIdle ? 0.6 : 1 })}
       >
         {r.budgetCents !== null ? (
-          <View accessible accessibilityRole="image" accessibilityLabel={`${pct}% of budget spent`}>
+          <View accessible accessibilityRole="image" accessibilityLabel={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)}>
             <BudgetRing pct={pct} over={r.over} monthPct={v.isCurrent ? v.monthPct : null} color={colors.get(r.categoryId)} icon={r.icon} />
           </View>
         ) : (
@@ -173,7 +175,7 @@ export default function BudgetScreen() {
           <T style={{ fontFamily: FONT.semibold }} numberOfLines={2}>{r.name}</T>
           <T variant="footnote" color="textTertiary" num>
             <Money cents={r.spentCents} currency={cur} variant="footnote" color="textTertiary" />
-            {r.budgetCents !== null && <T variant="footnote" color="textTertiary"> of <Money cents={r.budgetCents} currency={cur} variant="footnote" color="textTertiary" /></T>}
+            {r.budgetCents !== null && <T variant="footnote" color="textTertiary"> {tr('of', 'de')} <Money cents={r.budgetCents} currency={cur} variant="footnote" color="textTertiary" /></T>}
           </T>
         </View>
         <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
@@ -182,10 +184,10 @@ export default function BudgetScreen() {
           ) : r.over ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <AlertTriangle size={13} color={c.negative} />
-              <T color="negative" style={{ fontFamily: FONT.semibold }}>Over by <Money cents={-r.remainingCents} currency={cur} color="negative" style={{ fontFamily: FONT.semibold }} /></T>
+              <T color="negative" style={{ fontFamily: FONT.semibold }}>{tr('Over by', 'Excedido por')} <Money cents={-r.remainingCents} currency={cur} color="negative" style={{ fontFamily: FONT.semibold }} /></T>
             </View>
           ) : (
-            <T style={{ fontFamily: FONT.bold }}><Money cents={r.remainingCents} currency={cur} style={{ fontFamily: FONT.bold }} /><T variant="footnote" color="textTertiary"> left</T></T>
+            <T style={{ fontFamily: FONT.bold }}><Money cents={r.remainingCents} currency={cur} style={{ fontFamily: FONT.bold }} /><T variant="footnote" color="textTertiary"> {tr('left', 'restante')}</T></T>
           )}
           {(v.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <T variant="footnote" color="textSecondary" testID={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(v.plannedByCategory.get(r.categoryId)!, cur))}</T>}
         </View>
@@ -208,12 +210,12 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
     if (text.trim() !== '' && next === null) {
       // Phase 9D: an amount that could be read two ways ("1,250") says so; anything else keeps the usual hint
       const why = parseAmountDetailed(text.trim(), cur);
-      return setError(!why.ok && why.reason === 'ambiguous' ? why.message : 'Enter an amount, like 250 or 250.00.');
+      return setError(!why.ok && why.reason === 'ambiguous' ? why.message : tr('Enter an amount, like 250 or 250.00.', 'Escribe un monto, como 250 o 250.00.'));
     }
     setBusy(true);
-    const r = await run((ctx) => updateCategory(ctx, row.categoryId, { budgetCents: next }), { undoLabel: `Budget for ${row.name}` });
+    const r = await run((ctx) => updateCategory(ctx, row.categoryId, { budgetCents: next }), { undoLabel: tr(`Budget for ${row.name}`, `Presupuesto para ${row.name}`) });
     setBusy(false);
-    if (!r.ok) return setError(r.errors[0]?.message ?? 'Could not save the budget');
+    if (!r.ok) return setError(r.errors[0]?.message ?? tr('Could not save the budget', 'No se pudo guardar el presupuesto'));
     onDone();
   };
   return (
@@ -222,8 +224,8 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
         value={value}
         onChangeText={(t) => { setError(null); setValue(t.replace(/[^\d.,]/g, '')); }}
         keyboardType="decimal-pad"
-        placeholder="Monthly amount"
-        accessibilityLabel={`Monthly budget for ${row.name}`}
+        placeholder={tr('Monthly amount', 'Monto mensual')}
+        accessibilityLabel={tr(`Monthly budget for ${row.name}`, `Presupuesto mensual para ${row.name}`)}
         invalid={!!error}
         autoFocus
         onSubmitEditing={() => void save(value)}
@@ -231,9 +233,9 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
       />
       {error ? <T variant="footnote" color="negative" testID="budget-error">{error}</T> : <AmountNote text={value} currency={cur} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Button small title="Save" busy={busy} onPress={() => void save(value)} testID="budget-save" style={{ minHeight: 44 }} />
-        {row.budgetCents !== null && <Button small kind="secondary" title="Remove budget" onPress={() => void save('')} testID="budget-remove" style={{ minHeight: 44 }} />}
-        <Button small kind="ghost" title="Cancel" onPress={onDone} style={{ minHeight: 44 }} />
+        <Button small title={tr('Save', 'Guardar')} busy={busy} onPress={() => void save(value)} testID="budget-save" style={{ minHeight: 44 }} />
+        {row.budgetCents !== null && <Button small kind="secondary" title={tr('Remove budget', 'Quitar presupuesto')} onPress={() => void save('')} testID="budget-remove" style={{ minHeight: 44 }} />}
+        <Button small kind="ghost" title={tr('Cancel', 'Cancelar')} onPress={onDone} style={{ minHeight: 44 }} />
       </View>
     </View>
   );
@@ -247,3 +249,9 @@ function NavButton({ label, onPress, disabled, children, testID }: { label: stri
     </Pressable>
   );
 }
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  RING_TAB = RING_TAB__();
+  RING_TITLE = RING_TITLE__();
+});

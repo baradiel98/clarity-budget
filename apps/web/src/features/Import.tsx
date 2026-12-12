@@ -4,7 +4,7 @@ import { commitImport, describeImportResult, describeImportUndo, markTransaction
 import {
   checkImportFile, dataRowCount, DATE_FORMATS, findMatchCandidates, headerSignature, MATCH_WINDOWS, NO_DATA_ROWS_MESSAGE, reconcilePreview, type ImportCandidate, type ImportPreview, type ImportSettings,
 } from '@clarity/import';
-import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCCURRENCE_WEAK_HINT, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type ColumnMapping, type DateFormat, type DecimalSeparator, type SignConvention } from '@clarity/shared';
+import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCCURRENCE_WEAK_HINT, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type ColumnMapping, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { sha256Hex } from '../platform/files';
 import { useData, useRun, useSession } from '../state/session';
@@ -81,7 +81,7 @@ export function ImportPage() {
         setDateFormat(profile.dateFormat);
         setDecimal(profile.decimalSeparator);
         setSign(profile.signConvention);
-        setSignReason('Using the settings you confirmed last time for this bank’s format.');
+        setSignReason(tr('Using the settings you confirmed last time for this bank’s format.', 'Se usan los ajustes que confirmaste la última vez para el formato de este banco.'));
         setProfileUsed(true);
       } else {
         setHasHeader(a.guess.hasHeader);
@@ -183,14 +183,14 @@ export function ImportPage() {
 
   const setRow = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const dataRows = analysis ? dataRowCount(analysis.nonBlankRows, hasHeader) : 0;
-  const colOptions = analysis ? (hasHeader ? analysis.guess.headers : analysis.guess.headers.map((_, i) => `Column ${i + 1}`)) : [];
+  const colOptions = analysis ? (hasHeader ? analysis.guess.headers : analysis.guess.headers.map((_, i) => tr(`Column ${i + 1}`, `Columna ${i + 1}`))) : [];
   const ColSelect = ({ label, value, onChange, optional }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void; optional?: boolean }) => (
     <Field label={label}>
       {(id) => (
         <select id={id} className="select" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}>
-          {optional && <option value="">None</option>}
-          {!optional && value === undefined && <option value="">Choose…</option>}
-          {colOptions.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
+          {optional && <option value="">{tr('None', 'Ninguna')}</option>}
+          {!optional && value === undefined && <option value="">{tr('Choose…', 'Elegir…')}</option>}
+          {colOptions.map((h, i) => <option key={i} value={i}>{h || tr(`Column ${i + 1}`, `Columna ${i + 1}`)}</option>)}
         </select>
       )}
     </Field>
@@ -201,15 +201,15 @@ export function ImportPage() {
       <div className="page-head">
         <div>
           <h1>{TERMS.importStatement}</h1>
-          <div className="sub muted t-callout">Bring in a bank statement instead of typing.</div>
+          <div className="sub muted t-callout">{tr('Bring in a bank statement instead of typing.', 'Trae un estado de cuenta del banco en lugar de escribir.')}</div>
         </div>
-        {stage !== 'choose' && stage !== 'done' && <button className="btn btn-ghost" onClick={() => { setStage('choose'); setPreview(null); setAnalysis(null); }}>Start over</button>}
+        {stage !== 'choose' && stage !== 'done' && <button className="btn btn-ghost" onClick={() => { setStage('choose'); setPreview(null); setAnalysis(null); }}>{tr('Start over', 'Empezar de nuevo')}</button>}
       </div>
 
-      <ol className="stepper" aria-label="Import steps">
+      <ol className="stepper" aria-label={tr('Import steps', 'Pasos de importación')}>
         {(['choose', 'map', 'review', 'done'] as Stage[]).map((st, i) => {
           const at = ['choose', 'map', 'review', 'done'].indexOf(stage);
-          return <li key={st} className={`step ${i === at ? 'on' : i < at ? 'done' : ''}`} aria-current={i === at ? 'step' : undefined}><span>{['Choose a statement', 'Check how it is read', 'Review transactions', 'Done'][i]}</span></li>;
+          return <li key={st} className={`step ${i === at ? 'on' : i < at ? 'done' : ''}`} aria-current={i === at ? 'step' : undefined}><span>{[tr('Choose a statement', 'Elegir un estado de cuenta'), tr('Check how it is read', 'Revisar cómo se lee'), tr('Review transactions', 'Revisar movimientos'), tr('Done', 'Listo')][i]}</span></li>;
         })}
       </ol>
 
@@ -217,7 +217,7 @@ export function ImportPage() {
 
       {stage === 'choose' && (
         <div className="card stack">
-          <Field label="Import into account">{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
+          <Field label={tr('Import into account', 'Importar a la cuenta')}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
           <div
             className={`dropzone ${over ? 'over' : ''}`}
             onDragOver={(e) => { e.preventDefault(); setOver(true); }}
@@ -225,18 +225,18 @@ export function ImportPage() {
             onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) void onFile(f); }}
           >
             <div className="ico"><FileUp size={22} /></div>
-            <p className="t-headline">Drop a CSV statement here</p>
-            <p className="t-callout muted">Download it from your bank's website (often under “Download transactions” or “Export”). Up to 10 MB.</p>
+            <p className="t-headline">{tr('Drop a CSV statement here', 'Suelta aquí un estado de cuenta CSV')}</p>
+            <p className="t-callout muted">{tr('Download it from your bank\'s website (often under “Download transactions” or “Export”). Up to 10 MB.', 'Descárgalo del sitio web de tu banco (suele estar en “Descargar movimientos” o “Exportar”). Hasta 10 MB.')}</p>
             <label className="btn btn-primary" style={{ marginTop: 8 }}>
-              {busy ? <><Spinner /> Reading…</> : <><Upload size={15} /> Choose file</>}
+              {busy ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : <><Upload size={15} /> {tr('Choose file', 'Elegir archivo')}</>}
               <input type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ''; }} data-testid="import-file" />
             </label>
-            <p className="hint" style={{ marginTop: 14 }}>PDF, OFX/QFX and Excel statements are not supported yet.</p>
+            <p className="hint" style={{ marginTop: 14 }}>{tr('PDF, OFX/QFX and Excel statements are not supported yet.', 'Todavía no se admiten estados de cuenta en PDF, OFX/QFX ni Excel.')}</p>
           </div>
           <div className="assure">
-            <div><ShieldCheck size={16} /><span><strong>Stays on this device.</strong> The file is read here and never uploaded.</span></div>
-            <div><ListChecks size={16} /><span><strong>You approve every row.</strong> Nothing is saved until you review it.</span></div>
-            <div><CopyCheck size={16} /><span><strong>Duplicates are flagged.</strong> Never assumed from the amount alone.</span></div>
+            <div><ShieldCheck size={16} /><span><strong>{tr('Stays on this device.', 'Se queda en este dispositivo.')}</strong> {tr('The file is read here and never uploaded.', 'El archivo se lee aquí y nunca se sube.')}</span></div>
+            <div><ListChecks size={16} /><span><strong>{tr('You approve every row.', 'Tú apruebas cada fila.')}</strong> {tr('Nothing is saved until you review it.', 'No se guarda nada hasta que lo revises.')}</span></div>
+            <div><CopyCheck size={16} /><span><strong>{tr('Duplicates are flagged.', 'Se marcan los duplicados.')}</strong> {tr('Never assumed from the amount alone.', 'Nunca se suponen solo por el monto.')}</span></div>
           </div>
           <ImportHistory />
         </div>
@@ -246,67 +246,67 @@ export function ImportPage() {
         <div className="stack">
           <div className="card stack">
             <div className="row between">
-              <h2 className="t-headline">Check how the file is read</h2>
-              {profileUsed && <span className="badge accent">Saved settings applied</span>}
+              <h2 className="t-headline">{tr('Check how the file is read', 'Revisa cómo se lee el archivo')}</h2>
+              {profileUsed && <span className="badge accent">{tr('Saved settings applied', 'Se aplicaron los ajustes guardados')}</span>}
             </div>
-            <label className="check"><input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> The first row contains column names</label>
+            <label className="check"><input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> {tr('The first row contains column names', 'La primera fila tiene los nombres de las columnas')}</label>
             <div className="form-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-              <ColSelect label="Date" value={columns?.date} onChange={(v) => setColumns({ ...(columns ?? { description: 0 }), date: v ?? 0 } as ColumnMapping)} />
-              <ColSelect label="Description" value={columns?.description} onChange={(v) => setColumns({ ...(columns ?? { date: 0 }), description: v ?? 0 } as ColumnMapping)} />
-              <Field label="Amounts are in">
+              <ColSelect label={tr('Date', 'Fecha')} value={columns?.date} onChange={(v) => setColumns({ ...(columns ?? { description: 0 }), date: v ?? 0 } as ColumnMapping)} />
+              <ColSelect label={tr('Description', 'Descripción')} value={columns?.description} onChange={(v) => setColumns({ ...(columns ?? { date: 0 }), description: v ?? 0 } as ColumnMapping)} />
+              <Field label={tr('Amounts are in', 'Los montos están en')}>
                 {(id) => (
                   <select id={id} className="select" value={columns?.amount !== undefined ? 'single' : 'split'} onChange={(e) => {
                     const c = { ...(columns ?? { date: 0, description: 1 }) };
                     if (e.target.value === 'single') { delete c.debit; delete c.credit; c.amount = c.amount ?? 2; } else { delete c.amount; c.debit = c.debit ?? 2; c.credit = c.credit ?? 3; }
                     setColumns(c as ColumnMapping);
                   }}>
-                    <option value="single">One column (signed)</option>
-                    <option value="split">Separate debit and credit columns</option>
+                    <option value="single">{tr('One column (signed)', 'Una columna (con signo)')}</option>
+                    <option value="split">{tr('Separate debit and credit columns', 'Columnas separadas de cargo y abono')}</option>
                   </select>
                 )}
               </Field>
               {columns?.amount !== undefined ? (
-                <ColSelect label="Amount" value={columns.amount} onChange={(v) => setColumns({ ...columns, amount: v ?? 0 })} />
+                <ColSelect label={tr('Amount', 'Monto')} value={columns.amount} onChange={(v) => setColumns({ ...columns, amount: v ?? 0 })} />
               ) : (
                 <>
-                  <ColSelect label="Debit (money out)" value={columns?.debit} onChange={(v) => setColumns({ ...columns!, debit: v ?? 0 })} />
-                  <ColSelect label="Credit (money in)" value={columns?.credit} onChange={(v) => setColumns({ ...columns!, credit: v ?? 0 })} />
+                  <ColSelect label={tr('Debit (money out)', 'Cargo (dinero que sale)')} value={columns?.debit} onChange={(v) => setColumns({ ...columns!, debit: v ?? 0 })} />
+                  <ColSelect label={tr('Credit (money in)', 'Abono (dinero que entra)')} value={columns?.credit} onChange={(v) => setColumns({ ...columns!, credit: v ?? 0 })} />
                 </>
               )}
-              <ColSelect label="Running balance" optional value={columns?.balance} onChange={(v) => { const c = { ...columns! }; if (v === undefined) delete c.balance; else c.balance = v; setColumns(c); }} />
-              <ColSelect label="Transaction ID" optional value={columns?.externalId} onChange={(v) => { const c = { ...columns! }; if (v === undefined) delete c.externalId; else c.externalId = v; setColumns(c); }} />
-              <Field label="Date format" error={!dateFormat ? (analysis.guess.dateFormats.length > 1 ? 'These dates could be read two ways. Choose the format your bank uses.' : 'Choose the date format.') : null}>
+              <ColSelect label={tr('Running balance', 'Saldo acumulado')} optional value={columns?.balance} onChange={(v) => { const c = { ...columns! }; if (v === undefined) delete c.balance; else c.balance = v; setColumns(c); }} />
+              <ColSelect label={tr('Transaction ID', 'ID del movimiento')} optional value={columns?.externalId} onChange={(v) => { const c = { ...columns! }; if (v === undefined) delete c.externalId; else c.externalId = v; setColumns(c); }} />
+              <Field label={tr('Date format', 'Formato de fecha')} error={!dateFormat ? (analysis.guess.dateFormats.length > 1 ? tr('These dates could be read two ways. Choose the format your bank uses.', 'Estas fechas se pueden leer de dos formas. Elige el formato que usa tu banco.') : tr('Choose the date format.', 'Elige el formato de fecha.')) : null}>
                 {(id) => (
                   <select id={id} className="select" value={dateFormat} onChange={(e) => setDateFormat(e.target.value as DateFormat)} data-testid="date-format">
-                    <option value="">Choose…</option>
+                    <option value="">{tr('Choose…', 'Elegir…')}</option>
                     {(analysis.guess.dateFormats.length ? analysis.guess.dateFormats : DATE_FORMATS).map((f) => <option key={f} value={f}>{f}</option>)}
                   </select>
                 )}
               </Field>
-              <Field label="Decimal separator">
+              <Field label={tr('Decimal separator', 'Separador decimal')}>
                 {(id) => (
                   <select id={id} className="select" value={decimal} onChange={(e) => setDecimal(e.target.value as DecimalSeparator)}>
-                    <option value=".">Point (1,234.56)</option>
-                    <option value=",">Comma (1.234,56)</option>
+                    <option value=".">{tr('Point (1,234.56)', 'Punto (1,234.56)')}</option>
+                    <option value=",">{tr('Comma (1.234,56)', 'Coma (1.234,56)')}</option>
                   </select>
                 )}
               </Field>
-              <Field label="Money out appears as" hint={signReason}>
-                {() => <Segmented label="Sign convention" value={sign} onChange={(v) => { setSign(v); setSignReason(''); }} options={[{ value: 'as_is', label: 'Negative' }, { value: 'invert', label: 'Positive' }]} />}
+              <Field label={tr('Money out appears as', 'El dinero que sale aparece como')} hint={signReason}>
+                {() => <Segmented label={tr('Sign convention', 'Convención de signo')} value={sign} onChange={(v) => { setSign(v); setSignReason(''); }} options={[{ value: 'as_is', label: tr('Negative', 'Negativo') }, { value: 'invert', label: tr('Positive', 'Positivo') }]} />}
               </Field>
             </div>
           </div>
           <div className="card flush">
             <div className="table-wrap" style={{ maxHeight: 320 }}>
               <table className="data">
-                <thead><tr>{colOptions.map((h, i) => <th key={i}>{h || `Column ${i + 1}`}</th>)}</tr></thead>
+                <thead><tr>{colOptions.map((h, i) => <th key={i}>{h || tr(`Column ${i + 1}`, `Columna ${i + 1}`)}</th>)}</tr></thead>
                 <tbody>{analysis.sample.slice(hasHeader ? 1 : 0, 9).map((r, i) => <tr key={i}>{colOptions.map((_, j) => <td key={j} className="t-footnote">{r[j]}</td>)}</tr>)}</tbody>
               </table>
             </div>
           </div>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
-            {dataRows === 0 ? <span className="hint neg" role="alert">{NO_DATA_ROWS_MESSAGE}</span> : <span className="hint">{dataRows} {dataRows === 1 ? 'row' : 'rows'} to read</span>}
-            <button className="btn btn-primary" disabled={!columns || !dateFormat || busy || dataRows === 0} onClick={() => void toReview()} data-testid="to-review" aria-busy={busy}>{busy ? <><Spinner /> Reading…</> : 'Review transactions'}</button>
+            {dataRows === 0 ? <span className="hint neg" role="alert">{NO_DATA_ROWS_MESSAGE}</span> : <span className="hint">{tr(`${dataRows} ${dataRows === 1 ? 'row' : 'rows'} to read`, `${dataRows} fila${dataRows === 1 ? '' : 's'} por leer`)}</span>}
+            <button className="btn btn-primary" disabled={!columns || !dateFormat || busy || dataRows === 0} onClick={() => void toReview()} data-testid="to-review" aria-busy={busy}>{busy ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : tr('Review transactions', 'Revisar movimientos')}</button>
           </div>
         </div>
       )}
@@ -314,19 +314,19 @@ export function ImportPage() {
       {stage === 'review' && preview && (
         <div className="stack">
           {preview.fileAlreadyImported && (
-            <div className="callout warn" role="alert"><AlertTriangle size={14} /> This file was already imported on {new Date(preview.fileAlreadyImported.importedAt).toLocaleDateString()}. Matching rows are excluded.</div>
+            <div className="callout warn" role="alert"><AlertTriangle size={14} /> {tr('This file was already imported on', 'Este archivo ya se importó el')} {new Date(preview.fileAlreadyImported.importedAt).toLocaleDateString()}{tr('. Matching rows are excluded.', '. Las filas que coinciden se excluyen.')}</div>
           )}
-          {preview.truncated && <div className="callout warn">Only the first 20,000 rows were read.</div>}
+          {preview.truncated && <div className="callout warn">{tr('Only the first 20,000 rows were read.', 'Solo se leyeron las primeras 20,000 filas.')}</div>}
           <div className="card">
             <div className="row wrap" style={{ gap: 8 }}>
-              <span className="badge accent" data-testid="import-count">{included.length} selected</span>
-              <span className="badge">{rows.length} rows read</span>
-              {rows.some((r) => r.duplicate) && <span className="badge warn">{rows.filter((r) => r.duplicate).length} possible duplicates</span>}
-              {rows.some((r) => r.confidence !== 'high') && <span className="badge warn">{rows.filter((r) => r.confidence !== 'high').length} to check</span>}
-              {preview.errors.length > 0 && <span className="badge neg">{preview.errors.length} could not be read</span>}
+              <span className="badge accent" data-testid="import-count">{tr(`${included.length} selected`, `${included.length} seleccionadas`)}</span>
+              <span className="badge">{tr(`${rows.length} rows read`, `${rows.length} filas leídas`)}</span>
+              {rows.some((r) => r.duplicate) && <span className="badge warn">{tr(`${rows.filter((r) => r.duplicate).length} possible duplicates`, `${rows.filter((r) => r.duplicate).length} posibles duplicados`)}</span>}
+              {rows.some((r) => r.confidence !== 'high') && <span className="badge warn">{tr(`${rows.filter((r) => r.confidence !== 'high').length} to check`, `${rows.filter((r) => r.confidence !== 'high').length} por revisar`)}</span>}
+              {preview.errors.length > 0 && <span className="badge neg">{tr(`${preview.errors.length} could not be read`, `${preview.errors.length} no se pudieron leer`)}</span>}
               <span className="spacer" />
-              <button className="btn btn-ghost btn-sm" onClick={() => setRows(rows.map((r) => ({ ...r, include: !(r.editKind === 'transfer' && !r.otherAccountId && !r.matchChoice) && !(hasChoice(r) && !r.matchChoice) })))}>Select all</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => setRows(rows.map((r) => ({ ...r, include: false })))}>Select none</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setRows(rows.map((r) => ({ ...r, include: !(r.editKind === 'transfer' && !r.otherAccountId && !r.matchChoice) && !(hasChoice(r) && !r.matchChoice) })))}>{tr('Select all', 'Seleccionar todo')}</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setRows(rows.map((r) => ({ ...r, include: false })))}>{tr('Select none', 'No seleccionar nada')}</button>
             </div>
           </div>
 
@@ -334,15 +334,15 @@ export function ImportPage() {
             <div className="table-wrap" style={{ maxHeight: 560 }}>
               <table className="data" data-testid="review-table">
                 <thead>
-                  <tr><th className="w-check" /><th>Date</th><th>Description</th><th>Type</th><th>Category / account</th><th>Notes</th><th className="right">Amount</th></tr>
+                  <tr><th className="w-check" /><th>{tr('Date', 'Fecha')}</th><th>{tr('Description', 'Descripción')}</th><th>{tr('Type', 'Tipo')}</th><th>{tr('Category / account', 'Categoría / cuenta')}</th><th>{tr('Notes', 'Notas')}</th><th className="right">{tr('Amount', 'Monto')}</th></tr>
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={r.rowNumber} className={r.include ? '' : 'excluded'}>
-                      <td className="w-check"><input type="checkbox" aria-label={`Import row ${r.rowNumber}`} checked={r.include} disabled={hasChoice(r)} title={hasChoice(r) ? 'Choose below which transaction this is, or that it is a different one' : undefined} onChange={(e) => setRow(i, { include: e.target.checked })} /></td>
+                      <td className="w-check"><input type="checkbox" aria-label={tr(`Import row ${r.rowNumber}`, `Importar la fila ${r.rowNumber}`)} checked={r.include} disabled={hasChoice(r)} title={hasChoice(r) ? tr('Choose below which transaction this is, or that it is a different one', 'Elige abajo qué movimiento es, o si es uno distinto') : undefined} onChange={(e) => setRow(i, { include: e.target.checked })} /></td>
                       <td className="num" style={{ whiteSpace: 'nowrap' }}>{formatShortDate(r.date)}</td>
                       <td>
-                        <div style={{ fontWeight: 500 }}>{r.merchant || <span className="faint">No description</span>}</div>
+                        <div style={{ fontWeight: 500 }}>{r.merchant || <span className="faint">{tr('No description', 'Sin descripción')}</span>}</div>
                         {r.rawDescription !== r.merchant && <div className="hint">{r.rawDescription}</div>}
                       </td>
                       {/* Phase 4A.5.18: a row confirmed as a returned card payment has no type or category to choose */}
@@ -353,15 +353,15 @@ export function ImportPage() {
                         </td>
                       ) : (<>
                       <td>
-                        <select className="select" style={{ height: 32, width: 120 }} value={r.editKind} aria-label="Type" onChange={(e) => setRow(i, { editKind: e.target.value as Row['editKind'] })}>
-                          {r.amountCents < 0 ? <option value="expense">Expense</option> : <><option value="income">Income</option><option value="refund">Refund</option></>}
-                          <option value="transfer">Transfer</option>
+                        <select className="select" style={{ height: 32, width: 120 }} value={r.editKind} aria-label={tr('Type', 'Tipo')} onChange={(e) => setRow(i, { editKind: e.target.value as Row['editKind'] })}>
+                          {r.amountCents < 0 ? <option value="expense">{tr('Expense', 'Gasto')}</option> : <><option value="income">{tr('Income', 'Ingreso')}</option><option value="refund">{tr('Refund', 'Reembolso')}</option></>}
+                          <option value="transfer">{tr('Transfer', 'Transferencia')}</option>
                         </select>
                       </td>
                       <td style={{ minWidth: 190 }}>
                         {r.editKind === 'transfer' ? (
-                          <select className="select" style={{ height: 32 }} value={r.otherAccountId} aria-label="Other account" onChange={(e) => setRow(i, { otherAccountId: e.target.value, include: !!e.target.value })}>
-                            <option value="">{r.amountCents < 0 ? 'To which account?' : 'From which account?'}</option>
+                          <select className="select" style={{ height: 32 }} value={r.otherAccountId} aria-label={tr('Other account', 'Otra cuenta')} onChange={(e) => setRow(i, { otherAccountId: e.target.value, include: !!e.target.value })}>
+                            <option value="">{r.amountCents < 0 ? tr('To which account?', '¿A qué cuenta?') : tr('From which account?', '¿Desde qué cuenta?')}</option>
                             {data.accounts.filter((a) => !a.archived && a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                           </select>
                         ) : (
@@ -371,12 +371,12 @@ export function ImportPage() {
                       </>)}
                       <td style={{ maxWidth: 260 }}>
                         <div className="row wrap" style={{ gap: 4 }}>
-                          {r.duplicate && <span className={`badge ${r.duplicate.level === 'exact' ? 'neg' : 'warn'}`} title={r.duplicate.reason}>{r.duplicate.level === 'exact' ? 'Already imported' : 'Possible duplicate'}</span>}
-                          {r.confidence === 'low' && <span className="badge neg">Check</span>}
-                          {r.repeatInFile && <span className="badge" title="The same amount, date and description appears more than once in this file. Both are kept.">Repeated</span>}
+                          {r.duplicate && <span className={`badge ${r.duplicate.level === 'exact' ? 'neg' : 'warn'}`} title={r.duplicate.reason}>{r.duplicate.level === 'exact' ? tr('Already imported', 'Ya importado') : tr('Possible duplicate', 'Posible duplicado')}</span>}
+                          {r.confidence === 'low' && <span className="badge neg">{tr('Check', 'Revisar')}</span>}
+                          {r.repeatInFile && <span className="badge" title={tr('The same amount, date and description appears more than once in this file. Both are kept.', 'El mismo monto, fecha y descripción aparece más de una vez en este archivo. Se conservan ambos.')}>{tr('Repeated', 'Repetido')}</span>}
                           {r.occurrenceMatch && (
-                            <label className={`badge ${r.occurrenceMatch.strong ? 'accent' : ''}`} style={{ cursor: 'pointer' }} data-testid={`occurrence-${r.rowNumber}`} title={r.occurrenceMatch.strong ? "Links this row to the scheduled item so it isn't counted twice in your forecast" : OCCURRENCE_WEAK_HINT}>
-                              <input type="checkbox" checked={r.linkOccurrence} onChange={(e) => setRow(i, { linkOccurrence: e.target.checked })} style={{ width: 12, height: 12, margin: 0 }} aria-label={`Row ${r.rowNumber} pays ${r.occurrenceMatch.name}`} />
+                            <label className={`badge ${r.occurrenceMatch.strong ? 'accent' : ''}`} style={{ cursor: 'pointer' }} data-testid={`occurrence-${r.rowNumber}`} title={r.occurrenceMatch.strong ? tr('Links this row to the scheduled item so it isn\'t counted twice in your forecast', 'Vincula esta fila con el elemento programado para que no se cuente dos veces en tu pronóstico') : OCCURRENCE_WEAK_HINT}>
+                              <input type="checkbox" checked={r.linkOccurrence} onChange={(e) => setRow(i, { linkOccurrence: e.target.checked })} style={{ width: 12, height: 12, margin: 0 }} aria-label={tr(`Row ${r.rowNumber} pays ${r.occurrenceMatch.name}`, `La fila ${r.rowNumber} paga ${r.occurrenceMatch.name}`)} />
                               <Link2 size={11} /> {r.occurrenceMatch.strong ? r.occurrenceMatch.name : OCCURRENCE_WEAK_BADGE(r.occurrenceMatch.name)}
                             </label>
                           )}
@@ -400,7 +400,7 @@ export function ImportPage() {
                             );
                           };
                           return (
-                            <div role="radiogroup" aria-label={`Row ${r.rowNumber}: ${live.length ? MATCH_CHOICE_TITLE : STATEMENT_RETURN_TITLE}`} className="stack" style={{ gap: 2, marginTop: 6 }} data-testid={`match-choice-${r.rowNumber}`}>
+                            <div role="radiogroup" aria-label={tr(`Row ${r.rowNumber}: ${live.length ? MATCH_CHOICE_TITLE : STATEMENT_RETURN_TITLE}`, `Fila ${r.rowNumber}: ${live.length ? MATCH_CHOICE_TITLE : STATEMENT_RETURN_TITLE}`)} className="stack" style={{ gap: 2, marginTop: 6 }} data-testid={`match-choice-${r.rowNumber}`}>
                               <strong style={{ fontSize: 'var(--fs-xs)' }}>{live.length ? MATCH_CHOICE_TITLE : STATEMENT_RETURN_TITLE}</strong>
                               {views.filter((v) => !v.stale).map(option)}
                               {views.some((v) => v.stale) && <div className="hint warn" style={{ marginTop: 4 }} data-testid={`match-stale-${r.rowNumber}`}>{MATCH_STALE_TITLE(MATCH_WINDOWS.pending.daysAfter)}</div>}
@@ -431,25 +431,25 @@ export function ImportPage() {
 
           {preview.errors.length > 0 && (
             <details className="card">
-              <summary className="t-headline" style={{ cursor: 'pointer' }}>{preview.errors.length} rows could not be read (not imported)</summary>
+              <summary className="t-headline" style={{ cursor: 'pointer' }}>{tr(`${preview.errors.length} rows could not be read (not imported)`, `${preview.errors.length} filas no se pudieron leer (no se importan)`)}</summary>
               <div className="list" style={{ marginTop: 10 }}>
-                {preview.errors.map((e) => <div key={e.rowNumber} className="kv"><span className="t-footnote">Line {e.rowNumber}: <span className="faint">{e.raw}</span></span><span className="t-footnote neg">{e.reason}</span></div>)}
+                {preview.errors.map((e) => <div key={e.rowNumber} className="kv"><span className="t-footnote">{tr('Line', 'Línea')} {e.rowNumber}: <span className="faint">{e.raw}</span></span><span className="t-footnote neg">{e.reason}</span></div>)}
               </div>
             </details>
           )}
 
           {recon && (
             <div className="card" data-testid="reconciliation">
-              <h2 className="t-headline">Balance check</h2>
+              <h2 className="t-headline">{tr('Balance check', 'Revisión del saldo')}</h2>
               {recon.note ? <p className="t-callout muted">{recon.note}</p> : (
                 <>
                   <div className="facts" style={{ borderTop: 0, marginTop: 8, paddingTop: 0 }}>
-                    <div><div className="k">Statement balance on {formatShortDate(recon.statementDate)}</div><div className="v"><Money cents={recon.statementBalanceCents} currency={cur} /></div></div>
-                    <div><div className="k">Clarity's posted balance after this import</div><div className="v"><Money cents={recon.appBalanceCents} currency={cur} /></div></div>
-                    <div><div className="k">Difference</div><div className={`v ${recon.differenceCents ? 'warn' : 'pos'}`}>{recon.differenceCents === 0 ? <><CheckCircle2 size={14} /> Matches</> : <Money cents={recon.differenceCents} currency={cur} sign="always" />}</div></div>
+                    <div><div className="k">{tr(`Statement balance on ${formatShortDate(recon.statementDate)}`, `Saldo del estado de cuenta al ${formatShortDate(recon.statementDate)}`)}</div><div className="v"><Money cents={recon.statementBalanceCents} currency={cur} /></div></div>
+                    <div><div className="k">{tr('Clarity\'s posted balance after this import', 'Saldo procesado en Clarity después de esta importación')}</div><div className="v"><Money cents={recon.appBalanceCents} currency={cur} /></div></div>
+                    <div><div className="k">{tr('Difference', 'Diferencia')}</div><div className={`v ${recon.differenceCents ? 'warn' : 'pos'}`}>{recon.differenceCents === 0 ? <><CheckCircle2 size={14} /> {tr('Matches', 'Coincide')}</> : <Money cents={recon.differenceCents} currency={cur} sign="always" />}</div></div>
                   </div>
-                  {recon.runningBalanceConsistent === false && <p className="t-footnote warn">The file's running balance doesn't agree with its amounts. Check the “money out” setting.</p>}
-                  <p className="t-footnote muted">Like the statement, this leaves out items still pending in Clarity.</p>
+                  {recon.runningBalanceConsistent === false && <p className="t-footnote warn">{tr('The file\'s running balance doesn\'t agree with its amounts. Check the “money out” setting.', 'El saldo acumulado del archivo no coincide con sus montos. Revisa el ajuste de “dinero que sale”.')}</p>}
+                  <p className="t-footnote muted">{tr('Like the statement, this leaves out items still pending in Clarity.', 'Igual que el estado de cuenta, esto deja fuera lo que sigue pendiente en Clarity.')}</p>
                   {reconPending.length > 0 && (
                     <div className="callout warn" data-testid="import-pending-match" role="alert">
                       <strong>{PENDING_MATCH_TITLE}</strong>
@@ -458,9 +458,9 @@ export function ImportPage() {
                         {reconPending.map((t) => (
                           <li key={t.id}>
                             <span>{formatShortDate(t.date)}</span>
-                            <span>{t.merchant || 'Pending'} · {t.kind} · pending</span>
+                            <span>{tr(`${t.merchant || 'Pending'} · ${t.kind} · pending`, `${t.merchant || 'Pendiente'} · ${({ expense: 'gasto', income: 'ingreso', refund: 'reembolso', transfer: 'transferencia', adjustment: 'ajuste' } as Record<string, string>)[t.kind] ?? t.kind} · pendiente`)}</span>
                             <span className="num"><Money cents={t.amountCents} currency={cur} sign="always" /></span>
-                            {rowFor(t.id) ? <span className="hint">resolve it in row {rowFor(t.id)!.rowNumber} above</span> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: 'Marked posted' })} aria-label={`Mark ${t.merchant || 'pending item'} posted`}>Mark posted</button>}
+                            {rowFor(t.id) ? <span className="hint">{tr(`resolve it in row ${rowFor(t.id)!.rowNumber} above`, `resuélvelo en la fila ${rowFor(t.id)!.rowNumber} de arriba`)}</span> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} aria-label={tr(`Mark ${t.merchant || 'pending item'} posted`, `Marcar ${t.merchant || 'el elemento pendiente'} como procesado`)}>{tr('Mark posted', 'Marcar como procesado')}</button>}
                           </li>
                         ))}
                       </ul>
@@ -470,7 +470,7 @@ export function ImportPage() {
                   {recon.differenceCents !== 0 && (
                     <label className="check" style={{ marginTop: 12 }}>
                       <input type="checkbox" checked={applyAdj && (reconPending.length === 0 || reconUnrelated)} disabled={reconPending.length > 0 && !reconUnrelated} onChange={(e) => setApplyAdj(e.target.checked)} />
-                      <span>Record a balance adjustment of <Money cents={recon.differenceCents} currency={cur} sign="always" /> so this account matches the statement. <span className="hint">Usually caused by transactions from before you started using Clarity, or rows you excluded.</span></span>
+                      <span>{tr('Record a balance adjustment of', 'Registrar un ajuste de saldo de')} <Money cents={recon.differenceCents} currency={cur} sign="always" /> {tr('so this account matches the statement.', 'para que esta cuenta coincida con el estado de cuenta.')} <span className="hint">{tr('Usually caused by transactions from before you started using Clarity, or rows you excluded.', 'Suele deberse a movimientos de antes de empezar a usar Clarity, o a filas que excluiste.')}</span></span>
                     </label>
                   )}
                 </>
@@ -479,7 +479,7 @@ export function ImportPage() {
           )}
 
           <div className="row" style={{ justifyContent: 'flex-end' }}>
-            {transferBlocking.length > 0 && <span className="t-footnote warn">Choose the other account for {transferBlocking.length} transfer{transferBlocking.length > 1 ? 's' : ''}.</span>}
+            {transferBlocking.length > 0 && <span className="t-footnote warn">{tr(`Choose the other account for ${transferBlocking.length} transfer${transferBlocking.length > 1 ? 's' : ''}.`, `Elige la otra cuenta para ${transferBlocking.length > 1 ? `${transferBlocking.length} transferencias` : '1 transferencia'}.`)}</span>}
             {pairBlocking.length > 0 && <span className="t-footnote warn" data-testid="pair-blocking">{pairBlocking.map((r) => paymentRowProblem(r)).join(' ')}</span>}
             <button className="btn btn-primary btn-lg" disabled={busy || included.length === 0 || blocking.length > 0} onClick={() => void commit()} data-testid="commit-import" aria-busy={busy}>
               {busy && <Spinner />}{IMPORT_BUTTON(included.filter((r) => !linked(r) && !returnOf(r)).length, included.filter(linked).length, included.filter((r) => !!returnOf(r)).length)}
@@ -491,12 +491,12 @@ export function ImportPage() {
       {stage === 'done' && result && (
         <div className="card empty" data-testid="import-done">
           <div className="ico" style={{ background: 'var(--c-positive-soft)', color: 'var(--c-positive)' }}><CheckCircle2 size={26} /></div>
-          <div className="t-title2">Import complete</div>
+          <div className="t-title2">{tr('Import complete', 'Importación completa')}</div>
           {(() => { const b = data.importBatches.find((x) => x.id === result.batchId); return b ? <div className="t-callout" data-testid="import-result">{describeImportResult(b)}</div> : null; })()}
-          <div className="t-callout">Your balances and forecast are updated. The statement file was not kept.</div>
+          <div className="t-callout">{tr('Your balances and forecast are updated. The statement file was not kept.', 'Tus saldos y tu pronóstico están actualizados. El archivo del estado de cuenta no se guardó.')}</div>
           <div className="row" style={{ marginTop: 8 }}>
-            <button className="btn btn-secondary" onClick={async () => { const msg = describeImportUndo(data, result.batchId); const r = await run((ctx) => undoImport(ctx, result.batchId)); if (r.ok) { toast({ message: msg }); setStage('choose'); } else toast({ message: r.errors.map((e) => e.message).join(' ') }); }}>Undo import</button>
-            <button className="btn btn-primary" onClick={() => navigate('/transactions')}>View transactions</button>
+            <button className="btn btn-secondary" onClick={async () => { const msg = describeImportUndo(data, result.batchId); const r = await run((ctx) => undoImport(ctx, result.batchId)); if (r.ok) { toast({ message: msg }); setStage('choose'); } else toast({ message: r.errors.map((e) => e.message).join(' ') }); }}>{tr('Undo import', 'Deshacer importación')}</button>
+            <button className="btn btn-primary" onClick={() => navigate('/transactions')}>{tr('View transactions', 'Ver movimientos')}</button>
           </div>
         </div>
       )}
@@ -513,15 +513,15 @@ export function ImportHistory() {
   if (batches.length === 0) return null;
   return (
     <div>
-      <h3 className="t-headline" style={{ marginTop: 8 }}>Import history</h3>
+      <h3 className="t-headline" style={{ marginTop: 8 }}>{tr('Import history', 'Historial de importaciones')}</h3>
       <div className="list">
         {batches.map((b) => (
           <div key={b.id} className="kv">
             <div>
-              <div className="t-callout" style={{ fontWeight: 500 }}>{b.fileName} {b.undoneAt && <span className="badge">Undone</span>}</div>
-              <div className="hint">{new Date(b.importedAt).toLocaleString()} · {data.accounts.find((a) => a.id === b.accountId)?.name} · {describeImportResult(b)} · {b.counts.excluded} excluded, {b.counts.errors} unreadable</div>
+              <div className="t-callout" style={{ fontWeight: 500 }}>{b.fileName} {b.undoneAt && <span className="badge">{tr('Undone', 'Deshecha')}</span>}</div>
+              <div className="hint">{tr(`${new Date(b.importedAt).toLocaleString()} · ${data.accounts.find((a) => a.id === b.accountId)?.name} · ${describeImportResult(b)} · ${b.counts.excluded} excluded, ${b.counts.errors} unreadable`, `${new Date(b.importedAt).toLocaleString()} · ${data.accounts.find((a) => a.id === b.accountId)?.name} · ${describeImportResult(b)} · ${b.counts.excluded} excluidas, ${b.counts.errors} ilegibles`)}</div>
             </div>
-            {!b.undoneAt && <button className="btn btn-secondary btn-sm" onClick={async () => { const msg = describeImportUndo(data, b.id); const r = await run((ctx) => undoImport(ctx, b.id)); toast({ message: r.ok ? msg : r.errors.map((e) => e.message).join(' ') }); }}>Undo</button>}
+            {!b.undoneAt && <button className="btn btn-secondary btn-sm" onClick={async () => { const msg = describeImportUndo(data, b.id); const r = await run((ctx) => undoImport(ctx, b.id)); toast({ message: r.ok ? msg : r.errors.map((e) => e.message).join(' ') }); }}>{tr('Undo', 'Deshacer')}</button>}
           </div>
         ))}
       </div>

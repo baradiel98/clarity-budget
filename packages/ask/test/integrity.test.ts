@@ -54,6 +54,14 @@ describe('validateResponse rejects tampered answers', () => {
     }
     const ok = clone(spending()); ok.caveats.push('Nothing was saved: this What-if was calculated on a temporary copy of your data.');
     expect(validateResponse(ok, data).ok).toBe(true);
+    // Phase 20b: the same claims in Spanish are rejected; the Spanish "nothing was saved" wording is not a claim
+    for (const claim of ['He guardado esta compra.', 'Tu transferencia ha sido programada.', 'Listo.', 'Clarity registró el pago.', 'Se guardó el pago.', 'Ya quedó registrado.']) {
+      const r = clone(spending()); r.caveats.push(claim); rejects(r, /claims an action was completed/);
+    }
+    for (const safe of ['No se guardó nada: esta simulación se calculó en una copia temporal de tus datos.', 'Hipotético. No se guardó nada.', 'No se registró nada.', '1 suscripción programada en Planificación.']) {
+      const r = clone(spending()); r.caveats.push(safe);
+      expect([safe, validateResponse(r, data).ok]).toEqual([safe, true]);
+    }
   });
   it('ask() never returns an answer that fails validation', () => {
     const broken: WorkspaceData = { ...data, transactions: data.transactions.filter((t) => t.id !== 't2') };

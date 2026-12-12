@@ -13,8 +13,7 @@ import {
   centsToDecimalString, formatCents, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, parseAmountInput, transferStatusOptions, TRANSFER_STATUS_HINT,
   TRANSFER_STATUS_LABEL, WHATIF_ADD, WHATIF_AFTER, WHATIF_BADGE, WHATIF_BANNER, WHATIF_BEFORE, WHATIF_CALCULATING, WHATIF_DISCARD_CONFIRM, WHATIF_EMPTY,
   WHATIF_INVALID, WHATIF_INVALID_WHY, WHATIF_INVOLVES, WHATIF_NO_CHANGED_DAYS, WHATIF_OUTSIDE, WHATIF_PENDING_INCOME, WHATIF_PLANNED_HINT, WHATIF_START_OVER,
-  WHATIF_START_OVER_CONFIRM, WHATIF_TITLE, WHATIF_TODAY_START, WHATIF_TODAY_START_NOTE, type ISODate, type TransferSettlementChoice, type WorkspaceData,
-} from '@clarity/shared';
+  WHATIF_START_OVER_CONFIRM, WHATIF_TITLE, WHATIF_TODAY_START, WHATIF_TODAY_START_NOTE, type ISODate, type TransferSettlementChoice, type WorkspaceData, tr } from '@clarity/shared';
 import { setExplain, takeWhatIfSeed } from '../src/state/nav';
 import { useHandoffOnce } from '../src/state/ask';
 import { HANDOFF_FILLED } from '@clarity/ask';
@@ -68,8 +67,8 @@ export default function WhatIfScreen() {
   const [leaving, setLeaving] = useState(false);
   usePreventRemove(edits.length > 0 && !leaving, ({ repeat }) => {
     Alert.alert(WHATIF_DISCARD_CONFIRM, undefined, [
-      { text: 'Keep', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: () => { setLeaving(true); repeat(); } },
+      { text: tr('Keep', 'Conservar'), style: 'cancel' },
+      { text: tr('Discard', 'Descartar'), style: 'destructive', onPress: () => { setLeaving(true); repeat(); } },
     ]);
   });
 
@@ -118,7 +117,7 @@ export default function WhatIfScreen() {
   const close = () => router.back();
   const startOver = () => {
     if (editsRef.current.length < 2) { commit([]); calculate([]); return; }
-    Alert.alert(WHATIF_START_OVER_CONFIRM, undefined, [{ text: 'Cancel', style: 'cancel' }, { text: WHATIF_START_OVER, style: 'destructive', onPress: () => { commit([]); calculate([]); } }]);
+    Alert.alert(WHATIF_START_OVER_CONFIRM, undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: WHATIF_START_OVER, style: 'destructive', onPress: () => { commit([]); calculate([]); } }]);
   };
   const remove = (id: string) => { const next = editsRef.current.filter((x) => x.id !== id); commit(next); calculate(next); };
 
@@ -134,7 +133,7 @@ export default function WhatIfScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }} testID="whatif">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-        <LinkButton title="Close" color="textSecondary" onPress={close} testID="whatif-close" />
+        <LinkButton title={tr('Close', 'Cerrar')} color="textSecondary" onPress={close} testID="whatif-close" />
         <T variant="headline" accessibilityRole="header">{WHATIF_TITLE}</T>
         {edits.length ? <LinkButton title={WHATIF_START_OVER} color="textSecondary" onPress={startOver} testID="whatif-start-over" /> : <View style={{ width: 60 }} />}
       </View>
@@ -144,7 +143,7 @@ export default function WhatIfScreen() {
           <T variant="footnote" style={{ fontFamily: FONT.medium }}>{WHATIF_BANNER}</T>
         </View>
 
-        <Card title={`Changes (${edits.length})`} right={<Button small title={WHATIF_ADD} onPress={() => setForm({ kind: null })} testID="whatif-add" />}>
+        <Card title={tr(`Changes (${edits.length})`, `Cambios (${edits.length})`)} right={<Button small title={WHATIF_ADD} onPress={() => setForm({ kind: null })} testID="whatif-add" />}>
           {edits.length === 0 ? <T color="textSecondary" testID="whatif-empty">{WHATIF_EMPTY}</T> : edits.map((e) => {
             const d = describeEdit(e, data);
             const errs = invalid ? Object.values(issuesByField(invalid, e.id)) : [];
@@ -156,15 +155,15 @@ export default function WhatIfScreen() {
                 {pendingMoneyIn(e, today) && <T variant="footnote" color="textSecondary" testID="whatif-pending-note">{WHATIF_PENDING_INCOME}</T>}
                 {errs.map((m) => <T key={m} variant="footnote" color="negative" testID="whatif-card-error">{m}</T>)}
                 <View style={{ flexDirection: 'row', gap: 20, marginTop: 4, minHeight: 36, alignItems: 'center' }}>
-                  <LinkButton title="Edit" accessibilityLabel={`Edit ${d.title}`} onPress={() => setForm({ kind: e.kind, edit: e })} testID="whatif-edit" />
-                  <LinkButton title="Remove" color="negative" accessibilityLabel={`Remove ${d.title}`} onPress={() => remove(e.id)} testID="whatif-remove" />
+                  <LinkButton title={tr('Edit', 'Editar')} accessibilityLabel={tr(`Edit ${d.title}`, `Editar ${d.title}`)} onPress={() => setForm({ kind: e.kind, edit: e })} testID="whatif-edit" />
+                  <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove ${d.title}`, `Quitar ${d.title}`)} onPress={() => remove(e.id)} testID="whatif-remove" />
                 </View>
               </View>
             );
           })}
         </Card>
 
-        <Card title={edits.length ? `${WHATIF_BEFORE} vs ${WHATIF_AFTER.toLowerCase()}` : 'Your forecast now'}>
+        <Card title={edits.length ? tr(`${WHATIF_BEFORE} vs ${WHATIF_AFTER.toLowerCase()}`, `${WHATIF_BEFORE} contra ${WHATIF_AFTER.toLowerCase()}`) : tr('Your forecast now', 'Tu pronóstico ahora')}>
           {busy && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }} testID="whatif-busy"><ActivityIndicator /><T color="textSecondary">{WHATIF_CALCULATING}</T></View>}
           {invalid && !busy && (
             <View testID="whatif-invalid" accessibilityRole="alert" style={{ backgroundColor: c.negativeSoft, borderRadius: 12, padding: 12, gap: 4 }}>
@@ -175,9 +174,9 @@ export default function WhatIfScreen() {
           {!current && !invalid && !busy && <T color="textSecondary">{WHATIF_CALCULATING}</T>}
           {current && !result && (
             <View testID="whatif-baseline" style={{ gap: 6 }}>
-              <Line label="Safe to Spend"><Money cents={current.baseline.safeToSpend.cents} currency={cur} /></Line>
-              <Line label="Lowest point"><Money cents={current.baseline.safeToSpend.lowPoint.cents} currency={cur} /></Line>
-              <Line label="Month-end"><Money cents={current.baseline.dashboard.monthEnd.cents} currency={cur} /></Line>
+              <Line label={tr('Safe to Spend', 'Disponible para gastar')}><Money cents={current.baseline.safeToSpend.cents} currency={cur} /></Line>
+              <Line label={tr('Lowest point', 'Punto más bajo')}><Money cents={current.baseline.safeToSpend.lowPoint.cents} currency={cur} /></Line>
+              <Line label={tr('Month-end', 'Fin de mes')}><Money cents={current.baseline.dashboard.monthEnd.cents} currency={cur} /></Line>
             </View>
           )}
           {ok && <Results r={ok} edits={edits} today={today} currency={cur} scope={scope} setScope={setScope} />}
@@ -240,16 +239,16 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
           <T style={{ fontFamily: x.changed ? FONT.semibold : FONT.medium }} color={x.changed ? 'text' : 'textSecondary'}>{x.label}</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Cell label={WHATIF_BEFORE}><View testID="before"><Fig v={x.before} currency={currency} /></View></Cell>
-            <Cell label={`With changes (${WHATIF_BADGE})`} tint><View testID="after"><Fig v={x.after} currency={currency} strong /></View></Cell>
-            <Cell label="Change"><View testID="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" variant="callout" color={x.deltaCents < 0 ? 'negative' : 'text'} /> : <T variant="footnote" color="textSecondary">{x.changed ? 'Changed' : 'No change'}</T>}</View></Cell>
+            <Cell label={tr(`With changes (${WHATIF_BADGE})`, `Con cambios (${WHATIF_BADGE})`)} tint><View testID="after"><Fig v={x.after} currency={currency} strong /></View></Cell>
+            <Cell label={tr('Change', 'Cambio')}><View testID="delta">{x.deltaCents !== undefined ? <Money cents={x.deltaCents} currency={currency} sign="always" variant="callout" color={x.deltaCents < 0 ? 'negative' : 'text'} /> : <T variant="footnote" color="textSecondary">{x.changed ? tr('Changed', 'Cambió') : tr('No change', 'Sin cambio')}</T>}</View></Cell>
           </View>
           {(() => {
             // each version's own explanation of this very figure (review F1)
             const now = rowExplanation(x.key, r.baseline), withChanges = rowExplanation(x.key, r.scenario);
             return (now || withChanges) && (
               <View style={{ flexDirection: 'row', gap: 16 }}>
-                {now && <LinkButton title="Why now?" onPress={() => showExplain(now)} testID={`whatif-why-now-${x.key}`} />}
-                {withChanges && <LinkButton title="Why with changes?" onPress={() => showExplain(whatIfExplanation(withChanges))} testID={`whatif-why-${x.key}`} />}
+                {now && <LinkButton title={tr('Why now?', '¿Por qué ahora?')} onPress={() => showExplain(now)} testID={`whatif-why-now-${x.key}`} />}
+                {withChanges && <LinkButton title={tr('Why with changes?', '¿Por qué con los cambios?')} onPress={() => showExplain(whatIfExplanation(withChanges))} testID={`whatif-why-${x.key}`} />}
               </View>
             );
           })()}
@@ -259,16 +258,16 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
       {/* Visual V4: what the changes would cause comes before the day-by-day list */}
       {(w.added.length > 0 || w.removed.length > 0 || w.changed.length > 0) && (
         <View testID="whatif-warnings" style={{ gap: 8 }}>
-          <T variant="headline" accessibilityRole="header">Warnings</T>
-          {w.added.length > 0 && <T variant="footnote" color="textTertiary">New with these changes</T>}
+          <T variant="headline" accessibilityRole="header">{tr('Warnings', 'Alertas')}</T>
+          {w.added.length > 0 && <T variant="footnote" color="textTertiary">{tr('New with these changes', 'Nuevas con estos cambios')}</T>}
           {w.added.map((x) => (
             <View key={x.warning.id} style={{ gap: 4 }}>
               {x.involvesWhatIf && <WhatIfTag label={WHATIF_INVOLVES} testID="whatif-involves" />}
               <WarningList warnings={[x.warning]} currency={currency} />
             </View>
           ))}
-          {w.removed.length > 0 && <><T variant="footnote" color="textTertiary">Would clear</T><WarningList warnings={w.removed} currency={currency} /></>}
-          {w.changed.length > 0 && <T variant="footnote" color="textTertiary">Would change</T>}
+          {w.removed.length > 0 && <><T variant="footnote" color="textTertiary">{tr('Would clear', 'Desaparecerían')}</T><WarningList warnings={w.removed} currency={currency} /></>}
+          {w.changed.length > 0 && <T variant="footnote" color="textTertiary">{tr('Would change', 'Cambiarían')}</T>}
           {w.changed.map((x) => (
             <View key={x.after.id} style={{ gap: 4 }}>
               {x.involvesWhatIf && <WhatIfTag label={WHATIF_INVOLVES} testID="whatif-involves" />}
@@ -278,7 +277,7 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
           ))}
         </View>
       )}
-      <T variant="headline" accessibilityRole="header">Days that change</T>
+      <T variant="headline" accessibilityRole="header">{tr('Days that change', 'Días que cambian')}</T>
       {choices.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} testID="whatif-scope">
           <Chip label={LEDGER_ALL_CASH} on={scopeId === 'cash'} onPress={() => setScope('cash')} />
@@ -287,9 +286,9 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
       )}
       {start.before !== null && (start.whatIfToday > 0 || start.before !== start.after) && (
         <View testID="whatif-today-start" style={{ gap: 2 }}>
-          <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{WHATIF_TODAY_START}{isCard ? ' (owed)' : ''}</T>
-          <Line label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="start-before"><Money cents={isCard ? -start.before : start.before} currency={ledgerCur} /></View></Line>
-          <Line label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`}><View testID="start-after"><Money cents={isCard ? -(start.after ?? start.before) : (start.after ?? start.before)} currency={ledgerCur} /></View></Line>
+          <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{WHATIF_TODAY_START}{isCard ? tr(' (owed)', ' (adeudado)') : ''}</T>
+          <Line label={isCard ? tr(`${WHATIF_BEFORE} · owed`, `${WHATIF_BEFORE} · adeudado`) : WHATIF_BEFORE}><View testID="start-before"><Money cents={isCard ? -start.before : start.before} currency={ledgerCur} /></View></Line>
+          <Line label={`${isCard ? tr('Owed with changes', 'Adeudado con cambios') : tr('With changes', 'Con cambios')} (${WHATIF_BADGE})`}><View testID="start-after"><Money cents={isCard ? -(start.after ?? start.before) : (start.after ?? start.before)} currency={ledgerCur} /></View></Line>
           {start.whatIfToday > 0 && <T variant="footnote" color="textSecondary">{WHATIF_TODAY_START_NOTE(start.whatIfToday)}</T>}
         </View>
       )}
@@ -300,17 +299,17 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                 <T style={{ fontFamily: FONT.medium }}>{formatWeekdayDate(d.date)}</T>
                 <View style={{ flexDirection: 'row', gap: 16 }}>
-                  {d.before !== null && <LinkButton title="Now" accessibilityLabel={`Day details now: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.baseline, d.date, false)} />}
-                  {d.after !== null && <LinkButton title="With changes" accessibilityLabel={`Day details with these changes: ${formatWeekdayDate(d.date)}`} onPress={() => dayEx(r.scenario, d.date, true)} testID="whatif-day-details" />}
+                  {d.before !== null && <LinkButton title={tr('Now', 'Ahora')} accessibilityLabel={tr(`Day details now: ${formatWeekdayDate(d.date)}`, `Detalles del día ahora: ${formatWeekdayDate(d.date)}`)} onPress={() => dayEx(r.baseline, d.date, false)} />}
+                  {d.after !== null && <LinkButton title={tr('With changes', 'Con cambios')} accessibilityLabel={tr(`Day details with these changes: ${formatWeekdayDate(d.date)}`, `Detalles del día con estos cambios: ${formatWeekdayDate(d.date)}`)} onPress={() => dayEx(r.scenario, d.date, true)} testID="whatif-day-details" />}
                 </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Cell label={isCard ? `${WHATIF_BEFORE} · owed` : WHATIF_BEFORE}><View testID="before">{d.before === null ? <T variant="footnote" color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} variant="callout" color={!isCard && d.before < 0 ? 'negative' : 'textSecondary'} />}</View></Cell>
-                <Cell label={`${isCard ? 'Owed with changes' : 'With changes'} (${WHATIF_BADGE})`} tint><View testID="after">{d.after === null ? <T variant="footnote" color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} color={!isCard && d.after < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} />}</View></Cell>
+                <Cell label={isCard ? tr(`${WHATIF_BEFORE} · owed`, `${WHATIF_BEFORE} · adeudado`) : WHATIF_BEFORE}><View testID="before">{d.before === null ? <T variant="footnote" color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.before : d.before} currency={ledgerCur} variant="callout" color={!isCard && d.before < 0 ? 'negative' : 'textSecondary'} />}</View></Cell>
+                <Cell label={`${isCard ? tr('Owed with changes', 'Adeudado con cambios') : tr('With changes', 'Con cambios')} (${WHATIF_BADGE})`} tint><View testID="after">{d.after === null ? <T variant="footnote" color="textSecondary">{WHATIF_OUTSIDE}</T> : <Money cents={isCard ? -d.after : d.after} currency={ledgerCur} color={!isCard && d.after < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} />}</View></Cell>
               </View>
             </View>
           ))}
-          {days.length > DAYS_SHOWN && <LinkButton title={allDays ? `Show the first ${DAYS_SHOWN} days` : `Show all ${days.length} days that change`} onPress={() => setAllDays((v) => !v)} testID="whatif-days-toggle" />}
+          {days.length > DAYS_SHOWN && <LinkButton title={allDays ? tr(`Show the first ${DAYS_SHOWN} days`, `Mostrar los primeros ${DAYS_SHOWN} días`) : tr(`Show all ${days.length} days that change`, `Mostrar los ${days.length} días que cambian`)} onPress={() => setAllDays((v) => !v)} testID="whatif-days-toggle" />}
         </View>
       )}
 
@@ -323,7 +322,7 @@ function Chooser({ onPick, onCancel }: { onPick: (k: WhatIfKind) => void; onCanc
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-        <LinkButton title="Cancel" color="textSecondary" onPress={onCancel} />
+        <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={onCancel} />
         <T variant="headline" accessibilityRole="header">{WHATIF_ADD}</T>
         <View style={{ width: 60 }} />
       </View>
@@ -385,28 +384,28 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }} testID="whatif-form">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-        <LinkButton title="Cancel" color="textSecondary" onPress={onCancel} />
-        <T variant="headline" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{edit && !isNew ? 'Edit' : 'Add'}: {whatIfKindLabel(kind)}</T>
+        <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={onCancel} />
+        <T variant="headline" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{edit && !isNew ? tr('Edit', 'Editar') : tr('Add', 'Agregar')}: {whatIfKindLabel(kind)}</T>
         <View style={{ width: 50 }} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}><WhatIfTag label={WHATIF_BADGE} /><T variant="footnote" color="textSecondary">Nothing is saved: this change exists only here.</T></View>
-        {isNew && <T variant="footnote" color="textTertiary" testID="whatif-handoff-note">{HANDOFF_FILLED} Tap Add change to try it.</T>}
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}><WhatIfTag label={WHATIF_BADGE} /><T variant="footnote" color="textSecondary">{tr('Nothing is saved: this change exists only here.', 'No se guarda nada: este cambio solo existe aquí.')}</T></View>
+        {isNew && <T variant="footnote" color="textTertiary" testID="whatif-handoff-note">{tr(`${HANDOFF_FILLED} Tap Add change to try it.`, `${HANDOFF_FILLED} Toca Agregar cambio para probarlo.`)}</T>}
         {others.map((i) => <T key={i.editId + i.field} variant="footnote" color="negative" accessibilityRole="alert">{i.message}</T>)}
         {errs.internal && <T variant="footnote" color="negative" accessibilityRole="alert">{errs.internal}</T>}
         {!isOcc && <>
-          <Field label="Amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="Amount" testID="whatif-amount" /><AmountNote text={amount} currency={acctCur} /></Field>
-          <Field label={kind === 'transfer' ? 'From' : kind === 'income' ? 'Into' : 'Pay with'} error={errs.accountId ?? errs.fromAccountId}>
+          <Field label={tr('Amount', 'Monto')} error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel={tr('Amount', 'Monto')} testID="whatif-amount" /><AmountNote text={amount} currency={acctCur} /></Field>
+          <Field label={kind === 'transfer' ? tr('From', 'De') : kind === 'income' ? tr('Into', 'Hacia') : tr('Pay with', 'Pagar con')} error={errs.accountId ?? errs.fromAccountId}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{active.map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => changeFrom(a.id)} />)}</ScrollView>
           </Field>
-          {kind === 'transfer' && <Field label="To" error={errs.toAccountId}>
+          {kind === 'transfer' && <Field label={tr('To', 'A')} error={errs.toAccountId}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{active.filter((a) => a.id !== accountId).map((a) => <Chip key={a.id} label={a.name} on={a.id === toAccountId} onPress={() => setToAccountId(a.id)} />)}</ScrollView>
           </Field>}
-          <Field label="Date" error={errs.date} hint={!isToday ? WHATIF_PLANNED_HINT(formatShortDate(date)) : undefined}><DateField label="Date" value={date} minimum={today} maximum={windowEnd} onChange={setDate} testID="whatif-date" /></Field>
-          <Field label="What is it? (optional)" error={errs.label}><Input value={label} onChangeText={setLabel} accessibilityLabel="What is it? (optional)" testID="whatif-label" /></Field>
+          <Field label={tr('Date', 'Fecha')} error={errs.date} hint={!isToday ? WHATIF_PLANNED_HINT(formatShortDate(date)) : undefined}><DateField label={tr('Date', 'Fecha')} value={date} minimum={today} maximum={windowEnd} onChange={setDate} testID="whatif-date" /></Field>
+          <Field label={tr('What is it? (optional)', '¿Qué es? (opcional)')} error={errs.label}><Input value={label} onChangeText={setLabel} accessibilityLabel={tr('What is it? (optional)', '¿Qué es? (opcional)')} testID="whatif-label" /></Field>
           {isToday && kind !== 'transfer' && (
-            <Field label="Status" error={errs.status}>
-              <View testID="whatif-status"><Segmented label="Status" value={status} options={[{ value: 'confirmed', label: 'Posted' }, { value: 'pending', label: 'Pending' }]} onChange={setStatus} /></View>
+            <Field label={tr('Status', 'Estado')} error={errs.status}>
+              <View testID="whatif-status"><Segmented label={tr('Status', 'Estado')} value={status} options={[{ value: 'confirmed', label: tr('Posted', 'Procesado') }, { value: 'pending', label: tr('Pending', 'Pendiente') }]} onChange={setStatus} /></View>
             </Field>
           )}
           {isToday && kind === 'transfer' && (
@@ -416,9 +415,9 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
           )}
           {isToday && kind === 'income' && status === 'pending' && <T variant="footnote" color="textSecondary">{WHATIF_PENDING_INCOME}</T>}
         </>}
-        {isOcc && (choices.length === 0 ? <T color="textSecondary" testID="whatif-no-occurrences">No scheduled items from today through {formatShortDate(windowEnd)} can be changed.</T> : <>
-          <Field label="Scheduled item" error={errs.occurrence}>
-            <View testID="whatif-occurrence" accessibilityRole="radiogroup" accessibilityLabel="Scheduled item" style={{ gap: 6 }}>
+        {isOcc && (choices.length === 0 ? <T color="textSecondary" testID="whatif-no-occurrences">{tr(`No scheduled items from today through ${formatShortDate(windowEnd)} can be changed.`, `No hay elementos programados de hoy al ${formatShortDate(windowEnd)} que se puedan cambiar.`)}</T> : <>
+          <Field label={tr('Scheduled item', 'Elemento programado')} error={errs.occurrence}>
+            <View testID="whatif-occurrence" accessibilityRole="radiogroup" accessibilityLabel={tr('Scheduled item', 'Elemento programado')} style={{ gap: 6 }}>
               {choices.map((o) => {
                 const ex = realExceptionOf(data, o);
                 const on = key(o.recurringId, o.originalDate) === occ;
@@ -427,16 +426,16 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
                   <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { setOcc(key(o.recurringId, o.originalDate)); if (!edit) setNewDate(o.date); }} testID="whatif-occurrence-option"
                     style={{ padding: 12, borderRadius: 10, borderWidth: 1, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accentSoft : c.surface }}>
                     <T style={{ fontFamily: on ? FONT.semibold : FONT.regular }}>{`${o.name} · ${formatShortDate(o.date)}${amt}`}</T>
-                    {ex && <T variant="footnote" color="textSecondary">Already {ex.action === 'move' ? 'moved' : ex.action === 'override' ? 'amount changed' : 'changed'} in your plan; this replaces it only here.</T>}
+                    {ex && <T variant="footnote" color="textSecondary">{tr(`Already ${ex.action === 'move' ? 'moved' : ex.action === 'override' ? 'amount changed' : 'changed'} in your plan; this replaces it only here.`, `Ya ${ex.action === 'move' ? 'movido' : ex.action === 'override' ? 'con monto cambiado' : 'cambiado'} en tu plan; esto lo reemplaza solo aquí.`)}</T>}
                   </Pressable>
                 );
               })}
             </View>
           </Field>
-          {kind === 'move' && <Field label="New date" error={errs.newDate}><DateField label="New date" value={newDate} minimum={today} maximum={windowEnd} onChange={setNewDate} testID="whatif-newdate" /></Field>}
-          {kind === 'setAmount' && <Field label="New amount" error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel="New amount" testID="whatif-amount" /><AmountNote text={amount} currency={data.settings.baseCurrency} /></Field>}
+          {kind === 'move' && <Field label={tr('New date', 'Nueva fecha')} error={errs.newDate}><DateField label={tr('New date', 'Nueva fecha')} value={newDate} minimum={today} maximum={windowEnd} onChange={setNewDate} testID="whatif-newdate" /></Field>}
+          {kind === 'setAmount' && <Field label={tr('New amount', 'Nuevo monto')} error={errs.amount}><Input value={amount} onChangeText={setAmount} keyboardType="decimal-pad" invalid={!!errs.amount} accessibilityLabel={tr('New amount', 'Nuevo monto')} testID="whatif-amount" /><AmountNote text={amount} currency={data.settings.baseCurrency} /></Field>}
         </>)}
-        <Button title={busy ? WHATIF_CALCULATING : edit && !isNew ? 'Save change' : 'Add change'} busy={busy} disabled={busy || (isOcc && !occ)} onPress={() => onSubmit(kind, build())} testID="whatif-save" />
+        <Button title={busy ? WHATIF_CALCULATING : edit && !isNew ? tr('Save change', 'Guardar cambio') : tr('Add change', 'Agregar cambio')} busy={busy} disabled={busy || (isOcc && !occ)} onPress={() => onSubmit(kind, build())} testID="whatif-save" />
       </ScrollView>
     </View>
   );

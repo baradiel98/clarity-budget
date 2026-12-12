@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { REPORTS_UI, type SpendingShare, type WeekSpending } from '@clarity/data';
 import type { UpcomingItem } from '@clarity/engine';
-import { formatCents, formatShortDate, formatWeekdayDate } from '@clarity/shared';
+import { formatCents, formatShortDate, formatWeekdayDate, tr } from '@clarity/shared';
 import { CatCircle } from './CatCircle';
 import { Money } from './Money';
 import { T } from './Text';
@@ -27,7 +27,8 @@ export function Runway({ today, end, items, low, currency }: { today: string; en
   const inRange = items.filter((u) => u.affectsCash && u.status !== 'skipped' && u.date >= today && u.date <= end);
   const ins = inRange.filter((u) => u.isIncome);
   const outs = inRange.filter((u) => !u.isIncome);
-  const summary = `From today to ${formatShortDate(end)}: ${ins.length} payday${ins.length === 1 ? '' : 's'} and ${outs.length} bill${outs.length === 1 ? '' : 's'} or transfer${outs.length === 1 ? '' : 's'}; lowest ${formatCents(low.cents, currency)} on ${formatShortDate(low.date)}.`;
+  const summary = tr(`From today to ${formatShortDate(end)}: ${ins.length} payday${ins.length === 1 ? '' : 's'} and ${outs.length} bill${outs.length === 1 ? '' : 's'} or transfer${outs.length === 1 ? '' : 's'}; lowest ${formatCents(low.cents, currency)} on ${formatShortDate(low.date)}.`,
+    `De hoy al ${formatShortDate(end)}: ${ins.length} ${ins.length === 1 ? 'día de pago' : 'días de pago'} y ${outs.length} ${outs.length === 1 ? 'factura o transferencia' : 'facturas o transferencias'}; mínimo de ${formatCents(low.cents, currency)} el ${formatShortDate(low.date)}.`);
   const at = (p: number, w: number) => ({ left: `${p}%` as const, marginLeft: -w / 2 });
   return (
     <View testID="runway" style={{ marginTop: 14, marginBottom: 4 }}>
@@ -46,12 +47,12 @@ export function Runway({ today, end, items, low, currency }: { today: string; en
         ))}
         {outs.map((u) => <View key={u.id} testID="runway-out" style={{ position: 'absolute', top: 54, height: 16, width: 2, borderRadius: 1, backgroundColor: c.textTertiary, opacity: 0.55, ...at(pct(u.date), 2) }} />)}
         <View testID="runway-low" style={{ position: 'absolute', top: 38, width: 20, height: 20, borderRadius: 10, borderWidth: 3, borderColor: low.cents < 0 ? c.negative : c.textTertiary, backgroundColor: c.surface, ...at(pct(low.date), 20) }} />
-        <T variant="caption" color="textTertiary" style={{ position: 'absolute', left: 0, bottom: 0 }}>Today</T>
+        <T variant="caption" color="textTertiary" style={{ position: 'absolute', left: 0, bottom: 0 }}>{tr('Today', 'Hoy')}</T>
         <T variant="caption" color="textTertiary" style={{ position: 'absolute', right: 0, bottom: 0 }}>{formatShortDate(end)}</T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Legend color={c.positive}>Paydays</Legend>
-        <Legend color={rgba(c.textTertiary, 0.55)}>Bills and transfers</Legend>
+        <Legend color={c.positive}>{tr('Paydays', 'Días de pago')}</Legend>
+        <Legend color={rgba(c.textTertiary, 0.55)}>{tr('Bills and transfers', 'Facturas y transferencias')}</Legend>
       </View>
     </View>
   );
@@ -73,9 +74,9 @@ export function WeekBars({ week, colors, names, currency }: { week: WeekSpending
   const top = week.topDay;
   return (
     <View testID="week-spending">
-      <T variant="callout" color="textTertiary" style={{ fontFamily: 'Inter_500Medium' }}>Spent in the last 7 days</T>
+      <T variant="callout" color="textTertiary" style={{ fontFamily: 'Inter_500Medium' }}>{tr('Spent in the last 7 days', 'Gastado en los últimos 7 días')}</T>
       <Money cents={week.spendingCents} currency={currency} variant="title1" testID="week-total" style={{ fontFamily: 'Inter_700Bold' }} />
-      <View accessible accessibilityRole="image" accessibilityLabel={`Purchases by day. ${week.days.map((d) => `${formatWeekdayDate(d.date)}: ${fmt(d.purchasesCents)}`).join('; ')}.`} testID="week-pic">
+      <View accessible accessibilityRole="image" accessibilityLabel={tr(`Purchases by day. ${week.days.map((d) => `${formatWeekdayDate(d.date)}: ${fmt(d.purchasesCents)}`).join('; ')}.`, `Compras por día. ${week.days.map((d) => `${formatWeekdayDate(d.date)}: ${fmt(d.purchasesCents)}`).join('; ')}.`)} testID="week-pic">
         <View style={{ flexDirection: 'row', gap: 10, height: 110, alignItems: 'flex-end', marginTop: 12, borderBottomWidth: 1, borderBottomColor: c.border }}>
           {week.days.map((d) => (
             <View key={d.date} testID="week-col" style={{ flex: 1, height: '100%', justifyContent: 'flex-end', gap: 2 }}>
@@ -98,8 +99,8 @@ export function WeekBars({ week, colors, names, currency }: { week: WeekSpending
         </View>
       </View>
       <T variant="footnote" color="textTertiary" style={{ marginTop: 10 }} testID="week-note">
-        {top ? `Most on ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, mostly ${names.get(top.categoryId)}` : ''}. ` : 'Nothing bought in these days. '}
-        Recorded spending only{week.refundsCents > 0 ? `; bars show purchases, ${fmt(week.refundsCents)} came back as refunds` : ''}.
+        {tr(`${top ? `Most on ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, mostly ${names.get(top.categoryId)}` : ''}. ` : 'Nothing bought in these days. '}Recorded spending only${week.refundsCents > 0 ? `; bars show purchases, ${fmt(week.refundsCents)} came back as refunds` : ''}.`,
+          `${top ? `El día con más gasto fue el ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, sobre todo en ${names.get(top.categoryId)}` : ''}. ` : 'No hubo compras en estos días. '}Solo gastos registrados${week.refundsCents > 0 ? `; las barras muestran compras, ${fmt(week.refundsCents)} regresaron como reembolsos` : ''}.`)}
       </T>
     </View>
   );
@@ -111,7 +112,7 @@ const RC = 2 * Math.PI * R;
 const SHOWN = 5;
 
 /** "Where it went": the month's purchases by category as a ring, spending in the centre, the list in words below. */
-export function SpendingRing({ share, colors, icons, currency, monthName, centre, pctOf = 'of purchases', note }: { share: SpendingShare; colors: ReadonlyMap<string, string>; icons: ReadonlyMap<string, string>; currency: string; monthName: string; /** Phase 10M: reused by the Planned and Left tabs */ centre?: string; pctOf?: string; note?: string }) {
+export function SpendingRing({ share, colors, icons, currency, monthName, centre, pctOf = tr('of purchases', 'de las compras'), note }: { share: SpendingShare; colors: ReadonlyMap<string, string>; icons: ReadonlyMap<string, string>; currency: string; monthName: string; /** Phase 10M: reused by the Planned and Left tabs */ centre?: string; pctOf?: string; note?: string }) {
   const { c } = useTheme();
   const [more, setMore] = useState(false);
   let offset = 0;
@@ -144,20 +145,20 @@ export function SpendingRing({ share, colors, icons, currency, monthName, centre
         </View>
         <View style={{ position: 'absolute', alignItems: 'center' }} accessible testID="ring-centre">
           <Money cents={share.spendingCents} currency={currency} variant="title2" testID="ring-total" style={{ fontFamily: 'Inter_700Bold' }} />
-          <T variant="footnote" color="textTertiary">{centre ?? `spent in ${monthName}`}</T>
+          <T variant="footnote" color="textTertiary">{centre ?? tr(`spent in ${monthName}`, `gastado en ${monthName}`)}</T>
         </View>
       </View>
       {share.slices.slice(0, SHOWN).map(row)}
       {share.slices.length > SHOWN && (
         <>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore((v) => !v)} testID="ring-more" style={{ minHeight: 44, justifyContent: 'center' }}>
-            <T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{more ? 'Show fewer' : `${share.slices.length - SHOWN} more categor${share.slices.length - SHOWN === 1 ? 'y' : 'ies'}`}</T>
+            <T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{more ? tr('Show fewer', 'Mostrar menos') : tr(`${share.slices.length - SHOWN} more categor${share.slices.length - SHOWN === 1 ? 'y' : 'ies'}`, `${share.slices.length - SHOWN} ${share.slices.length - SHOWN === 1 ? 'categoría más' : 'categorías más'}`)}</T>
           </Pressable>
           {more && share.slices.slice(SHOWN).map((s, i) => row(s, i + 1))}
         </>
       )}
       <T variant="footnote" color="textTertiary" style={{ marginTop: 6 }}>
-        {note ?? `${share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}Recorded spending only, budgeted or not. Shares are of purchases.`}
+        {note ?? `${share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}${tr('Recorded spending only, budgeted or not. Shares are of purchases.', 'Solo gastos registrados, con o sin presupuesto. Los porcentajes son de las compras.')}`}
       </T>
     </View>
   );

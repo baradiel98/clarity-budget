@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { buildDemoWorkspace, CommandError, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation, type WorkspaceRef } from '@clarity/data';
-import { localISODate, TABLES, type ISODate, type WorkspaceData } from '@clarity/shared';
+import { buildDemoWorkspace, CommandError, localizeWorkspace, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation, type WorkspaceRef } from '@clarity/data';
+import { localISODate, TABLES, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 import { hasRecoveryKey, WrongSecretError } from '@clarity/security';
 import type { DexieAdapter } from '../platform/dexieAdapter';
 import { provider } from '../platform/crypto';
@@ -77,9 +77,9 @@ async function getAdapter(): Promise<DexieAdapter> {
 }
 
 /** Phase 9I: shown when this tab's workspace was deleted or replaced in another tab and none is left to unlock. */
-export const DELETED_ELSEWHERE = 'Clarity was deleted or replaced in another tab or window, so this tab was closed.';
+export const DELETED_ELSEWHERE = () => tr('Clarity was deleted or replaced in another tab or window, so this tab was closed.', 'Clarity se eliminó o reemplazó en otra pestaña o ventana, así que esta pestaña se cerró.');
 /** Phase 9K: an erase was refused because the data it was meant for had already been deleted in another tab. */
-export const ERASE_ALREADY_DELETED = 'Nothing was erased here: the data on this device had already been deleted in another tab or window.';
+export const ERASE_ALREADY_DELETED = () => tr('Nothing was erased here: the data on this device had already been deleted in another tab or window.', 'No se borró nada aquí: los datos de este dispositivo ya se habían eliminado en otra pestaña o ventana.');
 
 /**
  * Phase 9I: best-effort messages between tabs of this browser about key-slot changes, restore and Delete data. They only
@@ -167,7 +167,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Never leave a blank screen: report it after a few seconds.
     let done = false;
     const timer = setTimeout(() => {
-      if (!done) setPhase({ kind: 'error', message: 'This browser did not allow Clarity to open its storage. This happens in some private-browsing modes, in browsers inside other apps, or when site data is blocked.' });
+      if (!done) setPhase({ kind: 'error', message: tr('This browser did not allow Clarity to open its storage. This happens in some private-browsing modes, in browsers inside other apps, or when site data is blocked.', 'Este navegador no permitió que Clarity abriera su almacenamiento. Esto pasa en algunos modos de navegación privada, en navegadores dentro de otras apps o cuando los datos de sitios están bloqueados.') });
     }, 8000);
     startup()
       .then((next) => {
@@ -179,7 +179,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .catch((err: unknown) => {
         done = true;
         clearTimeout(timer);
-        setPhase({ kind: 'error', message: `Clarity could not open its storage in this browser (${err instanceof Error ? err.name : 'error'}). Try a normal (non-private) window in Chrome, Safari, Edge or Firefox.` });
+        setPhase({ kind: 'error', message: tr(`Clarity could not open its storage in this browser (${err instanceof Error ? err.name : 'error'}). Try a normal (non-private) window in Chrome, Safari, Edge or Firefox.`, `Clarity no pudo abrir su almacenamiento en este navegador (${err instanceof Error ? err.name : 'error'}). Prueba una ventana normal (no privada) de Chrome, Safari, Edge o Firefox.`) });
       });
     return () => clearTimeout(timer);
   }, []);
@@ -247,7 +247,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         .catch(() => null)
         .then((now) => {
           if (!stillCurrent()) return done(); // replaced while checking: leave the current workspace alone
-          if (!now) setNotice(DELETED_ELSEWHERE);
+          if (!now) setNotice(DELETED_ELSEWHERE());
           setPhase((cur) => (mine(cur) ? (now ? { kind: 'locked', reason: 'elsewhere', workspace: now } : { kind: 'welcome' }) : cur));
         });
     };
@@ -354,7 +354,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       async unlockWithPasskey() {
         const adapter = await getAdapter();
         const meta = await adapter.loadVaultMeta();
-        if (!meta) throw new Error('There is no data on this device to unlock.');
+        if (!meta) throw new Error(tr('There is no data on this device to unlock.', 'No hay datos en este dispositivo para desbloquear.'));
         let mk: Uint8Array;
         try {
           mk = await unlockWithPasskey(meta.vaultId);
@@ -369,7 +369,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           mk.fill(0);
           await forgetPasskey();
           setPasskey(null);
-          throw new Error('This passkey no longer opens Clarity on this browser, so it was turned off. Use your passphrase.');
+          throw new Error(tr('This passkey no longer opens Clarity on this browser, so it was turned off. Use your passphrase.', 'Esta llave de acceso ya no abre Clarity en este navegador, así que se desactivó. Usa tu frase de contraseña.'));
         }
         lastActive.current = Date.now();
         setNotice(null);
@@ -482,7 +482,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           const now = await storedWipeExpectation(await getAdapter()).catch(() => null);
           if (now) setPhase({ kind: 'locked', reason: 'erase-refused', workspace: now });
           else {
-            setNotice(ERASE_ALREADY_DELETED);
+            setNotice(ERASE_ALREADY_DELETED());
             setPhase({ kind: 'welcome' });
           }
           return 'changed';
@@ -506,7 +506,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       {locking ? (
         <div className="boot" role="status" aria-busy="true" data-testid="locking">
           <img className="boot-logo" src="/favicon.svg" width={44} height={44} alt="" />
-          <p className="boot-title">Locking Clarity…</p>
+          <p className="boot-title">{tr('Locking Clarity…', 'Bloqueando Clarity…')}</p>
         </div>
       ) : (
         children
@@ -541,7 +541,7 @@ export function useData(): WorkspaceData {
   const { store } = useStore();
   return useSyncExternalStore(
     (cb) => store.subscribe(cb),
-    () => store.data,
+    () => localizeWorkspace(store.data),
   );
 }
 
@@ -565,7 +565,7 @@ export function useRun() {
         if (e instanceof StaleDataError) return { ok: false, errors: [{ field: 'stale', message: e.message }] };
         // Phase 9I: the workspace changed in another tab; nothing was saved and this tab is locking
         if (e instanceof WorkspaceChangedError) return { ok: false, errors: [{ field: 'stale', message: e.message }] };
-        return { ok: false, errors: [{ field: 'form', message: e instanceof Error ? e.message : 'Something went wrong.' }] };
+        return { ok: false, errors: [{ field: 'form', message: e instanceof Error ? e.message : tr('Something went wrong.', 'Algo salió mal.') }] };
       }
     },
     [store, today],

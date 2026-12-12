@@ -180,7 +180,7 @@ export function Settings() {
       {dialog?.kind === 'balance' && <BalanceDialog account={dialog.account} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'category' && <CategoryDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'passphrase' && <PassphraseDialog onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'recovery' && dialog.key && <Dialog title="New recovery key" onClose={() => setDialog(null)}><RecoveryKeyStep recoveryKey={dialog.key} inDialog onDone={() => setDialog(null)} /></Dialog>}
+      {dialog?.kind === 'recovery' && dialog.key && <Dialog title={tr('New recovery key', 'Nueva clave de recuperación')} onClose={() => setDialog(null)}><RecoveryKeyStep recoveryKey={dialog.key} inDialog onDone={() => setDialog(null)} /></Dialog>}
       {dialog?.kind === 'restore' && <RestoreDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'csv' && <CsvDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'archive' && <ArchiveDialog account={dialog.account} onClose={() => setDialog(null)} />}
@@ -208,39 +208,37 @@ function ArchiveDialog({ account, onClose }: { account: Account; onClose: () => 
       if (c === 'pause') plan.pause!.push(id);
       else if (c.startsWith('move:')) plan.reassign![id] = c.slice(5);
     }
-    const r = await run((ctx) => archiveAccount(ctx, account.id, plan), { undoLabel: `Archived ${account.name}` });
-    if (!r.ok) return setError(r.errors[0]?.message ?? 'Could not archive.');
+    const r = await run((ctx) => archiveAccount(ctx, account.id, plan), { undoLabel: tr(`Archived ${account.name}`, `Se archivó ${account.name}`) });
+    if (!r.ok) return setError(r.errors[0]?.message ?? tr('Could not archive.', 'No se pudo archivar.'));
     onClose();
   };
   return (
     <Dialog
-      title={`Archive ${account.name}?`}
+      title={tr(`Archive ${account.name}?`, `¿Archivar ${account.name}?`)}
       onClose={onClose}
-      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void confirm()} data-testid="archive-confirm">Archive account</button></>}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void confirm()} data-testid="archive-confirm">{tr('Archive account', 'Archivar cuenta')}</button></>}
     >
       <div className="stack" data-testid="archive-review">
         {balanceNote && <p className="callout" style={{ margin: 0 }} data-testid="archive-balance-note">{balanceNote}</p>}
-        {(usage.recurring.length > 0 || usage.planned.length > 0) && <p className="t-callout" style={{ margin: 0 }}>These are still scheduled with {account.name}. Choose what happens to each one. Nothing changes unless you choose it.</p>}
+        {(usage.recurring.length > 0 || usage.planned.length > 0) && <p className="t-callout" style={{ margin: 0 }}>{tr(`These are still scheduled with ${account.name}. Choose what happens to each one. Nothing changes unless you choose it.`, `Estos siguen programados con ${account.name}. Elige qué pasa con cada uno. Nada cambia a menos que lo elijas.`)}</p>}
         {usage.recurring.map((u) => (
           <Field key={u.item.id} label={describeUsage(u, data.accounts)}>
             {(id) => (
               <select id={id} className="select" value={choice[u.item.id] ?? 'keep'} onChange={(e) => setChoice({ ...choice, [u.item.id]: e.target.value })}>
-                <option value="keep">Keep with {account.name} (still counted)</option>
-                {archiveTargets(u, data.accounts, account.id).map((a) => <option key={a.id} value={`move:${a.id}`}>Move to {a.name}</option>)}
-                <option value="pause">Pause it (not counted until you resume it)</option>
+                <option value="keep">{tr(`Keep with ${account.name} (still counted)`, `Mantener con ${account.name} (se sigue contando)`)}</option>
+                {archiveTargets(u, data.accounts, account.id).map((a) => <option key={a.id} value={`move:${a.id}`}>{tr(`Move to ${a.name}`, `Mover a ${a.name}`)}</option>)}
+                <option value="pause">{tr('Pause it (not counted until you resume it)', 'Pausarlo (no se cuenta hasta que lo reanudes)')}</option>
               </select>
             )}
           </Field>
         ))}
         {usage.planned.length > 0 && (
           <div>
-            <div className="t-footnote" style={{ fontWeight: 600 }}>Planned transactions (they stay with {account.name}; edit them in Transactions)</div>
-            <ul className="warning-items">{usage.planned.map((t) => <li key={t.id}><span>{formatShortDate(t.date)}</span><span>{t.merchant || 'Planned transaction'}</span><span className="num"><Money cents={t.amountCents} currency={cur} /></span></li>)}</ul>
+            <div className="t-footnote" style={{ fontWeight: 600 }}>{tr(`Planned transactions (they stay with ${account.name}; edit them in Transactions)`, `Movimientos planeados (se quedan con ${account.name}; edítalos en Movimientos)`)}</div>
+            <ul className="warning-items">{usage.planned.map((t) => <li key={t.id}><span>{formatShortDate(t.date)}</span><span>{t.merchant || tr('Planned transaction', 'Movimiento planeado')}</span><span className="num"><Money cents={t.amountCents} currency={cur} /></span></li>)}</ul>
           </div>
         )}
-        {(usage.recurring.length > 0 || usage.planned.length > 0) && <p className="hint" style={{ margin: 0 }}>
-          Kept items are still counted: bills and transfers out are paid from what {account.name} holds, and anything it can't cover is counted against your spendable accounts. Money going into an archived account isn't counted as spendable. Paused items aren't counted in Safe to Spend until you resume them in Planning. {PAUSE_NOTE}
-        </p>}
+        {(usage.recurring.length > 0 || usage.planned.length > 0) && <p className="hint" style={{ margin: 0 }}>{tr(`Kept items are still counted: bills and transfers out are paid from what ${account.name} holds, and anything it can't cover is counted against your spendable accounts. Money going into an archived account isn't counted as spendable. Paused items aren't counted in Safe to Spend until you resume them in Planning. ${PAUSE_NOTE()}`, `Los elementos que mantengas se siguen contando: las facturas y transferencias salientes se pagan con lo que tenga ${account.name}, y lo que no alcance a cubrir se cuenta contra tus cuentas disponibles para gastar. El dinero que entra a una cuenta archivada no se cuenta como disponible. Los elementos en pausa no se cuentan en Disponible para gastar hasta que los reanudes en Planificación. ${PAUSE_NOTE()}`)}</p>}
         {error && <p className="t-footnote neg" role="alert" style={{ margin: 0 }}>{error}</p>}
       </div>
     </Dialog>
@@ -311,17 +309,17 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
     else onClose();
   };
   return (
-    <Dialog title={account ? `Edit ${account.name}` : 'Add account'} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()}>Save</button></>}>
+    <Dialog title={account ? tr(`Edit ${account.name}`, `Editar ${account.name}`) : tr('Add account', 'Agregar cuenta')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Field label="Name" error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />}</Field>
-        {!account && <Field label="Type">{() => <Segmented label="Account type" value={type} onChange={(t) => { setType(t); setSpendable(t === 'checking' || t === 'cash'); }} options={[{ value: 'checking', label: 'Checking' }, { value: 'savings', label: 'Savings' }, { value: 'cash', label: 'Cash' }, { value: 'credit_card', label: 'Credit card' }]} block />}</Field>}
-        {!account && type === 'credit_card' && <Field label="Card balance">{() => <Segmented label="Card balance" value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: 'Owed' }, { value: 'credit', label: 'In credit' }]} block />}</Field>}
-        {!account && <Field label={type === 'credit_card' ? (cardMode === 'owed' ? 'Amount owed today' : 'Credit on the card today') : 'Balance today'} hint={type === 'credit_card' ? CARD_BALANCE_ENTRY_HINT : BALANCE_ENTRY_HINT} error={errors.balance}>{(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed />}</Field>}
+        <Field label={tr('Name', 'Nombre')} error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />}</Field>
+        {!account && <Field label={tr('Type', 'Tipo')}>{() => <Segmented label={tr('Account type', 'Tipo de cuenta')} value={type} onChange={(t) => { setType(t); setSpendable(t === 'checking' || t === 'cash'); }} options={[{ value: 'checking', label: tr('Checking', 'Cuenta de cheques') }, { value: 'savings', label: tr('Savings', 'Ahorro') }, { value: 'cash', label: tr('Cash', 'Efectivo') }, { value: 'credit_card', label: tr('Credit card', 'Tarjeta de crédito') }]} block />}</Field>}
+        {!account && type === 'credit_card' && <Field label={tr('Card balance', 'Saldo de la tarjeta')}>{() => <Segmented label={tr('Card balance', 'Saldo de la tarjeta')} value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: tr('Owed', 'Adeudado') }, { value: 'credit', label: tr('In credit', 'A favor') }]} block />}</Field>}
+        {!account && <Field label={type === 'credit_card' ? (cardMode === 'owed' ? tr('Amount owed today', 'Monto adeudado hoy') : tr('Credit on the card today', 'Saldo a favor en la tarjeta hoy')) : tr('Balance today', 'Saldo de hoy')} hint={type === 'credit_card' ? CARD_BALANCE_ENTRY_HINT : BALANCE_ENTRY_HINT} error={errors.balance}>{(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed />}</Field>}
         {type !== 'credit_card' && (
-          <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>Count toward available cash and Safe to Spend<br /><span className="hint">Turn off for savings you don't want to spend from.</span></span></label>
+          <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>{tr('Count toward available cash and Safe to Spend', 'Contar en el efectivo disponible y en Disponible para gastar')}<br /><span className="hint">{tr('Turn off for savings you don\'t want to spend from.', 'Desactívalo para ahorros que no quieras gastar.')}</span></span></label>
         )}
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
-        {type === 'credit_card' && <div className="callout">Card purchases are tracked as spending when they happen. Paying the card is a transfer, so it's never counted twice. Schedule a card payment in Planning so Safe to Spend accounts for it.</div>}
+        {type === 'credit_card' && <div className="callout">{tr('Card purchases are tracked as spending when they happen. Paying the card is a transfer, so it\'s never counted twice. Schedule a card payment in Planning so Safe to Spend accounts for it.', 'Las compras con tarjeta se registran como gasto cuando ocurren. Pagar la tarjeta es una transferencia, así que nunca se cuenta dos veces. Programa un pago de tarjeta en Planificación para que Disponible para gastar lo tenga en cuenta.')}</div>}
       </form>
     </Dialog>
   );
@@ -338,8 +336,8 @@ function HouseholdCard() {
   const people = householdPeople(data);
   const owns = (id: string) => data.accounts.filter((a) => a.ownerId === id).length + data.holdings.filter((h) => h.ownerId === id).length;
   const add = async () => {
-    const r = await run((ctx) => addPerson(ctx, name), { undoLabel: 'Add person' });
-    if (!r.ok) return setError(r.errors[0]?.message ?? 'Could not add');
+    const r = await run((ctx) => addPerson(ctx, name), { undoLabel: tr('Add person', 'Agregar persona') });
+    if (!r.ok) return setError(r.errors[0]?.message ?? tr('Could not add', 'No se pudo agregar'));
     setName('');
     setError(null);
   };
@@ -355,16 +353,16 @@ function HouseholdCard() {
             <div key={p.id} className="kv" data-testid="household-person">
               <div>
                 <div style={{ fontWeight: 500 }}>{p.name}</div>
-                <div className="hint">{n === 0 ? 'Nothing marked as theirs yet' : `${n} account${n === 1 ? '' : 's'} or asset${n === 1 ? '' : 's'}`}</div>
+                <div className="hint">{n === 0 ? tr('Nothing marked as theirs yet', 'Aún no hay nada marcado como suyo') : tr(`${n} account${n === 1 ? '' : 's'} or asset${n === 1 ? '' : 's'}`, `${n} cuenta${n === 1 ? '' : 's'} o bien${n === 1 ? '' : 'es'}`)}</div>
               </div>
               <div className="row">
-                <button className="icon-btn" aria-label={`Rename ${p.name}`} onClick={() => {
-                  const next = window.prompt('Rename', p.name);
-                  if (next !== null) void run((ctx) => renamePerson(ctx, p.id, next), { undoLabel: 'Rename' }).then((r) => { if (!r.ok) toast({ message: r.errors[0]?.message ?? 'Could not rename' }); });
+                <button className="icon-btn" aria-label={tr(`Rename ${p.name}`, `Cambiar nombre de ${p.name}`)} onClick={() => {
+                  const next = window.prompt(tr('Rename', 'Cambiar nombre'), p.name);
+                  if (next !== null) void run((ctx) => renamePerson(ctx, p.id, next), { undoLabel: tr('Rename', 'Cambiar nombre') }).then((r) => { if (!r.ok) toast({ message: r.errors[0]?.message ?? tr('Could not rename', 'No se pudo cambiar el nombre') }); });
                 }}><Pencil size={15} /></button>
-                <button className="icon-btn" aria-label={`Remove ${p.name}`} onClick={() => {
+                <button className="icon-btn" aria-label={tr(`Remove ${p.name}`, `Quitar a ${p.name}`)} onClick={() => {
                   if (!window.confirm(HOUSEHOLD_UI.removeConfirm(p.name))) return;
-                  void run((ctx) => removePerson(ctx, p.id), { undoLabel: `Removed ${p.name}` }).then((r) => { if (r.ok) toast({ message: `Removed ${p.name}`, action: { label: 'Undo', run: () => void store.undo() } }); });
+                  void run((ctx) => removePerson(ctx, p.id), { undoLabel: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`) }).then((r) => { if (r.ok) toast({ message: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); });
                 }}><Trash2 size={15} /></button>
               </div>
             </div>
@@ -373,7 +371,7 @@ function HouseholdCard() {
       </div>
       <form className="row" style={{ gap: 8, marginTop: 12, alignItems: 'flex-start' }} onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <div className="grow">
-          <input className="input" aria-label="Name of a person in your household" placeholder={HOUSEHOLD_UI.placeholder} value={name} onChange={(e) => { setName(e.target.value); setError(null); }} data-testid="household-name" />
+          <input className="input" aria-label={tr('Name of a person in your household', 'Nombre de una persona de tu hogar')} placeholder={HOUSEHOLD_UI.placeholder} value={name} onChange={(e) => { setName(e.target.value); setError(null); }} data-testid="household-name" />
           {error && <div className="hint neg" role="alert" data-testid="household-error">{error}</div>}
         </div>
         <button className="btn btn-secondary" type="submit" data-testid="household-add"><Plus size={14} /> {HOUSEHOLD_UI.add}</button>
@@ -382,7 +380,10 @@ function HouseholdCard() {
   );
 }
 
-const KIND_LABEL: Record<string, string> = { expense: 'Expense', income: 'Income', refund: 'Refund', transfer: 'Transfer', adjustment: 'Adjustment' };
+const KIND_LABEL: Record<string, string> = {
+  get expense() { return tr('Expense', 'Gasto'); }, get income() { return tr('Income', 'Ingreso'); }, get refund() { return tr('Refund', 'Reembolso'); },
+  get transfer() { return tr('Transfer', 'Transferencia'); }, get adjustment() { return tr('Adjustment', 'Ajuste'); },
+};
 
 export function BalanceDialog({ account, onClose }: { account: Account; onClose: () => void }) {
   const data = useData();
@@ -398,7 +399,7 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
   const initialCard = cardModeOf(current);
   const [cardMode, setCardMode] = useState<CardBalanceMode>(initialCard.mode);
   const [value, setValue] = useState(centsToDecimalString(isCard ? initialCard.amountCents : current));
-  const [reason, setReason] = useState('Matched balance in bank app');
+  const [reason, setReason] = useState(tr('Matched balance in bank app', 'Saldo igual al de la app del banco'));
   const [unrelated, setUnrelated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const parsed = parseBalanceEntry(value, cur, isCard ? cardMode : undefined);
@@ -412,49 +413,49 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
   const shown = (c: number) => (isCard ? -c : c);
   const save = async () => {
     if (!parsed.ok) return setError(parsed.message);
-    const r = await run((ctx) => adjustBalance(ctx, account.id, parsed.cents, reason, today, { unrelatedToPending: unrelated }), { undoLabel: diff === 0 ? 'Balance confirmed' : 'Balance update' });
-    if (!r.ok) return setError(r.errors[0]?.message ?? 'Could not update');
+    const r = await run((ctx) => adjustBalance(ctx, account.id, parsed.cents, reason, today, { unrelatedToPending: unrelated }), { undoLabel: diff === 0 ? tr('Balance confirmed', 'Saldo confirmado') : tr('Balance update', 'Actualización de saldo') });
+    if (!r.ok) return setError(r.errors[0]?.message ?? tr('Could not update', 'No se pudo actualizar'));
     if (diff === 0) toast({ message: RECONCILED_MESSAGE(account.name, formatShortDate(today)) });
     onClose();
   };
-  const markPosted = (id: string) => void run((ctx) => markTransactionPosted(ctx, id), { undoLabel: 'Marked posted' });
+  const markPosted = (id: string) => void run((ctx) => markTransactionPosted(ctx, id), { undoLabel: tr('Marked posted', 'Marcado como procesado') });
   return (
     <Dialog
-      title={`Update ${account.name} balance`}
+      title={tr(`Update ${account.name} balance`, `Actualizar el saldo de ${account.name}`)}
       onClose={onClose}
-      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={diff === null || blocked} onClick={() => void save()}>{diff === 0 ? 'Confirm balance' : 'Record adjustment'}</button></>}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={diff === null || blocked} onClick={() => void save()}>{diff === 0 ? tr('Confirm balance', 'Confirmar saldo') : tr('Record adjustment', 'Registrar ajuste')}</button></>}
     >
       <div className="stack">
-        <p className="t-callout muted" style={{ margin: 0 }} data-testid="update-balance-hint">Clarity's posted balance is {isCard ? (current > 0 ? <><Money cents={current} currency={cur} /> in credit</> : <><Money cents={-current} currency={cur} /> owed</>) : <Money cents={current} currency={cur} />}. {isCard ? CARD_BALANCE_ENTRY_HINT : UPDATE_BALANCE_HINT}</p>
+        <p className="t-callout muted" style={{ margin: 0 }} data-testid="update-balance-hint">{tr('Clarity\'s posted balance is', 'El saldo procesado en Clarity es')} {isCard ? (current > 0 ? <><Money cents={current} currency={cur} /> {tr('in credit', 'a favor')}</> : <><Money cents={-current} currency={cur} /> {tr('owed', 'adeudado')}</>) : <Money cents={current} currency={cur} />}. {isCard ? CARD_BALANCE_ENTRY_HINT : UPDATE_BALANCE_HINT}</p>
         {pending.length > 0 && matchItems.length === 0 && (
           <div className="callout" data-testid="update-balance-pending">
             <div>{UPDATE_BALANCE_PENDING_NOTE}</div>
-            <ul className="warning-items">{pending.map((t) => <li key={t.id}><span>{formatShortDate(t.date)}</span><span>{t.merchant || 'Pending'} · {KIND_LABEL[t.kind]}</span><span className="num"><Money cents={shown(t.amountCents)} currency={cur} sign="always" /></span></li>)}</ul>
+            <ul className="warning-items">{pending.map((t) => <li key={t.id}><span>{formatShortDate(t.date)}</span><span>{t.merchant || tr('Pending', 'Pendiente')} · {KIND_LABEL[t.kind]}</span><span className="num"><Money cents={shown(t.amountCents)} currency={cur} sign="always" /></span></li>)}</ul>
           </div>
         )}
-        {isCard && <Field label="Card balance per bank">{() => <Segmented label="Card balance per bank" value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: 'Owed' }, { value: 'credit', label: 'In credit' }]} block />}</Field>}
-        <Field label={isCard ? (cardMode === 'owed' ? 'Posted amount owed per bank' : 'Posted credit per bank') : 'Posted balance per bank'} error={error ?? (!parsed.ok && value.trim() ? parsed.message : undefined)}>{(id) => <AmountInput id={id} value={value} onChange={(v) => { setValue(v); setError(null); setUnrelated(false); }} currency={cur} signed autoFocus />}</Field>
+        {isCard && <Field label={tr('Card balance per bank', 'Saldo de la tarjeta según el banco')}>{() => <Segmented label={tr('Card balance per bank', 'Saldo de la tarjeta según el banco')} value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: tr('Owed', 'Adeudado') }, { value: 'credit', label: tr('In credit', 'A favor') }]} block />}</Field>}
+        <Field label={isCard ? (cardMode === 'owed' ? tr('Posted amount owed per bank', 'Monto adeudado procesado según el banco') : tr('Posted credit per bank', 'Saldo a favor procesado según el banco')) : tr('Posted balance per bank', 'Saldo procesado según el banco')} error={error ?? (!parsed.ok && value.trim() ? parsed.message : undefined)}>{(id) => <AmountInput id={id} value={value} onChange={(v) => { setValue(v); setError(null); setUnrelated(false); }} currency={cur} signed autoFocus />}</Field>
         {matchItems.length > 0 && (
           <div className="callout warn" data-testid="pending-match" role="alert">
             <strong>{exactIds.size ? PENDING_MATCH_TITLE : PENDING_PARTIAL_TITLE}</strong>
             <div className="hint">{exactIds.size ? PENDING_MATCH_NOTE : PENDING_PARTIAL_NOTE(formatCents(shown(diff!), cur, { sign: 'always' }))}</div>
-            {(preview?.matches.length ?? 0) > 1 && <div className="hint">{preview!.matches.length} different combinations add up to <Money cents={shown(diff!)} currency={cur} sign="always" />; Clarity can't tell which, if any, has cleared.</div>}
+            {(preview?.matches.length ?? 0) > 1 && <div className="hint">{preview!.matches.length} {tr('different combinations add up to', 'combinaciones distintas suman')} <Money cents={shown(diff!)} currency={cur} sign="always" />{tr('; Clarity can\'t tell which, if any, has cleared.', '; Clarity no puede saber cuál, si alguna, ya se procesó.')}</div>}
             <ul className="warning-items with-action">
               {matchItems.map((t) => (
                 <li key={t.id}>
                   <span>{formatShortDate(t.date)}</span>
-                  <span>{t.merchant || 'Pending'} · {KIND_LABEL[t.kind]} · pending{exactIds.size && !exactIds.has(t.id) ? ' · could be part of it' : ''}</span>
+                  <span>{tr(`${t.merchant || 'Pending'} · ${KIND_LABEL[t.kind]} · pending${exactIds.size && !exactIds.has(t.id) ? ' · could be part of it' : ''}`, `${t.merchant || 'Pendiente'} · ${KIND_LABEL[t.kind]} · pendiente${exactIds.size && !exactIds.has(t.id) ? ' · podría ser parte' : ''}`)}</span>
                   <span className="num"><Money cents={shown(t.amountCents)} currency={cur} sign="always" /></span>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => markPosted(t.id)} aria-label={`Mark ${t.merchant || 'pending item'} posted`}>Mark posted</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => markPosted(t.id)} aria-label={tr(`Mark ${t.merchant || 'pending item'} posted`, `Marcar ${t.merchant || 'el elemento pendiente'} como procesado`)}>{tr('Mark posted', 'Marcar como procesado')}</button>
                 </li>
               ))}
             </ul>
             <label className="check"><input type="checkbox" checked={unrelated} onChange={(e) => setUnrelated(e.target.checked)} data-testid="pending-unrelated" /><span>{PENDING_MATCH_UNRELATED}</span></label>
           </div>
         )}
-        <Field label="Reason">{(id) => <input id={id} className="input" value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
-        {diff !== null && diff !== 0 && <div className="callout" data-testid="adjustment-preview">Adjustment: <Money cents={shown(diff)} currency={cur} sign="always" />{isCard ? ' to the amount owed' : ''}</div>}
-        {diff === 0 && <div className="callout" data-testid="balance-matches">This matches Clarity's posted balance. Confirming records that it was reconciled on {formatShortDate(today)}; no adjustment is created.</div>}
+        <Field label={tr('Reason', 'Motivo')}>{(id) => <input id={id} className="input" value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+        {diff !== null && diff !== 0 && <div className="callout" data-testid="adjustment-preview">{tr('Adjustment:', 'Ajuste:')} <Money cents={shown(diff)} currency={cur} sign="always" />{isCard ? tr(' to the amount owed', ' al monto adeudado') : ''}</div>}
+        {diff === 0 && <div className="callout" data-testid="balance-matches">{tr(`This matches Clarity's posted balance. Confirming records that it was reconciled on ${formatShortDate(today)}; no adjustment is created.`, `Coincide con el saldo procesado en Clarity. Al confirmar, se registra que se concilió el ${formatShortDate(today)}; no se crea ningún ajuste.`)}</div>}
       </div>
     </Dialog>
   );
@@ -472,12 +473,12 @@ function CategoryDialog({ onClose }: { onClose: () => void }) {
     else onClose();
   };
   return (
-    <Dialog title="Add category" onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()}>Add</button></>}>
+    <Dialog title={tr('Add category', 'Agregar categoría')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{tr('Add', 'Agregar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Field label="Name" error={error}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />}</Field>
-        <Segmented label="Kind" value={kind} onChange={setKind} options={[{ value: 'expense', label: 'Spending' }, { value: 'income', label: 'Income' }]} />
+        <Field label={tr('Name', 'Nombre')} error={error}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />}</Field>
+        <Segmented label={tr('Kind', 'Tipo')} value={kind} onChange={setKind} options={[{ value: 'expense', label: tr('Spending', 'Gasto') }, { value: 'income', label: tr('Income', 'Ingreso') }]} />
         <div className="field">
-          <span className="label">Icon</span>
+          <span className="label">{tr('Icon', 'Ícono')}</span>
           <div className="row wrap" style={{ gap: 6 }}>
             {CATEGORY_ICON_NAMES.map((n) => (
               <button key={n} type="button" className="cat-icon" aria-pressed={icon === n} aria-label={n} style={{ border: icon === n ? '2px solid var(--c-accent)' : '2px solid transparent', cursor: 'pointer' }} onClick={() => setIcon(n)}><CategoryIcon name={n} size={16} /></button>
@@ -542,7 +543,7 @@ function RecoveryResetDialog({ onClose, onDone }: { onClose: () => void; onDone:
     }
   };
   return (
-    <Dialog title={RECOVERY_RESET_UI.title} onClose={cancel} footer={<><button className="btn btn-ghost" onClick={cancel}>Cancel</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()} data-testid="recovery-reset-save">{busy ? <><Spinner /> Saving…</> : RECOVERY_RESET_UI.submit}</button></>}>
+    <Dialog title={RECOVERY_RESET_UI.title} onClose={cancel} footer={<><button className="btn btn-ghost" onClick={cancel}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()} data-testid="recovery-reset-save">{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : RECOVERY_RESET_UI.submit}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <p className="t-callout" style={{ margin: 0 }}>{RECOVERY_RESET_UI.intro}</p>
         {formError && <div className="callout neg" role="alert" data-testid="recovery-reset-error">{formError}</div>}
@@ -569,7 +570,7 @@ function PassphraseDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       await store.changePassphrase(current, pass);
-      toast({ message: 'Passphrase changed. Backups made before today still need the old passphrase or your recovery key.' });
+      toast({ message: tr('Passphrase changed. Backups made before today still need the old passphrase or your recovery key.', 'Se cambió la frase de contraseña. Las copias de seguridad hechas antes de hoy siguen necesitando la frase anterior o tu clave de recuperación.') });
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -578,9 +579,9 @@ function PassphraseDialog({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <Dialog title="Change passphrase" onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()}>{busy ? <><Spinner /> Saving…</> : 'Change passphrase'}</button></>}>
+    <Dialog title={tr('Change passphrase', 'Cambiar frase de contraseña')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()}>{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('Change passphrase', 'Cambiar frase de contraseña')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Field label="Current passphrase" error={error}>{(id) => <input id={id} className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />}</Field>
+        <Field label={tr('Current passphrase', 'Frase de contraseña actual')} error={error}>{(id) => <input id={id} className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />}</Field>
         <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={show} />
       </form>
     </Dialog>
@@ -595,18 +596,18 @@ function RestoreDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Dialog title="Restore a backup" onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-danger" disabled={!file || !secret || busy} aria-busy={busy} onClick={async () => { setBusy(true); setError(null); try { await session.restore(file!.text, useRecovery ? { recoveryKey: secret } : { passphrase: secret }); onClose(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <><Spinner /> Decrypting…</> : 'Replace data on this device'}</button></>}>
+    <Dialog title={tr('Restore a backup', 'Restaurar una copia de seguridad')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-danger" disabled={!file || !secret || busy} aria-busy={busy} onClick={async () => { setBusy(true); setError(null); try { await session.restore(file!.text, useRecovery ? { recoveryKey: secret } : { passphrase: secret }); onClose(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Replace data on this device', 'Reemplazar los datos de este dispositivo')}</button></>}>
       <div className="stack">
-        <div className="callout warn">Everything currently on this device is replaced by the backup. Make a backup of the current data first if you might need it.</div>
+        <div className="callout warn">{tr('Everything currently on this device is replaced by the backup. Make a backup of the current data first if you might need it.', 'Todo lo que hay en este dispositivo se reemplaza con la copia de seguridad. Haz primero una copia de los datos actuales si podrías necesitarlos.')}</div>
         {file ? (
-          <div className="callout"><strong>{file.name}</strong><br />Made {new Date(file.info.createdAt).toLocaleString()} on {file.info.appPlatform}</div>
+          <div className="callout"><strong>{file.name}</strong><br />{tr('Made', 'Hecha el')} {new Date(file.info.createdAt).toLocaleString()} {tr('on', 'en')} {file.info.appPlatform}</div>
         ) : (
-          <button className="btn btn-secondary" onClick={async () => { const f = await pickFile('.claritybackup,application/json'); if (!f) return; try { const text = await f.text(); setFile({ name: f.name, text, info: WorkspaceStore.inspectBackup(text) }); } catch (e) { setError((e as Error).message); } }}><Upload size={14} /> Choose backup file</button>
+          <button className="btn btn-secondary" onClick={async () => { const f = await pickFile('.claritybackup,application/json'); if (!f) return; try { const text = await f.text(); setFile({ name: f.name, text, info: WorkspaceStore.inspectBackup(text) }); } catch (e) { setError((e as Error).message); } }}><Upload size={14} /> {tr('Choose backup file', 'Elegir archivo de copia de seguridad')}</button>
         )}
         {file && (
           <>
-            <label className="check"><input type="checkbox" checked={useRecovery} onChange={(e) => setUseRecovery(e.target.checked)} /> Use recovery key instead of passphrase</label>
-            <Field label={useRecovery ? 'Recovery key' : 'Passphrase at the time of the backup'} error={error}>{(id) => <input id={id} className="input" type={useRecovery ? 'text' : 'password'} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" />}</Field>
+            <label className="check"><input type="checkbox" checked={useRecovery} onChange={(e) => setUseRecovery(e.target.checked)} /> {tr('Use recovery key instead of passphrase', 'Usar la clave de recuperación en lugar de la frase de contraseña')}</label>
+            <Field label={useRecovery ? tr('Recovery key', 'Clave de recuperación') : tr('Passphrase at the time of the backup', 'Frase de contraseña de cuando se hizo la copia')} error={error}>{(id) => <input id={id} className="input" type={useRecovery ? 'text' : 'password'} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" />}</Field>
           </>
         )}
         {!file && error && <div className="error-text">{error}</div>}
@@ -619,9 +620,9 @@ function CsvDialog({ onClose }: { onClose: () => void }) {
   const data = useData();
   const toast = useToast();
   return (
-    <Dialog title="Export unencrypted CSV" onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => { downloadText(`clarity-transactions-${stamp()}.csv`, exportTransactionsCsv(data), 'text/csv'); toast({ message: 'CSV saved to your downloads' }); onClose(); }}>I understand, export</button></>}>
-      <p className="t-callout" style={{ marginTop: 0 }}><strong>This file is not encrypted.</strong> Anyone who opens it can read every transaction, amount and note. Store it somewhere private and delete it when you're done.</p>
-      <p className="t-callout muted">For moving your data to another device, use an <strong>encrypted backup</strong> instead.</p>
+    <Dialog title={tr('Export unencrypted CSV', 'Exportar CSV sin cifrar')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => { downloadText(`clarity-transactions-${stamp()}.csv`, exportTransactionsCsv(data), 'text/csv'); toast({ message: tr('CSV saved to your downloads', 'CSV guardado en tus descargas') }); onClose(); }}>{tr('I understand, export', 'Entiendo, exportar')}</button></>}>
+      <p className="t-callout" style={{ marginTop: 0 }}><strong>{tr('This file is not encrypted.', 'Este archivo no está cifrado.')}</strong> {tr('Anyone who opens it can read every transaction, amount and note. Store it somewhere private and delete it when you\'re done.', 'Cualquiera que lo abra puede leer cada movimiento, monto y nota. Guárdalo en un lugar privado y bórralo cuando termines.')}</p>
+      <p className="t-callout muted">{tr('For moving your data to another device, use an', 'Para pasar tus datos a otro dispositivo, usa una')} <strong>{tr('encrypted backup', 'copia de seguridad cifrada')}</strong> {tr('instead.', 'en su lugar.')}</p>
     </Dialog>
   );
 }
@@ -642,7 +643,7 @@ function PasskeyRow() {
     setError(null);
     try {
       await session.setUpPasskey();
-      toast({ message: 'Passkey unlock is on for this browser' });
+      toast({ message: tr('Passkey unlock is on for this browser', 'El desbloqueo con llave de acceso está activado en este navegador') });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -652,19 +653,19 @@ function PasskeyRow() {
   return (
     <div className="kv" data-testid="passkey-row">
       <div>
-        <div style={{ fontWeight: 500 }}>Unlock with passkey</div>
+        <div style={{ fontWeight: 500 }}>{tr('Unlock with passkey', 'Desbloquear con llave de acceso')}</div>
         <div className="hint">
           {on
-            ? `On for this browser since ${since}. Unlock with Face ID, Touch ID, a fingerprint or your device’s screen lock. Your passphrase still works.`
+            ? tr(`On for this browser since ${since}. Unlock with Face ID, Touch ID, a fingerprint or your device’s screen lock. Your passphrase still works.`, `Activado en este navegador desde el ${since}. Desbloquea con Face ID, Touch ID, una huella o el bloqueo de pantalla de tu dispositivo. Tu frase de contraseña sigue funcionando.`)
             : support === 'no'
-              ? 'This browser can’t do this. It needs a recent Chrome, Edge or Safari with passkeys. Your passphrase works as before.'
-              : 'Use Face ID, Touch ID, a fingerprint or your device’s screen lock instead of typing your passphrase on this browser. Nothing is sent anywhere.'}
+              ? tr('This browser can’t do this. It needs a recent Chrome, Edge or Safari with passkeys. Your passphrase works as before.', 'Este navegador no puede hacerlo. Necesita una versión reciente de Chrome, Edge o Safari con llaves de acceso. Tu frase de contraseña funciona como antes.')
+              : tr('Use Face ID, Touch ID, a fingerprint or your device’s screen lock instead of typing your passphrase on this browser. Nothing is sent anywhere.', 'Usa Face ID, Touch ID, una huella o el bloqueo de pantalla de tu dispositivo en lugar de escribir tu frase de contraseña en este navegador. No se envía nada a ningún lado.')}
         </div>
         {error && <div className="hint neg" role="alert" data-testid="passkey-error">{error}</div>}
       </div>
       {on
-        ? <button className="btn btn-secondary btn-sm" onClick={async () => { await session.turnOffPasskey(); toast({ message: 'Passkey unlock is off. You can also delete the passkey in your device’s password settings.' }); }} data-testid="passkey-off">Turn off</button>
-        : support !== 'no' && <button className="btn btn-secondary btn-sm" disabled={busy || support === null} onClick={() => void setUp()} data-testid="passkey-setup"><Fingerprint size={14} /> {busy ? 'Waiting…' : 'Set up'}</button>}
+        ? <button className="btn btn-secondary btn-sm" onClick={async () => { await session.turnOffPasskey(); toast({ message: tr('Passkey unlock is off. You can also delete the passkey in your device’s password settings.', 'El desbloqueo con llave de acceso está desactivado. También puedes borrar la llave de acceso en los ajustes de contraseñas de tu dispositivo.') }); }} data-testid="passkey-off">{tr('Turn off', 'Desactivar')}</button>
+        : support !== 'no' && <button className="btn btn-secondary btn-sm" disabled={busy || support === null} onClick={() => void setUp()} data-testid="passkey-setup"><Fingerprint size={14} /> {busy ? tr('Waiting…', 'Esperando…') : tr('Set up', 'Configurar')}</button>}
     </div>
   );
 }
@@ -677,16 +678,16 @@ function DeviceRow() {
   return (
     <div className="kv" data-testid="device-row">
       <div>
-        <div style={{ fontWeight: 500 }}>This device</div>
+        <div style={{ fontWeight: 500 }}>{tr('This device', 'Este dispositivo')}</div>
         <div className="hint">
           {t
             ? t.suspended
-              ? `Remembered until ${until}, paused by a lock. Your passphrase will be asked once, then remembered access continues.`
-              : `Remembered until ${until}. Opening Clarity in this browser won't ask for your passphrase until then, unless you lock it.`
-            : 'Not remembered. Choose “Remember this device” when you unlock to skip the passphrase on this browser for 7 or 30 days.'}
+              ? tr(`Remembered until ${until}, paused by a lock. Your passphrase will be asked once, then remembered access continues.`, `Recordado hasta el ${until}, en pausa por un bloqueo. Se te pedirá la frase de contraseña una vez y luego continúa el acceso recordado.`)
+              : tr(`Remembered until ${until}. Opening Clarity in this browser won't ask for your passphrase until then, unless you lock it.`, `Recordado hasta el ${until}. Abrir Clarity en este navegador no te pedirá la frase de contraseña hasta entonces, a menos que lo bloquees.`)
+            : tr('Not remembered. Choose “Remember this device” when you unlock to skip the passphrase on this browser for 7 or 30 days.', 'No recordado. Elige “Recordar este dispositivo” al desbloquear para no escribir la frase de contraseña en este navegador durante 7 o 30 días.')}
         </div>
       </div>
-      {t && <button className="btn btn-secondary btn-sm" onClick={async () => { await session.forgetDevice(); toast({ message: 'This device is no longer remembered' }); }}>Forget this device</button>}
+      {t && <button className="btn btn-secondary btn-sm" onClick={async () => { await session.forgetDevice(); toast({ message: tr('This device is no longer remembered', 'Este dispositivo ya no se recuerda') }); }}>{tr('Forget this device', 'Olvidar este dispositivo')}</button>}
     </div>
   );
 }

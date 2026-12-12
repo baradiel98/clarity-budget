@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldChe
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, saveCaptured } from '@clarity/data';
-import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { captureStore } from '../state/capture';
 import { useHandoffOnce } from '../state/ask';
@@ -15,14 +15,21 @@ import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
 
 const MAX_CHARS = 4000;
-const EXAMPLES = [
-  'Yesterday I spent $45 at Walmart on groceries, $18 at Starbucks for coffee, and today I paid $65 for gas at Shell.',
-  'Received my paycheck of $1,850 today.',
-  'Paid $300 toward my credit card today.',
-  'I spent $120 at Costco today: $70 groceries, $30 household supplies, and $20 personal care.',
+// Phase 20b: examples in the app's language (Capture reads Spanish entries too; see packages/capture/src/spanish.ts)
+const EXAMPLES = (): string[] => [
+  tr('Yesterday I spent $45 at Walmart on groceries, $18 at Starbucks for coffee, and today I paid $65 for gas at Shell.', 'Ayer gasté $45 en Walmart en supermercado, $18 en Starbucks en café, y hoy pagué $65 de gasolina en Shell.'),
+  tr('Received my paycheck of $1,850 today.', 'Hoy recibí mi sueldo de $1,850.'),
+  tr('Paid $300 toward my credit card today.', 'Hoy pagué $300 a mi tarjeta de crédito.'),
+  tr('I spent $120 at Costco today: $70 groceries, $30 household supplies, and $20 personal care.', 'Hoy gasté $120 en Costco: $70 de supermercado, $30 de artículos para el hogar y $20 de cuidado personal.'),
 ];
-const KIND_LABEL: Record<DraftKind, string> = { expense: 'Expense', income: 'Income', refund: 'Refund', transfer: 'Transfer' };
-const SOURCE_LABEL: Record<string, string> = { words: 'from your words', memory: 'you used this before', rule: 'suggested', default: 'your default', carried: 'from earlier in your message', later: 'from later in your sentence', none: 'not mentioned', description: 'your words' };
+const KIND_LABEL: Record<DraftKind, string> = {
+  get expense() { return tr('Expense', 'Gasto'); }, get income() { return tr('Income', 'Ingreso'); }, get refund() { return tr('Refund', 'Reembolso'); }, get transfer() { return tr('Transfer', 'Transferencia'); },
+};
+const SOURCE_LABEL: Record<string, string> = {
+  get words() { return tr('from your words', 'según tus palabras'); }, get memory() { return tr('you used this before', 'lo usaste antes'); }, get rule() { return tr('suggested', 'sugerido'); },
+  get default() { return tr('your default', 'tu predeterminado'); }, get carried() { return tr('from earlier in your message', 'de antes en tu mensaje'); }, get later() { return tr('from later in your sentence', 'de más adelante en tu frase'); },
+  get none() { return tr('not mentioned', 'no mencionado'); }, get description() { return tr('your words', 'tus palabras'); },
+};
 
 export function captureContext(data: WorkspaceData, today: string): CaptureContext {
   return { today, currency: data.settings.baseCurrency, categories: data.categories, accounts: data.accounts, defaultAccountId: data.settings.defaultAccountId, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions };
@@ -62,7 +69,7 @@ export function CapturePage() {
   const read = async () => {
     const text = st.text.trim();
     if (!text) { area.current?.focus(); return; }
-    if (text.length > MAX_CHARS) { captureStore.set({ error: `That is more than ${MAX_CHARS.toLocaleString()} characters. Split it into smaller messages.` }); return; }
+    if (text.length > MAX_CHARS) { captureStore.set({ error: tr(`That is more than ${MAX_CHARS.toLocaleString()} characters. Split it into smaller messages.`, `Son más de ${MAX_CHARS.toLocaleString()} caracteres. Divídelo en mensajes más cortos.`) }); return; }
     setReading(true);
     try {
       const raw = await localInterpreter.interpret(text, ctx);
@@ -71,10 +78,10 @@ export function CapturePage() {
       const notUnderstood = (raw as { notUnderstood?: string[] }).notUnderstood ?? [];
       const stamp = Date.now().toString(36);
       const drafts = parsed.drafts.map((d, i) => ({ ...d, id: `${stamp}-${i}` }));
-      captureStore.set((s) => ({ drafts: [...s.drafts, ...drafts], notUnderstood, error: drafts.length === 0 && notUnderstood.length === 0 ? 'Clarity couldn’t find any amounts in that. Include the amount, like “$12 at Target”.' : null, text: drafts.length ? '' : s.text }));
+      captureStore.set((s) => ({ drafts: [...s.drafts, ...drafts], notUnderstood, error: drafts.length === 0 && notUnderstood.length === 0 ? tr('Clarity couldn’t find any amounts in that. Include the amount, like “$12 at Target”.', 'Clarity no encontró ningún monto. Incluye el monto, como “$12 en Target”.') : null, text: drafts.length ? '' : s.text }));
     } catch {
       // Never lose what was typed.
-      captureStore.set({ error: 'Something went wrong while reading that. Your text is still here: try again, or add it manually.' });
+      captureStore.set({ error: tr('Something went wrong while reading that. Your text is still here: try again, or add it manually.', 'Algo salió mal al leerlo. Tu texto sigue aquí: inténtalo de nuevo o agrégalo a mano.') });
     } finally {
       setReading(false);
     }
@@ -89,27 +96,27 @@ export function CapturePage() {
     if (inputs.some((x) => !x) || inputs.length === 0) return;
     setSaving(true);
     // Phase 4A.7: a draft confirmed as a returned card payment is recorded as that return, not as income
-    const r = await run((c) => saveCaptured(c, inputs.map((x) => x!)), { undoLabel: `Captured ${inputs.length}` });
+    const r = await run((c) => saveCaptured(c, inputs.map((x) => x!)), { undoLabel: tr(`Captured ${inputs.length}`, `Se capturaron ${inputs.length}`) });
     setSaving(false);
     if (!r.ok) {
-      captureStore.set({ error: `Nothing was saved: ${r.errors.map((e) => e.message).join(' ')} Your drafts are still here.` });
+      captureStore.set({ error: tr(`Nothing was saved: ${r.errors.map((e) => e.message).join(' ')} Your drafts are still here.`, `No se guardó nada: ${r.errors.map((e) => e.message).join(' ')} Tus borradores siguen aquí.`) });
       return;
     }
     captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: s.saved + inputs.length }));
-    toast({ message: inputs.length === 1 ? 'Saved 1 transaction' : `Saved ${inputs.length} transactions`, action: { label: 'Undo', run: () => void store.undo() } });
+    toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
   };
 
   return (
     <div className="capture">
       <div className="page-head">
         <div>
-          <h1>Clarity Capture</h1>
-          <div className="sub muted t-callout">Say what you spent. Clarity sorts it.</div>
+          <h1>{tr('Clarity Capture', 'Clarity Capture')}</h1>
+          <div className="sub muted t-callout">{tr('Say what you spent. Clarity sorts it.', 'Di lo que gastaste. Clarity lo ordena.')}</div>
         </div>
       </div>
 
       <section className="card capture-input" aria-labelledby="cap-label">
-        <label id="cap-label" htmlFor="cap-text" className="sr-only">Describe what you spent, earned or paid</label>
+        <label id="cap-label" htmlFor="cap-text" className="sr-only">{tr('Describe what you spent, earned or paid', 'Describe lo que gastaste, ganaste o pagaste')}</label>
         <textarea
           id="cap-text"
           ref={area}
@@ -117,22 +124,22 @@ export function CapturePage() {
           value={st.text}
           onChange={(e) => captureStore.set({ text: e.target.value, error: null })}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void read(); } }}
-          placeholder="Tell me what you spent, earned, or paid today…"
+          placeholder={tr('Tell me what you spent, earned, or paid today…', 'Cuéntame lo que gastaste, ganaste o pagaste hoy…')}
           rows={3}
           maxLength={MAX_CHARS + 500}
           autoFocus
           data-testid="capture-text"
         />
         {!st.text && st.drafts.length === 0 && (
-          <div className="capture-examples" aria-label="Examples">
-            {EXAMPLES.map((x) => <button key={x} type="button" className="chip" onClick={() => { captureStore.set({ text: x }); area.current?.focus(); }}>{x}</button>)}
+          <div className="capture-examples" aria-label={tr('Examples', 'Ejemplos')}>
+            {EXAMPLES().map((x) => <button key={x} type="button" className="chip" onClick={() => { captureStore.set({ text: x }); area.current?.focus(); }}>{x}</button>)}
           </div>
         )}
         <div className="capture-foot">
-          <span className="capture-privacy"><ShieldCheck size={14} aria-hidden /> Read on this device. Nothing is sent anywhere.</span>
+          <span className="capture-privacy"><ShieldCheck size={14} aria-hidden /> {tr('Read on this device. Nothing is sent anywhere.', 'Se lee en este dispositivo. No se envía nada a ningún lado.')}</span>
           <span className="spacer" />
           <button type="button" className="btn btn-primary" onClick={() => void read()} disabled={reading || !st.text.trim()} aria-busy={reading} data-testid="capture-read">
-            {reading ? <><Spinner /> Reading…</> : <><Sparkles size={15} aria-hidden /> Prepare</>}
+            {reading ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : <><Sparkles size={15} aria-hidden /> {tr('Prepare', 'Preparar')}</>}
           </button>
         </div>
       </section>
@@ -141,13 +148,13 @@ export function CapturePage() {
         <div className="capture-error" role="alert">
           <CircleAlert size={18} aria-hidden />
           <div className="grow">{st.error}</div>
-          <button className="btn btn-secondary btn-sm" onClick={() => void read()}>Try again</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => ui.openAdd()}><PenLine size={14} /> Add manually</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => void read()}>{tr('Try again', 'Intentar de nuevo')}</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => ui.openAdd()}><PenLine size={14} /> {tr('Add manually', 'Agregar a mano')}</button>
         </div>
       )}
       {st.notUnderstood.length > 0 && (
         <div className="callout capture-missed" role="status">
-          <Info size={15} aria-hidden /> No amount found in {st.notUnderstood.map((x) => `“${x}”`).join(', ')}. Add the amount and prepare again, or add it manually.
+          <Info size={15} aria-hidden /> {tr('No amount found in', 'No se encontró un monto en')} {st.notUnderstood.map((x) => `“${x}”`).join(', ')}{tr('. Add the amount and prepare again, or add it manually.', '. Agrega el monto y vuelve a preparar, o agrégalo a mano.')}
         </div>
       )}
 
@@ -155,20 +162,20 @@ export function CapturePage() {
         <>
           <div className="capture-bar" data-testid="capture-summary">
             <div className="capture-totals">
-              <strong>{st.drafts.length} draft{st.drafts.length === 1 ? '' : 's'}</strong>
-              {totals.out > 0 && <span>{formatCents(totals.out, cur)} out</span>}
-              {totals.in > 0 && <span className="pos">{formatCents(totals.in, cur)} in</span>}
-              {totals.moved > 0 && <span>{formatCents(totals.moved, cur)} moved between accounts</span>}
-              {attention > 0 && <span className="warn"><AlertTriangle size={13} aria-hidden /> {attention} need{attention === 1 ? 's' : ''} attention</span>}
+              <strong>{tr(`${st.drafts.length} draft${st.drafts.length === 1 ? '' : 's'}`, `${st.drafts.length} borrador${st.drafts.length === 1 ? '' : 'es'}`)}</strong>
+              {totals.out > 0 && <span>{tr(`${formatCents(totals.out, cur)} out`, `${formatCents(totals.out, cur)} salen`)}</span>}
+              {totals.in > 0 && <span className="pos">{tr(`${formatCents(totals.in, cur)} in`, `${formatCents(totals.in, cur)} entran`)}</span>}
+              {totals.moved > 0 && <span>{tr(`${formatCents(totals.moved, cur)} moved between accounts`, `${formatCents(totals.moved, cur)} movidos entre cuentas`)}</span>}
+              {attention > 0 && <span className="warn"><AlertTriangle size={13} aria-hidden /> {attention} {tr('need', 'requieren')}{attention === 1 ? 's' : ''} {tr('attention', 'atención')}</span>}
             </div>
             <span className="spacer" />
-            <button className="btn btn-ghost btn-sm" onClick={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })}>Discard all</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })}>{tr('Discard all', 'Descartar todo')}</button>
             <button className="btn btn-primary" disabled={ready.length === 0 || saving || demo} aria-busy={saving} onClick={() => void approve(ready.map((d) => d.id))} data-testid="approve-all">
-              {saving ? <Spinner /> : <Check size={15} />} {ready.length === st.drafts.length ? `Approve all ${ready.length}` : `Approve ${ready.length} ready`}
+              {saving ? <Spinner /> : <Check size={15} />} {ready.length === st.drafts.length ? tr(`Approve all ${ready.length}`, `Aprobar los ${ready.length}`) : tr(`Approve ${ready.length} ready`, `Aprobar ${ready.length} listos`)}
             </button>
           </div>
-          {demo && <p className="hint">Sample data: approving is turned off in demo mode.</p>}
-          <p className="hint capture-note">Drafts don’t change your balances, budget or Safe to Spend until you approve them.</p>
+          {demo && <p className="hint">{tr('Sample data: approving is turned off in demo mode.', 'Datos de ejemplo: aprobar está desactivado en el modo de ejemplo.')}</p>}
+          <p className="hint capture-note">{tr('Drafts don’t change your balances, budget or Safe to Spend until you approve them.', 'Los borradores no cambian tus saldos, tu presupuesto ni Disponible para gastar hasta que los apruebes.')}</p>
           {batch.notes.map((n) => <p key={n} className="callout capture-batch-note" data-testid="capture-batch-note"><Info size={14} aria-hidden /> {n}</p>)}
           <div className="capture-list stagger">
             {st.drafts.map((d) => (
@@ -181,7 +188,7 @@ export function CapturePage() {
 
       {st.saved > 0 && st.drafts.length === 0 && (
         <div className="capture-done" role="status">
-          <Check size={16} aria-hidden /> Saved {st.saved} transaction{st.saved === 1 ? '' : 's'} from Capture. <Link to="/transactions">View transactions <ArrowRight size={13} /></Link>
+          <Check size={16} aria-hidden /> {tr('Saved', 'Se guardó')} {st.saved} {tr('transaction', 'movimiento')}{st.saved === 1 ? '' : 's'} {tr('from Capture.', 'desde Capture.')} <Link to="/transactions">{tr('View transactions', 'Ver movimientos')} <ArrowRight size={13} /></Link>
         </div>
       )}
     </div>
@@ -201,55 +208,55 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
   const ack = (code: Issue['code']) => onChange({ acknowledged: [...d.acknowledged, code] });
 
   return (
-    <article className={`draft ${blocking.length ? 'needs' : 'ready'}`} aria-label={`Draft: ${label}`} data-testid="draft">
+    <article className={`draft ${blocking.length ? 'needs' : 'ready'}`} aria-label={tr(`Draft: ${label}`, `Borrador: ${label}`)} data-testid="draft">
       <header className="draft-head">
-        <select className="draft-kind" aria-label="Type" value={d.kind} onChange={(e) => {
+        <select className="draft-kind" aria-label={tr('Type', 'Tipo')} value={d.kind} onChange={(e) => {
           const kind = e.target.value as DraftKind;
           onChange({ kind, kindUnclear: false, role: kind === 'transfer' ? d.role ?? 'transfer' : null, categoryId: kind === 'transfer' ? null : d.categoryId, splits: kind === 'expense' ? d.splits : [] });
         }}>
-          {(Object.keys(KIND_LABEL) as DraftKind[]).map((k) => <option key={k} value={k}>{d.role === 'card_payment' && k === 'transfer' ? 'Card payment' : KIND_LABEL[k]}</option>)}
+          {(Object.keys(KIND_LABEL) as DraftKind[]).map((k) => <option key={k} value={k}>{d.role === 'card_payment' && k === 'transfer' ? tr('Card payment', 'Pago de tarjeta') : KIND_LABEL[k]}</option>)}
         </select>
-        <span className={`draft-status ${blocking.length ? 'warn' : 'pos'}`}>{blocking.length ? <><AlertTriangle size={13} /> Needs attention</> : <><Check size={13} /> Ready</>}</span>
+        <span className={`draft-status ${blocking.length ? 'warn' : 'pos'}`}>{blocking.length ? <><AlertTriangle size={13} /> {tr('Needs attention', 'Requiere atención')}</> : <><Check size={13} /> {tr('Ready', 'Listo')}</>}</span>
         <span className="spacer" />
-        <button className="icon-btn" aria-label={`Remove draft ${label}`} onClick={onRemove}><Trash2 size={16} /></button>
+        <button className="icon-btn" aria-label={tr(`Remove draft ${label}`, `Quitar el borrador ${label}`)} onClick={onRemove}><Trash2 size={16} /></button>
       </header>
       <blockquote className="draft-source">“{d.sourceText}”</blockquote>
 
       <div className="draft-grid">
         {d.kind !== 'transfer' && (
-          <Cell label={d.kind === 'income' ? 'From' : 'Merchant'} hint={d.merchant ? SOURCE_LABEL[d.merchantSource ?? ''] : undefined} invalid={has('merchant')}>
+          <Cell label={d.kind === 'income' ? tr('From', 'De') : tr('Merchant', 'Comercio')} hint={d.merchant ? SOURCE_LABEL[d.merchantSource ?? ''] : undefined} invalid={has('merchant')}>
             {(id) => <input id={id} className="input" value={d.merchant} onChange={(e) => onChange({ merchant: e.target.value, merchantSource: 'words' })} aria-invalid={has('merchant')} />}
           </Cell>
         )}
-        <Cell label="Amount" hint={d.approximate && !d.acknowledged.includes('amount_approx') ? 'approximate' : undefined} invalid={has('amount') || has('currency')}>
+        <Cell label={tr('Amount', 'Monto')} hint={d.approximate && !d.acknowledged.includes('amount_approx') ? 'approximate' : undefined} invalid={has('amount') || has('currency')}>
           {(id) => <AmountInput id={id} value={amountText} currency={cur} aria-invalid={has('amount')} onChange={(v) => {
             setAmountText(v);
             const c = parseAmountInput(v, cur);
             onChange({ amountCents: c !== null && c > 0 ? c : null, approximate: false, currency: cur });
           }} />}
         </Cell>
-        <Cell label="Date" hint={d.date ? SOURCE_LABEL[d.dateSource ?? ''] : undefined} invalid={has('date')}>
+        <Cell label={tr('Date', 'Fecha')} hint={d.date ? SOURCE_LABEL[d.dateSource ?? ''] : undefined} invalid={has('date')}>
           {(id) => <input id={id} className="input" type="date" value={d.date ?? ''} aria-invalid={has('date')} onChange={(e) => onChange({ date: e.target.value || null, dateSource: 'words', dateAmbiguous: false, dateText: null })} />}
         </Cell>
         {/* Phase 4A.8 (N3): a confirmed returned card payment has no category (as in the Add form) */}
         {d.kind !== 'transfer' && d.splits.length === 0 && !chosenReturnOf(d, ctx) && (
-          <Cell label="Category" hint={d.categoryId ? SOURCE_LABEL[d.categorySource ?? ''] : undefined}>
+          <Cell label={tr('Category', 'Categoría')} hint={d.categoryId ? SOURCE_LABEL[d.categorySource ?? ''] : undefined}>
             {(id) => <CategorySelect id={id} value={d.categoryId} kind={d.kind === 'income' ? 'income' : 'expense'} onChange={(v) => onChange({ categoryId: v, categorySource: 'words', categoryWords: null })} />}
           </Cell>
         )}
-        <Cell label={d.kind === 'transfer' ? 'From account' : 'Account'} hint={d.accountId ? SOURCE_LABEL[d.accountSource ?? ''] : undefined} invalid={has('account')}>
+        <Cell label={d.kind === 'transfer' ? tr('From account', 'Desde la cuenta') : tr('Account', 'Cuenta')} hint={d.accountId ? SOURCE_LABEL[d.accountSource ?? ''] : undefined} invalid={has('account')}>
           {(id) => (
             <select id={id} className="select" value={d.accountId ?? ''} aria-invalid={has('account')} onChange={(e) => onChange({ accountId: e.target.value || null, accountSource: 'words', accountWords: null })}>
-              <option value="">Choose…</option>
+              <option value="">{tr('Choose…', 'Elegir…')}</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           )}
         </Cell>
         {d.kind === 'transfer' && (
-          <Cell label={d.role === 'card_payment' ? 'Card paid' : 'To account'} invalid={has('toAccount')}>
+          <Cell label={d.role === 'card_payment' ? tr('Card paid', 'Tarjeta pagada') : tr('To account', 'A la cuenta')} invalid={has('toAccount')}>
             {(id) => (
               <select id={id} className="select" value={d.toAccountId ?? ''} aria-invalid={has('toAccount')} onChange={(e) => onChange({ toAccountId: e.target.value || null, toAccountWords: null })}>
-                <option value="">Choose…</option>
+                <option value="">{tr('Choose…', 'Elegir…')}</option>
                 {accounts.filter((a) => a.id !== d.accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             )}
@@ -258,11 +265,11 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
       </div>
 
       {d.splits.length > 0 && (
-        <div className="draft-splits" role="group" aria-label="Split into categories">
-          <div className="t-footnote muted">Split into {d.splits.length} categories (one transaction)</div>
+        <div className="draft-splits" role="group" aria-label={tr('Split into categories', 'Dividir en categorías')}>
+          <div className="t-footnote muted">{tr(`Split into ${d.splits.length} categories (one transaction)`, `Dividir en ${d.splits.length} categorías (un movimiento)`)}</div>
           {d.splits.map((s, i) => (
             <div key={i} className="split-line">
-              <span className="split-label">{s.label || `Part ${i + 1}`}</span>
+              <span className="split-label">{s.label || tr(`Part ${i + 1}`, `Parte ${i + 1}`)}</span>
               <span className="num">{formatCents(s.amountCents, cur)}</span>
               <CategorySelect value={s.categoryId} kind="expense" onChange={(v) => onChange({ splits: d.splits.map((x, j) => (j === i ? { ...x, categoryId: v } : x)) })} />
             </div>
@@ -278,7 +285,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
           {blocking.map((i) => (
             <li key={i.code} className="blocking">
               <AlertTriangle size={14} aria-hidden /> <span className="grow">{i.message}</span>
-              {i.confirmable && <button className="btn btn-secondary btn-sm" onClick={() => ack(i.code)}>{i.code === 'duplicate' ? 'Keep it' : 'Confirm'}</button>}
+              {i.confirmable && <button className="btn btn-secondary btn-sm" onClick={() => ack(i.code)}>{i.code === 'duplicate' ? tr('Keep it', 'Mantenerlo') : tr('Confirm', 'Confirmar')}</button>}
             </li>
           ))}
           {notes.map((i) => <li key={i.code} className="note"><Info size={14} aria-hidden /> <span className="grow">{i.message}</span></li>)}
@@ -287,7 +294,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
 
       <footer className="draft-foot">
         <button className="btn btn-secondary btn-sm" disabled={blocking.length > 0 || saving} onClick={onApprove}>
-          <Check size={14} /> Approve
+          <Check size={14} /> {tr('Approve', 'Aprobar')}
         </button>
       </footer>
     </article>
@@ -333,7 +340,7 @@ function ReturnCheck({ d, data, ctx, cur, onChange }: { d: CaptureDraft; data: W
         <label key={m.txId} className="check"><input type="radio" name={name} checked={d.returnChoice === m.txId} onChange={() => onChange({ returnChoice: m.txId })} /><span>{matchOptionView(m, d.amountCents ?? 0, data, cur).label}</span></label>
       ))}
       <label className="check"><input type="radio" name={name} checked={d.returnChoice === 'separate'} onChange={() => onChange({ returnChoice: 'separate' })} /><span>{RETURN_SEPARATE_LABEL}</span></label>
-      {chosen ? <div className="hint" data-testid="capture-return-note">{matchOptionView(chosen, d.amountCents ?? 0, data, cur).note}</div> : <div className="hint">{RETURN_DECIDE_HINT.replace('Close without saving and decide later', 'Leave this draft and decide later')}</div>}
+      {chosen ? <div className="hint" data-testid="capture-return-note">{matchOptionView(chosen, d.amountCents ?? 0, data, cur).note}</div> : <div className="hint">{RETURN_DECIDE_HINT.replace(tr('Close without saving and decide later', 'Cierra sin guardar y decide después'), tr('Leave this draft and decide later', 'Deja este borrador y decide después'))}</div>}
     </div>
   );
 }

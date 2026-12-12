@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 /**
  * Passkey unlock for the web app (owner: "a better way to login instead of always use a passphrase").
  *
@@ -50,10 +51,10 @@ export class PasskeyError extends Error {
 }
 
 export const PASSKEY_MESSAGES: Record<PasskeyFailure, string> = {
-  unsupported: 'This browser or device can’t unlock Clarity with a passkey. Your passphrase still works.',
-  cancelled: 'The passkey wasn’t used. Try again, or use your passphrase.',
-  none: 'Passkey unlock isn’t set up on this browser. Use your passphrase.',
-  invalid: 'This passkey no longer opens Clarity on this browser, so it was turned off. Use your passphrase, then set it up again in Settings.',
+  get unsupported() { return tr('This browser or device can’t unlock Clarity with a passkey. Your passphrase still works.', 'Este navegador o dispositivo no puede desbloquear Clarity con una llave de acceso. Tu frase de contraseña sigue funcionando.'); },
+  get cancelled() { return tr('The passkey wasn’t used. Try again, or use your passphrase.', 'No se usó la llave de acceso. Inténtalo de nuevo o usa tu frase de contraseña.'); },
+  get none() { return tr('Passkey unlock isn’t set up on this browser. Use your passphrase.', 'El desbloqueo con llave de acceso no está configurado en este navegador. Usa tu frase de contraseña.'); },
+  get invalid() { return tr('This passkey no longer opens Clarity on this browser, so it was turned off. Use your passphrase, then set it up again in Settings.', 'Esta llave de acceso ya no abre Clarity en este navegador, así que se desactivó. Usa tu frase de contraseña y vuelve a configurarla en Ajustes.'); },
 };
 
 function open(): Promise<IDBDatabase> {

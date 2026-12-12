@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { engineInput } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
 import { whatIfRecordLabel } from '@clarity/data';
-import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD } from '@clarity/shared';
+import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr } from '@clarity/shared';
 import { HANDOFF_FILLED } from '@clarity/ask';
 import { useRouter } from '../lib/router';
 import { setWhatIfSeed } from '../state/whatif';
@@ -42,37 +42,37 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn btn-ghost" onClick={onClose}>Close</button>
+          <button className="btn btn-ghost" onClick={onClose}>{tr('Close', 'Cerrar')}</button>
           {/* Phase 5B.2 (D1): carry this purchase into What-if, in memory only; nothing is recorded */}
           <button className="btn btn-ghost" disabled={!result} data-testid="afford-whatif" onClick={() => { setWhatIfSeed({ id: 'afford', kind: 'purchase', accountId, date, amountCents: cents!, label: whatIfRecordLabel(label, 'purchase') }); onClose(); navigate('/what-if'); }}>
             {WHATIF_FROM_AFFORD}
           </button>
           <button className="btn btn-secondary" disabled={!result} onClick={() => { onClose(); ui.openAdd({ kind: 'expense', amountCents: cents!, accountId, date, merchant: label }); }}>
-            Add as transaction
+            {tr('Add as transaction', 'Agregar como movimiento')}
           </button>
         </>
       }
     >
       <div className="stack">
         {handoff && <p className="hint" style={{ margin: 0 }} data-testid="afford-handoff-note">{HANDOFF_FILLED}</p>}
-        <Field label="How much?">{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus data-testid="afford-amount" />}</Field>
+        <Field label={tr('How much?', '¿Cuánto?')}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus data-testid="afford-amount" />}</Field>
         <div className="form-grid">
-          <Field label="What is it? (optional)" className="full">{(id) => <input id={id} className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. New headphones" />}</Field>
-          <Field label="Pay with">{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
-          <Field label="When">{(id) => <input id={id} className="input" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+          <Field label={tr('What is it? (optional)', '¿Qué es? (opcional)')} className="full">{(id) => <input id={id} className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={tr('e.g. New headphones', 'p. ej. Audífonos nuevos')} />}</Field>
+          <Field label={tr('Pay with', 'Pagar con')}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
+          <Field label={tr('When', 'Cuándo')}>{(id) => <input id={id} className="input" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
         </div>
         {result && (
           <div className="card" style={{ background: 'var(--c-surface-muted)', border: 0 }} data-testid="afford-result" aria-live="polite">
             <div className={`row ${tone}`} style={{ fontWeight: 600, fontSize: 'var(--fs-lg)' }} data-testid="afford-headline"><Icon size={20} /> {result.headline}</div>
             {result.verdict !== 'unverified' && <div className="facts" style={{ borderTop: 0, paddingTop: 0 }}>
-              <div><div className="k">{TERMS.safeToSpend} now</div><div className="v"><Money cents={result.before.cents} currency={cur} /></div></div>
-              <div><div className="k">Safe to Spend after this purchase</div><div className={`v ${result.after.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.cents} currency={cur} /></div></div>
-              <div><div className="k">New lowest point</div><div className={`v ${result.after.lowPoint.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.lowPoint.cents} currency={cur} /> <span className="faint t-footnote">{formatShortDate(result.after.lowPoint.date)}</span></div></div>
+              <div><div className="k">{tr(`${TERMS.safeToSpend} now`, `${TERMS.safeToSpend} ahora`)}</div><div className="v"><Money cents={result.before.cents} currency={cur} /></div></div>
+              <div><div className="k">{tr('Safe to Spend after this purchase', 'Disponible para gastar después de esta compra')}</div><div className={`v ${result.after.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.cents} currency={cur} /></div></div>
+              <div><div className="k">{tr('New lowest point', 'Nuevo punto más bajo')}</div><div className={`v ${result.after.lowPoint.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.lowPoint.cents} currency={cur} /> <span className="faint t-footnote">{formatShortDate(result.after.lowPoint.date)}</span></div></div>
             </div>}
-            {result.verdict === 'no' && <p className="t-callout neg" style={{ marginBottom: 0 }}>You'd be short <Money cents={result.shortfallCents} currency={cur} /> before {formatShortDate(result.after.lowPoint.date)}.</p>}
+            {result.verdict === 'no' && <p className="t-callout neg" style={{ marginBottom: 0 }}>{tr('You\'d be short', 'Te faltarían')} <Money cents={result.shortfallCents} currency={cur} /> {tr('before', 'antes del')} {formatShortDate(result.after.lowPoint.date)}.</p>}
             <p className="t-footnote" style={{ marginBottom: 0 }} data-testid="afford-scope">{result.scope}</p>
             {result.notes.map((n) => <p key={n} className="t-footnote muted" style={{ marginBottom: 0 }} data-testid="afford-note">{n}</p>)}
-            <p className="hint" style={{ marginBottom: 0 }}>This is a what-if. Nothing has been saved.</p>
+            <p className="hint" style={{ marginBottom: 0 }}>{tr('This is a what-if. Nothing has been saved.', 'Esto es una simulación. No se guardó nada.')}</p>
           </div>
         )}
       </div>

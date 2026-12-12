@@ -37,8 +37,7 @@ import {
   type CurrencyCode,
   type ID,
   type ISODate,
-  type Transaction,
-} from '@clarity/shared';
+  type Transaction, tr } from '@clarity/shared';
 import { accountBalance, affectsBalance, balanceAsOfDate, buildTransferIndex, effectiveAmount, historyStatus, isUnpostedAsOf, pendingCreditTotal } from './balances';
 import { buildForecast, type Forecast, type ForecastEvent } from './forecast';
 import type { Occurrence } from './occurrences';
@@ -134,7 +133,7 @@ function coveredLeg(e: ForecastEvent, dayEvents: readonly ForecastEvent[], id: I
 
 function notesFor(e: ForecastEvent, scope: LedgerScope, cur: CurrencyCode, name: (id: ID) => string): string[] {
   const out: string[] = [];
-  if (e.unfundedCents) out.push(`${formatCents(e.unfundedCents, cur)} of it can't be moved: the account it comes from doesn't hold enough, so that part isn't counted`);
+  if (e.unfundedCents) out.push(tr(`${formatCents(e.unfundedCents, cur)} of it can't be moved: the account it comes from doesn't hold enough, so that part isn't counted`, `${formatCents(e.unfundedCents, cur)} no se puede mover: la cuenta de origen no tiene suficiente, así que esa parte no se cuenta`));
   if (e.coverCents && e.coverAccountId) {
     const who = name(e.coverAccountId);
     const own = scope.kind === 'account' && scope.accountId === e.coverAccountId;
@@ -146,7 +145,7 @@ function notesFor(e: ForecastEvent, scope: LedgerScope, cur: CurrencyCode, name:
       out.push(LEDGER_COVER_PAYMENT(who, formatCents(funded, cur), formatCents(funded + e.coverCents, cur), formatCents(e.coverCents, cur), own));
     }
   } else if (e.source === 'archived_balance') out.push(LEDGER_COVERED);
-  if (e.repaidCents) out.push(`${formatCents(e.repaidCents, cur)} of it repays an overdrawn balance already counted against your spendable accounts, so it isn't counted again there`);
+  if (e.repaidCents) out.push(tr(`${formatCents(e.repaidCents, cur)} of it repays an overdrawn balance already counted against your spendable accounts, so it isn't counted again there`, `${formatCents(e.repaidCents, cur)} cubre un saldo sobregirado que ya se descontó de tus cuentas disponibles, así que no se vuelve a contar ahí`));
   if (e.coveredByEarlierPayment) out.push(FULL_BALANCE_COVERED);
   return out;
 }
@@ -164,7 +163,7 @@ export function buildDailyLedger(input: EngineInput, scope: LedgerScope, opts: {
   if (scope.kind === 'account' && !account) throw new Error('Account not found');
   const cur = account?.currency ?? input.baseCurrency;
   const cashIds = new Set(f.cashAccountIds);
-  const name = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Account';
+  const name = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? tr('Account', 'Cuenta');
   let estimatedIncome = false;
   /** Account view: what the forecast's working balance holds beyond the account's own money (covered − repaid so far). */
   let offset = 0;
@@ -281,7 +280,7 @@ export interface BalanceTrail {
   availableCents: Cents;
 }
 
-const txLabel = (t: Transaction) => t.merchant || (t.kind === 'adjustment' ? 'Balance adjustment' : t.kind.charAt(0).toUpperCase() + t.kind.slice(1));
+const txLabel = (t: Transaction) => t.merchant || (t.kind === 'adjustment' ? tr('Balance adjustment', 'Ajuste de saldo') : t.kind.charAt(0).toUpperCase() + t.kind.slice(1));
 const order = (a: Transaction, b: Transaction) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 /**
@@ -384,14 +383,14 @@ export function ledgerDayExplanation(input: EngineInput, ledger: DailyLedger, da
   const k = ledger.isCard ? -1 : 1; // display sign: a card's balance is shown as owed
   const account = ledger.scope.kind === 'account' ? input.accounts.find((a) => a.id === (ledger.scope as { accountId: ID }).accountId)! : undefined;
   const scopeName = account?.name ?? LEDGER_ALL_CASH;
-  const name = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? 'Account';
+  const name = (id: ID) => input.accounts.find((a) => a.id === id)?.name ?? tr('Account', 'Cuenta');
   const lines: ExplainLine[] = [];
-  const assumptions = [...ASSUMPTIONS_BASE];
+  const assumptions = [...ASSUMPTIONS_BASE()];
   const isToday = date === input.today;
   if (isToday && account) {
     const t = balanceTrail(input, account.id);
     const anchorLabel = LEDGER_ANCHOR[t.anchor.kind](formatShortDate(t.anchor.date));
-    lines.push({ kind: 'start', label: ledger.isCard ? `${anchorLabel}, owed` : anchorLabel, cents: k * t.anchor.cents, note: LEDGER_ANCHOR_NOTE[t.anchor.kind] });
+    lines.push({ kind: 'start', label: ledger.isCard ? tr(`${anchorLabel}, owed`, `${anchorLabel}, adeudado`) : anchorLabel, cents: k * t.anchor.cents, note: LEDGER_ANCHOR_NOTE[t.anchor.kind] });
     for (const a of t.alreadyIncluded) lines.push({ kind: 'info', label: a.label, date: a.date, note: `${formatCents(k * a.cents, cur, { sign: 'always' })} · ${LEDGER_ALREADY_INCLUDED}` });
     if (t.earlierIncludedCount) lines.push({ kind: 'info', label: LEDGER_EARLIER_INCLUDED(t.earlierIncludedCount) });
     for (const st of t.sameTime) if (st.placement === 'in_confirmed') lines.push({ kind: 'info', label: st.label, date: st.date, note: `${formatCents(k * st.cents, cur, { sign: 'always' })} · ${LEDGER_SAME_TIME.in_confirmed}` });
@@ -403,9 +402,9 @@ export function ledgerDayExplanation(input: EngineInput, ledger: DailyLedger, da
       lines.push({ kind: k * t.changesSinceCents < 0 ? 'out' : 'in', label: LEDGER_CHANGES_SINCE(formatShortDate(t.anchor.date)), cents: k * t.changesSinceCents, note: t.sameTime.some((x) => x.placement === 'unknown') ? LEDGER_CHANGES_SAME_TIME : t.changedAfter.length ? LEDGER_CHANGES_NAMED : LEDGER_CHANGES_UNNAMED, balanceAfterCents: k * t.recordedCents });
       for (const c of t.changedAfter) lines.push({ kind: 'info', label: c.label, date: c.date, note: LEDGER_CHANGED_AFTER(formatCents(k * c.cents, cur, { sign: 'always' }), c.counted) });
     }
-    lines.push({ kind: 'start', label: ledger.isCard ? `${LEDGER_RECORDED_TODAY}, owed` : LEDGER_RECORDED_TODAY, cents: k * t.recordedCents });
+    lines.push({ kind: 'start', label: ledger.isCard ? tr(`${LEDGER_RECORDED_TODAY}, owed`, `${LEDGER_RECORDED_TODAY}, adeudado`) : LEDGER_RECORDED_TODAY, cents: k * t.recordedCents });
     if (t.pendingCreditCents) {
-      lines.push({ kind: 'out', label: LEDGER_PENDING_HELD, cents: -t.pendingCreditCents, note: "pending; it's in your recorded balance but not counted until it clears", balanceAfterCents: t.availableCents });
+      lines.push({ kind: 'out', label: LEDGER_PENDING_HELD, cents: -t.pendingCreditCents, note: tr('pending; it\'s in your recorded balance but not counted until it clears', 'pendiente; está en tu saldo registrado pero no se cuenta hasta que se procese'), balanceAfterCents: t.availableCents });
       lines.push({ kind: 'start', label: LEDGER_AVAILABLE_TODAY, cents: t.availableCents });
     }
     assumptions.push(LEDGER_CUTOFF_RULE);
@@ -415,7 +414,7 @@ export function ledgerDayExplanation(input: EngineInput, ledger: DailyLedger, da
     lines.push(...sl);
     if (sl.some((l) => l.kind === 'out')) lines.push({ kind: 'start', label: LEDGER_AVAILABLE_TODAY, cents: day.startCents });
   } else {
-    lines.push({ kind: 'start', label: ledger.isCard ? `${LEDGER_START_OF_DAY}, owed` : LEDGER_START_OF_DAY, cents: k * day.startCents });
+    lines.push({ kind: 'start', label: ledger.isCard ? tr(`${LEDGER_START_OF_DAY}, owed`, `${LEDGER_START_OF_DAY}, adeudado`) : LEDGER_START_OF_DAY, cents: k * day.startCents });
   }
   for (const e of day.entries) {
     const others = account ? e.accountIds.filter((id) => id !== account.id).map(name) : [];
@@ -426,7 +425,7 @@ export function ledgerDayExplanation(input: EngineInput, ledger: DailyLedger, da
     else lines.push({ kind: k * e.deltaCents < 0 ? 'out' : 'in', label: e.label, cents: k * e.deltaCents, date: e.date, note, balanceAfterCents: k * e.balanceAfterCents });
   }
   if (day.entries.length && day.lowCents < Math.min(day.startCents, day.endCents) && !ledger.isCard) lines.push({ kind: 'info', label: LEDGER_LOWEST, cents: day.lowCents });
-  lines.push({ kind: 'result', label: ledger.isCard ? `${LEDGER_END_OF_DAY}, owed` : LEDGER_END_OF_DAY, cents: k * day.endCents });
+  lines.push({ kind: 'result', label: ledger.isCard ? tr(`${LEDGER_END_OF_DAY}, owed`, `${LEDGER_END_OF_DAY}, adeudado`) : LEDGER_END_OF_DAY, cents: k * day.endCents });
   for (const e of day.notCounted) lines.push(excludedLine(e));
   if (day.entries.some((e) => e.basis === 'estimated' && e.deltaCents > 0 && e.occurrence?.kind === 'income')) assumptions.push(LEDGER_ESTIMATED_INCOME);
   if (ledger.isCard || (!account && input.accounts.some((a) => a.type === 'credit_card'))) assumptions.push(LEDGER_CARD_NOTE);

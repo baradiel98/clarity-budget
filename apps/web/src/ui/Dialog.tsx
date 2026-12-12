@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Zoom } from '@animate-ui/react/primitives/effects/zoom';
@@ -80,7 +81,7 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
         <div className="drawer" role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
           <div className="dialog-head">
             <h2 className="t-title2" id={labelId}>{title}</h2>
-            <button className="icon-btn dlg-close" onClick={requestClose} aria-label="Close">
+            <button className="icon-btn dlg-close" onClick={requestClose} aria-label={tr('Close', 'Cerrar')}>
               <X size={18} />
             </button>
           </div>
@@ -94,7 +95,7 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
           <div className={`dialog ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
             <div className="dialog-head">
               <h2 className="t-title2" id={labelId}>{title}</h2>
-              <button className="icon-btn dlg-close" onClick={requestClose} aria-label="Close">
+              <button className="icon-btn dlg-close" onClick={requestClose} aria-label={tr('Close', 'Cerrar')}>
                 <X size={18} />
               </button>
             </div>

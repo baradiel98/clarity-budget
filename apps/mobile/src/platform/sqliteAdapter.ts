@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import * as SQLite from 'expo-sqlite';
 import { canonicalJSON, WorkspaceChangedError, wipeMismatch, workspaceChange, type StorageAdapter, type WipeExpectation, type WorkspaceIdentity } from '@clarity/data';
 import { toBase64, type EncryptedRow, type VaultMeta } from '@clarity/security';
@@ -59,7 +60,7 @@ export class SQLiteAdapter implements StorageAdapter {
   async createWorkspace(meta: VaultMeta, generation: string): Promise<void> {
     const db = await this.open();
     await db.withExclusiveTransactionAsync(async (txn) => {
-      if (await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'vault')) throw new Error('A workspace already exists on this device.');
+      if (await txn.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', 'vault')) throw new Error(tr('A workspace already exists on this device.', 'Ya existe un espacio de trabajo en este dispositivo.'));
       await txn.runAsync('DELETE FROM rows'); // Phase 9K: records left by an interrupted older delete (undecryptable)
       await txn.runAsync("DELETE FROM meta WHERE key = 'revision'");
       await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'generation', generation);

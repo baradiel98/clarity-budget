@@ -102,9 +102,9 @@ export function payeesOf(transactions: readonly Transaction[]): Payee[] {
 }
 
 const TYPE_WORDS: { re: RegExp; type: Account['type'] }[] = [
-  { re: /\bchecking\b/i, type: 'checking' },
-  { re: /\bsavings?\b/i, type: 'savings' },
-  { re: /\b(?:credit\s+)?cards?\b/i, type: 'credit_card' },
+  { re: /\b(?:checking|cheques)\b/i, type: 'checking' },
+  { re: /\b(?:savings?|ahorros?)\b/i, type: 'savings' },
+  { re: /\b(?:(?:credit\s+)?cards?|tarjetas?(?:\s+de\s+cr[eé]dito)?)\b/i, type: 'credit_card' },
 ];
 
 /**

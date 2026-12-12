@@ -1,3 +1,4 @@
+import { tr, onLocale } from '@clarity/shared';
 import type { ScenarioEdit } from '@clarity/data';
 import type { AffordQuery } from '@clarity/engine';
 import type { Cents, CurrencyCode, ID, ISODate, WorkspaceData } from '@clarity/shared';
@@ -31,16 +32,17 @@ export type Basis =
   /** An amount you set yourself (a category budget, your minimum reserve). */
   | 'set_by_you';
 
-export const BASIS_LABEL: Record<Basis, string> = {
-  recorded: 'Recorded',
-  pending: 'Pending',
-  scheduled: 'Scheduled',
-  estimated: 'Estimated',
-  projected: 'Projection',
-  hypothetical: 'What-if',
-  detected: 'Detected pattern',
-  set_by_you: 'Set by you',
-};
+const BASIS_LABEL__ = (): Record<Basis, string> => ({
+  recorded: tr('Recorded', 'Registrado'),
+  pending: tr('Pending', 'Pendiente'),
+  scheduled: tr('Scheduled', 'Programado'),
+  estimated: tr('Estimated', 'Estimado'),
+  projected: tr('Projection', 'Proyección'),
+  hypothetical: tr('What-if', 'Simulación'),
+  detected: tr('Detected pattern', 'Patrón detectado'),
+  set_by_you: tr('Set by you', 'Definido por ti'),
+});
+export let BASIS_LABEL: Record<Basis, string> = BASIS_LABEL__();
 
 /** A resolved calendar range (inclusive). Never left open ("last month" is always turned into dates). */
 export interface Period {
@@ -198,3 +200,8 @@ export interface AskContext {
   revision: string | null;
   demo?: boolean;
 }
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  BASIS_LABEL = BASIS_LABEL__();
+});

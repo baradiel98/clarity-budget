@@ -1,7 +1,6 @@
 import {
   addDays, diffDays, formatShortDate, type Account, type Cents, type ColumnMapping, type DateFormat, type DecimalSeparator, type ID, type ISODate,
-  type ImportBatch, type OccurrenceException, type RecurringItem, type SignConvention, type Transaction,
-} from '@clarity/shared';
+  type ImportBatch, type OccurrenceException, type RecurringItem, type SignConvention, type Transaction, tr } from '@clarity/shared';
 import {
   balanceAsOfDate, buildMerchantMemory, pendingMatches, pendingPartialMatches, postedBalance, cleanMerchant, expandOccurrences, merchantKey, normalizeDescription, similarity,
   suggestOccurrenceLink, type Occurrence,
@@ -154,16 +153,16 @@ export function suggestSignConvention(table: RawTable, s: Omit<ImportSettings, '
     if (typeof a === 'number' && d) rows.push({ amount: a, balance: b, date: d });
   }
   if (s.columns.balance !== undefined) {
-    if (runningBalanceCheck(rows)) return { convention: 'as_is', reason: 'The running balance in the file matches the amounts as written.' };
+    if (runningBalanceCheck(rows)) return { convention: 'as_is', reason: tr('The running balance in the file matches the amounts as written.', 'El saldo acumulado del archivo coincide con los montos tal como están escritos.') };
     if (runningBalanceCheck(rows.map((r) => ({ ...r, amount: -r.amount })))) {
-      return { convention: 'invert', reason: 'The running balance only matches if amounts are reversed, so purchases are shown as positive in this file.' };
+      return { convention: 'invert', reason: tr('The running balance only matches if amounts are reversed, so purchases are shown as positive in this file.', 'El saldo acumulado solo coincide si los montos se invierten, así que en este archivo las compras aparecen como positivas.') };
     }
   }
   if (account.type === 'credit_card' && rows.length > 0) {
     const positive = rows.filter((r) => r.amount > 0).length;
-    if (positive / rows.length >= 0.6) return { convention: 'invert', reason: 'Most amounts are positive, which on a card statement usually means purchases. Check a few rows.' };
+    if (positive / rows.length >= 0.6) return { convention: 'invert', reason: tr('Most amounts are positive, which on a card statement usually means purchases. Check a few rows.', 'La mayoría de los montos son positivos, lo que en un estado de cuenta de tarjeta suele significar compras. Revisa algunas filas.') };
   }
-  return { convention: 'as_is', reason: 'Negative amounts are treated as money out.' };
+  return { convention: 'as_is', reason: tr('Negative amounts are treated as money out.', 'Los montos negativos se tratan como dinero que sale.') };
 }
 
 /**
@@ -206,19 +205,19 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
     const amt = rawAmount(cells, s.columns, s.decimalSeparator);
     const desc = cell(cells, s.columns.description);
     if (!date) {
-      errors.push({ rowNumber: line, raw, reason: dateText ? `Date "${dateText}" doesn't match ${s.dateFormat}.` : 'Missing date.' });
+      errors.push({ rowNumber: line, raw, reason: dateText ? tr(`Date "${dateText}" doesn't match ${s.dateFormat}.`, `La fecha "${dateText}" no coincide con ${s.dateFormat}.`) : tr('Missing date.', 'Falta la fecha.') });
       continue;
     }
     if (amt === 'empty') {
-      errors.push({ rowNumber: line, raw, reason: 'Missing amount.' });
+      errors.push({ rowNumber: line, raw, reason: tr('Missing amount.', 'Falta el monto.') });
       continue;
     }
     if (amt === null) {
-      errors.push({ rowNumber: line, raw, reason: 'Amount could not be read.' });
+      errors.push({ rowNumber: line, raw, reason: tr('Amount could not be read.', 'No se pudo leer el monto.') });
       continue;
     }
     if (amt === 0) {
-      errors.push({ rowNumber: line, raw, reason: 'Amount is zero.' });
+      errors.push({ rowNumber: line, raw, reason: tr('Amount is zero.', 'El monto es cero.') });
       continue;
     }
     const balText = s.columns.balance !== undefined ? cell(cells, s.columns.balance) : '';
@@ -274,19 +273,19 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
 
     if (!p.rawDescription) {
       confidence = 'medium';
-      reasons.push('No description in the file.');
+      reasons.push(tr('No description in the file.', 'El archivo no tiene descripción.'));
     }
     if (p.date > addDays(ctx.today, 31) || p.date < addDays(ctx.today, -366 * 5)) {
       confidence = 'low';
-      reasons.push('Date is far from today. Check the date format.');
+      reasons.push(tr('Date is far from today. Check the date format.', 'La fecha está lejos de hoy. Revisa el formato de fecha.'));
     }
     if (median > 0 && Math.abs(p.amountCents) >= 100000 && Math.abs(p.amountCents) >= median * 20) {
       if (confidence === 'high') confidence = 'medium';
-      reasons.push('Much larger than the other amounts in this file.');
+      reasons.push(tr('Much larger than the other amounts in this file.', 'Mucho mayor que los demás montos de este archivo.'));
     }
-    if (p.date < account.openingDate) reasons.push('Before the account’s opening date: kept as history, does not change the balance.');
-    else if (p.date < balanceDate) reasons.push(`Before this account’s confirmed balance (${formatShortDate(balanceDate)}): already included in it, kept as history, not added again.`);
-    if (looksLikeTransfer) reasons.push('Looks like a transfer between your accounts. Choose the other account to import it as a transfer.');
+    if (p.date < account.openingDate) reasons.push(tr('Before the account’s opening date: kept as history, does not change the balance.', 'Anterior a la fecha de apertura de la cuenta: se guarda como historial y no cambia el saldo.'));
+    else if (p.date < balanceDate) reasons.push(tr(`Before this account’s confirmed balance (${formatShortDate(balanceDate)}): already included in it, kept as history, not added again.`, `Anterior al saldo confirmado de esta cuenta (${formatShortDate(balanceDate)}): ya está incluido en él, se guarda como historial y no se suma otra vez.`));
+    if (looksLikeTransfer) reasons.push(tr('Looks like a transfer between your accounts. Choose the other account to import it as a transfer.', 'Parece una transferencia entre tus cuentas. Elige la otra cuenta para importarla como transferencia.'));
 
     // Duplicates
     let duplicate: ImportCandidate['duplicate'] = null;
@@ -299,10 +298,10 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
     const candidateIds = new Set(matchCandidates.map((m) => m.txId));
     if (exact?.statementMatch && !(p.externalId && exact.provenance.externalId === p.externalId)) {
       consumed.add(exact.id);
-      duplicate = { level: 'exact', txId: exact.id, reason: `Already matched to “${exact.merchant || 'a transaction'}” from a previous statement.` };
+      duplicate = { level: 'exact', txId: exact.id, reason: tr(`Already matched to “${exact.merchant || 'a transaction'}” from a previous statement.`, `Ya coincide con “${exact.merchant || 'un movimiento'}” de un estado de cuenta anterior.`) };
     } else if (exact) {
       consumed.add(exact.id);
-      duplicate = { level: 'exact', txId: exact.id, reason: p.externalId && exact.provenance.externalId === p.externalId ? 'Same transaction ID was already imported.' : 'Already imported from a previous statement.' };
+      duplicate = { level: 'exact', txId: exact.id, reason: p.externalId && exact.provenance.externalId === p.externalId ? tr('Same transaction ID was already imported.', 'Ya se importó el mismo ID de movimiento.') : tr('Already imported from a previous statement.', 'Ya se importó de un estado de cuenta anterior.') };
     } else {
       const likely = acctTx.find(
         (t) =>
@@ -314,11 +313,11 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
       );
       if (likely) {
         consumed.add(likely.id);
-        duplicate = { level: 'likely', txId: likely.id, reason: `Possible duplicate of “${likely.merchant || 'a transaction'}” on ${likely.date}.` };
+        duplicate = { level: 'likely', txId: likely.id, reason: tr(`Possible duplicate of “${likely.merchant || 'a transaction'}” on ${likely.date}.`, `Posible duplicado de “${likely.merchant || 'un movimiento'}” del ${likely.date}.`) };
       }
     }
     if (matchCandidates.length) {
-      reasons.push(`Could be ${matchCandidates.length === 1 ? 'a transaction' : `one of ${matchCandidates.length} transactions`} already in Clarity. Choose which one it is, or that it's a different transaction.`);
+      reasons.push(tr(`Could be ${matchCandidates.length === 1 ? 'a transaction' : `one of ${matchCandidates.length} transactions`} already in Clarity. Choose which one it is, or that it's a different transaction.`, `Podría ser ${matchCandidates.length === 1 ? 'un movimiento' : `uno de ${matchCandidates.length} movimientos`} que ya está en Clarity. Elige cuál es, o indica que es un movimiento distinto.`));
     }
 
     const k = `${p.date}|${p.amountCents}|${norm}`;
@@ -334,7 +333,7 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
 
     // Phase 4A.5.12: a row with possible matches is never selected until the user decides
     const include = !duplicate && !matchCandidates.length && confidence !== 'low' && !looksLikeTransfer;
-    if (looksLikeTransfer && !duplicate && !matchCandidates.length) reasons.push('Not selected until you confirm the other account.');
+    if (looksLikeTransfer && !duplicate && !matchCandidates.length) reasons.push(tr('Not selected until you confirm the other account.', 'No se selecciona hasta que confirmes la otra cuenta.'));
     return {
       ...p,
       kind,
@@ -359,7 +358,7 @@ export function buildPreview(table: RawTable, s: ImportSettings, ctx: PreviewCon
     if (!opts) continue;
     c.statementReturnOf = opts;
     c.include = false;
-    c.reasons.push(`Could be the return of the card payment in ${opts.length === 1 ? `row ${opts[0]!.paymentRow}` : `rows ${opts.map((o) => o.paymentRow).join(', ')}`} of this statement. Choose whether it is, or that it's a separate transaction.`);
+    c.reasons.push(tr(`Could be the return of the card payment in ${opts.length === 1 ? `row ${opts[0]!.paymentRow}` : `rows ${opts.map((o) => o.paymentRow).join(', ')}`} of this statement. Choose whether it is, or that it's a separate transaction.`, `Podría ser la devolución del pago de tarjeta de ${opts.length === 1 ? `la fila ${opts[0]!.paymentRow}` : `las filas ${opts.map((o) => o.paymentRow).join(', ')}`} de este estado de cuenta. Elige si lo es, o indica que es un movimiento aparte.`));
   }
 
   const already = ctx.importBatches.find((b) => b.fileHash === ctx.fileHash && b.accountId === account.id && !b.undoneAt) ?? null;
@@ -411,7 +410,7 @@ export function reconcilePreview(preview: ImportPreview, included: readonly Impo
       appBalanceCents: ctx.account.openingBalanceCents,
       differenceCents: 0,
       runningBalanceConsistent: preview.runningBalanceConsistent,
-      note: 'The statement ends before this account’s opening date, so it does not change the current balance.',
+      note: tr('The statement ends before this account’s opening date, so it does not change the current balance.', 'El estado de cuenta termina antes de la fecha de apertura de esta cuenta, así que no cambia el saldo actual.'),
     };
   }
   // Phase 4A.5.9: a statement that ends before the account's confirmed balance (Update balance) can't correct it:
@@ -424,7 +423,7 @@ export function reconcilePreview(preview: ImportPreview, included: readonly Impo
       appBalanceCents: postedBalance(ctx.account, ctx.transactions, date),
       differenceCents: 0,
       runningBalanceConsistent: preview.runningBalanceConsistent,
-      note: `The statement ends on ${formatShortDate(date)}, before this account’s confirmed balance (${formatShortDate(confirmedDate)}), so its ending balance isn’t used to adjust it.`,
+      note: tr(`The statement ends on ${formatShortDate(date)}, before this account’s confirmed balance (${formatShortDate(confirmedDate)}), so its ending balance isn’t used to adjust it.`, `El estado de cuenta termina el ${formatShortDate(date)}, antes del saldo confirmado de esta cuenta (${formatShortDate(confirmedDate)}), así que su saldo final no se usa para ajustarlo.`),
     };
   }
   const simulated: Transaction[] = [

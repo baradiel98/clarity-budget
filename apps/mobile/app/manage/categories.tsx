@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { createCategory, updateCategory } from '@clarity/data';
@@ -20,21 +21,21 @@ export default function Categories() {
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   const [error, setError] = useState<string | null>(null);
   return (
-    <SubScreen title="Categories">
-      <Card title="Add category">
+    <SubScreen title={tr('Categories', 'Categorías')}>
+      <Card title={tr('Add category', 'Agregar categoría')}>
         <View style={{ gap: 12 }}>
-          <Field label="Name" error={error}><Input value={name} onChangeText={setName} /></Field>
-          <Segmented label="Kind" value={kind} onChange={setKind} options={[{ value: 'expense', label: 'Spending' }, { value: 'income', label: 'Income' }]} />
-          <Button title="Add" small onPress={async () => { const r = await run((ctx) => createCategory(ctx, { name, kind })); if (!r.ok) setError(r.errors[0]?.message ?? ''); else { setName(''); setError(null); } }} />
+          <Field label={tr('Name', 'Nombre')} error={error}><Input value={name} onChangeText={setName} /></Field>
+          <Segmented label={tr('Kind', 'Tipo')} value={kind} onChange={setKind} options={[{ value: 'expense', label: tr('Spending', 'Gasto') }, { value: 'income', label: tr('Income', 'Ingreso') }]} />
+          <Button title={tr('Add', 'Agregar')} small onPress={async () => { const r = await run((ctx) => createCategory(ctx, { name, kind })); if (!r.ok) setError(r.errors[0]?.message ?? ''); else { setName(''); setError(null); } }} />
         </View>
       </Card>
       <Card>
         {data.categories.map((x, i) => (
-          <ListRow key={x.id} last={i === data.categories.length - 1} icon={<IconBubble><CategoryIcon name={x.icon} color={c.textSecondary} /></IconBubble>} title={x.name} subtitle={`${x.group}${x.archived ? ' · archived' : ''}`}
-            onPress={() => Alert.alert(x.name, undefined, [{ text: x.archived ? 'Restore' : 'Archive', onPress: () => void run((ctx) => updateCategory(ctx, x.id, { archived: !x.archived })) }, { text: 'Cancel', style: 'cancel' }])} />
+          <ListRow key={x.id} last={i === data.categories.length - 1} icon={<IconBubble><CategoryIcon name={x.icon} color={c.textSecondary} /></IconBubble>} title={x.name} subtitle={`${x.group}${x.archived ? tr(' · archived', ' · archivada') : ''}`}
+            onPress={() => Alert.alert(x.name, undefined, [{ text: x.archived ? tr('Restore', 'Restaurar') : tr('Archive', 'Archivar'), onPress: () => void run((ctx) => updateCategory(ctx, x.id, { archived: !x.archived })) }, { text: tr('Cancel', 'Cancelar'), style: 'cancel' }])} />
         ))}
       </Card>
-      <T variant="footnote" color="textSecondary">Archived categories stay on past transactions but are hidden when adding new ones.</T>
+      <T variant="footnote" color="textSecondary">{tr('Archived categories stay on past transactions but are hidden when adding new ones.', 'Las categorías archivadas se mantienen en los movimientos anteriores, pero no aparecen al agregar movimientos nuevos.')}</T>
     </SubScreen>
   );
 }

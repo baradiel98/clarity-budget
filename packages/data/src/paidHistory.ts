@@ -1,5 +1,5 @@
 import { expandOccurrences, occurrenceKey, type Occurrence } from '@clarity/engine';
-import { addDays, endOfMonth, startOfMonth, type ID, type ISODate, type RecurringKind, type Transaction, type WorkspaceData } from '@clarity/shared';
+import { addDays, endOfMonth, startOfMonth, type ID, type ISODate, type RecurringKind, type Transaction, type WorkspaceData, tr } from '@clarity/shared';
 import { transferSettlement } from './commands';
 
 /**
@@ -70,10 +70,10 @@ export function paidThisMonth(data: WorkspaceData, today: ISODate): { from: ISOD
       paidDate: tx.date,
       amountCents: tx.amountCents,
       currency: acct?.currency ?? data.settings.baseCurrency,
-      accountName: acct?.name ?? 'Deleted account',
+      accountName: acct?.name ?? tr('Deleted account', 'Cuenta eliminada'),
       toAccountName: other ? account(other.accountId)?.name ?? null : null,
       pending: tx.status === 'pending',
-      statusLabel: transferSettlement(tx, data.transactions, data.accounts) ?? (tx.status === 'pending' ? 'Pending' : 'Posted'),
+      statusLabel: transferSettlement(tx, data.transactions, data.accounts) ?? (tx.status === 'pending' ? tr('Pending', 'Pendiente') : tr('Posted', 'Procesado')),
     });
   }
   entries.sort((a, b) => (a.paidDate < b.paidDate ? -1 : a.paidDate > b.paidDate ? 1 : a.name.localeCompare(b.name)));

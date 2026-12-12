@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import * as Haptics from 'expo-haptics';
 import { Delete } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
@@ -24,7 +25,7 @@ export function Keypad({ value, onChange }: { value: string; onChange: (v: strin
         <Pressable
           key={k}
           accessibilityRole="button"
-          accessibilityLabel={k === 'del' ? 'Delete digit' : k === '.' ? 'Decimal point' : k}
+          accessibilityLabel={k === 'del' ? tr('Delete digit', 'Borrar dígito') : k === '.' ? tr('Decimal point', 'Punto decimal') : k}
           onPress={() => press(k)}
           onLongPress={k === 'del' ? () => onChange('') : undefined}
           style={({ pressed }) => ({ width: '33.333%', height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}

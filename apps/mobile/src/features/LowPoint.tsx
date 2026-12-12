@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { buildLowPointExplanation, LOW_CARD, LOW_SCHEDULED_SOURCE, LOW_NO_DROP, LOW_NOTHING, LOW_SOURCE, LOW_TITLE } from '@clarity/insights';
 import type { DailyLedger } from '@clarity/engine';
-import { formatWeekdayDate, LEDGER_DAY_LABEL } from '@clarity/shared';
+import { formatWeekdayDate, LEDGER_DAY_LABEL, tr } from '@clarity/shared';
 import { setAddPrefill } from '../state/nav';
 import { LinkButton } from '../ui/Button';
 import { Badge } from '../ui/Card';
@@ -28,9 +28,9 @@ export function LowPointPanel({ ledger, scopeName, onDayDetails }: { ledger: Dai
       ) : (
         <>
           <T style={{ fontFamily: 'Inter_600SemiBold' }} color={v.low!.shortfall ? 'negative' : 'text'} testID="low-point-headline">{v.low!.headline}</T>
-          <T variant="footnote" color="textSecondary" testID="low-point-start">Start of today: {v.startText} · {n} item{n === 1 ? '' : 's'} through {v.low!.dateText}</T>
+          <T variant="footnote" color="textSecondary" testID="low-point-start">{tr(`Start of today: ${v.startText} · ${n} item${n === 1 ? '' : 's'} through ${v.low!.dateText}`, `Inicio de hoy: ${v.startText} · ${n} ${n === 1 ? 'elemento' : 'elementos'} hasta el ${v.low!.dateText}`)}</T>
           {v.largest.map((l) => <T key={l} variant="footnote" testID="low-point-largest">{l}</T>)}
-          <LinkButton title={open ? 'Hide the items' : `Show the ${n} item${n === 1 ? '' : 's'} in date order`} onPress={() => setOpen((x) => !x)} testID="low-point-toggle" />
+          <LinkButton title={open ? tr('Hide the items', 'Ocultar los elementos') : tr(`Show the ${n} item${n === 1 ? '' : 's'} in date order`, `Mostrar ${n === 1 ? 'el elemento' : `los ${n} elementos`} en orden de fecha`)} onPress={() => setOpen((x) => !x)} testID="low-point-toggle" />
           {open && (
             <View testID="low-point-items" style={{ gap: 6 }}>
               {v.days.map((date) => (
@@ -44,10 +44,10 @@ export function LowPointPanel({ ledger, scopeName, onDayDetails }: { ledger: Dai
                       </View>
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                         <Badge label={x.basisLabel} tone={x.estimated ? 'warn' : 'neutral'} />
-                        <T variant="caption" color="textTertiary">Balance after {x.balanceAfterText}</T>
+                        <T variant="caption" color="textTertiary">{tr(`Balance after ${x.balanceAfterText}`, `Saldo después: ${x.balanceAfterText}`)}</T>
                       </View>
                       {x.source.kind === 'transaction' ? (
-                        <LinkButton title="Open transaction" accessibilityLabel={`Open transaction: ${x.label}`} onPress={() => { setAddPrefill({ editId: (x.source as { transactionId: string }).transactionId }); router.push('/add'); }} />
+                        <LinkButton title={tr('Open transaction', 'Abrir movimiento')} accessibilityLabel={tr(`Open transaction: ${x.label}`, `Abrir movimiento: ${x.label}`)} onPress={() => { setAddPrefill({ editId: (x.source as { transactionId: string }).transactionId }); router.push('/add'); }} />
                       ) : x.source.kind === 'scheduled' ? (
                         <T variant="caption" color="textTertiary">{LOW_SCHEDULED_SOURCE(x.source.name, x.label, formatWeekdayDate(x.source.dueDate))}</T>
                       ) : null}
@@ -56,7 +56,7 @@ export function LowPointPanel({ ledger, scopeName, onDayDetails }: { ledger: Dai
                   ))}
                 </View>
               ))}
-              {v.notCounted.length > 0 && <T variant="caption" color="textTertiary" testID="low-point-not-counted">Listed but not counted before then: {v.notCounted.map((x) => x.label).join(', ')}.</T>}
+              {v.notCounted.length > 0 && <T variant="caption" color="textTertiary" testID="low-point-not-counted">{tr(`Listed but not counted before then: ${v.notCounted.map((x) => x.label).join(', ')}.`, `En la lista pero no contados antes de esa fecha: ${v.notCounted.map((x) => x.label).join(', ')}.`)}</T>}
             </View>
           )}
           {v.notes.map((note) => <T key={note} variant="caption" color="textTertiary" testID="low-point-note">{note}</T>)}

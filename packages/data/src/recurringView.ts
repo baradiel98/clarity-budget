@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { Cents, RecurringItem, Transaction } from '@clarity/shared';
 import { historyEstimate } from '@clarity/engine';
 
@@ -35,7 +36,7 @@ export function recurringAmountView(item: RecurringItem, transactions: readonly 
 export function estimateNote(v: Extract<RecurringAmountView, { kind: 'estimate' }>, fmt: (c: Cents) => string): string {
   return v.basis === 'history_average'
     ? v.forecastCents === v.typicalCents
-      ? 'Estimate: average of recent payments'
-      : `Estimate: average of recent payments (your usual: ${fmt(v.typicalCents)})`
-    : 'Estimate: your usual amount (no payments recorded yet)';
+      ? tr('Estimate: average of recent payments', 'Estimado: promedio de los pagos recientes')
+      : tr(`Estimate: average of recent payments (your usual: ${fmt(v.typicalCents)})`, `Estimado: promedio de los pagos recientes (lo usual: ${fmt(v.typicalCents)})`)
+    : tr('Estimate: your usual amount (no payments recorded yet)', 'Estimado: tu monto usual (aún no hay pagos registrados)');
 }

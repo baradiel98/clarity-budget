@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { View } from 'react-native';
 import { INSIGHT_ACKNOWLEDGE, INSIGHT_CHANGED, INSIGHT_DISMISS_NOTE_SAVED, INSIGHT_REVIEWED, INSIGHT_TOAST, INSIGHTS_DISMISS_NOTE, type InsightMark } from '@clarity/insights';
 import { useInsightStates } from '../state/insights';
@@ -29,12 +30,12 @@ export function StateActions({ c, title, label, prefix, dismissKind = 'secondary
   const toast = useToast();
   const act = async (what: 'dismissed' | 'acknowledged') => {
     const r = await (what === 'dismissed' ? states.dismiss(c) : states.acknowledge(c));
-    if (r.ok) toast({ message: INSIGHT_TOAST(title, what, states.saved), action: { label: 'Undo', run: r.undo } });
+    if (r.ok) toast({ message: INSIGHT_TOAST(title, what, states.saved), action: { label: tr('Undo', 'Deshacer'), run: r.undo } });
   };
   return (
     <>
       {!c.reviewed && <Button small kind="ghost" title={INSIGHT_ACKNOWLEDGE} accessibilityLabel={`${INSIGHT_ACKNOWLEDGE}: ${label}`} testID={`${prefix}-acknowledge`} onPress={() => void act('acknowledged')} />}
-      <Button small kind={dismissKind} title="Dismiss" accessibilityLabel={`Dismiss${prefix === 'insight' ? ' insight' : prefix === 'spending' ? ' spending change' : ''}: ${label}`} testID={`${prefix}-dismiss`} onPress={() => void act('dismissed')} />
+      <Button small kind={dismissKind} title={tr('Dismiss', 'Descartar')} accessibilityLabel={tr(`Dismiss${prefix === 'insight' ? ' insight' : prefix === 'spending' ? ' spending change' : ''}: ${label}`, `Descartar${prefix === 'insight' ? ' análisis' : prefix === 'spending' ? ' cambio de gasto' : ''}: ${label}`)} testID={`${prefix}-dismiss`} onPress={() => void act('dismissed')} />
     </>
   );
 }

@@ -6,8 +6,7 @@ import {
 } from '@clarity/data';
 import {
   DESTINATIONS, formatCents, formatShortDate, HOLDING_ASSET_KINDS, HOLDING_DEBT_KINDS, HOLDING_KIND_LABEL, isDebtKind, parseAmountDetailed,
-  centsToDecimalString, type Holding, type HoldingKind,
-} from '@clarity/shared';
+  centsToDecimalString, type Holding, type HoldingKind, tr } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
@@ -31,7 +30,7 @@ export function NetWorth() {
   const run = useRun();
   const { store } = useStore();
   const toast = useToast();
-  const undoable = (message: string) => toast({ message, action: { label: 'Undo', run: () => void store.undo() } });
+  const undoable = (message: string) => toast({ message, action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
   // Phase 19b: whose net worth (offered once someone is in the household)
   const filters = useMemo(() => ownerFilters(data), [data]);
   const [picked, setPicked] = useState<OwnerFilter>('all');
@@ -45,8 +44,8 @@ export function NetWorth() {
   const owe = v.groups.filter((g) => g.side === 'debt');
 
   const rename = (h: Holding) => {
-    const n = window.prompt('Rename', h.name);
-    if (n && n.trim() && n.trim() !== h.name) void run((ctx) => renameHolding(ctx, h.id, n), { undoLabel: 'Rename' });
+    const n = window.prompt(tr('Rename', 'Cambiar nombre'), h.name);
+    if (n && n.trim() && n.trim() !== h.name) void run((ctx) => renameHolding(ctx, h.id, n), { undoLabel: tr('Rename', 'Cambiar nombre') });
   };
   const close = (h: Holding) => {
     const debt = isDebtKind(h.kind);
@@ -56,7 +55,7 @@ export function NetWorth() {
   };
   const remove = (h: Holding) => {
     if (!window.confirm(UI.removeConfirm(h.name))) return false;
-    void run((ctx) => deleteHolding(ctx, h.id), { undoLabel: `Removed ${h.name}` }).then((r) => { if (r.ok) undoable(`Removed ${h.name}`); });
+    void run((ctx) => deleteHolding(ctx, h.id), { undoLabel: tr(`Removed ${h.name}`, `Se quitó ${h.name}`) }).then((r) => { if (r.ok) undoable(tr(`Removed ${h.name}`, `Se quitó ${h.name}`)); });
     return true;
   };
 
@@ -71,10 +70,10 @@ export function NetWorth() {
           </div>
         )}
         actions={<button className="btn btn-primary btn-sm" onClick={() => setDialog({ kind: 'add' })} data-testid="nw-add"><Plus size={15} /> {UI.add}</button>}
-        label="Net worth summary"
+        label={tr('Net worth summary', 'Resumen del patrimonio neto')}
       >
         <div className="hero-figure">
-          <div className="k" data-testid="nw-whose">{owner === 'all' ? 'Net worth' : `Net worth · ${ownerLabel}`}</div>
+          <div className="k" data-testid="nw-whose">{owner === 'all' ? tr('Net worth', 'Patrimonio neto') : tr(`Net worth · ${ownerLabel}`, `Patrimonio neto · ${ownerLabel}`)}</div>
           <div className="v money" data-testid="nw-total" style={fitChars(formatCents(v.netCents, cur))}><Money cents={v.netCents} currency={cur} animate splitCents tone="none" /></div>
         </div>
         {/* Phase 19e: the change since the trend began, as a chip with an arrow (the words carry the meaning; the arrow and
@@ -87,9 +86,9 @@ export function NetWorth() {
         })()}
         {v.trend.points.length > 1 && <NetWorthChart points={v.trend.points} currency={cur} />}
         <div className="hero-figures">
-          <div><div className="k">You own</div><div className="v money" data-testid="nw-assets"><Money cents={v.assetsCents} currency={cur} tone="none" /></div></div>
-          <div><div className="k">You owe</div><div className="v money" data-testid="nw-debts"><Money cents={v.debtsCents} currency={cur} tone="none" /></div></div>
-          <div><div className="k">Cash minus card debt</div><div className="v money" data-testid="nw-liquid"><Money cents={v.liquidCents} currency={cur} tone="none" /></div></div>
+          <div><div className="k">{tr('You own', 'Lo que tienes')}</div><div className="v money" data-testid="nw-assets"><Money cents={v.assetsCents} currency={cur} tone="none" /></div></div>
+          <div><div className="k">{tr('You owe', 'Lo que debes')}</div><div className="v money" data-testid="nw-debts"><Money cents={v.debtsCents} currency={cur} tone="none" /></div></div>
+          <div><div className="k">{tr('Cash minus card debt', 'Efectivo menos deuda de tarjetas')}</div><div className="v money" data-testid="nw-liquid"><Money cents={v.liquidCents} currency={cur} tone="none" /></div></div>
         </div>
       </PageHero>
 
@@ -108,8 +107,8 @@ export function NetWorth() {
           </div>
         ) : (
           <div className="grid nw-cols">
-            <Side title="What you own" id="nw-own" total={v.assetsCents} groups={own} currency={cur} today={today} showOwner={owner === 'all'} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
-            <Side title="What you owe" id="nw-owe" total={v.debtsCents} groups={owe} currency={cur} today={today} showOwner={owner === 'all'} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
+            <Side title={tr('What you own', 'Lo que tienes')} id="nw-own" total={v.assetsCents} groups={own} currency={cur} today={today} showOwner={owner === 'all'} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
+            <Side title={tr('What you owe', 'Lo que debes')} id="nw-owe" total={v.debtsCents} groups={owe} currency={cur} today={today} showOwner={owner === 'all'} actions={{ update: (id) => setDialog({ kind: 'value', holding: holdingOf(id) }) }} />
           </div>
         )}
         {v.closed.length > 0 && (
@@ -120,8 +119,8 @@ export function NetWorth() {
                 <div key={h.id} className="kv nw-item">
                   <div><div style={{ fontWeight: 500 }}>{h.name}</div><div className="hint">{HOLDING_KIND_LABEL[h.kind]}</div></div>
                   <div className="row">
-                    <button className="icon-btn" aria-label={`Restore ${h.name}`} title="Restore" onClick={() => void run((ctx) => restoreHolding(ctx, h.id), { undoLabel: 'Restore' })}><ArchiveRestore size={15} /></button>
-                    <button className="icon-btn" aria-label={`Remove ${h.name}`} title="Remove" onClick={() => remove(h)}><Trash2 size={15} /></button>
+                    <button className="icon-btn" aria-label={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} title={tr('Restore', 'Restaurar')} onClick={() => void run((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })}><ArchiveRestore size={15} /></button>
+                    <button className="icon-btn" aria-label={tr(`Remove ${h.name}`, `Quitar ${h.name}`)} title={tr('Remove', 'Quitar')} onClick={() => remove(h)}><Trash2 size={15} /></button>
                   </div>
                 </div>
               ))}
@@ -145,7 +144,7 @@ function Side({ title, id, total, groups, currency, today, actions, showOwner }:
   return (
     <section className="card nw-side" aria-labelledby={id} data-testid={id}>
       <div className="card-head"><h2 className="card-title" id={id}>{title}</h2><b className="num"><Money cents={total} currency={currency} tone="none" /></b></div>
-      {groups.length === 0 && <p className="hint">Nothing yet.</p>}
+      {groups.length === 0 && <p className="hint">{tr('Nothing yet.', 'Aún no hay nada.')}</p>}
       {groups.map((g) => (
         <div key={g.key} className="nw-group" data-testid={`nw-group-${g.key}`}>
           <div className="nw-group-head"><span>{g.label}</span><span className="num"><Money cents={g.cents} currency={currency} tone="none" /></span></div>
@@ -153,16 +152,16 @@ function Side({ title, id, total, groups, currency, today, actions, showOwner }:
             {g.items.map((it) => (
               <div key={it.id} className="kv nw-item">
                 <div>
-                  <div style={{ fontWeight: 500 }}>{it.name} {it.archived && <span className="badge">Archived</span>}</div>
+                  <div style={{ fontWeight: 500 }}>{it.name} {it.archived && <span className="badge">{tr('Archived', 'Archivado')}</span>}</div>
                   {it.source === 'account' ? (
-                    <div className="hint"><Link to="/settings">Account balance</Link>{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
+                    <div className="hint"><Link to="/settings">{tr('Account balance', 'Saldo de la cuenta')}</Link>{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
                   ) : (
                     <div className={`hint ${it.stale ? 'warn' : ''}`}>{UI.asOf(it.asOf!, today, !!it.stale)}{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
                   )}
                 </div>
                 <div className="row">
                   <span className="num" style={{ fontWeight: 600 }}><Money cents={it.cents} currency={currency} tone="none" /></span>
-                  {it.source === 'holding' && <button className="btn btn-secondary btn-sm" onClick={() => actions.update(it.id)} aria-label={`Update ${it.name}`}>Update</button>}
+                  {it.source === 'holding' && <button className="btn btn-secondary btn-sm" onClick={() => actions.update(it.id)} aria-label={tr(`Update ${it.name}`, `Actualizar ${it.name}`)}>{tr('Update', 'Actualizar')}</button>}
                 </div>
               </div>
             ))}
@@ -188,22 +187,22 @@ function AddHoldingDialog({ onClose, defaultOwner }: { onClose: () => void; defa
   const save = async () => {
     const p = parseAmountDetailed(value, cur);
     if (!p.ok) return setErrors({ value: p.message });
-    const r = await run((ctx) => createHolding(ctx, { name, kind, valueCents: p.cents, date, ownerId: owner || null }), { undoLabel: debt ? 'Add debt' : 'Add asset' });
+    const r = await run((ctx) => createHolding(ctx, { name, kind, valueCents: p.cents, date, ownerId: owner || null }), { undoLabel: debt ? tr('Add debt', 'Agregar deuda') : tr('Add asset', 'Agregar bien') });
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((e) => [e.field, e.message])));
     else onClose();
   };
   return (
-    <Dialog title={UI.add} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-save">Add</button></>}>
+    <Dialog title={UI.add} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-save">{tr('Add', 'Agregar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Field label="What is it?" error={errors.kind}>{(id) => (
+        <Field label={tr('What is it?', '¿Qué es?')} error={errors.kind}>{(id) => (
           <select id={id} className="select" value={kind} onChange={(e) => setKind(e.target.value as HoldingKind)} data-testid="nw-kind">
             <optgroup label={UI.ownGroup}>{HOLDING_ASSET_KINDS.map((k) => <option key={k} value={k}>{HOLDING_KIND_LABEL[k]}</option>)}</optgroup>
             <optgroup label={UI.oweGroup}>{HOLDING_DEBT_KINDS.map((k) => <option key={k} value={k}>{HOLDING_KIND_LABEL[k]}</option>)}</optgroup>
           </select>
         )}</Field>
-        <Field label="Name" error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={UI.placeholder[kind]} autoFocus data-testid="nw-name" />}</Field>
+        <Field label={tr('Name', 'Nombre')} error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={UI.placeholder[kind]} autoFocus data-testid="nw-name" />}</Field>
         <Field label={UI.valueLabel(debt)} hint={UI.valueHint(debt)} error={errors.value}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} data-testid="nw-value" />}</Field>
-        <Field label="As of" hint={UI.dateHint} error={errors.date}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} data-testid="nw-date" />}</Field>
+        <Field label={tr('As of', 'Al')} hint={UI.dateHint} error={errors.date}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} data-testid="nw-date" />}</Field>
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
         <div className="callout">{UI.addCallout}</div>
       </form>
@@ -225,34 +224,34 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
   const save = async () => {
     const p = parseAmountDetailed(value, cur);
     if (!p.ok) return setError(p.message);
-    const r = await run((ctx) => setHoldingValue(ctx, h.id, p.cents, date), { undoLabel: 'Update value' });
-    if (!r.ok) setError(r.errors[0]?.message ?? 'Could not save');
+    const r = await run((ctx) => setHoldingValue(ctx, h.id, p.cents, date), { undoLabel: tr('Update value', 'Actualizar valor') });
+    if (!r.ok) setError(r.errors[0]?.message ?? tr('Could not save', 'No se pudo guardar'));
     else onClose();
   };
   return (
-    <Dialog title={`Update ${h.name}`} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-value-save">Save</button></>}>
+    <Dialog title={tr(`Update ${h.name}`, `Actualizar ${h.name}`)} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-value-save">{tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={UI.updateLabel(debt)} error={error}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} autoFocus data-testid="nw-update-value" />}</Field>
-        <Field label="As of">{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
-        {data.people.length > 0 && <OwnerSelect value={h.ownerId && data.people.some((p) => p.id === h.ownerId) ? h.ownerId : ''} onChange={(o) => void run((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: 'Change owner' })} hint="Saved as soon as you choose." />}
+        <Field label={tr('As of', 'Al')}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+        {data.people.length > 0 && <OwnerSelect value={h.ownerId && data.people.some((p) => p.id === h.ownerId) ? h.ownerId : ''} onChange={(o) => void run((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: tr('Change owner', 'Cambiar propietario') })} hint={tr('Saved as soon as you choose.', 'Se guarda en cuanto eliges.')} />}
         <div>
-          <div className="t-subhead" style={{ marginBottom: 6 }}>History</div>
+          <div className="t-subhead" style={{ marginBottom: 6 }}>{tr('History', 'Historial')}</div>
           <div className="list" data-testid="nw-history">
             {[...h.values].reverse().map((x) => (
               <div key={x.date} className="kv nw-item">
                 <span>{formatShortDate(x.date)}{x.date.slice(0, 4) !== today.slice(0, 4) ? `, ${x.date.slice(0, 4)}` : ''}</span>
                 <div className="row">
                   <span className="num"><Money cents={x.cents} currency={cur} tone="none" /></span>
-                  {h.values.length > 1 && <button type="button" className="icon-btn" aria-label={`Remove the value from ${formatShortDate(x.date)}`} onClick={() => void run((ctx) => removeHoldingValue(ctx, h.id, x.date), { undoLabel: 'Remove value' })}><Trash2 size={14} /></button>}
+                  {h.values.length > 1 && <button type="button" className="icon-btn" aria-label={tr(`Remove the value from ${formatShortDate(x.date)}`, `Quitar el valor del ${formatShortDate(x.date)}`)} onClick={() => void run((ctx) => removeHoldingValue(ctx, h.id, x.date), { undoLabel: tr('Remove value', 'Quitar valor') })}><Trash2 size={14} /></button>}
                 </div>
               </div>
             ))}
           </div>
         </div>
         <div className="nw-dialog-actions">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRename(h)}><Pencil size={14} /> Rename</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRename(h)}><Pencil size={14} /> {tr('Rename', 'Cambiar nombre')}</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSoldOrPaid(h)}><Archive size={14} /> {UI.closeAction(debt)}</button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRemove(h)}><Trash2 size={14} /> Remove</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRemove(h)}><Trash2 size={14} /> {tr('Remove', 'Quitar')}</button>
         </div>
       </form>
     </Dialog>
@@ -280,7 +279,7 @@ function NetWorthChart({ points, currency }: { points: NetWorthPoint[]; currency
   const y = (c: number) => top + (1 - (c - lo) / (hi - lo)) * (H - top - bottom);
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.netCents).toFixed(1)}`).join(' ');
   const first = points[0]!, last = points[points.length - 1]!;
-  const label = `Net worth from ${formatCents(first.netCents, currency)} on ${formatShortDate(first.date)} to ${formatCents(last.netCents, currency)} today`;
+  const label = tr(`Net worth from ${formatCents(first.netCents, currency)} on ${formatShortDate(first.date)} to ${formatCents(last.netCents, currency)} today`, `Patrimonio neto de ${formatCents(first.netCents, currency)} el ${formatShortDate(first.date)} a ${formatCents(last.netCents, currency)} hoy`);
   return (
     <div className="nw-chart" ref={box} role="img" aria-label={label} data-testid="nw-chart">
       {w > 0 && (
@@ -289,7 +288,7 @@ function NetWorthChart({ points, currency }: { points: NetWorthPoint[]; currency
           <path className="nw-line draw-in" pathLength={1} d={d} />
           <circle className="nw-dot" cx={x(points.length - 1)} cy={y(last.netCents)} r={4.5} />
           <text x={x(0)} y={H - 4} className="nw-axis">{formatShortDate(first.date)}</text>
-          <text x={x(points.length - 1)} y={H - 4} className="nw-axis" textAnchor="end">Today</text>
+          <text x={x(points.length - 1)} y={H - 4} className="nw-axis" textAnchor="end">{tr('Today', 'Hoy')}</text>
         </svg>
       )}
     </div>

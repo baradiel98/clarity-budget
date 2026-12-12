@@ -234,6 +234,10 @@ Nothing here clears the browser cache or service worker, which hold only the app
 - `expo-screen-capture` prevents screenshots and recording on Android (FLAG_SECURE). An overlay hides content in the iOS app switcher.
 - Statement import uses the document picker. Files are read from the app's cache, then the cached copy is deleted.
 
+## Language (Phase 20b)
+- Spanish questions (Ask Clarity) and entries (Clarity Capture) are rewritten by fixed phrase tables in `packages/ask` and `packages/capture` on the device; nothing is sent anywhere and no AI service is involved, as for English. The Spanish "done" claim check in Ask's validator rejects answers that say something was saved, with the same strictness as English.
+- The language choice (`clarity.language`) is stored unencrypted (localStorage / SecureStore) because it is needed before unlock; it is not financial data. `boot.js` reads it only to pick the boot-screen language.
+
 ## Limits stated to users
 - Data lives only on the device. No sync. Changes on one device reach another only through a manual encrypted backup and restore.
 - Browsers may clear site data (Safari can, for sites that aren't installed and haven't been used for about 7 days). Install the app and keep backups.

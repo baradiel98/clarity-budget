@@ -3,6 +3,7 @@ export * from './period';
 export * from './entities';
 export * from './intents';
 export * from './interpret';
+export * from './spanish';
 export * from './resolve';
 export * from './queries';
 export * from './evidence';

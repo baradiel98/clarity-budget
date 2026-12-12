@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { runEngineSelfTest } from '@clarity/engine';
@@ -17,19 +18,19 @@ export function SelfTest() {
     <div>
       <div className="page-head">
         <div>
-          <h1 className="t-title1">Self-test</h1>
+          <h1 className="t-title1">{tr('Self-test', 'Autoprueba')}</h1>
           <div className="sub muted t-callout">{navigator.userAgent}</div>
         </div>
       </div>
       <div className="card">
         <div className={`row ${passed ? 'pos' : crypto ? 'neg' : 'muted'}`} style={{ fontWeight: 600, marginBottom: 8 }} data-testid="selftest-status">
-          {!crypto ? 'Running…' : passed ? <><CheckCircle2 size={18} /> All checks passed</> : <><CircleAlert size={18} /> Some checks failed</>}
+          {!crypto ? tr('Running…', 'Ejecutando…') : passed ? <><CheckCircle2 size={18} /> {tr('All checks passed', 'Todas las pruebas pasaron')}</> : <><CircleAlert size={18} /> {tr('Some checks failed', 'Algunas pruebas fallaron')}</>}
         </div>
         <div className="list">
           {all.map((r) => (
             <div key={r.name} className="kv">
               <span>{r.name}</span>
-              <span className={`badge ${r.ok ? 'pos' : 'neg'}`}>{r.ok ? 'Pass' : 'Fail'}{r.detail ? ` · ${r.detail}` : ''}</span>
+              <span className={`badge ${r.ok ? 'pos' : 'neg'}`}>{r.ok ? tr('Pass', 'Pasa') : tr('Fail', 'Falla')}{r.detail ? ` · ${r.detail}` : ''}</span>
             </div>
           ))}
         </div>

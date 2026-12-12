@@ -1,7 +1,7 @@
 import { ArrowRight, Info, RotateCcw } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ASK_UI, askAnnouncement, BASIS_LABEL, handoffOf, HANDOFF_UI, evidenceRecords, explanationFor, isStale, MAX_QUESTION_LENGTH, workingActions, type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction } from '@clarity/ask';
-import { formatShortDate } from '@clarity/shared';
+import { formatShortDate, tr } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useAskHistory, useHandoffs, type AskEntry, type AskSource } from '../state/ask';
 import { useData, useSession, useWorkspaceRevision } from '../state/session';
@@ -13,12 +13,7 @@ import { Money } from '../ui/Money';
  * adds no amount, total, record or explanation of its own. Each question is answered on its own, and the history is kept
  * for this session only (see state/ask.tsx).
  */
-export const ASK_TITLE = ASK_UI.title;
-export const ASK_INTRO = ASK_UI.intro;
-export const ASK_PRIVACY = 'Questions and answers stay on this device and aren’t saved. They are cleared when Clarity locks or the page is reloaded.';
-export const ASK_SUGGESTIONS = ASK_UI.suggestions;
-const STALE_DATA = ASK_UI.staleData;
-const STALE_DAY = ASK_UI.staleDay;
+export const ASK_PRIVACY = () => tr('Questions and answers stay on this device and aren’t saved. They are cleared when Clarity locks or the page is reloaded.', 'Las preguntas y respuestas se quedan en este dispositivo y no se guardan. Se borran cuando Clarity se bloquea o se vuelve a cargar la página.');
 
 export function Ask() {
   const { entries, submit, clear } = useAskHistory();
@@ -46,39 +41,39 @@ export function Ask() {
     <div className="ask">
       <div className="page-head">
         <div>
-          <h1>{ASK_TITLE}</h1>
-          <div className="sub muted t-callout" data-testid="ask-intro">{ASK_INTRO}</div>
+          <h1>{ASK_UI.title}</h1>
+          <div className="sub muted t-callout" data-testid="ask-intro">{ASK_UI.intro}</div>
         </div>
       </div>
 
-      <section className="card ask-form-card" aria-label="Ask a question">
-        <form className="ask-form" onSubmit={onSubmit} role="search" aria-label="Ask Clarity">
-          <label htmlFor={inputId} className="label">Your question</label>
+      <section className="card ask-form-card" aria-label={tr('Ask a question', 'Hacer una pregunta')}>
+        <form className="ask-form" onSubmit={onSubmit} role="search" aria-label={tr('Ask Clarity', 'Pregúntale a Clarity')}>
+          <label htmlFor={inputId} className="label">{tr('Your question', 'Tu pregunta')}</label>
           <div className="ask-row">
             <input
               id={inputId} ref={inputRef} className="input" data-testid="ask-input" value={text} maxLength={MAX_QUESTION_LENGTH}
-              onChange={(e) => setText(e.target.value)} placeholder="For example: How much did I spend last month?" autoComplete="off" spellCheck
+              onChange={(e) => setText(e.target.value)} placeholder={tr('For example: How much did I spend last month?', 'Por ejemplo: ¿Cuánto gasté el mes pasado?')} autoComplete="off" spellCheck
             />
-            <button className="btn btn-primary" type="submit" disabled={!text.trim()} data-testid="ask-submit">Ask <ArrowRight size={16} /></button>
+            <button className="btn btn-primary" type="submit" disabled={!text.trim()} data-testid="ask-submit">{tr('Ask', 'Preguntar')} <ArrowRight size={16} /></button>
           </div>
         </form>
-        <div className="ask-suggest" role="group" aria-label="Suggested questions">
-          {ASK_SUGGESTIONS.map((s) => (
+        <div className="ask-suggest" role="group" aria-label={tr('Suggested questions', 'Preguntas sugeridas')}>
+          {ASK_UI.suggestions.map((s) => (
             <button key={s} type="button" className="ask-chip" data-testid="ask-suggestion" onClick={() => run({ kind: 'text', text: s })}>{s}</button>
           ))}
         </div>
-        <p className="hint ask-privacy" data-testid="ask-privacy"><Info size={13} aria-hidden /> {ASK_PRIVACY}</p>
+        <p className="hint ask-privacy" data-testid="ask-privacy"><Info size={13} aria-hidden /> {ASK_PRIVACY()}</p>
       </section>
 
       <div className="sr-only" role="status" aria-live="polite" data-testid="ask-announce">{announce}</div>
 
       {entries.length > 0 && (
         <div className="ask-history-head">
-          <h2 className="overline">This session · {entries.length} question{entries.length === 1 ? '' : 's'}</h2>
-          <button type="button" className="btn-link" data-testid="ask-clear" onClick={() => { clear(); setAnnounce(ASK_UI.cleared); inputRef.current?.focus(); }}>Clear answers</button>
+          <h2 className="overline">{tr(`This session · ${entries.length} question${entries.length === 1 ? '' : 's'}`, `Esta sesión · ${entries.length} pregunta${entries.length === 1 ? '' : 's'}`)}</h2>
+          <button type="button" className="btn-link" data-testid="ask-clear" onClick={() => { clear(); setAnnounce(ASK_UI.cleared); inputRef.current?.focus(); }}>{tr('Clear answers', 'Borrar respuestas')}</button>
         </div>
       )}
-      <ol className="ask-history" data-testid="ask-history" aria-label="Answers, newest first">
+      <ol className="ask-history" data-testid="ask-history" aria-label={tr('Answers, newest first', 'Respuestas, la más reciente primero')}>
         {entries.map((e) => (
           <li key={e.id}><EntryCard entry={e} onAsk={run} /></li>
         ))}
@@ -92,7 +87,7 @@ function EntryCard({ entry, onAsk }: { entry: AskEntry; onAsk: (s: AskSource, ag
   const { today } = useSession();
   const r = entry.response;
   const stale = isStale(r, { revision, today });
-  const staleWhy = r.asOf.today !== today ? STALE_DAY : STALE_DATA;
+  const staleWhy = r.asOf.today !== today ? ASK_UI.staleDay : ASK_UI.staleData;
   const question = entry.source.kind === 'text' ? entry.source.text : entry.source.question;
   const headingId = useId();
   const kind = r.type === 'answer' ? (r.intent === 'what_if' ? 'whatif' : 'answer') : r.type;
@@ -101,8 +96,8 @@ function EntryCard({ entry, onAsk }: { entry: AskEntry; onAsk: (s: AskSource, ag
     <article className={`card ask-entry ask-${kind} ${stale ? 'is-stale' : ''}`} aria-labelledby={headingId} data-testid="ask-entry" data-type={r.type} data-stale={stale ? 'true' : 'false'}>
       <header className="ask-q">
         <h3 id={headingId} className="ask-question" data-testid="ask-question">{question}</h3>
-        {entry.source.kind === 'choice' && <div className="hint" data-testid="ask-choice">Your choice: {entry.source.label}</div>}
-        <div className="hint ask-asof">Calculated {r.asOf.today === today ? 'today' : `on ${formatShortDate(r.asOf.today)}`}{entry.againOf ? ' · asked again' : ''}</div>
+        {entry.source.kind === 'choice' && <div className="hint" data-testid="ask-choice">{tr(`Your choice: ${entry.source.label}`, `Tu elección: ${entry.source.label}`)}</div>}
+        <div className="hint ask-asof">{tr(`Calculated ${r.asOf.today === today ? 'today' : `on ${formatShortDate(r.asOf.today)}`}${entry.againOf ? ' · asked again' : ''}`, `Calculado ${r.asOf.today === today ? 'hoy' : `el ${formatShortDate(r.asOf.today)}`}${entry.againOf ? ' · preguntado de nuevo' : ''}`)}</div>
       </header>
       {stale && (
         <div className="ask-stale" role="note" data-testid="ask-stale">
@@ -116,7 +111,7 @@ function EntryCard({ entry, onAsk }: { entry: AskEntry; onAsk: (s: AskSource, ag
           <div className="badge">{ASK_UI.clarifyBadge}</div>
           <p className="ask-headline">{r.question}</p>
           {r.options.length > 0 ? (
-            <div className="ask-options" role="group" aria-label="Choose one">
+            <div className="ask-options" role="group" aria-label={tr('Choose one', 'Elige una')}>
               {r.options.map((o) => (
                 <button key={o.label} type="button" className="btn btn-secondary btn-sm" data-testid="ask-option" disabled={stale}
                   onClick={() => onAsk({ kind: 'choice', query: o.query, label: o.label, question })}>{o.label}</button>
@@ -215,11 +210,11 @@ function AnswerBody({ r, stale }: { r: AnswerResponse; stale: boolean }) {
     <div className="ask-body" data-testid="ask-answer" data-intent={r.intent}>
       {whatIf && (
         <div className="ask-whatif-flag" data-testid="ask-whatif">
-          <span className="badge accent">What-if</span>
+          <span className="badge accent">{tr('What-if', 'Escenario')}</span>
           <strong>{ASK_UI.whatIf}</strong>
         </div>
       )}
-      {bases.length > 0 && <div className="ask-bases" aria-label="Kinds of figures in this answer">{bases.map((b) => <BasisBadge key={b} basis={b} />)}</div>}
+      {bases.length > 0 && <div className="ask-bases" aria-label={tr('Kinds of figures in this answer', 'Tipos de cifras en esta respuesta')}>{bases.map((b) => <BasisBadge key={b} basis={b} />)}</div>}
       <p className="ask-headline" data-testid="ask-headline"><Text line={r.headline} facts={r.facts} /></p>
       {r.lines.length > 0 && (
         <ul className="ask-lines" data-testid="ask-lines">
@@ -228,7 +223,7 @@ function AnswerBody({ r, stale }: { r: AnswerResponse; stale: boolean }) {
       )}
       {r.facts.length > 0 && <Figures facts={r.facts} />}
       {r.caveats.length > 0 && (
-        <ul className="ask-caveats" data-testid="ask-caveats" aria-label="What this answer counts">
+        <ul className="ask-caveats" data-testid="ask-caveats" aria-label={tr('What this answer counts', 'Qué cuenta esta respuesta')}>
           {r.caveats.map((c) => <li key={c}>{c}</li>)}
         </ul>
       )}
@@ -246,14 +241,14 @@ function Figures({ facts }: { facts: readonly Fact[] }) {
       <summary>{ASK_UI.figures(facts.length)}</summary>
       <div className="ask-table-wrap">
         <table className="ask-table">
-          <thead><tr><th scope="col">Figure</th><th scope="col" className="right">Amount</th><th scope="col">Basis</th><th scope="col">Date</th></tr></thead>
+          <thead><tr><th scope="col">{tr('Figure', 'Cifra')}</th><th scope="col" className="right">{tr('Amount', 'Monto')}</th><th scope="col">{tr('Basis', 'Base')}</th><th scope="col">{tr('Date', 'Fecha')}</th></tr></thead>
           <tbody>
             {facts.map((f) => (
               <tr key={f.id} data-testid="ask-fact">
                 <td>{f.label}</td>
                 <td className="right num"><Money cents={f.cents} currency={f.currency} /> <span className="ask-cur">{f.currency}</span></td>
                 <td><BasisBadge basis={f.basis} /></td>
-                <td className="nowrap">{f.date ? formatShortDate(f.date) : 'No date'}</td>
+                <td className="nowrap">{f.date ? formatShortDate(f.date) : tr('No date', 'Sin fecha')}</td>
               </tr>
             ))}
           </tbody>
@@ -279,7 +274,7 @@ function Records({ evidence, asOfToday }: { evidence: readonly Evidence[]; asOfT
           </li>
         ))}
       </ul>
-      {rows.length > RECORDS_SHOWN && <p className="hint">And {rows.length - RECORDS_SHOWN} more.</p>}
+      {rows.length > RECORDS_SHOWN && <p className="hint">{tr(`And ${rows.length - RECORDS_SHOWN} more.`, `Y ${rows.length - RECORDS_SHOWN} más.`)}</p>}
     </details>
   );
 }

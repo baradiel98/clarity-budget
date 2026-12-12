@@ -1,6 +1,6 @@
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { Forecast } from '@clarity/engine';
-import { formatCents, formatShortDate, type ISODate } from '@clarity/shared';
+import { formatCents, formatShortDate, type ISODate, tr } from '@clarity/shared';
 import { useTheme } from './theme';
 
 /** Step chart of projected cash (daily low), with zero / reserve lines and the low point. */
@@ -20,7 +20,7 @@ export function ForecastChart({ forecast, currency, low, reserve, width }: { for
   const area = `${line} L${x(days.length - 1)},${y(min)} L${x(0)},${y(min)} Z`;
   const li = days.findIndex((d) => d.date === low.date);
   return (
-    <Svg width={width} height={H} accessibilityLabel={`Projected cash through ${formatShortDate(days[days.length - 1]!.date)}. Lowest ${formatCents(low.cents, currency)} on ${formatShortDate(low.date)}.`}>
+    <Svg width={width} height={H} accessibilityLabel={tr(`Projected cash through ${formatShortDate(days[days.length - 1]!.date)}. Lowest ${formatCents(low.cents, currency)} on ${formatShortDate(low.date)}.`, `Efectivo proyectado hasta el ${formatShortDate(days[days.length - 1]!.date)}. Mínimo de ${formatCents(low.cents, currency)} el ${formatShortDate(low.date)}.`)}>
       <Defs>
         <LinearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={c.chartLine} stopOpacity={0.18} />

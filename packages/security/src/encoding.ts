@@ -1,3 +1,4 @@
+import { st } from './language';
 /** Platform-independent encoders (no Buffer, btoa, TextEncoder/TextDecoder dependency). */
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -155,7 +156,7 @@ export function fromCrockford(text: string, byteLength: number): Uint8Array {
   let o = 0;
   for (const ch of s) {
     const v = CROCKFORD.indexOf(ch);
-    if (v < 0) throw new Error('Invalid character in recovery key');
+    if (v < 0) throw new Error(st('Invalid character in recovery key', 'Carácter no válido en la clave de recuperación'));
     buf = (buf << 5) | v;
     bits += 5;
     if (bits >= 8) {
@@ -164,6 +165,6 @@ export function fromCrockford(text: string, byteLength: number): Uint8Array {
     }
     buf &= (1 << bits) - 1;
   }
-  if (o !== byteLength) throw new Error('Recovery key is too short');
+  if (o !== byteLength) throw new Error(st('Recovery key is too short', 'La clave de recuperación es demasiado corta'));
   return out;
 }

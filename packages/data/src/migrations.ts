@@ -1,4 +1,4 @@
-import type { WorkspaceData } from '@clarity/shared';
+import { tr, type WorkspaceData } from '@clarity/shared';
 
 /**
  * Schema versions of the decrypted workspace. Every platform runs the same migrations on load
@@ -27,7 +27,7 @@ const MIGRATIONS: Record<number, Migration> = { 0: v0to1 };
 
 export class SchemaTooNewError extends Error {
   constructor() {
-    super('This data was saved by a newer version of the app. Update the app to open it.');
+    super(tr('This data was saved by a newer version of the app. Update the app to open it.', 'Estos datos se guardaron con una versión más nueva de la app. Actualiza la app para abrirlos.'));
     this.name = 'SchemaTooNewError';
   }
 }

@@ -1,5 +1,5 @@
 import type { WeekSpending } from '@clarity/data';
-import { formatCents, formatWeekdayDate } from '@clarity/shared';
+import { formatCents, formatWeekdayDate, tr } from '@clarity/shared';
 import { Money } from './Money';
 
 /**
@@ -18,9 +18,9 @@ export function WeekBars({ week, colors, names, currency }: {
   const top = week.topDay;
   return (
     <div className="week" data-testid="week-spending">
-      <div className="wk-k">Spent in the last 7 days</div>
+      <div className="wk-k">{tr('Spent in the last 7 days', 'Gastado en los últimos 7 días')}</div>
       <div className="wk-tot num" data-testid="week-total"><Money cents={week.spendingCents} currency={currency} /></div>
-      <div className="wk-pic" role="img" aria-label={`Purchases by day. ${described}.`}>
+      <div className="wk-pic" role="img" aria-label={tr(`Purchases by day. ${described}.`, `Compras por día. ${described}.`)}>
         <div className="wk-bars">
           {week.days.map((d) => (
             <div key={d.date} className={`wk-col ${d.date === week.to ? 'today' : ''}`}>
@@ -34,10 +34,7 @@ export function WeekBars({ week, colors, names, currency }: {
           {week.days.map((d) => <span key={d.date} className={d.date === week.to ? 'today' : ''}>{formatWeekdayDate(d.date).slice(0, 1)}<b>{Number(d.date.slice(8))}</b></span>)}
         </div>
       </div>
-      <p className="wk-note">
-        {top ? `Most on ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, mostly ${names.get(top.categoryId)}` : ''}. ` : 'Nothing bought in these days. '}
-        Recorded spending only{week.refundsCents > 0 ? `; bars show purchases, ${fmt(week.refundsCents)} came back as refunds` : ''}.
-      </p>
+      <p className="wk-note">{tr(`${top ? `Most on ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, mostly ${names.get(top.categoryId)}` : ''}. ` : 'Nothing bought in these days. '} Recorded spending only${week.refundsCents > 0 ? `; bars show purchases, ${fmt(week.refundsCents)} came back as refunds` : ''}.`, `${top ? `Lo más el ${formatWeekdayDate(top.date)}: ${fmt(top.cents)}${top.categoryId && names.get(top.categoryId) ? `, sobre todo ${names.get(top.categoryId)}` : ''}. ` : 'No se compró nada en estos días. '} Solo gasto registrado${week.refundsCents > 0 ? `; las barras muestran compras, ${fmt(week.refundsCents)} regresaron como reembolsos` : ''}.`)}</p>
     </div>
   );
 }

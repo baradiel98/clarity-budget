@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useSession, useStore } from '../state/session';
 import { useToast } from '../ui/Toast';
 import { RecurringDialog } from './Planning';
-import { TERMS } from '@clarity/shared';
+import { TERMS, tr } from '@clarity/shared';
 import { SPENDING_TITLE, UNUSUAL_TITLE } from '@clarity/insights';
 import { useRouter } from '../lib/router';
 import { useInsightStates, useInsightsView, useSpendingView, useUnusualView } from '../state/insights';
@@ -37,16 +37,16 @@ export function Insights() {
 
   return (
     <div className="insights">
-      <PageHero title={INSIGHTS_TITLE} label="Insights summary">
+      <PageHero title={INSIGHTS_TITLE} label={tr('Insights summary', 'Resumen del análisis')}>
         {counts && (
           <div data-testid="insights-statement">
             <div className="hero-figure">
-              <div className="k">Findings in your recorded transactions</div>
-              <div className="v num" data-testid="insights-total">{counts.repeated + counts.spending + counts.unusual || 'None'}</div>
-              <div className="hero-sub">Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.</div>
+              <div className="k">{tr('Findings in your recorded transactions', 'Hallazgos en tus movimientos registrados')}</div>
+              <div className="v num" data-testid="insights-total">{counts.repeated + counts.spending + counts.unusual || tr('None', 'Ninguno')}</div>
+              <div className="hero-sub">{tr('Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.', 'Se basa solo en lo que registraste o importaste. Un hallazgo no significa que algo esté mal.')}</div>
             </div>
             {counts.repeated + counts.spending + counts.unusual > 0 && <div className="hero-figures">
-              <div><div className="k">Repeated payments</div><div className="v num" data-testid="insights-count-repeated">{counts.repeated}</div></div>
+              <div><div className="k">{tr('Repeated payments', 'Pagos repetidos')}</div><div className="v num" data-testid="insights-count-repeated">{counts.repeated}</div></div>
               <div><div className="k">{SPENDING_TITLE}</div><div className="v num" data-testid="insights-count-spending">{counts.spending}</div></div>
               <div><div className="k">{UNUSUAL_TITLE}</div><div className="v num" data-testid="insights-count-unusual">{counts.unusual}</div></div>
             </div>}
@@ -54,7 +54,7 @@ export function Insights() {
         )}
       </PageHero>
       <details className="inline-more insights-about" data-testid="insights-about">
-        <summary>How Insights works</summary>
+        <summary>{tr('How Insights works', 'Cómo funciona el análisis')}</summary>
         <p className="hint" data-testid="insights-intro">{INSIGHTS_INTRO}</p>
         <p className="hint insights-boundary" data-testid="insights-boundary">{INSIGHTS_BOUNDARY}</p>
       </details>
@@ -117,7 +117,7 @@ function Insight({ c }: { c: InsightCard }) {
   const addToPlanning = () => {
     const d = store.data;
     const p = scheduleProposal(c.id, { transactions: d.transactions, accounts: d.accounts, recurring: d.recurring, today });
-    if (!p) { toast({ message: 'These payments are no longer found as a repeated payment. Nothing was added.' }); return; }
+    if (!p) { toast({ message: tr('These payments are no longer found as a repeated payment. Nothing was added.', 'Estos pagos ya no se detectan como un pago repetido. No se agregó nada.') }); return; }
     setProposal(p);
   };
   const hid = `ins-${c.id.replace(/[^a-z0-9]/gi, '-')}`;
@@ -137,21 +137,21 @@ function Insight({ c }: { c: InsightCard }) {
       </div>
       <ChangedNote c={c} />
       <dl className="insight-facts">
-        <div className="amt"><dt>Amount</dt><dd className="num" data-testid="insight-amount">{c.amountText}</dd></div>
-        <div><dt>How often</dt><dd data-testid="insight-frequency">{c.frequency}</dd></div>
-        <div><dt>Amount pattern</dt><dd>{c.amountKind}</dd></div>
-        <div><dt>Last payment</dt><dd data-testid="insight-last">{c.lastPaidText}</dd></div>
-        <div><dt>Payments seen</dt><dd data-testid="insight-count">{c.count}</dd></div>
+        <div className="amt"><dt>{tr('Amount', 'Monto')}</dt><dd className="num" data-testid="insight-amount">{c.amountText}</dd></div>
+        <div><dt>{tr('How often', 'Frecuencia')}</dt><dd data-testid="insight-frequency">{c.frequency}</dd></div>
+        <div><dt>{tr('Amount pattern', 'Patrón del monto')}</dt><dd>{c.amountKind}</dd></div>
+        <div><dt>{tr('Last payment', 'Último pago')}</dt><dd data-testid="insight-last">{c.lastPaidText}</dd></div>
+        <div><dt>{tr('Payments seen', 'Pagos vistos')}</dt><dd data-testid="insight-count">{c.count}</dd></div>
       </dl>
       {c.scheduledNote && <p className="badge warn wrap insight-note" data-testid="insight-scheduled">{c.scheduledNote}</p>}
       {c.inactiveText && <p className="hint" data-testid="insight-inactive">{c.inactiveText}</p>}
       <details className="insight-why">
-        <summary>Why Clarity found this</summary>
+        <summary>{tr('Why Clarity found this', 'Por qué Clarity lo encontró')}</summary>
         <p className="t-callout" data-testid="insight-why">{c.why}</p>
-        <ul className="insight-evidence" aria-label={`Payments to ${c.payee}`} data-testid="insight-evidence">
+        <ul className="insight-evidence" aria-label={tr(`Payments to ${c.payee}`, `Pagos a ${c.payee}`)} data-testid="insight-evidence">
           {c.evidence.map((e) => (
             <li key={e.transactionId}>
-              <button className="btn-link" onClick={() => ui.openAdd({ editId: e.transactionId })} aria-label={`Open payment: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`}>{e.dateText}</button>
+              <button className="btn-link" onClick={() => ui.openAdd({ editId: e.transactionId })} aria-label={tr(`Open payment: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`, `Abrir pago: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`)}>{e.dateText}</button>
               <span className="muted">{e.accountName}</span>
               <span className="num">{e.amountText}</span>
             </li>

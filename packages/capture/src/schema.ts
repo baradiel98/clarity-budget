@@ -1,4 +1,4 @@
-import { isValidISO, type ISODate } from '@clarity/shared';
+import { isValidISO, type ISODate, tr } from '@clarity/shared';
 import type { CaptureItem, TxInput } from '@clarity/data';
 import type { CaptureContext, CaptureDraft, DraftKind, DraftSplit, IssueCode, TransferRole } from './types';
 import { chosenReturnOf, draftOccurrenceLink, draftReturnOptions, reviewDraft } from './review';
@@ -22,22 +22,22 @@ const str = (x: unknown, max = MAX_TEXT): string | null => (typeof x === 'string
 const cents = (x: unknown): number | null => (typeof x === 'number' && Number.isSafeInteger(x) && x > 0 ? x : null);
 
 export function parseDrafts(raw: unknown, ctx: CaptureContext): ParseResult {
-  if (!isObj(raw) || !Array.isArray(raw.drafts)) return { ok: false, error: 'The interpreter returned something Clarity could not read.' };
-  if (raw.drafts.length > MAX_DRAFTS) return { ok: false, error: `That is more than ${MAX_DRAFTS} items at once. Split it into smaller messages.` };
+  if (!isObj(raw) || !Array.isArray(raw.drafts)) return { ok: false, error: tr('The interpreter returned something Clarity could not read.', 'El intérprete devolvió algo que Clarity no pudo leer.') };
+  if (raw.drafts.length > MAX_DRAFTS) return { ok: false, error: tr(`That is more than ${MAX_DRAFTS} items at once. Split it into smaller messages.`, `Son más de ${MAX_DRAFTS} elementos a la vez. Divídelo en mensajes más cortos.`) };
   const catIds = new Set(ctx.categories.filter((c) => !c.archived).map((c) => c.id));
   const acctIds = new Set(ctx.accounts.filter((a) => !a.archived).map((a) => a.id));
   const drafts: CaptureDraft[] = [];
   for (const [i, d] of raw.drafts.entries()) {
-    if (!isObj(d)) return { ok: false, error: `Item ${i + 1} is not valid.` };
+    if (!isObj(d)) return { ok: false, error: tr(`Item ${i + 1} is not valid.`, `El elemento ${i + 1} no es válido.`) };
     const kind = KINDS.includes(d.kind as DraftKind) ? (d.kind as DraftKind) : null;
-    if (!kind) return { ok: false, error: `Item ${i + 1} has an unknown type.` };
-    if (d.amountCents !== null && cents(d.amountCents) === null) return { ok: false, error: `Item ${i + 1} has an invalid amount.` };
+    if (!kind) return { ok: false, error: tr(`Item ${i + 1} has an unknown type.`, `El elemento ${i + 1} tiene un tipo desconocido.`) };
+    if (d.amountCents !== null && cents(d.amountCents) === null) return { ok: false, error: tr(`Item ${i + 1} has an invalid amount.`, `El elemento ${i + 1} tiene un monto no válido.`) };
     const date = d.date === null ? null : str(d.date, 10);
-    if (date !== null && !isValidISO(date)) return { ok: false, error: `Item ${i + 1} has an invalid date.` };
+    if (date !== null && !isValidISO(date)) return { ok: false, error: tr(`Item ${i + 1} has an invalid date.`, `El elemento ${i + 1} tiene una fecha no válida.`) };
     const splitsRaw = Array.isArray(d.splits) ? d.splits : [];
     const splits: DraftSplit[] = [];
     for (const s of splitsRaw) {
-      if (!isObj(s) || cents(s.amountCents) === null) return { ok: false, error: `Item ${i + 1} has an invalid split.` };
+      if (!isObj(s) || cents(s.amountCents) === null) return { ok: false, error: tr(`Item ${i + 1} has an invalid split.`, `El elemento ${i + 1} tiene una división no válida.`) };
       splits.push({ label: str(s.label) ?? '', amountCents: s.amountCents as number, categoryId: typeof s.categoryId === 'string' && catIds.has(s.categoryId) ? s.categoryId : null });
     }
     const acct = (x: unknown) => (typeof x === 'string' && acctIds.has(x) ? x : null);
@@ -88,7 +88,7 @@ export function toTxInput(d: CaptureDraft, ctx: CaptureContext): TxInput | null 
   const base = { accountId: d.accountId!, date: d.date!, amountCents: d.amountCents!, provenance, ...(occ ? { occurrenceRef: { recurringId: occ.recurringId, originalDate: occ.originalDate } } : {}) };
   if (d.kind === 'transfer') {
     const to = ctx.accounts.find((a) => a.id === d.toAccountId)!;
-    const label = d.role === 'card_payment' ? `Payment to ${to.name}` : `Transfer to ${to.name}`;
+    const label = d.role === 'card_payment' ? tr(`Payment to ${to.name}`, `Pago a ${to.name}`) : tr(`Transfer to ${to.name}`, `Transferencia a ${to.name}`);
     return { ...base, kind: 'transfer', toAccountId: to.id, merchant: d.merchant.trim() || label, categoryId: null };
   }
   if (d.kind === 'expense' && d.splits.length) {
@@ -105,7 +105,7 @@ export function toTxInput(d: CaptureDraft, ctx: CaptureContext): TxInput | null 
 export function toCaptureItem(d: CaptureDraft, ctx: CaptureContext): CaptureItem | null {
   if (reviewDraft(d, ctx).some((i) => i.blocking)) return null;
   const ret = chosenReturnOf(d, ctx);
-  if (ret) return { paymentReturn: { paymentLegId: ret.txId, accountId: d.accountId!, amountCents: d.amountCents!, date: d.date!, merchant: (d.merchantSource === 'words' && d.merchant.trim()) || 'Returned payment', provenance: { source: 'capture', rawDescription: d.sourceText.slice(0, 500) } } };
+  if (ret) return { paymentReturn: { paymentLegId: ret.txId, accountId: d.accountId!, amountCents: d.amountCents!, date: d.date!, merchant: (d.merchantSource === 'words' && d.merchant.trim()) || tr('Returned payment', 'Pago devuelto'), provenance: { source: 'capture', rawDescription: d.sourceText.slice(0, 500) } } };
   const input = toTxInput(d, ctx);
   return input ? { input } : null;
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { merchantHistory } from '@clarity/data';
-import { formatMonthYear, formatWeekdayDate, type WorkspaceData } from '@clarity/shared';
+import { formatMonthYear, formatWeekdayDate, type WorkspaceData, tr } from '@clarity/shared';
 import { LinkButton } from './Button';
 import { Money } from './Money';
 import { T } from './Text';
@@ -22,11 +22,11 @@ export function MerchantHistory({ data, txId, today }: { data: WorkspaceData; tx
   const accountName = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? '';
   return (
     <View testID="merchant-history" style={{ gap: 4, backgroundColor: c.surface, borderRadius: 14, padding: 14 }}>
-      <T variant="footnote" color="textSecondary" accessibilityRole="header" style={{ fontFamily: 'Inter_700Bold' }}>{h.merchant}, recorded · by month</T>
+      <T variant="footnote" color="textSecondary" accessibilityRole="header" style={{ fontFamily: 'Inter_700Bold' }}>{tr(`${h.merchant}, recorded · by month`, `${h.merchant}, registrado · por mes`)}</T>
       {months.map((m, i) => (
         <View key={m.month} testID="merchant-month" style={{ paddingVertical: 8, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <T style={{ fontFamily: 'Inter_700Bold' }}>{formatMonthYear(`${m.month}-01`)}{m.month === today.slice(0, 7) ? ' so far' : ''}</T>
+            <T style={{ fontFamily: 'Inter_700Bold' }}>{formatMonthYear(`${m.month}-01`)}{m.month === today.slice(0, 7) ? tr(' so far', ' hasta ahora') : ''}</T>
             <Money cents={m.totalCents} currency={h.currency} style={{ fontFamily: 'Inter_700Bold' }} />
           </View>
           {m.rows.map((t) => (
@@ -37,8 +37,8 @@ export function MerchantHistory({ data, txId, today }: { data: WorkspaceData; tx
           ))}
         </View>
       ))}
-      {h.months.length > SHOWN && <LinkButton title={all ? 'Show fewer' : `Show ${h.months.length - SHOWN} earlier month${h.months.length - SHOWN === 1 ? '' : 's'}`} onPress={() => setAll((v) => !v)} />}
-      {h.otherCurrencyCount > 0 && <T variant="footnote" color="textSecondary">{h.otherCurrencyCount} more in accounts of another currency, not added in.</T>}
+      {h.months.length > SHOWN && <LinkButton title={all ? tr('Show fewer', 'Mostrar menos') : tr(`Show ${h.months.length - SHOWN} earlier month${h.months.length - SHOWN === 1 ? '' : 's'}`, `Mostrar ${h.months.length - SHOWN} ${h.months.length - SHOWN === 1 ? 'mes anterior' : 'meses anteriores'}`)} onPress={() => setAll((v) => !v)} />}
+      {h.otherCurrencyCount > 0 && <T variant="footnote" color="textSecondary">{tr(`${h.otherCurrencyCount} more in accounts of another currency, not added in.`, `${h.otherCurrencyCount} más en cuentas de otra moneda, no sumados.`)}</T>}
     </View>
   );
 }

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildReportsView, buildWeekSpending, categoryColorIndex, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
-import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS } from '@clarity/shared';
+import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS, tr } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { useData, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
@@ -41,7 +41,7 @@ export default function ReportsScreen() {
   const catNames = useMemo(() => new Map(data.categories.map((x) => [x.id, x.name])), [data.categories]);
   const colorIdx = useMemo(() => categoryColorIndex(data.categories), [data.categories]);
   const thisMonth = today.slice(0, 7);
-  const so = (m: string) => (m === thisMonth ? ' so far' : '');
+  const so = (m: string) => (m === thisMonth ? tr(' so far', ' hasta ahora') : '');
   // 12 months on a phone: every third month is labelled (counting back from this month), each label centred on its
   // column with room to spare, so no label is clipped; the chosen month is named in full in the card below
   const showLabel = (i: number) => span === '6' || (v.months.length - 1 - i) % 3 === 0;
@@ -54,8 +54,8 @@ export default function ReportsScreen() {
   return (
     <Screen title={REPORTS_UI.title}>
       <T variant="callout" color="textSecondary">{REPORTS_UI.intro}</T>
-      <Segmented label="Period" value={span} onChange={setSpan} options={[{ value: '6', label: '6 months' }, { value: '12', label: '12 months' }]} />
-      <T variant="footnote" color="textTertiary" testID="report-currency">Amounts in {cur}</T>
+      <Segmented label={tr('Period', 'Periodo')} value={span} onChange={setSpan} options={[{ value: '6', label: tr('6 months', '6 meses') }, { value: '12', label: tr('12 months', '12 meses') }]} />
+      <T variant="footnote" color="textTertiary" testID="report-currency">{tr(`Amounts in ${cur}`, `Montos en ${cur}`)}</T>
       {v.currencyNote && <Note testID="currency-note">{v.currencyNote}</Note>}
 
       {!v.hasAny ? (
@@ -72,24 +72,24 @@ export default function ReportsScreen() {
         </Card>
       ) : (
         <>
-          <Card title={`${formatMonthYear(today)} so far`} testID="report-by-week">
+          <Card title={tr(`${formatMonthYear(today)} so far`, `${formatMonthYear(today)} hasta ahora`)} testID="report-by-week">
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
               <Money cents={weekly.soFarCents} currency={cur} variant="title1" testID="report-by-week-spent" style={{ fontFamily: 'Inter_700Bold' }} />
-              <T color="textSecondary">spent through {formatShortDate(today)}</T>
+              <T color="textSecondary">{tr(`spent through ${formatShortDate(today)}`, `gastado hasta el ${formatShortDate(today)}`)}</T>
             </View>
             <WeeklyBars w={weekly} currency={cur} today={today} />
             {weeklyLine && <View style={{ marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentSoft }}><T variant="footnote" testID="report-by-week-line" style={{ fontFamily: 'Inter_500Medium' }}>{weeklyLine}</T></View>}
           </Card>
-          <Card title="This week" testID="report-week">
+          <Card title={tr('This week', 'Esta semana')} testID="report-week">
             <WeekBars week={week} colors={weekColors} names={catNames} currency={cur} />
           </Card>
-          <Card title="Income and spending" right={<Legend />}>
-            <View style={{ flexDirection: 'row', height: 150, gap: 2 }} accessibilityLabel="Months. Choose one to see its categories." testID="report-bars">
+          <Card title={tr('Income and spending', 'Ingresos y gastos')} right={<Legend />}>
+            <View style={{ flexDirection: 'row', height: 150, gap: 2 }} accessibilityLabel={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')} testID="report-bars">
               {v.series.map((p) => {
                 const on = p.month === v.selected;
                 return (
                   <Pressable key={p.month} testID={`bar-${p.month}`} accessibilityRole="button" accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`}
+                    accessibilityLabel={tr(`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}`)}
                     onPress={() => setPicked(p.month)}
                     style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, borderRadius: 6, paddingHorizontal: 1, backgroundColor: on ? c.surfaceMuted : 'transparent' }}>
                     <View style={{ width: '38%', maxWidth: 14, height: `${(p.incomeCents * 100) / v.max}%`, backgroundColor: c.chartPositive, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
@@ -110,14 +110,14 @@ export default function ReportsScreen() {
 
           <Card title={`${formatMonthYear(v.from)}${so(v.selected)}`}>
             <View style={{ gap: 6 }} testID="report-month">
-              <Line label="Income"><Money cents={v.selectedPoint.incomeCents} currency={cur} color="positive" /></Line>
-              <Line label="Spending"><Money cents={v.selectedPoint.spendingCents} currency={cur} /></Line>
+              <Line label={tr('Income', 'Ingresos')}><Money cents={v.selectedPoint.incomeCents} currency={cur} color="positive" /></Line>
+              <Line label={tr('Spending', 'Gastos')}><Money cents={v.selectedPoint.spendingCents} currency={cur} /></Line>
               <View style={{ height: 1, backgroundColor: c.border, marginVertical: 4 }} />
-              <Line label="Net" strong><Money cents={v.selectedPoint.netCents} currency={cur} sign="always" color={v.selectedPoint.netCents < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} testID="report-net" /></Line>
+              <Line label={tr('Net', 'Neto')} strong><Money cents={v.selectedPoint.netCents} currency={cur} sign="always" color={v.selectedPoint.netCents < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} testID="report-net" /></Line>
             </View>
           </Card>
 
-          <Card title={`Spending by category · ${formatMonthYear(v.from)}`}>
+          <Card title={tr(`Spending by category · ${formatMonthYear(v.from)}`, `Gastos por categoría · ${formatMonthYear(v.from)}`)}>
             {v.categories.length === 0 ? (
               <T variant="callout" color="textSecondary">{REPORTS_UI.noSpending}</T>
             ) : (
@@ -126,7 +126,7 @@ export default function ReportsScreen() {
                 {v.categories.map((r) => {
                   const color = r.id && colorIdx.has(r.id) ? categoryColorFor(colorIdx.get(r.id)!, scheme) : c.chartNeutral; // Phase 10J: one colour per category
                   return (
-                    <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}.`} style={{ gap: 6 }} testID="report-category">
+                    <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? tr(` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})`, ` (compras ${formatCents(r.purchasesCents, cur)}, reembolsos ${formatCents(r.refundsCents, cur)})`) : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}.`} style={{ gap: 6 }} testID="report-category">
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
                         <T style={{ flex: 1 }} numberOfLines={2}>{r.name}</T>
@@ -145,30 +145,30 @@ export default function ReportsScreen() {
             )}
           </Card>
 
-          <Card title="Month by month">
+          <Card title={tr('Month by month', 'Mes a mes')}>
             <View testID="report-table">
               {[...v.series].reverse().map((p, i) => {
                 const on = p.month === v.selected;
                 return (
                   <Pressable key={p.month} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setPicked(p.month)} testID={`report-row-${p.month}`}
-                    accessibilityLabel={p.count ? `${formatMonthYear(`${p.month}-01`)}${so(p.month)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}, net ${formatCents(p.netCents, cur, { sign: 'always' })}` : `${formatMonthYear(`${p.month}-01`)}: nothing recorded`}
+                    accessibilityLabel={p.count ? tr(`${formatMonthYear(`${p.month}-01`)}${so(p.month)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}, net ${formatCents(p.netCents, cur, { sign: 'always' })}`, `${formatMonthYear(`${p.month}-01`)}${so(p.month)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}, neto ${formatCents(p.netCents, cur, { sign: 'always' })}`) : tr(`${formatMonthYear(`${p.month}-01`)}: nothing recorded`, `${formatMonthYear(`${p.month}-01`)}: nada registrado`)}
                     style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 8, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: c.border, backgroundColor: on ? c.surfaceMuted : pressed ? c.surfaceMuted : 'transparent' })}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                       <T style={{ fontFamily: on ? FONT.semibold : FONT.medium, flexShrink: 1 }}>{formatMonthYear(`${p.month}-01`)}<T color="textTertiary">{so(p.month)}</T></T>
-                      {p.count ? <Money cents={p.netCents} currency={cur} sign="always" color={p.netCents < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} /> : <T color="textTertiary">None</T>}
+                      {p.count ? <Money cents={p.netCents} currency={cur} sign="always" color={p.netCents < 0 ? 'negative' : 'text'} style={{ fontFamily: FONT.semibold }} /> : <T color="textTertiary">{tr('None', 'Ninguno')}</T>}
                     </View>
                     {p.count > 0 && (
-                      <T variant="footnote" color="textSecondary">Income <Money cents={p.incomeCents} currency={cur} variant="footnote" color="textSecondary" /> · Spending <Money cents={p.spendingCents} currency={cur} variant="footnote" color="textSecondary" /></T>
+                      <T variant="footnote" color="textSecondary">{tr('Income', 'Ingresos')} <Money cents={p.incomeCents} currency={cur} variant="footnote" color="textSecondary" /> {tr('· Spending', '· Gastos')} <Money cents={p.spendingCents} currency={cur} variant="footnote" color="textSecondary" /></T>
                     )}
                   </Pressable>
                 );
               })}
               <View style={{ borderTopWidth: 1, borderTopColor: c.borderStrong, paddingTop: 10, marginTop: 2 }} testID="report-total">
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                  <T style={{ fontFamily: FONT.semibold }}>Total, {span} months</T>
+                  <T style={{ fontFamily: FONT.semibold }}>{tr(`Total, ${span} months`, `Total, ${span} meses`)}</T>
                   <Money cents={v.totals.netCents} currency={cur} sign="always" style={{ fontFamily: FONT.semibold }} />
                 </View>
-                <T variant="footnote" color="textSecondary">Income <Money cents={v.totals.incomeCents} currency={cur} variant="footnote" color="textSecondary" /> · Spending <Money cents={v.totals.spendingCents} currency={cur} variant="footnote" color="textSecondary" /></T>
+                <T variant="footnote" color="textSecondary">{tr('Income', 'Ingresos')} <Money cents={v.totals.incomeCents} currency={cur} variant="footnote" color="textSecondary" /> {tr('· Spending', '· Gastos')} <Money cents={v.totals.spendingCents} currency={cur} variant="footnote" color="textSecondary" /></T>
               </View>
             </View>
           </Card>
@@ -180,8 +180,8 @@ export default function ReportsScreen() {
   function Legend() {
     return (
       <View style={{ flexDirection: 'row', gap: 10 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Key color={c.chartPositive} label="Income" />
-        <Key color={c.chartLine} label="Spending" />
+        <Key color={c.chartPositive} label={tr('Income', 'Ingresos')} />
+        <Key color={c.chartLine} label={tr('Spending', 'Gastos')} />
       </View>
     );
   }

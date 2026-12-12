@@ -1,3 +1,4 @@
+import { tr, onLocale } from '@clarity/shared';
 import { engineInput, occurrenceChoices, validateScenario, type ScenarioEdit } from '@clarity/data';
 import { planningWindowEnd } from '@clarity/engine';
 import type { Cents, ID, ISODate, WorkspaceData } from '@clarity/shared';
@@ -25,14 +26,15 @@ export interface PendingHandoff {
   asOf: AsOf;
 }
 
-export const HANDOFF_UI = {
-  capture: 'Open Capture',
-  what_if: 'Open What-if',
-  afford: 'Open Can I afford?',
-  note: 'Opens with this information filled in for you to review. Nothing is saved automatically.',
-  stale: 'Your data or the date has changed since this answer, so its details can’t be carried over. Ask the question again.',
-  invalid: 'Some of this answer’s details are no longer valid (an account or scheduled payment changed), so they can’t be carried over. Ask the question again.',
-};
+const HANDOFF_UI__ = () => ({
+  capture: tr('Open Capture', 'Abrir Capture'),
+  what_if: tr('Open What-if', 'Abrir Simulación'),
+  afford: tr('Open Can I afford?', 'Abrir ¿Me alcanza?'),
+  note: tr('Opens with this information filled in for you to review. Nothing is saved automatically.', 'Se abre con esta información ya llenada para que la revises. No se guarda nada automáticamente.'),
+  stale: tr('Your data or the date has changed since this answer, so its details can’t be carried over. Ask the question again.', 'Tus datos o la fecha cambiaron desde esta respuesta, así que sus detalles no se pueden pasar. Vuelve a hacer la pregunta.'),
+  invalid: tr('Some of this answer’s details are no longer valid (an account or scheduled payment changed), so they can’t be carried over. Ask the question again.', 'Algunos detalles de esta respuesta ya no son válidos (cambió una cuenta o un pago programado), así que no se pueden pasar. Vuelve a hacer la pregunta.'),
+});
+export let HANDOFF_UI = HANDOFF_UI__();
 
 /** The handoff an Ask response offers, if any (built only from its own resolved query or text). */
 export function handoffOf(r: Response): PendingHandoff | null {
@@ -102,4 +104,11 @@ export function captureTextWith(existing: string, sentence: string): string {
 }
 
 /** Shown on a destination screen opened from Ask, beside the filled-in fields. */
-export const HANDOFF_FILLED = 'Filled in from Ask Clarity for you to review. Nothing has been saved.';
+const HANDOFF_FILLED__ = () => (tr('Filled in from Ask Clarity for you to review. Nothing has been saved.', 'Lo llenó Clarity a partir de tu pregunta para que lo revises. No se ha guardado nada.'));
+export let HANDOFF_FILLED = HANDOFF_FILLED__();
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  HANDOFF_UI = HANDOFF_UI__();
+  HANDOFF_FILLED = HANDOFF_FILLED__();
+});

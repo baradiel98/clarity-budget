@@ -1,4 +1,4 @@
-import { diffDays, type Cents, type ID, type ISODate, type Transaction } from '@clarity/shared';
+import { diffDays, type Cents, type ID, type ISODate, type Transaction, tr } from '@clarity/shared';
 import { OVERDUE_LOOKBACK_DAYS, occurrenceKey, type Occurrence } from './occurrences';
 import { merchantKey, normalizeDescription, similarity, tokens } from './text';
 
@@ -150,24 +150,24 @@ export const LINK_WINDOW_DAYS = 31;
 export const OVERDUE_LINK_WINDOW_DAYS = OVERDUE_LOOKBACK_DAYS;
 
 export function occurrenceLinkProblem(tx: LinkableTx, o: Occurrence, opts: { toAccountId?: ID | null; ignoreOwnLink?: boolean; older?: boolean } = {}): string | null {
-  if (o.status === 'skipped') return `${o.name} due ${o.originalDate} was skipped.`;
+  if (o.status === 'skipped') return tr(`${o.name} due ${o.originalDate} was skipped.`, `${o.name} del ${o.originalDate} se omitió.`);
   const ownKey = tx.occurrenceRef ? occurrenceKey(tx.occurrenceRef.recurringId, tx.occurrenceRef.originalDate) : null;
-  if (o.status === 'confirmed' && ownKey !== o.key) return `${o.name} due ${o.originalDate} is already recorded by another transaction.`;
-  if (ownKey && !opts.ignoreOwnLink && ownKey !== o.key) return 'This transaction already records another scheduled payment. Unlink it first.';
-  if (tx.kind === 'refund' || tx.kind === 'adjustment' || tx.returnOf || tx.transferFeeOf) return `A ${tx.returnOf ? 'returned card payment' : tx.transferFeeOf ? 'transfer fee' : tx.kind} can't be the payment of a scheduled item.`;
-  if (tx.accountId !== o.accountId) return 'It is in a different account from the one this item is scheduled from.';
+  if (o.status === 'confirmed' && ownKey !== o.key) return tr(`${o.name} due ${o.originalDate} is already recorded by another transaction.`, `${o.name} del ${o.originalDate} ya lo registra otro movimiento.`);
+  if (ownKey && !opts.ignoreOwnLink && ownKey !== o.key) return tr('This transaction already records another scheduled payment. Unlink it first.', 'Este movimiento ya registra otro pago programado. Desvincúlalo primero.');
+  if (tx.kind === 'refund' || tx.kind === 'adjustment' || tx.returnOf || tx.transferFeeOf) return tr(`A ${tx.returnOf ? 'returned card payment' : tx.transferFeeOf ? 'transfer fee' : tx.kind} can't be the payment of a scheduled item.`, `${tx.returnOf ? 'Un pago de tarjeta devuelto' : tx.transferFeeOf ? 'Una comisión de transferencia' : tx.kind === 'income' ? 'Un ingreso' : tx.kind === 'expense' ? 'Un gasto' : tx.kind === 'transfer' ? 'Una transferencia' : tx.kind === 'refund' ? 'Un reembolso' : tx.kind === 'adjustment' ? 'Un ajuste' : tx.kind} no puede ser el pago de un elemento programado.`);
+  if (tx.accountId !== o.accountId) return tr('It is in a different account from the one this item is scheduled from.', 'Está en una cuenta distinta de la que se programó este elemento.');
   const income = o.kind === 'income';
-  if (income !== tx.amountCents > 0) return income ? 'It is money going out; this item is money coming in.' : 'It is money coming in; this item is a payment.';
+  if (income !== tx.amountCents > 0) return income ? tr('It is money going out; this item is money coming in.', 'Es dinero que sale; este elemento es dinero que entra.') : tr('It is money coming in; this item is a payment.', 'Es dinero que entra; este elemento es un pago.');
   if (o.kind === 'transfer' || o.kind === 'savings') {
-    if (tx.kind !== 'transfer') return 'Only a transfer can be this scheduled transfer.';
-    if (o.toAccountId && opts.toAccountId !== o.toAccountId) return 'It is a transfer to a different account.';
-  } else if (income ? tx.kind !== 'income' : tx.kind !== 'expense') return income ? 'Only income can be this expected income.' : 'Only an expense can pay this bill.';
+    if (tx.kind !== 'transfer') return tr('Only a transfer can be this scheduled transfer.', 'Solo una transferencia puede ser esta transferencia programada.');
+    if (o.toAccountId && opts.toAccountId !== o.toAccountId) return tr('It is a transfer to a different account.', 'Es una transferencia a otra cuenta.');
+  } else if (income ? tx.kind !== 'income' : tx.kind !== 'expense') return income ? tr('Only income can be this expected income.', 'Solo un ingreso puede ser este ingreso esperado.') : tr('Only an expense can pay this bill.', 'Solo un gasto puede pagar esta factura.');
   const after = diffDays(tx.date, o.date); // days after the due date (negative: before it)
-  if (after < -LINK_WINDOW_DAYS) return `It is dated more than ${LINK_WINDOW_DAYS} days from the due date.`;
+  if (after < -LINK_WINDOW_DAYS) return tr(`It is dated more than ${LINK_WINDOW_DAYS} days from the due date.`, `Tiene fecha de más de ${LINK_WINDOW_DAYS} días respecto al vencimiento.`);
   if (after > LINK_WINDOW_DAYS) {
     // Phase 4A.11: a late payment of an OVERDUE occurrence, only when the user asked for older transactions
-    if (!opts.older || o.status !== 'overdue') return `It is dated more than ${LINK_WINDOW_DAYS} days from the due date.${o.status === 'overdue' ? ' Use “Show older transactions” to link a late payment.' : ''}`;
-    if (after > OVERDUE_LINK_WINDOW_DAYS) return `It is dated more than ${OVERDUE_LINK_WINDOW_DAYS} days after the due date.`;
+    if (!opts.older || o.status !== 'overdue') return tr(`It is dated more than ${LINK_WINDOW_DAYS} days from the due date.${o.status === 'overdue' ? ' Use “Show older transactions” to link a late payment.' : ''}`, `Tiene fecha de más de ${LINK_WINDOW_DAYS} días respecto al vencimiento.${o.status === 'overdue' ? ' Usa “Mostrar movimientos anteriores” para vincular un pago atrasado.' : ''}`);
+    if (after > OVERDUE_LINK_WINDOW_DAYS) return tr(`It is dated more than ${OVERDUE_LINK_WINDOW_DAYS} days after the due date.`, `Tiene fecha de más de ${OVERDUE_LINK_WINDOW_DAYS} días después del vencimiento.`);
   }
   return null;
 }

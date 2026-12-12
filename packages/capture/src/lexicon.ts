@@ -27,6 +27,30 @@ export const CATEGORY_WORDS: ReadonlyArray<readonly [RegExp, ID, ...ID[]]> = [
   [/\b(?:clothes|clothing|shoes|shopping)\b/i, 'cat_shopping'],
   [/\b(?:tuition|books|course|school|class)\b/i, 'cat_education'],
   [/\b(?:daycare|childcare|babysitter|kids|diapers)\b/i, 'cat_kids'],
+  // Phase 20b: the same everyday words in Spanish (checked after the English ones)
+  ...([
+    ['luz|electricidad|recibo de(?:l)? agua|recibo de luz|gas natural|servicios', 'cat_utilities'],
+    ['mascotas?|veterinari[oa]|croquetas', 'cat_pets'],
+    ['supermercado|s[uú]per|despensa|mandado|abarrotes|comestibles', 'cat_groceries'],
+    ['caf[eé]|cafecito', 'cat_coffee', 'cat_dining'],
+    ['comida|almuerzo|cena|desayuno|restaurante|tacos|antojitos|comer fuera|bebidas', 'cat_dining'],
+    ['gasolina|combustible|di[eé]sel', 'cat_fuel', 'cat_transport'],
+    ['taxi|cami[oó]n|autob[uú]s|metro|estacionamiento|peajes?|transporte|pasaje', 'cat_transport'],
+    ['renta|alquiler|hipoteca', 'cat_housing'],
+    ['internet|tel[eé]fono|celular|plan de datos', 'cat_internet'],
+    ['seguros?', 'cat_insurance'],
+    ['suscripci[oó]n|suscripciones', 'cat_subscriptions'],
+    ['pr[eé]stamos?|deudas?|pago del (?:auto|coche|carro)', 'cat_loans'],
+    ['comisi[oó]n|comisiones|intereses|recargo', 'cat_fees'],
+    ['farmacia|medicinas?|medicamentos?|doctor|m[eé]dico|dentista|consulta|salud', 'cat_health'],
+    ['corte de pelo|peluquer[ií]a|barber[ií]a|cuidado personal|cosm[eé]ticos|maquillaje', 'cat_personal'],
+    ['cine|pel[ií]culas?|concierto|boletos|entradas|juegos?|entretenimiento', 'cat_entertainment'],
+    ['vuelo|hotel|viaje|vacaciones', 'cat_travel'],
+    ['regalos?|cumplea[ñn]os', 'cat_gifts'],
+    ['ropa|zapatos|tenis', 'cat_shopping'],
+    ['colegiatura|libros|curso|escuela', 'cat_education'],
+    ['guarder[ií]a|ni[ñn]era|pa[ñn]ales', 'cat_kids'],
+  ] as const).map(([words, ...ids]) => [new RegExp(`(?<![\\p{L}])(?:${words})(?![\\p{L}])`, 'iu'), ...ids] as const),
 ];
 
 /** Well-known merchants, for recognising them in lowercase text and writing them properly. */

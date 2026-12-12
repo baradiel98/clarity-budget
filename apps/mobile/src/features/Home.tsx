@@ -127,7 +127,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         )}
         {sts.nextAfterNote && <T variant="footnote" testID="sts-next" style={{ marginTop: 4, color: '#FFFFFF' }}>{sts.nextAfterNote}</T>}
         {sts.excludedIncome.length > 0 && (
-          <T variant="footnote" testID="sts-excluded" style={{ marginTop: 4, color: '#FFFFFF' }}>{sts.excludedIncome.length} income item{sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.</T>
+          <T variant="footnote" testID="sts-excluded" style={{ marginTop: 4, color: '#FFFFFF' }}>{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, `${sts.excludedIncome.length} ${sts.excludedIncome.length > 1 ? 'ingresos no se cuentan' : 'ingreso no se cuenta'} porque el monto es estimado, desconocido o aún no registrado.`)}</T>
         )}
         <Pressable testID="home-afford" onPress={() => actions.open('/afford')} accessibilityRole="button" accessibilityLabel={TERMS.canIAfford}
           style={({ pressed }) => ({ marginTop: 12, minHeight: 48, borderRadius: 14, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
@@ -297,7 +297,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                     {later.shown.map((u) => (
                       <View key={u.id} testID="upcoming-later-row" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }} accessible accessibilityLabel={upcomingSpoken(u, cur).replace(/ (Tap to|Toca para) .*$/, '')}>
                         <T variant="footnote" color="textSecondary" style={{ width: 52 }}>{formatShortDate(u.date)}</T>
-                        <T variant="callout" style={{ flex: 1 }}>{u.label}{!u.affectsCash ? ' · card' : ''}</T>
+                        <T variant="callout" style={{ flex: 1 }}>{u.label}{!u.affectsCash ? tr(' · card', ' · tarjeta') : ''}</T>
                         <UpcomingAmount u={u} cur={cur} />
                       </View>
                     ))}
@@ -379,7 +379,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       {/* 6. Insights */}
       {insightCount > 0 && (
         <Group testID="home-insights">
-          <LinkRow first icon={<Lightbulb size={18} color={c.accent} />} title={INSIGHTS_HOME_LINE(insightCount)} onPress={() => actions.open('/insights')} label={`${INSIGHTS_HOME_LINE(insightCount)}. View Insights`} />
+          <LinkRow first icon={<Lightbulb size={18} color={c.accent} />} title={INSIGHTS_HOME_LINE(insightCount)} onPress={() => actions.open('/insights')} label={tr(`${INSIGHTS_HOME_LINE(insightCount)}. View Insights`, `${INSIGHTS_HOME_LINE(insightCount)}. Ver Análisis`)} />
         </Group>
       )}
 

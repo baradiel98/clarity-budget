@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -52,7 +53,7 @@ export function PaceLegend({ month, lastMonth }: { month: string; lastMonth: str
   );
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {key(c.positive, month)}{key(c.borderStrong, lastMonth)}{key(c.textTertiary, 'Even pace', true)}
+      {key(c.positive, month)}{key(c.borderStrong, lastMonth)}{key(c.textTertiary, tr('Even pace', 'Ritmo parejo'), true)}
     </View>
   );
 }

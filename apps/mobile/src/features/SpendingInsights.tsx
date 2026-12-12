@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { router } from 'expo-router';
 import { TrendingDown, TrendingUp } from 'lucide-react-native';
 import { useState } from 'react';
@@ -41,10 +42,10 @@ export function SpendingInsights() {
           </View>
         ) : (
           <>
-            {v.cards.length === 0 && <T color="textSecondary" testID="spending-all-dismissed">All spending changes are dismissed for now.</T>}
+            {v.cards.length === 0 && <T color="textSecondary" testID="spending-all-dismissed">{tr('All spending changes are dismissed for now.', 'Por ahora se descartaron todos los cambios de gasto.')}</T>}
             {v.cards.map((c, i) => <Change key={c.id} c={c} first={i === 0} />)}
             {v.moreCount > 0 && <T variant="footnote" color="textTertiary" testID="spending-more">{SPENDING_MORE(v.moreCount)}</T>}
-            <T variant="footnote" color="textTertiary" testID="spending-checked">Compared: {v.checked.join(' ')}</T>
+            <T variant="footnote" color="textTertiary" testID="spending-checked">{tr(`Compared: ${v.checked.join(' ')}`, `Comparado: ${v.checked.join(' ')}`)}</T>
             <DismissNote />
             {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => void states.restore(v.dismissedKeys)} testID="spending-restore" />}
           </>
@@ -75,7 +76,7 @@ function Change({ c, first }: { c: SpendingCard; first: boolean }) {
           <T variant="headline" accessibilityRole="header">{c.title}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Badge label={c.groupLabel} />
-            <View testID="spending-direction"><Badge label={c.direction === 'up' ? 'More than usual' : 'Less than usual'} tone={c.direction === 'up' ? 'warn' : 'accent'} /></View>
+            <View testID="spending-direction"><Badge label={c.direction === 'up' ? tr('More than usual', 'Más de lo habitual') : tr('Less than usual', 'Menos de lo habitual')} tone={c.direction === 'up' ? 'warn' : 'accent'} /></View>
             {c.currencyNote && <View testID="spending-currency"><Badge label={c.currencyNote} /></View>}
             <ReviewedBadge c={c} />
           </View>
@@ -83,21 +84,21 @@ function Change({ c, first }: { c: SpendingCard; first: boolean }) {
       </View>
       <ChangedNote c={c} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 12 }}>
-        <Fact k="Period" v={c.periodText} testID="spending-period" />
-        <Fact k="Recorded" v={c.amountText} testID="spending-amount" />
-        <Fact k="Usual (median)" v={c.medianText} testID="spending-median" />
-        <Fact k="Change" v={c.changeText} testID="spending-change" />
+        <Fact k={tr('Period', 'Periodo')} v={c.periodText} testID="spending-period" />
+        <Fact k={tr('Recorded', 'Registrado')} v={c.amountText} testID="spending-amount" />
+        <Fact k={tr('Usual (median)', 'Habitual (mediana)')} v={c.medianText} testID="spending-median" />
+        <Fact k={tr('Change', 'Cambio')} v={c.changeText} testID="spending-change" />
       </View>
       <T color="textSecondary" testID="spending-sentence">{c.sentence}</T>
-      <LinkButton title={open ? 'Hide months and transactions' : 'Months compared and transactions'} onPress={() => setOpen((x) => !x)} testID="spending-toggle" />
+      <LinkButton title={open ? tr('Hide months and transactions', 'Ocultar meses y movimientos') : tr('Months compared and transactions', 'Meses comparados y movimientos')} onPress={() => setOpen((x) => !x)} testID="spending-toggle" />
       {open && (
         <View style={{ gap: 4 }} testID="spending-evidence">
           <T variant="footnote" color="textTertiary" testID="spending-accounts">{c.accountsText}{c.skippedText ? ` ${c.skippedText}` : ''}</T>
-          <T variant="footnote" color="textTertiary">Recorded in the months compared (the usual amount is their median):</T>
+          <T variant="footnote" color="textTertiary">{tr('Recorded in the months compared (the usual amount is their median):', 'Registrado en los meses comparados (el monto habitual es su mediana):')}</T>
           {c.history.map((h) => <T key={h.label} variant="footnote" color="textSecondary">{h.label}: {h.amountText}</T>)}
-          <T variant="footnote" color="textTertiary" style={{ marginTop: 4 }}>{c.periodText}: {c.evidence.length} transaction{c.evidence.length === 1 ? '' : 's'}</T>
+          <T variant="footnote" color="textTertiary" style={{ marginTop: 4 }}>{tr(`${c.periodText}: ${c.evidence.length} transaction${c.evidence.length === 1 ? '' : 's'}`, `${c.periodText}: ${c.evidence.length} ${c.evidence.length === 1 ? 'movimiento' : 'movimientos'}`)}</T>
           {c.evidence.map((e) => (
-            <LinkButton key={`${e.transactionId}:${e.amountText}`} title={`${e.dateText} · ${e.label} · ${e.amountText}`} accessibilityLabel={`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`}
+            <LinkButton key={`${e.transactionId}:${e.amountText}`} title={`${e.dateText} · ${e.label} · ${e.amountText}`} accessibilityLabel={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)}
               onPress={() => { setAddPrefill({ editId: e.transactionId }); router.push('/add'); }} testID="spending-evidence-row" />
           ))}
         </View>

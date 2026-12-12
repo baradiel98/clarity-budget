@@ -7,7 +7,7 @@ import {
   buildPreview, checkImportFile, findMatchCandidates, csvParser, MATCH_WINDOWS, dataRowCount, guessMapping, headerSignature, NO_DATA_ROWS_MESSAGE, nonBlankRowCount, reconcilePreview, suggestSignConvention, type ImportCandidate, type ImportPreview,
   type MappingGuess, type RawTable,
 } from '@clarity/import';
-import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type DateFormat, type DecimalSeparator, type SignConvention } from '@clarity/shared';
+import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
 import { Check } from '../src/features/Welcome';
 import { pickTextFile } from '../src/platform/files';
 import { useData, useRun, useSession } from '../src/state/session';
@@ -66,14 +66,14 @@ export default function ImportScreen() {
         const table = csvParser.parse(f.text);
         const guess = guessMapping(table);
         if (guess.hasHeader && dataRowCount(nonBlankRowCount(table.rows), true) === 0) throw new Error(NO_DATA_ROWS_MESSAGE);
-        if (!guess.columns) throw new Error(guess.problems.join(' ') || 'Could not read the columns in this file.');
+        if (!guess.columns) throw new Error(guess.problems.join(' ') || tr('Could not read the columns in this file.', 'No se pudieron leer las columnas de este archivo.'));
         const hash = await ExpoCrypto.digestStringAsync(ExpoCrypto.CryptoDigestAlgorithm.SHA256, f.text);
         const profile = guess.hasHeader ? data.mappingProfiles.find((p) => p.headerSignature === headerSignature(guess.headers)) : undefined;
         if (profile) {
           setDateFormat(profile.dateFormat);
           setDecimal(profile.decimalSeparator);
           setSign(profile.signConvention);
-          setSignReason('Using the settings you confirmed last time for this format.');
+          setSignReason(tr('Using the settings you confirmed last time for this format.', 'Se usa la configuración que confirmaste la última vez para este formato.'));
         } else {
           setDateFormat(guess.dateFormats.length === 1 ? guess.dateFormats[0]! : '');
           setDecimal(guess.decimalSeparator);
@@ -167,64 +167,64 @@ export default function ImportScreen() {
 
   return (
     <SubScreen title={TERMS.importStatement} backLabel={null}>
-      <T variant="footnote" color="textSecondary">Read on this phone only. The file is never uploaded or kept. Only the transactions you approve are saved, encrypted.</T>
+      <T variant="footnote" color="textSecondary">{tr('Read on this phone only. The file is never uploaded or kept. Only the transactions you approve are saved, encrypted.', 'Se lee solo en este teléfono. El archivo nunca se sube ni se guarda. Solo se guardan, cifrados, los movimientos que apruebes.')}</T>
       {error && <T color="negative" accessibilityRole="alert">{error}</T>}
       {busy && <ActivityIndicator />}
 
       {stage === 'choose' && (
         <Card>
-          <Field label="Import into">
+          <Field label={tr('Import into', 'Importar a')}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {data.accounts.filter((a) => !a.archived).map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}
             </ScrollView>
           </Field>
           <View style={{ marginTop: 14, gap: 8 }}>
-            <Button title="Choose CSV file" onPress={() => void choose()} disabled={busy} />
-            <T variant="caption" color="textTertiary">Download a CSV export from your bank's app or website, then pick it from Files or Downloads. PDF, OFX/QFX and Excel are not supported yet.</T>
+            <Button title={tr('Choose CSV file', 'Elegir archivo CSV')} onPress={() => void choose()} disabled={busy} />
+            <T variant="caption" color="textTertiary">{tr('Download a CSV export from your bank\'s app or website, then pick it from Files or Downloads. PDF, OFX/QFX and Excel are not supported yet.', 'Descarga una exportación CSV desde la app o el sitio web de tu banco y elígela desde Archivos o Descargas. Aún no se admiten PDF, OFX/QFX ni Excel.')}</T>
           </View>
         </Card>
       )}
 
       {stage === 'map' && file && (
-        <Card title="Check how the file is read">
+        <Card title={tr('Check how the file is read', 'Revisa cómo se lee el archivo')}>
           <View style={{ gap: 14 }}>
-            <T variant="footnote" color="textSecondary">Columns: {columnSummary(file.guess)}</T>
-            <Field label="Date format" error={!dateFormat ? 'These dates could be read two ways. Choose the format your bank uses.' : null}>
+            <T variant="footnote" color="textSecondary">{tr(`Columns: ${columnSummary(file.guess)}`, `Columnas: ${columnSummary(file.guess)}`)}</T>
+            <Field label={tr('Date format', 'Formato de fecha')} error={!dateFormat ? tr('These dates could be read two ways. Choose the format your bank uses.', 'Estas fechas se pueden leer de dos formas. Elige el formato que usa tu banco.') : null}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {(file.guess.dateFormats.length ? file.guess.dateFormats : (['MM/DD/YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD'] as DateFormat[])).map((f) => <Chip key={f} label={f} on={dateFormat === f} onPress={() => setDateFormat(f)} />)}
               </View>
             </Field>
-            <Field label="Decimal separator"><Segmented label="Decimal separator" value={decimal} onChange={setDecimal} options={[{ value: '.', label: '1,234.56' }, { value: ',', label: '1.234,56' }]} /></Field>
-            <Field label="Money out appears as" hint={signReason}><Segmented label="Sign convention" value={sign} onChange={(v) => { setSign(v); setSignReason(''); }} options={[{ value: 'as_is', label: 'Negative' }, { value: 'invert', label: 'Positive' }]} /></Field>
-            <Button title="Review transactions" disabled={!dateFormat || busy} onPress={review} />
+            <Field label={tr('Decimal separator', 'Separador decimal')}><Segmented label={tr('Decimal separator', 'Separador decimal')} value={decimal} onChange={setDecimal} options={[{ value: '.', label: '1,234.56' }, { value: ',', label: '1.234,56' }]} /></Field>
+            <Field label={tr('Money out appears as', 'El dinero que sale aparece como')} hint={signReason}><Segmented label={tr('Sign convention', 'Convención de signo')} value={sign} onChange={(v) => { setSign(v); setSignReason(''); }} options={[{ value: 'as_is', label: tr('Negative', 'Negativo') }, { value: 'invert', label: tr('Positive', 'Positivo') }]} /></Field>
+            <Button title={tr('Review transactions', 'Revisar movimientos')} disabled={!dateFormat || busy} onPress={review} />
           </View>
         </Card>
       )}
 
       {stage === 'review' && preview && (
         <>
-          {preview.fileAlreadyImported && <T color="warning">This file was already imported. Matching rows are not selected.</T>}
+          {preview.fileAlreadyImported && <T color="warning">{tr('This file was already imported. Matching rows are not selected.', 'Este archivo ya se importó. Las filas que coinciden no están seleccionadas.')}</T>}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <Badge label={`${included.length} selected`} tone="accent" />
-            <Badge label={`${rows.length} rows`} />
-            {rows.some((r) => r.duplicate) && <Badge label={`${rows.filter((r) => r.duplicate).length} possible duplicates`} tone="warn" />}
-            {preview.errors.length > 0 && <Badge label={`${preview.errors.length} unreadable`} tone="neg" />}
+            <Badge label={tr(`${included.length} selected`, `${included.length} seleccionadas`)} tone="accent" />
+            <Badge label={tr(`${rows.length} rows`, `${rows.length} filas`)} />
+            {rows.some((r) => r.duplicate) && <Badge label={tr(`${rows.filter((r) => r.duplicate).length} possible duplicates`, `${rows.filter((r) => r.duplicate).length} posibles duplicados`)} tone="warn" />}
+            {preview.errors.length > 0 && <Badge label={tr(`${preview.errors.length} unreadable`, `${preview.errors.length} ilegibles`)} tone="neg" />}
           </View>
           <Card>
             {rows.map((r, i) => (
               <View key={r.rowNumber} style={{ borderBottomWidth: i === rows.length - 1 ? 0 : 1, borderBottomColor: c.border, paddingVertical: 10, opacity: r.include ? 1 : 0.55 }}>
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: r.include }} onPress={() => { if (!hasChoice(r)) setRow(i, { include: !r.include }); }} accessibilityHint={hasChoice(r) ? 'Choose below which transaction this is, or that it is a different one' : undefined} onLongPress={() => setRow(i, { expanded: !r.expanded })} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: r.include }} onPress={() => { if (!hasChoice(r)) setRow(i, { include: !r.include }); }} accessibilityHint={hasChoice(r) ? tr('Choose below which transaction this is, or that it is a different one', 'Elige abajo qué movimiento es, o si es uno distinto') : undefined} onLongPress={() => setRow(i, { expanded: !r.expanded })} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                   <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: r.include ? c.accent : c.borderStrong, backgroundColor: r.include ? c.accent : 'transparent' }} />
                   <View style={{ flex: 1 }}>
-                    <T numberOfLines={1} style={{ fontFamily: 'Inter_500Medium' }}>{r.merchant || r.rawDescription || 'No description'}</T>
+                    <T numberOfLines={1} style={{ fontFamily: 'Inter_500Medium' }}>{r.merchant || r.rawDescription || tr('No description', 'Sin descripción')}</T>
                     <T variant="caption" color="textTertiary">{formatShortDate(r.date)} · {r.editKind}{r.editCategory ? ` · ${data.categories.find((x) => x.id === r.editCategory)?.name ?? ''}` : ''}</T>
                   </View>
                   <Money cents={r.amountCents} currency={cur} sign="always" color={r.amountCents > 0 ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
                 </Pressable>
                 {(r.duplicate || r.reasons.length > 0 || r.occurrenceMatch || hasChoice(r)) && (
                   <View style={{ marginLeft: 32, marginTop: 4, gap: 4 }}>
-                    {r.duplicate && <Badge label={r.duplicate.level === 'exact' ? 'Already imported' : 'Possible duplicate'} tone={r.duplicate.level === 'exact' ? 'neg' : 'warn'} />}
-                    {r.occurrenceMatch && <Check label={`Pays ${r.occurrenceMatch.name}${r.occurrenceMatch.strong ? '' : '?'}`} value={r.linkOccurrence} onChange={(v) => setRow(i, { linkOccurrence: v })} />}
+                    {r.duplicate && <Badge label={r.duplicate.level === 'exact' ? tr('Already imported', 'Ya importado') : tr('Possible duplicate', 'Posible duplicado')} tone={r.duplicate.level === 'exact' ? 'neg' : 'warn'} />}
+                    {r.occurrenceMatch && <Check label={tr(`Pays ${r.occurrenceMatch.name}${r.occurrenceMatch.strong ? '' : '?'}`, `Paga ${r.occurrenceMatch.name}${r.occurrenceMatch.strong ? '' : '?'}`)} value={r.linkOccurrence} onChange={(v) => setRow(i, { linkOccurrence: v })} />}
                     {r.occurrenceMatch && !r.occurrenceMatch.strong && <T variant="caption" color="textSecondary" testID={`occurrence-weak-${r.rowNumber}`}>{OCCURRENCE_WEAK_ROW(r.occurrenceMatch.name, formatShortDate(r.occurrenceMatch.date ?? r.occurrenceMatch.originalDate))}</T>}
                     <T variant="caption" color="textSecondary">{[r.duplicate?.reason, ...r.reasons].filter(Boolean).join(' ')}</T>
                     {hasChoice(r) && (() => {
@@ -260,7 +260,7 @@ export default function ImportScreen() {
                   </View>
                 )}
                 {/* Phase 4A.5.18: a row confirmed as a returned card payment has no type or category to choose */}
-                {returnOf(r) ? <T variant="caption" color="textSecondary" testID={`return-kind-${r.rowNumber}`} style={{ marginLeft: 32, marginTop: 4 }}>{RETURN_ROW_BADGE}: {returnOf(r)}</T> : <Pressable onPress={() => setRow(i, { expanded: !r.expanded })} accessibilityRole="button" style={{ marginLeft: 32, marginTop: 4 }}><T variant="caption" color="accent">{r.expanded ? 'Done' : 'Change type or category'}</T></Pressable>}
+                {returnOf(r) ? <T variant="caption" color="textSecondary" testID={`return-kind-${r.rowNumber}`} style={{ marginLeft: 32, marginTop: 4 }}>{RETURN_ROW_BADGE}: {returnOf(r)}</T> : <Pressable onPress={() => setRow(i, { expanded: !r.expanded })} accessibilityRole="button" style={{ marginLeft: 32, marginTop: 4 }}><T variant="caption" color="accent">{r.expanded ? tr('Done', 'Listo') : tr('Change type or category', 'Cambiar tipo o categoría')}</T></Pressable>}
                 {r.expanded && !returnOf(r) && (
                   <View style={{ marginLeft: 32, marginTop: 8, gap: 8 }}>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -268,7 +268,7 @@ export default function ImportScreen() {
                     </ScrollView>
                     {r.editKind === 'transfer' ? (
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                        {data.accounts.filter((a) => !a.archived && a.id !== accountId).map((a) => <Chip key={a.id} label={`${r.amountCents < 0 ? 'To' : 'From'} ${a.name}`} on={r.otherAccountId === a.id} onPress={() => setRow(i, { otherAccountId: a.id, include: true })} />)}
+                        {data.accounts.filter((a) => !a.archived && a.id !== accountId).map((a) => <Chip key={a.id} label={`${r.amountCents < 0 ? tr('To', 'A') : tr('From', 'De')} ${a.name}`} on={r.otherAccountId === a.id} onPress={() => setRow(i, { otherAccountId: a.id, include: true })} />)}
                       </ScrollView>
                     ) : (
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -281,34 +281,34 @@ export default function ImportScreen() {
             ))}
           </Card>
           {preview.errors.length > 0 && (
-            <Card title="Could not be read (not imported)">
-              {preview.errors.map((e) => <T key={e.rowNumber} variant="footnote" color="textSecondary">Line {e.rowNumber}: {e.reason}</T>)}
+            <Card title={tr('Could not be read (not imported)', 'No se pudo leer (no se importó)')}>
+              {preview.errors.map((e) => <T key={e.rowNumber} variant="footnote" color="textSecondary">{tr(`Line ${e.rowNumber}: ${e.reason}`, `Línea ${e.rowNumber}: ${e.reason}`)}</T>)}
             </Card>
           )}
           {recon && (
-            <Card title="Balance check">
+            <Card title={tr('Balance check', 'Revisión del saldo')}>
               {recon.note ? <T color="textSecondary">{recon.note}</T> : (
                 <>
-                  <T color="textSecondary">Statement on {formatShortDate(recon.statementDate)}: <Money cents={recon.statementBalanceCents} currency={cur} /> · Clarity's posted balance after import: <Money cents={recon.appBalanceCents} currency={cur} /> (like the statement, without items still pending in Clarity)</T>
+                  <T color="textSecondary">{tr('Statement on', 'Estado de cuenta al')} {formatShortDate(recon.statementDate)}: <Money cents={recon.statementBalanceCents} currency={cur} /> {tr('· Clarity\'s posted balance after import:', '· Saldo procesado de Clarity después de importar:')} <Money cents={recon.appBalanceCents} currency={cur} /> {tr('(like the statement, without items still pending in Clarity)', '(como el estado de cuenta, sin los elementos aún pendientes en Clarity)')}</T>
                   {reconPending.length > 0 && (
                     <View testID="import-pending-match" style={{ gap: 6 }}>
                       <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>{PENDING_MATCH_TITLE}</T>
                       <T variant="footnote" color="textSecondary">{PENDING_MATCH_NOTE}</T>
                       {reconPending.map((t) => (
                         <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                          <T variant="footnote" style={{ flex: 1 }}>{formatShortDate(t.date)} · {t.merchant || 'Pending'} · {t.kind} · pending · {formatCents(t.amountCents, cur, { sign: 'always' })}</T>
-                          {rowFor(t.id) ? <T variant="caption" color="textSecondary">resolve it in the row above</T> : <Button title="Mark posted" small kind="secondary" onPress={() => void run((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: 'Marked posted' })} />}
+                          <T variant="footnote" style={{ flex: 1 }}>{tr(`${formatShortDate(t.date)} · ${t.merchant || 'Pending'} · ${t.kind} · pending · ${formatCents(t.amountCents, cur, { sign: 'always' })}`, `${formatShortDate(t.date)} · ${t.merchant || 'Pendiente'} · ${({ expense: 'gasto', income: 'ingreso', refund: 'reembolso', transfer: 'transferencia', adjustment: 'ajuste' } as Record<string, string>)[t.kind] ?? t.kind} · pendiente · ${formatCents(t.amountCents, cur, { sign: 'always' })}`)}</T>
+                          {rowFor(t.id) ? <T variant="caption" color="textSecondary">{tr('resolve it in the row above', 'resuélvelo en la fila de arriba')}</T> : <Button title={tr('Mark posted', 'Marcar como procesado')} small kind="secondary" onPress={() => void run((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} />}
                         </View>
                       ))}
                       <Check label={PENDING_MATCH_UNRELATED} value={reconUnrelated} onChange={setReconUnrelated} />
                     </View>
                   )}
-                  {recon.differenceCents === 0 ? <T color="positive">Matches</T> : (reconPending.length === 0 || reconUnrelated) && <Check label={`Record a balance adjustment of ${formatCents(recon.differenceCents, cur, { sign: 'always' })} so this account matches the statement`} value={applyAdj} onChange={setApplyAdj} />}
+                  {recon.differenceCents === 0 ? <T color="positive">{tr('Matches', 'Coincide')}</T> : (reconPending.length === 0 || reconUnrelated) && <Check label={tr(`Record a balance adjustment of ${formatCents(recon.differenceCents, cur, { sign: 'always' })} so this account matches the statement`, `Registrar un ajuste de saldo de ${formatCents(recon.differenceCents, cur, { sign: 'always' })} para que esta cuenta coincida con el estado de cuenta`)} value={applyAdj} onChange={setApplyAdj} />}
                 </>
               )}
             </Card>
           )}
-          {blocking > 0 && <T color="warning">Choose the other account for {blocking} transfer{blocking > 1 ? 's' : ''}.</T>}
+          {blocking > 0 && <T color="warning">{tr(`Choose the other account for ${blocking} transfer${blocking > 1 ? 's' : ''}.`, `Elige la otra cuenta para ${blocking} ${blocking > 1 ? 'transferencias' : 'transferencia'}.`)}</T>}
           {pairBlocking.length > 0 && <T color="warning" testID="pair-blocking">{pairBlocking.map((r) => paymentRowProblem(r)).join(' ')}</T>}
           <Button title={IMPORT_BUTTON(included.filter((r) => !linked(r) && !returnOf(r)).length, included.filter(linked).length, included.filter((r) => !!returnOf(r)).length)} disabled={busy || included.length === 0 || blocking > 0 || pairBlocking.length > 0} busy={busy} onPress={() => void commit()} />
         </>
@@ -316,12 +316,12 @@ export default function ImportScreen() {
 
       {stage === 'done' && (
         <Card>
-          <T variant="title2" color="positive">Import complete</T>
+          <T variant="title2" color="positive">{tr('Import complete', 'Importación completa')}</T>
           {(() => { const b = data.importBatches.find((x) => x.id === batchId); return b ? <T testID="import-result">{describeImportResult(b)}</T> : null; })()}
-          <T color="textSecondary">Balances and forecast are updated. The statement file was not kept.</T>
+          <T color="textSecondary">{tr('Balances and forecast are updated. The statement file was not kept.', 'Los saldos y el pronóstico están actualizados. No se guardó el archivo del estado de cuenta.')}</T>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <Button title="Undo import" kind="secondary" small onPress={async () => { if (!batchId) return; const msg = describeImportUndo(data, batchId); const r = await run((ctx) => undoImportBatch(ctx, batchId)); if (r.ok) { toast({ message: msg }); setStage('choose'); } else toast({ message: r.errors.map((e) => e.message).join(' ') }); }} />
-            <Button title="Done" small onPress={() => router.back()} />
+            <Button title={tr('Undo import', 'Deshacer importación')} kind="secondary" small onPress={async () => { if (!batchId) return; const msg = describeImportUndo(data, batchId); const r = await run((ctx) => undoImportBatch(ctx, batchId)); if (r.ok) { toast({ message: msg }); setStage('choose'); } else toast({ message: r.errors.map((e) => e.message).join(' ') }); }} />
+            <Button title={tr('Done', 'Listo')} small onPress={() => router.back()} />
           </View>
         </Card>
       )}

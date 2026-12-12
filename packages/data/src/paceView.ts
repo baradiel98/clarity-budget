@@ -162,6 +162,10 @@ export function weeklyWords(w: WeeklySpending, currency: string): string | null 
   const f = (c: number) => formatCents(Math.abs(c), currency);
   const name = monthNameLong(w.lastMonthLabel.m);
   const diff = w.soFarCents - w.lastMonthSameDayCents;
+  if (getLocale() === 'es') {
+    const vsEs = `(${f(w.soFarCents)} contra ${f(w.lastMonthSameDayCents)})`;
+    return diff > 0 ? `${f(diff)} más que en ${name} al mismo día ${vsEs}.` : diff < 0 ? `${f(diff)} menos que en ${name} al mismo día ${vsEs}.` : `Lo mismo que en ${name} al mismo día (${f(w.soFarCents)}).`;
+  }
   const vs = `(${f(w.soFarCents)} against ${f(w.lastMonthSameDayCents)})`;
   return diff > 0 ? `${f(diff)} more than ${name} by the same day ${vs}.` : diff < 0 ? `${f(diff)} less than ${name} by the same day ${vs}.` : `The same as ${name} by the same day (${f(w.soFarCents)}).`;
 }

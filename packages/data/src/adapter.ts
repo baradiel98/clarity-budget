@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { EncryptedRow, VaultMeta } from '@clarity/security';
 
 /**
@@ -48,7 +49,7 @@ export type WorkspaceChange = 'deleted' | 'replaced' | 'changed';
 /** Phase 9I: a guarded write found the workspace changed by another tab or window. Nothing was written. */
 export class WorkspaceChangedError extends Error {
   constructor(readonly change: WorkspaceChange) {
-    super('Clarity was changed in another tab or window, so nothing was saved here. Unlock again to continue.');
+    super(tr('Clarity was changed in another tab or window, so nothing was saved here. Unlock again to continue.', 'Clarity se modificó en otra pestaña o ventana, así que aquí no se guardó nada. Desbloquea de nuevo para continuar.'));
     this.name = 'WorkspaceChangedError';
   }
 }
@@ -177,7 +178,7 @@ export class MemoryAdapter implements StorageAdapter {
     return this.generation;
   }
   async createWorkspace(meta: VaultMeta, generation: string) {
-    if (this.meta) throw new Error('A workspace already exists on this device.');
+    if (this.meta) throw new Error(tr('A workspace already exists on this device.', 'Ya hay un espacio de trabajo en este dispositivo.'));
     this.rows.clear(); // Phase 9K: records left by an interrupted older delete (no vault record: undecryptable)
     this.revision = null;
     this.generation = generation;

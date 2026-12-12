@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { router } from 'expo-router';
 import { Copy, Repeat2, Store, TrendingUp } from 'lucide-react-native';
 import { useState } from 'react';
@@ -43,9 +44,9 @@ export function UnusualInsights() {
           </View>
         ) : (
           <>
-            {v.cards.length === 0 && <T color="textSecondary" testID="unusual-all-dismissed">All unusual-activity findings are dismissed for now.</T>}
+            {v.cards.length === 0 && <T color="textSecondary" testID="unusual-all-dismissed">{tr('All unusual-activity findings are dismissed for now.', 'Por ahora se descartaron todos los hallazgos de actividad inusual.')}</T>}
             {v.cards.map((c, i) => <Finding key={c.id} c={c} first={i === 0} />)}
-            {v.moreCount > 0 && <T variant="footnote" color="textTertiary" testID="unusual-more">{v.moreCount} more not listed.</T>}
+            {v.moreCount > 0 && <T variant="footnote" color="textTertiary" testID="unusual-more">{tr(`${v.moreCount} more not listed.`, `${v.moreCount} más sin mostrar.`)}</T>}
             <DismissNote />
             {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => void states.restore(v.dismissedKeys)} testID="unusual-restore" />}
           </>
@@ -74,21 +75,21 @@ function Finding({ c, first }: { c: UnusualCard; first: boolean }) {
       </View>
       <ChangedNote c={c} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6 }}>
-        <View style={{ gap: 1 }}><T variant="caption" color="textTertiary">{c.kind === 'frequency' ? 'Month' : 'Date'}</T><T style={{ fontFamily: 'Inter_600SemiBold' }} testID="unusual-date">{c.dateText}</T></View>
-        <View style={{ gap: 1 }}><T variant="caption" color="textTertiary">{c.kind === 'frequency' ? 'Purchases' : 'Amount'}</T><T style={{ fontFamily: 'Inter_600SemiBold' }} testID="unusual-amount">{c.amountText}</T></View>
+        <View style={{ gap: 1 }}><T variant="caption" color="textTertiary">{c.kind === 'frequency' ? tr('Month', 'Mes') : tr('Date', 'Fecha')}</T><T style={{ fontFamily: 'Inter_600SemiBold' }} testID="unusual-date">{c.dateText}</T></View>
+        <View style={{ gap: 1 }}><T variant="caption" color="textTertiary">{c.kind === 'frequency' ? tr('Purchases', 'Compras') : tr('Amount', 'Monto')}</T><T style={{ fontFamily: 'Inter_600SemiBold' }} testID="unusual-amount">{c.amountText}</T></View>
       </View>
       <T color="textSecondary" testID="unusual-reason">{c.reason}</T>
-      <LinkButton title={openWhy ? 'Hide what it was compared with' : 'What it was compared with'} onPress={() => setOpenWhy((x) => !x)} testID="unusual-toggle" />
+      <LinkButton title={openWhy ? tr('Hide what it was compared with', 'Ocultar con qué se comparó') : tr('What it was compared with', 'Con qué se comparó')} onPress={() => setOpenWhy((x) => !x)} testID="unusual-toggle" />
       {openWhy && (
         <View style={{ gap: 4 }} testID="unusual-evidence">
           <T variant="footnote" color="textTertiary" testID="unusual-baseline">{c.baseline}</T>
           {c.evidence.map((e) => (
-            <LinkButton key={e.transactionId} title={`${e.dateText} · ${e.label} · ${e.amountText}${e.note ? ` · ${e.note}` : ''}`} accessibilityLabel={`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`} onPress={() => open(e.transactionId)} testID="unusual-evidence-row" />
+            <LinkButton key={e.transactionId} title={`${e.dateText} · ${e.label} · ${e.amountText}${e.note ? ` · ${e.note}` : ''}`} accessibilityLabel={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)} onPress={() => open(e.transactionId)} testID="unusual-evidence-row" />
           ))}
         </View>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {c.transactionId && <Button small kind="secondary" title="Open transaction" onPress={() => open(c.transactionId!)} testID="unusual-open" />}
+        {c.transactionId && <Button small kind="secondary" title={tr('Open transaction', 'Abrir movimiento')} onPress={() => open(c.transactionId!)} testID="unusual-open" />}
         <StateActions c={c} title={`${c.title} (${c.kindLabel.toLowerCase()})`} label={`${c.kindLabel}, ${c.title}, ${c.dateText}`} prefix="unusual" dismissKind={'ghost'} />
       </View>
     </View>

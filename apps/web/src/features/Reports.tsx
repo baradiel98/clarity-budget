@@ -1,7 +1,7 @@
 import { BarChart3 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { buildReportsView, buildWeekSpending, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
-import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS } from '@clarity/shared';
+import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS, tr } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useSession } from '../state/session';
 import { useUi } from '../state/ui';
@@ -39,7 +39,7 @@ export function Reports() {
           <h1>{REPORTS_UI.title}</h1>
           <div className="sub muted t-callout">{REPORTS_UI.intro}</div>
         </div>
-        <Segmented label="Period" value={span} onChange={setSpan} options={[{ value: '6', label: '6 months' }, { value: '12', label: '12 months' }]} />
+        <Segmented label={tr('Period', 'Periodo')} value={span} onChange={setSpan} options={[{ value: '6', label: tr('6 months', '6 meses') }, { value: '12', label: tr('12 months', '12 meses') }]} />
       </div>
 
       {currencyNote && <div className="callout" role="note" data-testid="currency-note" style={{ marginBottom: 16 }}>{currencyNote}</div>}
@@ -57,9 +57,9 @@ export function Reports() {
         <div className="stack">
           {/* Phase 12D: this month by week, last month's weeks behind (owner-approved combined design) */}
           <section className="group" aria-labelledby="h-month" data-testid="report-by-week">
-            <div className="group-head"><h2 className="group-title" id="h-month">{formatMonthYear(today)} so far</h2></div>
+            <div className="group-head"><h2 className="group-title" id="h-month">{tr(`${formatMonthYear(today)} so far`, `${formatMonthYear(today)} hasta ahora`)}</h2></div>
             <div className="tile r12">
-              <div className="r12-total"><b className="num" data-testid="report-by-week-spent"><Money cents={weekly.soFarCents} currency={cur} /></b><span>spent through {formatShortDate(today)}</span></div>
+              <div className="r12-total"><b className="num" data-testid="report-by-week-spent"><Money cents={weekly.soFarCents} currency={cur} /></b><span>{tr(`spent through ${formatShortDate(today)}`, `gastado hasta el ${formatShortDate(today)}`)}</span></div>
               <WeeklyBars w={weekly} currency={cur} />
               <WeeklyList w={weekly} currency={cur} today={today} />
               {weeklyLine && <p className="r12-line" data-testid="report-by-week-line">{weeklyLine}</p>}
@@ -67,20 +67,22 @@ export function Reports() {
           </section>
           {/* Phase 11B: what was spent in the last 7 days, by category (moved here from Home, owner-approved spec) */}
           <section className="group" aria-labelledby="h-week" data-testid="report-week">
-            <div className="group-head"><h2 className="group-title" id="h-week">This week</h2></div>
+            <div className="group-head"><h2 className="group-title" id="h-week">{tr('This week', 'Esta semana')}</h2></div>
             <div className="tile"><WeekBars week={week} colors={colors} names={catNames} currency={cur} /></div>
           </section>
           <div className="grid dash-mid">
             <section className="card" aria-labelledby="r-ie">
               <div className="card-head">
-                <h2 className="card-title" id="r-ie">Income and spending</h2>
-                <div className="legend" style={{ marginTop: 0 }} aria-hidden><span><i className="in" /> Income</span><span><i className="spend" /> Spending</span></div>
+                <h2 className="card-title" id="r-ie">{tr('Income and spending', 'Ingresos y gastos')}</h2>
+                <div className="legend" style={{ marginTop: 0 }} aria-hidden><span><i className="in" /> {tr('Income', 'Ingresos')}</span><span><i className="spend" /> {tr('Spending', 'Gastos')}</span></div>
               </div>
-              <div className="bars" role="group" aria-label="Months. Choose one to see its categories.">
+              <div className="bars" role="group" aria-label={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')}>
                 {series.map((p, i) => (
                   <button key={p.month} className="bar-col" aria-pressed={p.month === sel} onClick={() => setPicked(p.month)} data-testid={`bar-${p.month}`}
-                    aria-label={`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`}
-                    title={`${formatMonthYear(`${p.month}-01`)}\nIncome ${formatCents(p.incomeCents, cur)}\nSpending ${formatCents(p.spendingCents, cur)}`}>
+                    aria-label={tr(`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}`)}
+                    title={tr(`${formatMonthYear(`${p.month}-01`)}\nIncome ${formatCents(p.incomeCents, cur)}\nSpending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}
+Ingresos ${formatCents(p.incomeCents, cur)}
+Gastos ${formatCents(p.spendingCents, cur)}`)}>
                     <span className="bar-pair">
                       <span className="bar in" style={{ height: `${(p.incomeCents * 100) / max}%`, ['--i' as string]: i }} />
                       <span className="bar out" style={{ height: `${(Math.max(0, p.spendingCents) * 100) / max}%`, ['--i' as string]: i }} />
@@ -92,20 +94,20 @@ export function Reports() {
             </section>
 
             <section className="card" aria-labelledby="r-sel">
-              <div className="card-head"><h2 className="card-title" id="r-sel">{formatMonthYear(from)}{sel === today.slice(0, 7) ? ' so far' : ''}</h2></div>
+              <div className="card-head"><h2 className="card-title" id="r-sel">{formatMonthYear(from)}{sel === today.slice(0, 7) ? tr(' so far', ' hasta ahora') : ''}</h2></div>
               <div className="eq" style={{ margin: 0 }}>
-                <div><span>Income</span><span className="num pos"><Money cents={selPoint.incomeCents} currency={cur} /></span></div>
-                <div><span>Spending</span><span className="num"><Money cents={selPoint.spendingCents} currency={cur} /></span></div>
-                <div className="total"><span>Net</span><span className={`num ${selPoint.netCents < 0 ? 'neg' : ''}`} data-testid="report-net"><Money cents={selPoint.netCents} currency={cur} sign="always" /></span></div>
+                <div><span>{tr('Income', 'Ingresos')}</span><span className="num pos"><Money cents={selPoint.incomeCents} currency={cur} /></span></div>
+                <div><span>{tr('Spending', 'Gastos')}</span><span className="num"><Money cents={selPoint.spendingCents} currency={cur} /></span></div>
+                <div className="total"><span>{tr('Net', 'Neto')}</span><span className={`num ${selPoint.netCents < 0 ? 'neg' : ''}`} data-testid="report-net"><Money cents={selPoint.netCents} currency={cur} sign="always" /></span></div>
               </div>
-              <button className="btn-link" onClick={() => navigate(`/transactions?from=${from}&to=${to}`)}>View these transactions</button>
+              <button className="btn-link" onClick={() => navigate(`/transactions?from=${from}&to=${to}`)}>{tr('View these transactions', 'Ver estos movimientos')}</button>
             </section>
           </div>
 
           <div className="grid cols-2">
             <section className="card" aria-labelledby="r-cat">
               <div className="card-head">
-                <h2 className="card-title" id="r-cat">Spending by category <span className="faint" style={{ fontWeight: 500 }}>· {formatMonthYear(from)}</span></h2>
+                <h2 className="card-title" id="r-cat">{tr('Spending by category', 'Gastos por categoría')} <span className="faint" style={{ fontWeight: 500 }}>· {formatMonthYear(from)}</span></h2>
               </div>
               {byCat.length === 0 ? (
                 <p className="t-callout muted">{REPORTS_UI.noSpending}</p>
@@ -114,7 +116,7 @@ export function Reports() {
                   <p className="hint" style={{ margin: '0 0 10px' }}>{REPORTS_UI.categoryNote}</p>
                   {byCat.map((r) => (
                     <button key={r.id ?? 'none'} className="hbar" data-testid="report-category" onClick={() => navigate(`/transactions?category=${r.id ?? '__none'}&from=${from}&to=${to}`)}
-                      aria-label={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. View transactions.`}>
+                      aria-label={tr(`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. View transactions.`, `${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (compras ${formatCents(r.purchasesCents, cur)}, reembolsos ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. Ver movimientos.`)}>
                       <span className="name"><span className="dot" style={{ background: r.id ? colors.get(r.id) : undefined }} /> {r.name}</span>
                       <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} />{r.pct !== null && <span className="pct" title={REPORTS_UI.pctOfPurchases(r.pct)}>{r.pct}%</span>}</span>
                       <span className="track"><span className="fill" style={{ width: `${r.barPct}%`, background: r.id ? colors.get(r.id) : 'var(--c-chart-neutral)' }} /></span>
@@ -127,21 +129,21 @@ export function Reports() {
             </section>
 
             <section className="card flush" aria-labelledby="r-tbl">
-              <div style={{ padding: '22px 24px 8px' }}><h2 className="card-title" id="r-tbl">Month by month</h2></div>
+              <div style={{ padding: '22px 24px 8px' }}><h2 className="card-title" id="r-tbl">{tr('Month by month', 'Mes a mes')}</h2></div>
               <div className="table-wrap">
                 <table className="data" data-testid="report-table">
-                  <thead><tr><th>Month</th><th className="right">Income</th><th className="right">Spending</th><th className="right">Net</th></tr></thead>
+                  <thead><tr><th>{tr('Month', 'Mes')}</th><th className="right">{tr('Income', 'Ingresos')}</th><th className="right">{tr('Spending', 'Gastos')}</th><th className="right">{tr('Net', 'Neto')}</th></tr></thead>
                   <tbody>
                     {[...series].reverse().map((p) => (
                       <tr key={p.month} aria-selected={p.month === sel} onClick={() => setPicked(p.month)} style={{ cursor: 'pointer' }}>
-                        <td>{formatMonthYear(`${p.month}-01`)}{p.month === today.slice(0, 7) ? <span className="faint"> · so far</span> : ''}</td>
-                        <td className="right num">{p.count ? <Money cents={p.incomeCents} currency={cur} /> : <span className="faint">None</span>}</td>
-                        <td className="right num">{p.count ? <Money cents={p.spendingCents} currency={cur} /> : <span className="faint">None</span>}</td>
-                        <td className={`right num ${p.netCents < 0 ? 'neg' : ''}`} style={{ fontWeight: 600 }}>{p.count ? <Money cents={p.netCents} currency={cur} sign="always" /> : <span className="faint">None</span>}</td>
+                        <td>{formatMonthYear(`${p.month}-01`)}{p.month === today.slice(0, 7) ? <span className="faint"> {tr('· so far', '· hasta ahora')}</span> : ''}</td>
+                        <td className="right num">{p.count ? <Money cents={p.incomeCents} currency={cur} /> : <span className="faint">{tr('None', 'Ninguno')}</span>}</td>
+                        <td className="right num">{p.count ? <Money cents={p.spendingCents} currency={cur} /> : <span className="faint">{tr('None', 'Ninguno')}</span>}</td>
+                        <td className={`right num ${p.netCents < 0 ? 'neg' : ''}`} style={{ fontWeight: 600 }}>{p.count ? <Money cents={p.netCents} currency={cur} sign="always" /> : <span className="faint">{tr('None', 'Ninguno')}</span>}</td>
                       </tr>
                     ))}
                     <tr className="group total">
-                      <td>Total, {span} months</td>
+                      <td>{tr(`Total, ${span} months`, `Total, ${span} meses`)}</td>
                       <td className="right num"><Money cents={totals.incomeCents} currency={cur} /></td>
                       <td className="right num"><Money cents={totals.spendingCents} currency={cur} /></td>
                       <td className="right num"><Money cents={totals.netCents} currency={cur} sign="always" /></td>

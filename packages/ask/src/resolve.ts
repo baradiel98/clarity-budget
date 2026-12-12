@@ -1,9 +1,10 @@
 import { findAmounts, type AmountMatch } from '@clarity/capture';
 import type { ScenarioEdit } from '@clarity/data';
-import { addDays, endOfMonth, formatShortDate, formatWeekdayDate, startOfMonth, type Account, type CurrencyCode, type ID, type ISODate } from '@clarity/shared';
+import { addDays, endOfMonth, formatShortDate, formatWeekdayDate, startOfMonth, type Account, type CurrencyCode, type ID, type ISODate, tr } from '@clarity/shared';
 import { resolveEntities, type EntityResult, type NameMatch } from './entities';
 import type { IntentId } from './intents';
 import { SUPPORTED_EXAMPLES } from './intents';
+import { backToSpanish } from './spanish';
 import { dayPeriod, parsePeriod, rangePeriod, type Lean, type PeriodMatch } from './period';
 import { findScheduled, payeeKeyOf } from './queries';
 import type { AsOf, AskContext, ClarifyOption, ClarifyReason, InsightKind, Period, Query, Response, Scope, TxFilters } from './types';
@@ -82,22 +83,22 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
   const ambiguousDate = s.periods.find((p) => p.alternatives && p.alternatives.length > 1);
   const dateClarify = (): Resolved | null => {
     if (ov.date || ov.period || !ambiguousDate) return null;
-    return clarify('ambiguous_date', `“${ambiguousDate.text}” could be more than one date. Which did you mean?`,
+    return clarify('ambiguous_date', tr(`“${ambiguousDate.text}” could be more than one date. Which did you mean?`, `“${backToSpanish(ambiguousDate.text)}” podría ser más de una fecha. ¿Cuál quisiste decir?`),
       opts(ambiguousDate.alternatives!.map((a) => opt(formatWeekdayDate(a.from), ambiguousDate.kind === 'day' ? { date: a.from } : { period: a }))));
   };
   const day = (): ISODate | undefined => ov.date ?? (ov.period ? ov.period.from : s.periods.find((p) => p.kind === 'day')?.period.from ?? s.periods.find((p) => p.kind === 'range')?.period.to);
   const periodClarify = (question: string, choices: [string, Period][]): Resolved =>
-    clarify(s.unresolved.length ? 'unresolved_period' : 'missing_date', s.unresolved.length ? `“${s.unresolved[0]!.text}” isn’t a period Clarity can turn into dates. ${question}` : question, opts(choices.map(([l, p]) => opt(l, { period: p }))));
+    clarify(s.unresolved.length ? 'unresolved_period' : 'missing_date', s.unresolved.length ? tr(`“${s.unresolved[0]!.text}” isn’t a period Clarity can turn into dates. ${question}`, `“${backToSpanish(s.unresolved[0]!.text)}” no es un periodo que Clarity pueda convertir en fechas. ${question}`) : question, opts(choices.map(([l, p]) => opt(l, { period: p }))));
   const pastChoices = (): [string, Period][] => {
     const lastStart = startOfMonth(addDays(startOfMonth(today), -1));
-    return [['This month', rangePeriod(startOfMonth(today), endOfMonth(today))], ['Last month', rangePeriod(lastStart, endOfMonth(lastStart))], ['The last 30 days', rangePeriod(addDays(today, -29), today)]];
+    return [[tr('This month', 'Este mes'), rangePeriod(startOfMonth(today), endOfMonth(today))], [tr('Last month', 'El mes pasado'), rangePeriod(lastStart, endOfMonth(lastStart))], [tr('The last 30 days', 'Los últimos 30 días'), rangePeriod(addDays(today, -29), today)]];
   };
   const pastPeriod = (): Period | Resolved => {
     if (ov.period) return ov.period;
     const dc = dateClarify(); if (dc) return dc;
     const p = s.periods[0];
-    if (!p || s.unresolved.length) return periodClarify('Which period?', pastChoices());
-    if (p.period.from > today) return clarify('past_date', `${p.period.label} hasn’t started yet, so there’s nothing recorded. Which period did you mean?`, opts(pastChoices().map(([l, x]) => opt(l, { period: x }))));
+    if (!p || s.unresolved.length) return periodClarify(tr('Which period?', '¿Qué periodo?'), pastChoices());
+    if (p.period.from > today) return clarify('past_date', tr(`${p.period.label} hasn’t started yet, so there’s nothing recorded. Which period did you mean?`, `${p.period.label} todavía no empieza, así que no hay nada registrado. ¿Qué periodo quisiste decir?`), opts(pastChoices().map(([l, x]) => opt(l, { period: x }))));
     return p.period;
   };
 
@@ -107,7 +108,7 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
     if (ov.accountId) return ov.accountId;
     const ids = [...new Set(s.ent.accounts.map((m) => m.item.id))];
     if (ids.length <= 1) return ids[0];
-    return clarify('ambiguous_account', `More than one account matches “${s.ent.accounts[0]!.text}”. Which one?`, opts(s.ent.accounts.map((m) => opt(m.item.name, { accountId: m.item.id }))));
+    return clarify('ambiguous_account', tr(`More than one account matches “${s.ent.accounts[0]!.text}”. Which one?`, `Más de una cuenta coincide con “${s.ent.accounts[0]!.text}”. ¿Cuál?`), opts(s.ent.accounts.map((m) => opt(m.item.name, { accountId: m.item.id }))));
   };
   const filters = (): TxFilters | Resolved => {
     const f: TxFilters = {};
@@ -120,20 +121,20 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
     const both = cats.find((c) => pays.some((p) => overlap(c, p)));
     if (both && !ov.categoryId && !ov.payeeKey) {
       const p = pays.find((x) => overlap(both, x))!;
-      return clarify('ambiguous_name', `“${both.text}” is both a category and a payee in your records. Which did you mean?`,
-        opts([opt(`The category ${both.item.name}`, { categoryId: both.item.id, payeeKey: null }), opt(`The payee ${p.item.name}`, { payeeKey: p.item.key, categoryId: null })]));
+      return clarify('ambiguous_name', tr(`“${both.text}” is both a category and a payee in your records. Which did you mean?`, `“${both.text}” es a la vez una categoría y un beneficiario en tus registros. ¿Cuál quisiste decir?`),
+        opts([opt(tr(`The category ${both.item.name}`, `La categoría ${both.item.name}`), { categoryId: both.item.id, payeeKey: null }), opt(tr(`The payee ${p.item.name}`, `El beneficiario ${p.item.name}`), { payeeKey: p.item.key, categoryId: null })]));
     }
     const catIds = [...new Set(cats.map((c) => c.item.id))];
-    if (catIds.length > 1) return clarify('ambiguous_category', `More than one category matches. Which one?`, opts(cats.map((c) => opt(c.item.name, { categoryId: c.item.id, payeeKey: null }))));
+    if (catIds.length > 1) return clarify('ambiguous_category', tr(`More than one category matches. Which one?`, 'Más de una categoría coincide. ¿Cuál?'), opts(cats.map((c) => opt(c.item.name, { categoryId: c.item.id, payeeKey: null }))));
     if (catIds.length === 1 && !f.categoryId) f.categoryId = catIds[0];
     const payKeys = [...new Set(pays.map((p) => p.item.key))];
-    if (payKeys.length > 1) return clarify('ambiguous_payee', `More than one payee matches. Which one?`, opts(pays.map((p) => opt(p.item.name, { payeeKey: p.item.key, categoryId: null }))));
+    if (payKeys.length > 1) return clarify('ambiguous_payee', tr(`More than one payee matches. Which one?`, 'Más de un beneficiario coincide. ¿Cuál?'), opts(pays.map((p) => opt(p.item.name, { payeeKey: p.item.key, categoryId: null }))));
     if (payKeys.length === 1 && !f.payeeKey) f.payeeKey = payKeys[0];
     // a capitalised name after "at"/"from" that matches nothing in the records: say so instead of answering for everything
     if (!f.payeeKey && !f.categoryId && !f.accountId) {
       const m = /\b(?:at|from|to)\s+((?:[A-Z][\w&'.-]*)(?:\s+[A-Z][\w&'.-]*)*)/.exec(req.text);
       if (m && !s.periods.some((p) => p.start <= m.index + m[0].length && p.end >= m.index + 3)) {
-        return clarify('no_match', `There’s no payee, category or account called “${m[1]}” in your records.`);
+        return clarify('no_match', tr(`There’s no payee, category or account called “${m[1]}” in your records.`, `No hay un beneficiario, categoría ni cuenta llamado “${m[1]}” en tus registros.`));
       }
     }
     return f;
@@ -144,7 +145,7 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
     if (acct) return acct.currency;
     const written = WRITTEN_CURRENCY.find(([re]) => re.test(req.text.replace(/\$\s?\d[\d,.]*/g, '')))?.[1];
     const used = [...new Set(data.accounts.filter((a) => !a.archived || data.transactions.some((t) => t.accountId === a.id)).map((a) => a.currency))].sort();
-    if (written) return used.includes(written) ? written : clarify('missing_currency', `You have no accounts in ${written}.`, opts(used.map((c) => opt(`In ${c}`, { currency: c }))));
+    if (written) return used.includes(written) ? written : clarify('missing_currency', tr(`You have no accounts in ${written}.`, `No tienes cuentas en ${written}.`), opts(used.map((c) => opt(tr(`In ${c}`, `En ${c}`), { currency: c }))));
     if (used.length <= 1) return used[0] ?? base;
     if (f.payeeKey || f.categoryId) {
       const byId = new Map(data.transactions.map((t) => [t.id, t]));
@@ -152,7 +153,7 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
       const seen = new Set(data.transactions.filter((t) => (!period || (t.date >= period.from && t.date <= period.to)) && ((f.payeeKey && payeeKeyOf(t, byId) === f.payeeKey) || (f.categoryId && (t.categoryId === f.categoryId || t.splits?.some((x) => x.categoryId === f.categoryId))))).map((t) => cur.get(t.accountId)!));
       if (seen.size === 1) return [...seen][0]!;
     }
-    return clarify('missing_currency', `Your accounts are in more than one currency (${used.join(', ')}), and Clarity never adds different currencies together. Which currency?`, opts(used.map((c) => opt(`In ${c}`, { currency: c }))));
+    return clarify('missing_currency', tr(`Your accounts are in more than one currency (${used.join(', ')}), and Clarity never adds different currencies together. Which currency?`, `Tus cuentas están en más de una moneda (${used.join(', ')}), y Clarity nunca suma monedas distintas. ¿Qué moneda?`), opts(used.map((c) => opt(tr(`In ${c}`, `En ${c}`), { currency: c }))));
   };
   const scope = (): Scope | Resolved => {
     const a = account(); if (typeof a === 'object') return a;
@@ -173,7 +174,7 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
 
     case 'balance': {
       const dc = dateClarify(); if (dc) return dc;
-      if (s.unresolved.length && !ov.date) return clarify('unresolved_period', `“${s.unresolved[0]!.text}” isn’t a date Clarity can use. Which day?`, opts([opt('Today', { date: today })]));
+      if (s.unresolved.length && !ov.date) return clarify('unresolved_period', tr(`“${s.unresolved[0]!.text}” isn’t a date Clarity can use. Which day?`, `“${backToSpanish(s.unresolved[0]!.text)}” no es una fecha que Clarity pueda usar. ¿Qué día?`), opts([opt(tr('Today', 'Hoy'), { date: today })]));
       const sc = scope(); if (isRes(sc)) return sc;
       const d = day();
       if (!d || d === today) return q({ intent: 'balance_now', ...(sc.kind === 'account' ? { accountId: sc.accountId } : {}) });
@@ -186,16 +187,16 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
       const d = day();
       if (!d) {
         if (/\bsafe to spend\b/i.test(req.text)) return q({ intent: 'safe_to_spend' });
-        return clarify('missing_date', 'Which day should Clarity explain?', opts([opt('Today', { date: today }), opt('Tomorrow', { date: addDays(today, 1) })]));
+        return clarify('missing_date', tr('Which day should Clarity explain?', '¿Qué día debe explicar Clarity?'), opts([opt(tr('Today', 'Hoy'), { date: today }), opt(tr('Tomorrow', 'Mañana'), { date: addDays(today, 1) })]));
       }
-      if (d < today) return clarify('past_date', `${formatWeekdayDate(d)} has passed, so there’s no forecast to explain. Do you want the transactions recorded that day?`, [{ label: `Transactions on ${formatShortDate(d)}`, query: { intent: 'find_transactions', period: dayPeriod(d), filters: sc.kind === 'account' ? { accountId: sc.accountId } : {}, type: 'all' } }]);
+      if (d < today) return clarify('past_date', tr(`${formatWeekdayDate(d)} has passed, so there’s no forecast to explain. Do you want the transactions recorded that day?`, `El ${formatWeekdayDate(d)} ya pasó, así que no hay pronóstico que explicar. ¿Quieres los movimientos registrados ese día?`), [{ label: tr(`Transactions on ${formatShortDate(d)}`, `Movimientos del ${formatShortDate(d)}`), query: { intent: 'find_transactions', period: dayPeriod(d), filters: sc.kind === 'account' ? { accountId: sc.accountId } : {}, type: 'all' } }]);
       return q({ intent: 'explain_day', date: d, scope: sc });
     }
 
     case 'upcoming': {
       const dc = dateClarify(); if (dc) return dc;
       const p0 = ov.period ?? s.periods[0]?.period ?? rangePeriod(today, addDays(today, 13));
-      if (p0.to < today) return clarify('past_date', `${p0.label} has passed. Do you want the transactions recorded then?`, [{ label: `Transactions in ${p0.label}`, query: { intent: 'find_transactions', period: p0, filters: {}, type: 'all' } }]);
+      if (p0.to < today) return clarify('past_date', tr(`${p0.label} has passed. Do you want the transactions recorded then?`, `${p0.label} ya pasó. ¿Quieres los movimientos registrados entonces?`), [{ label: tr(`Transactions in ${p0.label}`, `Movimientos de ${p0.label}`), query: { intent: 'find_transactions', period: p0, filters: {}, type: 'all' } }]);
       const period = p0.from < today ? rangePeriod(today, p0.to) : p0;
       const t = req.text.toLowerCase();
       const direction = /\b(income|pay ?checks?|paid|salary|coming in|deposits?)\b/.test(t) && !/\bbills?\b|\bto pay\b/.test(t) ? 'in' : /\bbills?\b|\bpayments?\b|\bto pay\b|\bowe\b/.test(t) ? 'out' : 'all';
@@ -205,18 +206,18 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
     case 'afford': {
       const dc = dateClarify(); if (dc) return dc;
       const amt = s.amounts.filter((a) => !a.range);
-      if (amt.length !== 1) return clarify('missing_amount', amt.length ? 'Which amount should Clarity check? Ask again with just one amount.' : 'How much is it? Ask again with the amount, and the day and account if you like.');
+      if (amt.length !== 1) return clarify('missing_amount', amt.length ? tr('Which amount should Clarity check? Ask again with just one amount.', '¿Qué monto debe revisar Clarity? Vuelve a preguntar con un solo monto.') : tr('How much is it? Ask again with the amount, and the day and account if you like.', '¿Cuánto es? Vuelve a preguntar con el monto y, si quieres, el día y la cuenta.'));
       const d = day() ?? today;
-      if (d < today) return clarify('past_date', `${formatWeekdayDate(d)} has passed. Clarity checks purchases from today on.`, opts([opt('Today', { date: today })]));
+      if (d < today) return clarify('past_date', tr(`${formatWeekdayDate(d)} has passed. Clarity checks purchases from today on.`, `El ${formatWeekdayDate(d)} ya pasó. Clarity revisa compras de hoy en adelante.`), opts([opt(tr('Today', 'Hoy'), { date: today })]));
       const a = account(); if (isRes(a)) return a;
       let accountId = a;
       if (!accountId) {
         const candidates = data.accounts.filter((x) => !x.archived && x.currency === base && (x.spendable || x.type === 'credit_card'));
         if (candidates.length === 1) accountId = candidates[0]!.id;
-        else return clarify('missing_account', 'Which account would you pay from?', opts(candidates.map((x) => opt(x.name, { accountId: x.id }))));
+        else return clarify('missing_account', tr('Which account would you pay from?', '¿Desde qué cuenta pagarías?'), opts(candidates.map((x) => opt(x.name, { accountId: x.id }))));
       }
       const acct = data.accounts.find((x) => x.id === accountId)!;
-      if (acct.currency !== base || acct.archived) return unsupported(`Clarity can only check purchases from active ${base} accounts.`);
+      if (acct.currency !== base || acct.archived) return unsupported(tr(`Clarity can only check purchases from active ${base} accounts.`, `Clarity solo puede revisar compras desde cuentas activas en ${base}.`));
       return q({ intent: 'afford', amountCents: amt[0]!.cents, date: d, accountId });
     }
 
@@ -248,16 +249,16 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
       if (ps.length < 2) {
         const choices = pastChoices();
         const prevStart = startOfMonth(addDays(choices[1]![1].from, -1));
-        const pairs: [string, Period, Period][] = [['This month and last month', choices[0]![1], choices[1]![1]], ['Last month and the month before', choices[1]![1], rangePeriod(prevStart, endOfMonth(prevStart))]];
+        const pairs: [string, Period, Period][] = [[tr('This month and last month', 'Este mes y el mes pasado'), choices[0]![1], choices[1]![1]], [tr('Last month and the month before', 'El mes pasado y el anterior'), choices[1]![1], rangePeriod(prevStart, endOfMonth(prevStart))]];
         const options: ClarifyOption[] = [];
         for (const [label, a, b] of pairs) {
           const cur = currency(f); if (isRes(cur)) continue;
           options.push({ label, query: { intent: 'compare', a, b, filters: f, currency: cur, measure: /\bincome|earn/i.test(req.text) ? 'income' : 'spending' } });
         }
-        return clarify(s.unresolved.length ? 'unresolved_period' : 'missing_date', 'Which two periods should Clarity compare?', options);
+        return clarify(s.unresolved.length ? 'unresolved_period' : 'missing_date', tr('Which two periods should Clarity compare?', '¿Qué dos periodos debe comparar Clarity?'), options);
       }
       const [a, b] = [ps[0]!, ps[1]!];
-      if (a.from > today || b.from > today) return clarify('past_date', 'Clarity compares recorded spending, so both periods need to have started.');
+      if (a.from > today || b.from > today) return clarify('past_date', tr('Clarity compares recorded spending, so both periods need to have started.', 'Clarity compara gastos registrados, así que ambos periodos deben haber empezado.'));
       const cur = currency(f); if (isRes(cur)) return cur;
       return q({ intent: 'compare', a, b, filters: f, currency: cur, measure: /\bincome|earn/i.test(req.text) ? 'income' : 'spending' });
     }
@@ -267,13 +268,13 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
       const p = ov.period ?? s.periods[0]?.period;
       const month = (p ? p.from : today).slice(0, 7);
       const f = filters(); if (isRes(f)) return f;
-      if (f.payeeKey && !f.categoryId) return clarify('no_match', 'Budgets are set per category, not per payee. Which category?', opts(data.categories.filter((c) => c.kind === 'expense' && !c.archived && c.budgetCents != null).map((c) => opt(c.name, { categoryId: c.id, payeeKey: null }))));
+      if (f.payeeKey && !f.categoryId) return clarify('no_match', tr('Budgets are set per category, not per payee. Which category?', 'Los presupuestos se definen por categoría, no por beneficiario. ¿Qué categoría?'), opts(data.categories.filter((c) => c.kind === 'expense' && !c.archived && c.budgetCents != null).map((c) => opt(c.name, { categoryId: c.id, payeeKey: null }))));
       return q({ intent: 'budget', month, ...(f.categoryId ? { categoryId: f.categoryId } : {}) });
     }
 
     case 'find_transactions': {
       const dc = dateClarify(); if (dc) return dc;
-      if (s.unresolved.length && !ov.period) return periodClarify('Which period?', pastChoices());
+      if (s.unresolved.length && !ov.period) return periodClarify(tr('Which period?', '¿Qué periodo?'), pastChoices());
       const f = filters(); if (isRes(f)) return f;
       const period = ov.period ?? s.periods[0]?.period;
       const t = req.text.toLowerCase();
@@ -297,7 +298,7 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
       const ids = [...new Set(s.ent.scheduled.map((m) => m.item.id))];
       if (ids.length === 1) return q({ intent: 'scheduled', recurringId: ids[0]! });
       const list = ids.length ? s.ent.scheduled.map((m) => m.item) : data.recurring.filter((r) => !r.paused);
-      return clarify(ids.length ? 'ambiguous_name' : 'no_match', ids.length ? 'More than one scheduled item matches. Which one?' : 'Which scheduled item? No scheduled item with that name was found.', opts(list.slice(0, 12).map((r) => opt(r.name, { recurringId: r.id }))));
+      return clarify(ids.length ? 'ambiguous_name' : 'no_match', ids.length ? tr('More than one scheduled item matches. Which one?', 'Más de un elemento programado coincide. ¿Cuál?') : tr('Which scheduled item? No scheduled item with that name was found.', '¿Qué elemento programado? No se encontró ninguno con ese nombre.'), opts(list.slice(0, 12).map((r) => opt(r.name, { recurringId: r.id }))));
     }
 
     case 'insights':
@@ -325,11 +326,11 @@ export function resolve(req: AskRequest, ctx: AskContext, ov: Overrides = {}): R
       const named = [...new Map(s.ent.accounts.map((m) => [m.item.id, m.item])).values()];
       const namedCards = named.filter((a) => a.type === 'credit_card');
       if (namedCards.length === 1) return q({ intent: 'card_owed', accountId: namedCards[0]!.id });
-      if (namedCards.length > 1) return clarify('ambiguous_account', `More than one card matches “${s.ent.accounts[0]!.text}”. Which one?`, opts(namedCards.map((a) => opt(a.name, { accountId: a.id }))));
+      if (namedCards.length > 1) return clarify('ambiguous_account', tr(`More than one card matches “${s.ent.accounts[0]!.text}”. Which one?`, `Más de una tarjeta coincide con “${s.ent.accounts[0]!.text}”. ¿Cuál?`), opts(namedCards.map((a) => opt(a.name, { accountId: a.id }))));
       if (!cards.length) return unsupported(NO_CARD);
-      if (named.length) return clarify('no_match', `${named[0]!.name} isn’t a credit card. Which card do you mean?`, opts(cards.map((a) => opt(a.name, { accountId: a.id }))));
+      if (named.length) return clarify('no_match', tr(`${named[0]!.name} isn’t a credit card. Which card do you mean?`, `${named[0]!.name} no es una tarjeta de crédito. ¿Qué tarjeta quieres decir?`), opts(cards.map((a) => opt(a.name, { accountId: a.id }))));
       if (cards.length === 1) return q({ intent: 'card_owed', accountId: cards[0]!.id });
-      return clarify('ambiguous_account', 'You have more than one credit card. Which one?', opts(cards.map((a) => opt(a.name, { accountId: a.id }))));
+      return clarify('ambiguous_account', tr('You have more than one credit card. Which one?', 'Tienes más de una tarjeta de crédito. ¿Cuál?'), opts(cards.map((a) => opt(a.name, { accountId: a.id }))));
     }
 
     case 'what_if':
@@ -350,44 +351,44 @@ function whatIf(
   const base = data.settings.baseCurrency;
   const days = s.periods.filter((p) => p.kind === 'day').map((p) => p.period.from);
   const amounts = s.amounts.filter((a) => !a.range);
-  const examples = ['What if I skip Rent on Dec 1?', 'What if I move Phone bill to Dec 20?', 'What if Electric is $150?', 'What if I spend $300 on Friday from Everyday Checking?', 'What if I get $500 on Dec 5?'];
+  const examples = [tr('What if I skip Rent on Dec 1?', '¿Qué pasa si omito la Renta del 1 de diciembre?'), tr('What if I move Phone bill to Dec 20?', '¿Qué pasa si muevo la factura del Teléfono al 20 de diciembre?'), tr('What if Electric is $150?', '¿Qué pasa si la Luz es de $150?'), tr('What if I spend $300 on Friday from Everyday Checking?', '¿Qué pasa si gasto $300 el viernes desde Cuenta de cheques?'), tr('What if I get $500 on Dec 5?', '¿Qué pasa si recibo $500 el 5 de diciembre?')];
   const wantsItem = /\b(skip|miss|move|delay|push|postpone)\b/.test(t) || (/\b(is|was|costs?|becomes?|goes up to|increases to|drops to)\b/.test(t) && s.ent.scheduled.length > 0);
   if (wantsItem) {
     const ids = ov.recurringId ? [ov.recurringId] : [...new Set(s.ent.scheduled.map((m) => m.item.id))];
-    if (ids.length !== 1) return h.clarify(ids.length ? 'ambiguous_name' : 'no_match', ids.length ? 'More than one scheduled item matches. Which one?' : 'Which scheduled item? No scheduled item with that name was found.', h.opts((ids.length ? s.ent.scheduled.map((m) => m.item) : data.recurring.filter((r) => !r.paused)).slice(0, 12).map((r) => h.opt(r.name, { recurringId: r.id }))));
+    if (ids.length !== 1) return h.clarify(ids.length ? 'ambiguous_name' : 'no_match', ids.length ? tr('More than one scheduled item matches. Which one?', 'Más de un elemento programado coincide. ¿Cuál?') : tr('Which scheduled item? No scheduled item with that name was found.', '¿Qué elemento programado? No se encontró ninguno con ese nombre.'), h.opts((ids.length ? s.ent.scheduled.map((m) => m.item) : data.recurring.filter((r) => !r.paused)).slice(0, 12).map((r) => h.opt(r.name, { recurringId: r.id }))));
     const info = findScheduled(data, ids[0]!, today)!;
     const isMove = /\b(move|delay|push|postpone)\b/.test(t);
     // which occurrence: a date written first (for a move, the one before "to"), else the next one due
     const which = ov.occurrenceDate ?? (isMove ? (days.length >= 2 ? days[0] : undefined) : days[0]);
     const occ = which ? info.next.find((o) => o.date === which || o.originalDate === which) : info.next.find((o) => o.status !== 'skipped');
-    if (!occ) return h.clarify('missing_date', `Which ${info.item.name} payment? ${which ? `Nothing is due on ${formatShortDate(which)}.` : 'None is coming up.'}`, h.opts(info.next.filter((o) => o.status !== 'skipped').map((o) => h.opt(formatWeekdayDate(o.date), { recurringId: info.item.id, occurrenceDate: o.date }))));
+    if (!occ) return h.clarify('missing_date', tr(`Which ${info.item.name} payment? ${which ? `Nothing is due on ${formatShortDate(which)}.` : 'None is coming up.'}`, `¿Qué pago de ${info.item.name}? ${which ? `No hay nada que venza el ${formatShortDate(which)}.` : 'No hay ninguno próximo.'}`), h.opts(info.next.filter((o) => o.status !== 'skipped').map((o) => h.opt(formatWeekdayDate(o.date), { recurringId: info.item.id, occurrenceDate: o.date }))));
     const id = 'ask_whatif_1';
     if (isMove) {
       const to = ov.date ?? days[days.length - 1];
-      if (!to || (days.length < 2 && which && !ov.occurrenceDate && !ov.date)) return h.clarify('missing_date', `Move ${info.item.name} to which day?`);
-      if (to < today) return h.clarify('past_date', 'A payment can only be moved to today or later.');
+      if (!to || (days.length < 2 && which && !ov.occurrenceDate && !ov.date)) return h.clarify('missing_date', tr(`Move ${info.item.name} to which day?`, `¿A qué día mover ${info.item.name}?`));
+      if (to < today) return h.clarify('past_date', tr('A payment can only be moved to today or later.', 'Un pago solo se puede mover a hoy o a una fecha posterior.'));
       return h.q({ intent: 'what_if', edits: [{ id, kind: 'move', recurringId: info.item.id, originalDate: occ.originalDate, newDate: to }] });
     }
     if (/\b(skip|miss)\b/.test(t)) return h.q({ intent: 'what_if', edits: [{ id, kind: 'skip', recurringId: info.item.id, originalDate: occ.originalDate }] });
-    if (amounts.length !== 1) return h.clarify('missing_amount', `What amount should ${info.item.name} be?`);
+    if (amounts.length !== 1) return h.clarify('missing_amount', tr(`What amount should ${info.item.name} be?`, `¿De qué monto debe ser ${info.item.name}?`));
     return h.q({ intent: 'what_if', edits: [{ id, kind: 'setAmount', recurringId: info.item.id, originalDate: occ.originalDate, amountCents: amounts[0]!.cents }] });
   }
   const purchase = /\b(spend|spent|buy|bought|purchase|pay for)\b/.test(t);
   const income = /\b(get|got|receive|received|earn|earned|paid)\b/.test(t) && !purchase;
   if (purchase || income) {
-    if (amounts.length !== 1) return h.clarify('missing_amount', 'Which amount? Ask again with one amount, and the day if you like.');
+    if (amounts.length !== 1) return h.clarify('missing_amount', tr('Which amount? Ask again with one amount, and the day if you like.', '¿Qué monto? Vuelve a preguntar con un solo monto y, si quieres, el día.'));
     const date = ov.date ?? days[0] ?? today;
-    if (date < today) return h.clarify('past_date', 'A What-if starts from today: choose today or a later date.', h.opts([h.opt('Today', { date: today })]));
+    if (date < today) return h.clarify('past_date', tr('A What-if starts from today: choose today or a later date.', 'Una simulación empieza desde hoy: elige hoy o una fecha posterior.'), h.opts([h.opt(tr('Today', 'Hoy'), { date: today })]));
     const a = h.account(); if (h.isRes(a)) return a;
     let accountId = a;
     if (!accountId) {
       const c = data.accounts.filter((x) => !x.archived && x.currency === base && (income ? x.type !== 'credit_card' : x.spendable || x.type === 'credit_card'));
       if (c.length === 1) accountId = c[0]!.id;
-      else return h.clarify('missing_account', income ? 'Into which account?' : 'From which account?', h.opts(c.map((x: Account) => h.opt(x.name, { accountId: x.id }))));
+      else return h.clarify('missing_account', income ? tr('Into which account?', '¿A qué cuenta?') : tr('From which account?', '¿Desde qué cuenta?'), h.opts(c.map((x: Account) => h.opt(x.name, { accountId: x.id }))));
     }
-    const edit: ScenarioEdit = { id: 'ask_whatif_1', kind: income ? 'income' : 'purchase', accountId, date, amountCents: amounts[0]!.cents, label: income ? 'Income' : 'Purchase' };
+    const edit: ScenarioEdit = { id: 'ask_whatif_1', kind: income ? 'income' : 'purchase', accountId, date, amountCents: amounts[0]!.cents, label: income ? tr('Income', 'Ingreso') : tr('Purchase', 'Compra') };
     return h.q({ intent: 'what_if', edits: [edit] });
   }
-  return h.unsupported('Ask Clarity can try these What-ifs: skipping, moving or changing a scheduled payment, or adding one purchase or income.', examples);
+  return h.unsupported(tr('Ask Clarity can try these What-ifs: skipping, moving or changing a scheduled payment, or adding one purchase or income.', 'Clarity puede probar estas simulaciones: omitir, mover o cambiar un pago programado, o agregar una compra o un ingreso.'), examples);
 }
 

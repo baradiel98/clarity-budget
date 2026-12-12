@@ -10,7 +10,7 @@ import {
 import { useSession, useStore } from '../src/state/session';
 import { useToast } from '../src/ui/Toast';
 import { setRecurringEdit } from './recurring';
-import { TERMS } from '@clarity/shared';
+import { TERMS, tr } from '@clarity/shared';
 import { useInsightStates, useInsightsView } from '../src/state/insights';
 import { SpendingInsights } from '../src/features/SpendingInsights';
 import { UnusualInsights } from '../src/features/UnusualInsights';
@@ -101,7 +101,7 @@ function Insight({ c, first }: { c: InsightCard; first: boolean }) {
   const addToPlanning = () => {
     const d = store.data;
     const p = scheduleProposal(c.id, { transactions: d.transactions, accounts: d.accounts, recurring: d.recurring, today });
-    if (!p) { toast({ message: 'These payments are no longer found as a repeated payment. Nothing was added.' }); return; }
+    if (!p) { toast({ message: tr('These payments are no longer found as a repeated payment. Nothing was added.', 'Estos pagos ya no se detectan como un pago repetido. No se agregó nada.') }); return; }
     setRecurringEdit({ kind: p.kind, proposal: p });
     try { router.push('/recurring'); } catch { setRecurringEdit({ kind: 'bill' }); }
   };
@@ -121,20 +121,20 @@ function Insight({ c, first }: { c: InsightCard; first: boolean }) {
       </View>
       <ChangedNote c={c} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 12 }}>
-        <Fact k="Amount" v={c.amountText} testID="insight-amount" />
-        <Fact k="How often" v={c.frequency} testID="insight-frequency" />
-        <Fact k="Amount pattern" v={c.amountKind} />
-        <Fact k="Last payment" v={c.lastPaidText} testID="insight-last" />
-        <Fact k="Payments seen" v={c.count} testID="insight-count" />
+        <Fact k={tr('Amount', 'Monto')} v={c.amountText} testID="insight-amount" />
+        <Fact k={tr('How often', 'Frecuencia')} v={c.frequency} testID="insight-frequency" />
+        <Fact k={tr('Amount pattern', 'Patrón del monto')} v={c.amountKind} />
+        <Fact k={tr('Last payment', 'Último pago')} v={c.lastPaidText} testID="insight-last" />
+        <Fact k={tr('Payments seen', 'Pagos vistos')} v={c.count} testID="insight-count" />
       </View>
       {c.scheduledNote && <View testID="insight-scheduled"><T variant="footnote" color="warning">{c.scheduledNote}</T></View>}
       {c.inactiveText && <T variant="footnote" color="textTertiary" testID="insight-inactive">{c.inactiveText}</T>}
-      <LinkButton title={open ? 'Hide why Clarity found this' : 'Why Clarity found this'} onPress={() => setOpen((v) => !v)} testID="insight-why-toggle" />
+      <LinkButton title={open ? tr('Hide why Clarity found this', 'Ocultar por qué Clarity encontró esto') : tr('Why Clarity found this', 'Por qué Clarity lo encontró')} onPress={() => setOpen((v) => !v)} testID="insight-why-toggle" />
       {open && (
         <View style={{ gap: 4 }} testID="insight-evidence">
           <T color="textSecondary" testID="insight-why">{c.why}</T>
           {c.evidence.map((e) => (
-            <LinkButton key={e.transactionId} title={`${e.dateText} · ${e.accountName} · ${e.amountText}`} accessibilityLabel={`Open payment: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`}
+            <LinkButton key={e.transactionId} title={`${e.dateText} · ${e.accountName} · ${e.amountText}`} accessibilityLabel={tr(`Open payment: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`, `Abrir pago: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`)}
               onPress={() => { setAddPrefill({ editId: e.transactionId }); router.push('/add'); }} testID="insight-evidence-row" />
           ))}
         </View>

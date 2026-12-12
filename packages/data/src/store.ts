@@ -1,4 +1,4 @@
-import { TABLES, type ISODate, type TableName, type WorkspaceData } from '@clarity/shared';
+import { TABLES, type ISODate, type TableName, type WorkspaceData, tr } from '@clarity/shared';
 import {
   changePassphrase, checkPassphrase, createVault, decryptRecord, encryptRecord, hasRecoveryKey, makeBackup, parseBackup, regenerateRecoveryKey,
   removeRecoveryKey, serializeBackup, tombstone, unlockWithPassphrase, unlockWithRecoveryKey, type BackupFile, type CryptoProvider,
@@ -36,7 +36,7 @@ function newGeneration(provider: CryptoProvider): string {
  */
 export class StaleDataError extends Error {
   constructor() {
-    super('Clarity was changed in another tab or window, so this change was not saved. The latest data is now shown; check it and try again.');
+    super(tr('Clarity was changed in another tab or window, so this change was not saved. The latest data is now shown; check it and try again.', 'Clarity se cambió en otra pestaña o ventana, así que este cambio no se guardó. Ahora se muestran los datos más recientes; revísalos e inténtalo de nuevo.'));
     this.name = 'StaleDataError';
   }
 }
@@ -50,7 +50,7 @@ export type UnlockMethod = 'passphrase' | 'recovery_key' | 'device_key' | 'creat
 /** Phase 8B: the recovery-only passphrase reset was asked for in a session not unlocked with the recovery key. */
 export class RecoveryResetNotAllowedError extends Error {
   constructor() {
-    super('Setting a new passphrase without the current one is only possible after unlocking with your recovery key.');
+    super(tr('Setting a new passphrase without the current one is only possible after unlocking with your recovery key.', 'Crear una frase de contraseña nueva sin la actual solo es posible después de desbloquear con tu clave de recuperación.'));
     this.name = 'RecoveryResetNotAllowedError';
   }
 }
@@ -117,7 +117,7 @@ export class WorkspaceStore {
     passphrase: string,
     opts: { withRecoveryKey: boolean; now: number; baseCurrency?: string },
   ): Promise<{ store: WorkspaceStore; recoveryKey: string | null }> {
-    if (await adapter.loadVaultMeta()) throw new Error('A workspace already exists on this device.');
+    if (await adapter.loadVaultMeta()) throw new Error(tr('A workspace already exists on this device.', 'Ya existe un espacio de trabajo en este dispositivo.'));
     const v = await createVault(provider, passphrase, { withRecoveryKey: opts.withRecoveryKey, now: opts.now });
     const deviceId = await adapter.getDeviceId();
     const data = emptyWorkspace(defaultSettings(opts.now, opts.baseCurrency));
@@ -133,7 +133,7 @@ export class WorkspaceStore {
 
   static async unlock(adapter: StorageAdapter, provider: CryptoProvider, how: Unlock): Promise<WorkspaceStore> {
     const meta = await adapter.loadVaultMeta();
-    if (!meta) throw new Error('No data on this device.');
+    if (!meta) throw new Error(tr('No data on this device.', 'No hay datos en este dispositivo.'));
     const mk =
       'passphrase' in how
         ? await unlockWithPassphrase(provider, meta, how.passphrase)
@@ -387,10 +387,10 @@ export class WorkspaceStore {
     const policy = checkPassphrase(next);
     if (!policy.ok) throw new PassphrasePolicyError(policy.message);
     const stored = (await this.adapter.loadVaultMeta()) ?? this.meta;
-    if (stored.vaultId !== this.meta.vaultId) throw new Error('This data was replaced on this device. Lock Clarity and unlock again.');
+    if (stored.vaultId !== this.meta.vaultId) throw new Error(tr('This data was replaced on this device. Lock Clarity and unlock again.', 'Estos datos se reemplazaron en este dispositivo. Bloquea Clarity y desbloquéalo de nuevo.'));
     const mk = await unlockWithRecoveryKey(this.provider, stored, recoveryKey); // WrongSecretError if it doesn't match
     try {
-      if (mk.length !== this.mk.length || mk.some((b, i) => b !== this.mk[i])) throw new Error('That recovery key belongs to different data. Nothing was changed.');
+      if (mk.length !== this.mk.length || mk.some((b, i) => b !== this.mk[i])) throw new Error(tr('That recovery key belongs to different data. Nothing was changed.', 'Esa clave de recuperación pertenece a otros datos. No se cambió nada.'));
       const meta = await changePassphrase(this.provider, stored, this.mk, next, now);
       // Phase 9I: compare-and-write against the slots as read above (8B: the stored ones), in this same generation
       await this.saveKeySlots({ meta: stored, generation: this.generation }, meta); // throws → nothing changed

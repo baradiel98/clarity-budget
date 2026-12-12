@@ -1,40 +1,40 @@
 import { useEffect, useState } from 'react';
-import { NO_SYNC_NOTICE, TERMS } from '@clarity/shared';
+import { NO_SYNC_NOTICE, TERMS, tr } from '@clarity/shared';
 import { canPromptInstall, isStandalone, persistenceState, promptInstall, requestPersistence, type PersistState } from '../platform/persistence';
 import { useData } from '../state/session';
 
-const QA: [string, string][] = [
+const QA = (): [string, string][] => [
   [
-    'What information is collected?',
-    'Only what you enter or import: accounts, balances, transactions, categories, bills, income and settings. There is no sign-up, so we don’t have your name, email or bank details. Clarity has no analytics, tracking or advertising code.',
+    tr('What information is collected?', '¿Qué información se recopila?'),
+    tr('Only what you enter or import: accounts, balances, transactions, categories, bills, income and settings. There is no sign-up, so we don’t have your name, email or bank details. Clarity has no analytics, tracking or advertising code.', 'Solo lo que ingresas o importas: cuentas, saldos, movimientos, categorías, facturas, ingresos y ajustes. No hay registro, así que no tenemos tu nombre, correo ni datos bancarios. Clarity no tiene código de analítica, rastreo ni publicidad.'),
   ],
   [
-    'Where is my financial information stored?',
-    'In this browser’s storage (IndexedDB) on this device, and nowhere else. There is no Clarity server or cloud copy. Your other devices only receive data if you move it with an encrypted backup.',
+    tr('Where is my financial information stored?', '¿Dónde se guarda mi información financiera?'),
+    tr('In this browser’s storage (IndexedDB) on this device, and nowhere else. There is no Clarity server or cloud copy. Your other devices only receive data if you move it with an encrypted backup.', 'En el almacenamiento de este navegador (IndexedDB) en este dispositivo, y en ningún otro lugar. No hay servidor de Clarity ni copia en la nube. Tus otros dispositivos solo reciben datos si los pasas con una copia de seguridad cifrada.'),
   ],
   [
-    'How are uploaded statements processed?',
-    'The CSV file is read inside your browser by Clarity’s own code. It is never uploaded. The file itself isn’t kept: only the transactions you approve are saved (encrypted), including each row’s original description so you can trace where it came from.',
+    tr('How are uploaded statements processed?', '¿Cómo se procesan los estados de cuenta que subo?'),
+    tr('The CSV file is read inside your browser by Clarity’s own code. It is never uploaded. The file itself isn’t kept: only the transactions you approve are saved (encrypted), including each row’s original description so you can trace where it came from.', 'El archivo CSV lo lee dentro de tu navegador el propio código de Clarity. Nunca se sube. El archivo en sí no se guarda: solo se guardan (cifrados) los movimientos que apruebas, incluida la descripción original de cada fila para que puedas ver de dónde salió.'),
   ],
   [
-    'Does any AI service see my financial information?',
-    'No. Categories are suggested by fixed rules and by your own past choices, computed on this device. All numbers come from a deterministic calculation engine. No external AI service is used.',
+    tr('Does any AI service see my financial information?', '¿Algún servicio de IA ve mi información financiera?'),
+    tr('No. Categories are suggested by fixed rules and by your own past choices, computed on this device. All numbers come from a deterministic calculation engine. No external AI service is used.', 'No. Las categorías se sugieren con reglas fijas y con tus propias elecciones anteriores, calculadas en este dispositivo. Todos los números salen de un motor de cálculo determinista. No se usa ningún servicio externo de IA.'),
   ],
   [
-    'What happens to what I type in Clarity Capture?',
-    'It is read on this device by Clarity’s own language rules. Nothing is sent to any server or AI provider, and it works offline. Drafts are kept only in memory and cleared when Clarity locks. Only the transactions you approve are saved, encrypted, together with the sentence they came from so you can see where each one came from.',
+    tr('What happens to what I type in Clarity Capture?', '¿Qué pasa con lo que escribo en Clarity Capture?'),
+    tr('It is read on this device by Clarity’s own language rules. Nothing is sent to any server or AI provider, and it works offline. Drafts are kept only in memory and cleared when Clarity locks. Only the transactions you approve are saved, encrypted, together with the sentence they came from so you can see where each one came from.', 'Lo leen en este dispositivo las propias reglas de lenguaje de Clarity. No se envía nada a ningún servidor ni proveedor de IA, y funciona sin conexión. Los borradores solo se guardan en memoria y se borran cuando Clarity se bloquea. Solo se guardan, cifrados, los movimientos que apruebas, junto con la frase de la que salieron para que veas el origen de cada uno.'),
   ],
   [
-    'How is my information protected?',
-    'Every record is encrypted with AES-256-GCM using a random key. That key is protected by your passphrase (Argon2id key derivation) and, optionally, a recovery key. If you turn on passkey unlock, a copy of that key is also kept on this browser, encrypted with a secret your device releases only after Face ID, Touch ID, a fingerprint or its screen lock; nothing is sent anywhere. The app locks after inactivity and clears decrypted data from memory. The page blocks connections to other servers with a Content Security Policy.',
+    tr('How is my information protected?', '¿Cómo se protege mi información?'),
+    tr('Every record is encrypted with AES-256-GCM using a random key. That key is protected by your passphrase (Argon2id key derivation) and, optionally, a recovery key. If you turn on passkey unlock, a copy of that key is also kept on this browser, encrypted with a secret your device releases only after Face ID, Touch ID, a fingerprint or its screen lock; nothing is sent anywhere. The app locks after inactivity and clears decrypted data from memory. The page blocks connections to other servers with a Content Security Policy.', 'Cada registro se cifra con AES-256-GCM usando una clave aleatoria. Esa clave está protegida por tu frase de contraseña (derivación de clave Argon2id) y, si quieres, por una clave de recuperación. Si activas el desbloqueo con llave de acceso, también se guarda una copia de esa clave en este navegador, cifrada con un secreto que tu dispositivo solo entrega después de Face ID, Touch ID, una huella o su bloqueo de pantalla; no se envía nada a ningún lado. La app se bloquea tras un rato sin actividad y borra de la memoria los datos descifrados. La página bloquea conexiones a otros servidores con una Política de Seguridad de Contenido.'),
   ],
   [
-    'How do I export my data?',
-    'Settings → Backup & export. An encrypted backup restores on any browser or on the Clarity mobile app. A CSV export is readable in spreadsheets but is not encrypted, so the app warns you first.',
+    tr('How do I export my data?', '¿Cómo exporto mis datos?'),
+    tr('Settings → Backup & export. An encrypted backup restores on any browser or on the Clarity mobile app. A CSV export is readable in spreadsheets but is not encrypted, so the app warns you first.', 'Ajustes → Copia de seguridad y exportación. Una copia de seguridad cifrada se restaura en cualquier navegador o en la app móvil de Clarity. Una exportación CSV se puede leer en hojas de cálculo pero no está cifrada, así que la app te avisa primero.'),
   ],
   [
-    'How do I permanently delete everything?',
-    'Settings → Privacy & data → Delete all data. Clarity first destroys the encryption keys stored on this device and then deletes all of its data from this browser, so what remains cannot be decrypted by anyone. Backup files you saved elsewhere are not affected; delete them yourself.',
+    tr('How do I permanently delete everything?', '¿Cómo elimino todo para siempre?'),
+    tr('Settings → Privacy & data → Delete all data. Clarity first destroys the encryption keys stored on this device and then deletes all of its data from this browser, so what remains cannot be decrypted by anyone. Backup files you saved elsewhere are not affected; delete them yourself.', 'Ajustes → Privacidad y datos → Eliminar todos los datos. Primero, Clarity destruye las claves de cifrado guardadas en este dispositivo y luego elimina todos sus datos de este navegador, así que nadie puede descifrar lo que quede. Las copias de seguridad que guardaste en otro lugar no se ven afectadas; elimínalas tú.'),
   ],
 ];
 
@@ -49,12 +49,12 @@ export function PrivacyCenter() {
       <div className="page-head">
         <div>
           <h1 className="t-title1">{TERMS.privacyCenter}</h1>
-          <div className="sub muted t-callout">What happens to your information.</div>
+          <div className="sub muted t-callout">{tr('What happens to your information.', 'Qué pasa con tu información.')}</div>
         </div>
       </div>
       <div className="grid dash-mid">
         <div className="card">
-          {QA.map(([q, a], i) => (
+          {QA().map(([q, a], i) => (
             <div key={q} className="kv" style={{ display: 'block', borderTop: i ? undefined : 0 }}>
               <h2 className="t-headline">{i + 1}. {q}</h2>
               <p className="t-callout muted" style={{ marginBottom: 0 }}>{a}</p>
@@ -63,29 +63,29 @@ export function PrivacyCenter() {
         </div>
         <div className="stack" style={{ alignContent: 'start' }}>
           <div className="card">
-            <h2 className="card-title">This device</h2>
-            <div className="kv"><span>Storage protected from automatic clearing</span><span className={`badge ${persist === 'persisted' ? 'pos' : 'warn'}`}>{persist === 'persisted' ? 'Yes' : persist === 'not-persisted' ? 'Not granted' : 'Unknown'}</span></div>
-            {persist !== 'persisted' && <button className="btn btn-secondary btn-sm" onClick={() => void requestPersistence().then(setPersist)}>Ask the browser again</button>}
-            <div className="kv"><span>Installed as an app</span><span className="badge">{isStandalone() ? 'Yes' : 'No'}</span></div>
+            <h2 className="card-title">{tr('This device', 'Este dispositivo')}</h2>
+            <div className="kv"><span>{tr('Storage protected from automatic clearing', 'Almacenamiento protegido contra el borrado automático')}</span><span className={`badge ${persist === 'persisted' ? 'pos' : 'warn'}`}>{persist === 'persisted' ? tr('Yes', 'Sí') : persist === 'not-persisted' ? tr('Not granted', 'No concedido') : tr('Unknown', 'Desconocido')}</span></div>
+            {persist !== 'persisted' && <button className="btn btn-secondary btn-sm" onClick={() => void requestPersistence().then(setPersist)}>{tr('Ask the browser again', 'Volver a pedirlo al navegador')}</button>}
+            <div className="kv"><span>{tr('Installed as an app', 'Instalado como app')}</span><span className="badge">{isStandalone() ? tr('Yes', 'Sí') : tr('No', 'No')}</span></div>
             {!isStandalone() && (
               <div className="callout" style={{ marginTop: 8 }}>
-                Installing protects your data from automatic browser clean-up.{' '}
+                {tr('Installing protects your data from automatic browser clean-up.', 'Instalar protege tus datos de la limpieza automática del navegador.')}{' '}
                 {canPromptInstall() ? (
-                  <button className="btn-link" onClick={() => void promptInstall()}>Install Clarity</button>
+                  <button className="btn-link" onClick={() => void promptInstall()}>{tr('Install Clarity', 'Instalar Clarity')}</button>
                 ) : (
-                  <>Safari on Mac: File → Add to Dock. Chrome or Edge: the install icon in the address bar.</>
+                  <>{tr('Safari on Mac: File → Add to Dock. Chrome or Edge: the install icon in the address bar.', 'Safari en Mac: Archivo → Agregar al Dock. Chrome o Edge: el ícono de instalar en la barra de direcciones.')}</>
                 )}
               </div>
             )}
-            <div className="kv"><span>Last encrypted backup</span><span className="t-footnote">{data.settings.lastBackupAt ? new Date(data.settings.lastBackupAt).toLocaleDateString() : 'Never'}</span></div>
+            <div className="kv"><span>{tr('Last encrypted backup', 'Última copia de seguridad cifrada')}</span><span className="t-footnote">{data.settings.lastBackupAt ? new Date(data.settings.lastBackupAt).toLocaleDateString() : tr('Never', 'Nunca')}</span></div>
           </div>
           <div className="card">
-            <h2 className="card-title">Limits you should know</h2>
+            <h2 className="card-title">{tr('Limits you should know', 'Límites que debes conocer')}</h2>
             <ul className="assumptions" style={{ marginTop: 0 }}>
               <li>{NO_SYNC_NOTICE}</li>
-              <li>Browsers can clear website data, for example when storage is low or, in Safari, when a site that isn't installed hasn't been used for about a week. Installing Clarity and keeping backups protects you.</li>
-              <li>If you forget your passphrase and lose your recovery key, no one can recover your data.</li>
-              <li>While the app is unlocked, malicious browser extensions or software on your computer could read what is on screen. Lock the app when you step away.</li>
+              <li>{tr('Browsers can clear website data, for example when storage is low or, in Safari, when a site that isn\'t installed hasn\'t been used for about a week. Installing Clarity and keeping backups protects you.', 'Los navegadores pueden borrar datos de sitios web, por ejemplo cuando hay poco espacio o, en Safari, cuando un sitio que no está instalado lleva una semana sin usarse. Instalar Clarity y hacer copias de seguridad te protege.')}</li>
+              <li>{tr('If you forget your passphrase and lose your recovery key, no one can recover your data.', 'Si olvidas tu frase de contraseña y pierdes tu clave de recuperación, nadie puede recuperar tus datos.')}</li>
+              <li>{tr('While the app is unlocked, malicious browser extensions or software on your computer could read what is on screen. Lock the app when you step away.', 'Mientras la app está desbloqueada, extensiones maliciosas del navegador o software en tu computadora podrían leer lo que hay en pantalla. Bloquea la app cuando te alejes.')}</li>
             </ul>
           </div>
         </div>

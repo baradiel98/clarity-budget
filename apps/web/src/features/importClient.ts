@@ -1,3 +1,4 @@
+import { getLocale } from '@clarity/shared';
 import type { ImportPreview, ImportSettings, MappingGuess, PreviewContext } from '@clarity/import';
 import type { Account, SignConvention } from '@clarity/shared';
 
@@ -28,7 +29,8 @@ export class ImportClient {
     const id = ++this.seq;
     return new Promise<T>((resolve, reject) => {
       this.waiting.set(id, { resolve: resolve as (v: unknown) => void, reject });
-      this.w.postMessage({ ...msg, id });
+      // Phase 20b: the worker has its own copy of the language setting; every message carries the current one
+      this.w.postMessage({ ...msg, id, locale: getLocale() });
     });
   }
   analyze(text: string) {

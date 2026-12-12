@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addTransaction, deleteProblem, occurrenceSuggestionFor, deleteTransaction, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
-import { ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions } from '@clarity/shared';
+import { ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, tr } from '@clarity/shared';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { Check } from '../src/features/Welcome';
 import { takeAddPrefill } from '../src/state/nav';
@@ -145,26 +145,26 @@ export default function AddScreen() {
     if (needsPayChoice) return fail(MARK_PAID_CHOOSE);
     if (linkingTx && prefill.occurrenceRef) {
       setBusy(true);
-      const r = await run((ctx) => linkTransactionToOccurrence(ctx, linkingTx.id, prefill.occurrenceRef!, { older: showOlder }), { undoLabel: `Linked to ${prefill.occurrenceName ?? 'the scheduled payment'}` });
+      const r = await run((ctx) => linkTransactionToOccurrence(ctx, linkingTx.id, prefill.occurrenceRef!, { older: showOlder }), { undoLabel: tr(`Linked to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Vinculado a ${prefill.occurrenceName ?? 'el pago programado'}`) });
       setBusy(false);
       if (!r.ok) return fail(r.errors.map((e) => e.message).join(' '));
-      toast({ message: `Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, action: { label: 'Undo', run: () => void store.undo() } });
+      toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
       router.back();
       return;
     }
-    if (cents <= 0) return fail('Enter an amount greater than zero.');
+    if (cents <= 0) return fail(tr('Enter an amount greater than zero.', 'Escribe un monto mayor que cero.'));
     if (suggestedReturns.length && returnChoice === null) return fail(RETURN_NEEDS_DECISION);
     if (chosenReturn) {
       setBusy(true);
-      const rr = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: src!.id } : {}) }), { undoLabel: 'Recorded returned payment' });
+      const rr = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: src!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
       setBusy(false);
       if (!rr.ok) return fail(rr.errors.map((e) => e.message).join(' '));
-      toast({ message: `Recorded a returned card payment of ${formatCents(cents, cur)}`, action: { label: 'Undo', run: () => void store.undo() } });
+      toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
       router.back();
       return;
     }
-    if (kind !== 'income' && kind !== 'transfer' && !merchant.trim()) return fail('Add a merchant or description.');
-    if (kind === 'transfer' && !toAccountId) return fail('Choose where the money goes.');
+    if (kind !== 'income' && kind !== 'transfer' && !merchant.trim()) return fail(tr('Add a merchant or description.', 'Agrega un comercio o una descripción.'));
+    if (kind === 'transfer' && !toAccountId) return fail(tr('Choose where the money goes.', 'Elige a dónde va el dinero.'));
     if (duplicates.length && !dupConfirmed) {
       setDupConfirmed(true);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -182,12 +182,12 @@ export default function AddScreen() {
       ...(!isEdit && returnChoice === 'separate' && suggestedReturns.length ? { provenance: { source: 'manual' as const, separateFrom: suggestedReturns.map((m) => m.txId) } } : {}),
     };
     setBusy(true);
-    const label = `${merchant.trim() || (kind === 'transfer' ? 'Transfer' : 'Income')} ${formatCents(signed, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
+    const label = `${merchant.trim() || (kind === 'transfer' ? tr('Transfer', 'Transferencia') : tr('Income', 'Ingreso'))} ${formatCents(signed, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
     const r = await run((ctx) => (isEdit ? updateTransaction(ctx, src!.id, input) : addTransaction(ctx, input)), { undoLabel: label });
     setBusy(false);
     if (!r.ok) return fail(r.errors.map((e) => e.message).join(' '));
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    toast({ message: `${isEdit ? 'Saved' : 'Added'} ${label}`, action: { label: 'Undo', run: () => void store.undo() } });
+    toast({ message: `${isEdit ? tr('Saved', 'Se guardó') : tr('Added', 'Se agregó')} ${label}`, action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
     router.back();
   };
   const fail = (m: string) => {
@@ -198,16 +198,16 @@ export default function AddScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
-        <LinkButton title="Cancel" color="textSecondary" onPress={() => router.back()} />
-        <T variant="headline" accessibilityRole="header">{isEdit ? 'Edit transaction' : prefill.occurrenceName ? `Record ${prefill.occurrenceName}` : TERMS.addTransaction}</T>
+        <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={() => router.back()} />
+        <T variant="headline" accessibilityRole="header">{isEdit ? tr('Edit transaction', 'Editar movimiento') : prefill.occurrenceName ? tr(`Record ${prefill.occurrenceName}`, `Registrar ${prefill.occurrenceName}`) : TERMS.addTransaction}</T>
         {isEdit ? (
-          <LinkButton title="Delete" color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert('Delete this transaction?', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: 'Delete' }); if (r.ok) { toast({ message: 'Transaction deleted', action: { label: 'Undo', run: () => void store.undo() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); } }]); }} />
+          <LinkButton title={tr('Delete', 'Eliminar')} color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) { toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); } }]); }} />
         ) : <View style={{ width: 52 }} />}
       </View>
       <ScrollView ref={form} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 16 }}>
         {markPaid?.occurrence && (() => { const o = markPaid.occurrence; return (
           <View testID="mark-paid" style={{ gap: 8, backgroundColor: c.surface, borderRadius: 12, padding: 12 }}>
-            <T variant="footnote" color="textSecondary" testID="mark-paid-scheduled">{MARK_PAID_SCHEDULED(o.name, formatShortDate(o.date), o.amountCents ? formatCents(o.amountCents, cur) : 'amount not set', data.accounts.find((a) => a.id === o.accountId)?.name ?? '')}</T>
+            <T variant="footnote" color="textSecondary" testID="mark-paid-scheduled">{MARK_PAID_SCHEDULED(o.name, formatShortDate(o.date), o.amountCents ? formatCents(o.amountCents, cur) : tr('amount not set', 'monto sin definir'), data.accounts.find((a) => a.id === o.accountId)?.name ?? '')}</T>
             {overdue && showOlder && <T variant="caption" color="textSecondary" testID="mark-paid-older-hint">{MARK_PAID_OLDER_HINT(OVERDUE_LINK_WINDOW_DAYS)}</T>}
             {overdue && showOlder && markPaid.candidates.length === 0 && <T variant="caption" color="textSecondary" testID="mark-paid-no-older">{MARK_PAID_NO_OLDER(OVERDUE_LINK_WINDOW_DAYS)}</T>}
             {markPaid.candidates.length > 0 && (
@@ -223,41 +223,41 @@ export default function AddScreen() {
           </View>
         ); })()}
         {linkState && (() => {
-          const name = linkState.name ?? 'the scheduled payment';
+          const name = linkState.name ?? tr('the scheduled payment', 'el pago programado');
           const due = formatShortDate(linkState.ref.originalDate);
           const text = linkState.state === 'ok' ? LINKED_TO_OCCURRENCE(name, due) : linkState.state === 'item_missing' ? LINK_ITEM_MISSING : linkState.state === 'occurrence_missing' ? LINK_OCCURRENCE_MISSING(name, due) : LINK_INVALID(name, due);
           return (
             <View testID="linked-occurrence" style={{ gap: 8, backgroundColor: linkState.state === 'ok' ? c.surface : c.warningSoft, borderRadius: 12, padding: 12 }}>
               <T variant="footnote" testID={`linked-occurrence-${linkState.state}`}>{text}</T>
-              <Button small kind="secondary" title="Unlink" accessibilityLabel="Unlink from the scheduled payment" onPress={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: `Unlinked from ${name}` }); if (r.ok) { toast({ message: linkState.state === 'ok' ? `Unlinked from ${name}; it counts as due again` : 'Link removed', action: { label: 'Undo', run: () => void store.undo() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); }} />
+              <Button small kind="secondary" title={tr('Unlink', 'Desvincular')} accessibilityLabel={tr('Unlink from the scheduled payment', 'Desvincular del pago programado')} onPress={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente de pago`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); }} />
             </View>
           );
         })()}
         {!linkingTx && <>
-        {!prefill.occurrenceRef && !isEdit && <Segmented label="Type" value={kind} onChange={(k) => { changeKind(k); setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }, { value: 'transfer', label: 'Transfer' }, { value: 'refund', label: 'Refund' }]} />}
+        {!prefill.occurrenceRef && !isEdit && <Segmented label={tr('Type', 'Tipo')} value={kind} onChange={(k) => { changeKind(k); setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} options={[{ value: 'expense', label: tr('Expense', 'Gasto') }, { value: 'income', label: tr('Income', 'Ingreso') }, { value: 'transfer', label: tr('Transfer', 'Transferencia') }, { value: 'refund', label: tr('Refund', 'Reembolso') }]} />}
         <Money cents={cents} currency={cur} variant="hero" style={{ textAlign: 'center' }} accessibilityRole="text" />
         {kind !== 'transfer' && (
           <>
-            <Input value={merchant} onChangeText={setMerchant} placeholder={kind === 'income' ? 'From (optional)' : 'Merchant'} autoCorrect={false} returnKeyType="done" accessibilityLabel="Merchant" />
+            <Input value={merchant} onChangeText={setMerchant} placeholder={kind === 'income' ? tr('From (optional)', 'De (opcional)') : tr('Merchant', 'Comercio')} autoCorrect={false} returnKeyType="done" accessibilityLabel={tr('Merchant', 'Comercio')} />
             {recent.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
                 {recent.map((m) => <Chip key={m} label={m} on={m === merchant} onPress={() => pickMerchant(m)} />)}
               </ScrollView>
             )}
-            {!chosenReturn && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel="Category">
+            {!chosenReturn && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={tr('Category', 'Categoría')}>
               {categories.map((x) => <Chip key={x.id} label={x.name} on={x.id === categoryId} onPress={() => setCategoryId(x.id === categoryId ? null : x.id)} />)}
             </ScrollView>}
           </>
         )}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={kind === 'transfer' ? 'From account' : 'Account'}>
-          {accounts.map((a) => <Chip key={a.id} label={kind === 'transfer' ? `From ${a.name}` : a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={kind === 'transfer' ? tr('From account', 'Desde la cuenta') : tr('Account', 'Cuenta')}>
+          {accounts.map((a) => <Chip key={a.id} label={kind === 'transfer' ? tr(`From ${a.name}`, `De ${a.name}`) : a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}
         </ScrollView>
         {kind === 'transfer' && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel="To account">
-            {accounts.filter((a) => a.id !== accountId).map((a) => <Chip key={a.id} label={`To ${a.name}`} on={a.id === toAccountId} onPress={() => setToAccountId(a.id)} />)}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={tr('To account', 'A la cuenta')}>
+            {accounts.filter((a) => a.id !== accountId).map((a) => <Chip key={a.id} label={tr(`To ${a.name}`, `A ${a.name}`)} on={a.id === toAccountId} onPress={() => setToAccountId(a.id)} />)}
           </ScrollView>
         )}
-        <DateField label="Date" value={date} onChange={setDate} />
+        <DateField label={tr('Date', 'Fecha')} value={date} onChange={setDate} />
         {returnOptions.length > 0 && (
           <View accessibilityRole="radiogroup" testID="return-check" style={{ gap: 6 }}>
             <T variant="footnote" style={{ fontFamily: 'Inter_600SemiBold' }}>{RETURN_CHECK_TITLE}</T>
@@ -270,7 +270,7 @@ export default function AddScreen() {
         {preOpening && (
           <View testID="opening-posted" style={{ gap: 6 }}>
             <T variant="footnote" color="textSecondary">{OPENING_POSTED_HINT(preOpening.name, formatShortDate(preOpening.openingDate))}</T>
-            <Button title={OPENING_POSTED_LABEL(preOpening.name)} kind="secondary" small onPress={async () => { const r = await run((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: 'Marked as already in the opening balance' }); if (r.ok) { toast({ message: `Marked as already in ${preOpening.name}'s opening balance`, action: { label: 'Undo', run: () => void store.undo() } }); router.back(); } }} />
+            <Button title={OPENING_POSTED_LABEL(preOpening.name)} kind="secondary" small onPress={async () => { const r = await run((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${preOpening.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${preOpening.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } }} />
           </View>
         )}
         {kind === 'transfer' && (
@@ -293,17 +293,17 @@ export default function AddScreen() {
             <Check label={ALREADY_INCLUDED_LABEL(formatShortDate(toInc.date), toInc.account.name)} value={toInc.checked} onChange={setToIncluded} />
           </View>
         )}
-        {occurrence && <Check label={`This ${occurrence.kind === 'income' ? 'is' : 'pays'} ${occurrence.name} ${occurrence.kind === 'income' ? 'expected' : 'due'} ${formatShortDate(occurrence.date)}`} hint={occurrenceSuggestion!.strong ? "So it isn't counted again in your forecast." : `So it isn't counted again in your forecast. ${OCCURRENCE_WEAK_HINT}`} value={linkOcc} onChange={setLinkOcc} />}
-        {duplicates.length > 0 && <T color="warning" accessibilityRole="alert">A {formatCents(Math.abs(duplicates[0]!.amountCents), cur)} transaction at {duplicates[0]!.merchant} on this date already exists. {dupConfirmed ? 'Tap Save again to add it anyway.' : ''}</T>}
-        {src?.splits?.length ? <T variant="footnote" color="textSecondary">This transaction is split across {src.splits.length} categories. Its split stays as is; change the split on the web app. If you change the amount, the parts must still add up.</T> : null}
-        {date > today && <T variant="footnote" color="textSecondary">Dated in the future: shown as planned until {formatShortDate(date)}.</T>}
+        {occurrence && <Check label={tr(`This ${occurrence.kind === 'income' ? 'is' : 'pays'} ${occurrence.name} ${occurrence.kind === 'income' ? 'expected' : 'due'} ${formatShortDate(occurrence.date)}`, `${occurrence.kind === 'income' ? `Este es ${occurrence.name}, esperado el` : `Esto paga ${occurrence.name}, con vencimiento el`} ${formatShortDate(occurrence.date)}`)} hint={occurrenceSuggestion!.strong ? tr('So it isn\'t counted again in your forecast.', 'Así no se vuelve a contar en tu pronóstico.') : tr(`So it isn't counted again in your forecast. ${OCCURRENCE_WEAK_HINT}`, `Así no se vuelve a contar en tu pronóstico. ${OCCURRENCE_WEAK_HINT}`)} value={linkOcc} onChange={setLinkOcc} />}
+        {duplicates.length > 0 && <T color="warning" accessibilityRole="alert">{tr(`A ${formatCents(Math.abs(duplicates[0]!.amountCents), cur)} transaction at ${duplicates[0]!.merchant} on this date already exists. ${dupConfirmed ? 'Tap Save again to add it anyway.' : ''}`, `Ya existe un movimiento de ${formatCents(Math.abs(duplicates[0]!.amountCents), cur)} en ${duplicates[0]!.merchant} en esta fecha. ${dupConfirmed ? 'Toca Guardar otra vez para agregarlo de todos modos.' : ''}`)}</T>}
+        {src?.splits?.length ? <T variant="footnote" color="textSecondary">{tr(`This transaction is split across ${src.splits.length} categories. Its split stays as is; change the split on the web app. If you change the amount, the parts must still add up.`, `Este movimiento está dividido en ${src.splits.length} categorías. La división se mantiene; cámbiala en la app web. Si cambias el monto, las partes deben seguir sumando el total.`)}</T> : null}
+        {date > today && <T variant="footnote" color="textSecondary">{tr(`Dated in the future: shown as planned until ${formatShortDate(date)}.`, `Con fecha futura: se muestra como planeado hasta el ${formatShortDate(date)}.`)}</T>}
         {more ? (
           <View style={{ gap: 12 }}>
-            <Field label="Notes"><Input value={notes} onChangeText={setNotes} multiline style={{ minHeight: 72, paddingTop: 12 }} /></Field>
-            {kind !== 'transfer' && <Check label="Pending (not yet cleared)" value={pending} onChange={setPending} />}
+            <Field label={tr('Notes', 'Notas')}><Input value={notes} onChangeText={setNotes} multiline style={{ minHeight: 72, paddingTop: 12 }} /></Field>
+            {kind !== 'transfer' && <Check label={tr('Pending (not yet cleared)', 'Pendiente (aún no procesado)')} value={pending} onChange={setPending} />}
           </View>
         ) : (
-          kind !== 'transfer' && <LinkButton title="Notes or pending" onPress={openMore} />
+          kind !== 'transfer' && <LinkButton title={tr('Notes or pending', 'Notas o pendiente')} onPress={openMore} />
         )}
         </>}
         {error && <T color="negative" accessibilityRole="alert">{error}</T>}
@@ -312,8 +312,8 @@ export default function AddScreen() {
       </ScrollView>
       <View style={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 8, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
         {!linkingTx && <Keypad value={amount} onChange={setAmount} />}
-        {isAdjustment && <T color="warning" accessibilityRole="alert" testID="adjustment-locked">Balance adjustments can’t be edited: changing it here would turn it into an expense or income and could flip its sign. Delete it, or use Update balance again.</T>}
-        <Button title={linkingTx ? 'Link transaction' : duplicates.length && dupConfirmed ? 'Save anyway' : 'Save'} busy={busy} disabled={isAdjustment} onPress={() => void save()} />
+        {isAdjustment && <T color="warning" accessibilityRole="alert" testID="adjustment-locked">{tr('Balance adjustments can’t be edited: changing it here would turn it into an expense or income and could flip its sign. Delete it, or use Update balance again.', 'Los ajustes de saldo no se pueden editar: cambiarlo aquí lo convertiría en gasto o ingreso y podría invertir su signo. Elimínalo o vuelve a usar Actualizar saldo.')}</T>}
+        <Button title={linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')} busy={busy} disabled={isAdjustment} onPress={() => void save()} />
       </View>
     </View>
   );

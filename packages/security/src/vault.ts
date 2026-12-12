@@ -1,3 +1,4 @@
+import { st } from './language';
 import { fromBase64, fromCrockford, toBase64, toCrockford, utf8Encode } from './encoding';
 import { DEFAULT_PASSPHRASE_KDF, DecryptionError, RECOVERY_KDF, type CryptoProvider, type KdfParams } from './provider';
 
@@ -122,14 +123,14 @@ export async function unlockWithPassphrase(p: CryptoProvider, meta: VaultMeta, p
   try {
     return await unwrap(p, meta.vaultId, slot, passphraseBytes(passphrase));
   } catch (e) {
-    if (e instanceof DecryptionError) throw new WrongSecretError('That passphrase is not correct.');
+    if (e instanceof DecryptionError) throw new WrongSecretError(st('That passphrase is not correct.', 'Esa frase de contraseña no es correcta.'));
     throw e;
   }
 }
 
 export async function unlockWithRecoveryKey(p: CryptoProvider, meta: VaultMeta, recoveryKey: string): Promise<Uint8Array> {
   const slot = meta.slots.find((s) => s.type === 'recovery');
-  if (!slot) throw new WrongSecretError('No recovery key was set up for this data.');
+  if (!slot) throw new WrongSecretError(st('No recovery key was set up for this data.', 'No se configuró una clave de recuperación para estos datos.'));
   let bytes: Uint8Array;
   try {
     bytes = parseRecoveryKey(recoveryKey);
@@ -139,7 +140,7 @@ export async function unlockWithRecoveryKey(p: CryptoProvider, meta: VaultMeta, 
   try {
     return await unwrap(p, meta.vaultId, slot, bytes);
   } catch (e) {
-    if (e instanceof DecryptionError) throw new WrongSecretError('That recovery key does not match.');
+    if (e instanceof DecryptionError) throw new WrongSecretError(st('That recovery key does not match.', 'Esa clave de recuperación no coincide.'));
     throw e;
   } finally {
     bytes.fill(0);

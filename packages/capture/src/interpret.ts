@@ -1,9 +1,11 @@
+import { tr } from '@clarity/shared';
 import { buildMerchantMemory, merchantKey } from '@clarity/engine';
 import { suggestCategory } from '@clarity/import';
 import type { Account, Category, ID, ISODate } from '@clarity/shared';
 import { findAmounts, type AmountMatch } from './amounts';
 import { findDates, type DateMatch } from './dates';
 import { CATEGORY_WORDS, KNOWN_MERCHANTS, MERCHANT_STOP } from './lexicon';
+import { entryPhraseToSpanish, looksSpanishEntry, spanishEntryToEnglish } from './spanish';
 import type { CaptureContext, CaptureDraft, DraftKind, DraftSplit, Interpreter, Source, TransferRole } from './types';
 
 /**
@@ -215,7 +217,7 @@ function findMerchant(t: string, kind: DraftKind, known: readonly string[]): str
 
 // ───────────── categories ─────────────
 function categoryPhrase(t: string): string | null {
-  const m = /\b(?:on|for)\s+(?!(?:my|the|a|an|with|using|at|from|via|by|to|in|on|our)\b)([a-z][a-z' -]*?)(?=\s+(?:at|from|with|using|today|yesterday|this|last|and|on)\b|[,.;:]|$)/i.exec(t);
+  const m = /\b(?:on|for)\s+(?!(?:my|the|a|an|with|using|at|from|via|by|to|in|on|our)\b)([a-zà-ÿ][a-zà-ÿ' -]*?)(?=\s+(?:at|from|with|using|today|yesterday|this|last|and|on)\b|[,.;:]|$)/i.exec(t);
   return m ? m[1]!.trim().toLowerCase() : null;
 }
 
@@ -239,6 +241,38 @@ function matchCategory(words: string, cats: readonly Category[]): Category | nul
 
 // ───────────── main ─────────────
 export function interpretLocal(text: string, ctx: CaptureContext): LocalResult {
+  return looksSpanishEntry(text) ? interpretSpanish(text, ctx) : interpretCore(text, ctx);
+}
+
+/**
+ * Phase 20b: a Spanish entry is read through the English wording of each sentence (spanish.ts); what is shown back
+ * (each draft's sentence, date and account words, sentences not understood) is the person's own Spanish text.
+ */
+function interpretSpanish(text: string, ctx: CaptureContext): LocalResult {
+  const originals = sentences(text).map((s) => s.text);
+  const english = originals.map(spanishEntryToEnglish);
+  const r = interpretCore(english.join('\n'), ctx);
+  const sentenceOf = (t: string) => english.findIndex((e) => e.includes(t));
+  const perSentence = new Map<number, number>();
+  for (const d of r.drafts) { const j = sentenceOf(d.sourceText); perSentence.set(j, (perSentence.get(j) ?? 0) + 1); }
+  const sourceOf = (t: string): string => {
+    const j = sentenceOf(t);
+    if (j < 0) return t;
+    const own = originals[j]!;
+    if ((perSentence.get(j) ?? 0) <= 1) return own;
+    // several drafts from one sentence: the part of the person's sentence with the same amount
+    const money = /[$€£]?\s?\d[\d.,]*/.exec(t)?.[0]?.trim();
+    const part = money ? own.split(/,|;|\s+y\s+|\s+luego\s+|\s+también\s+/i).find((p) => p.includes(money)) : undefined;
+    return part ? part.trim() : own;
+  };
+  const back = (s: string | null) => (s === null ? null : entryPhraseToSpanish(s));
+  return {
+    drafts: r.drafts.map((d) => ({ ...d, sourceText: sourceOf(d.sourceText), dateText: back(d.dateText), accountWords: back(d.accountWords), toAccountWords: back(d.toAccountWords), categoryWords: back(d.categoryWords) })),
+    notUnderstood: r.notUnderstood.map((x) => { const j = english.indexOf(x); return j >= 0 ? originals[j]! : x; }),
+  };
+}
+
+function interpretCore(text: string, ctx: CaptureContext): LocalResult {
   const drafts: CaptureDraft[] = [];
   const notUnderstood: string[] = [];
   const known = [...new Set(ctx.transactions.map((t) => t.merchant).filter((m) => m && m.length > 1))];
@@ -319,8 +353,8 @@ export function interpretLocal(text: string, ctx: CaptureContext): LocalResult {
       let merchantSource: CaptureDraft['merchantSource'] = merchant ? 'words' : null;
       if (kind === 'income' && !merchant) {
         const sold = /\b(?:from\s+)?(?:selling|sold)\s+(?:my\s+|the\s+|an?\s+)?([a-z][\w' -]*?)(?=\s+(?:on|for|to|today|yesterday)\b|[,.;]|$)/i.exec(words);
-        if (sold) { merchant = `Sold ${sold[1]!.trim()}`; merchantSource = 'words'; }
-        else if (CUE.paycheck.test(lower)) { merchant = 'Paycheck'; merchantSource = 'words'; }
+        if (sold) { merchant = tr(`Sold ${sold[1]!.trim()}`, `Venta de ${sold[1]!.trim()}`); merchantSource = 'words'; }
+        else if (CUE.paycheck.test(lower)) { merchant = tr('Paycheck', 'Sueldo'); merchantSource = 'words'; }
       }
       const phrase = c.split ? null : categoryPhrase(words);
       if (!merchant && kind !== 'transfer' && !c.split) {

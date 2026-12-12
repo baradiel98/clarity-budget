@@ -1,3 +1,4 @@
+import { getLocale, onLocale } from '@clarity/shared';
 import type { InsightKind } from './types';
 
 /**
@@ -158,18 +159,35 @@ export function matchIntent(text: string): IntentRule | null {
   return INTENT_RULES.find((r) => r.re.test(text)) ?? null;
 }
 
-/** Examples shown when a question isn't understood (one per kind of question). */
-export const SUPPORTED_EXAMPLES = [
-  'What is my Safe to Spend?',
-  'How much will I have on Dec 15?',
-  'What bills are due this week?',
-  'How much did I spend on Groceries last month?',
-  'Show transactions at Costco this month',
-  'How is my budget this month?',
-  'When is Rent due?',
-  'Can I afford $300 on Friday from Everyday Checking?',
-  'What if I skip Rent on Dec 1?',
-  'Is there any unusual activity?',
-  'Will I run out of money?',
-  'What are my subscriptions?',
-];
+/** Examples shown when a question isn't understood (one per kind of question), in the app's language. */
+const SUPPORTED_EXAMPLES__ = (): string[] => getLocale() === 'es'
+  ? [
+    '¿Cuánto tengo disponible para gastar?',
+    '¿Cuánto tendré el 15 de diciembre?',
+    '¿Qué facturas vencen esta semana?',
+    '¿Cuánto gasté en Supermercado el mes pasado?',
+    'Muestra los movimientos en Costco este mes',
+    '¿Cómo va mi presupuesto este mes?',
+    '¿Cuándo vence la Renta?',
+    '¿Puedo gastar $300 el viernes desde Cuenta de cheques?',
+    '¿Qué pasa si omito la Renta del 1 de diciembre?',
+    '¿Hay actividad inusual?',
+    '¿Me voy a quedar sin dinero?',
+    '¿Cuáles son mis suscripciones?',
+  ]
+  : [
+    'What is my Safe to Spend?',
+    'How much will I have on Dec 15?',
+    'What bills are due this week?',
+    'How much did I spend on Groceries last month?',
+    'Show transactions at Costco this month',
+    'How is my budget this month?',
+    'When is Rent due?',
+    'Can I afford $300 on Friday from Everyday Checking?',
+    'What if I skip Rent on Dec 1?',
+    'Is there any unusual activity?',
+    'Will I run out of money?',
+    'What are my subscriptions?',
+  ];
+export let SUPPORTED_EXAMPLES: string[] = SUPPORTED_EXAMPLES__();
+onLocale(() => { SUPPORTED_EXAMPLES = SUPPORTED_EXAMPLES__(); });

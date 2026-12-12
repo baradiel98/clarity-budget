@@ -1,7 +1,6 @@
 import {
   addDays, diffDays, endOfMonth, formatCents, formatShortDate, HOLDING_KIND_LABEL, isDebtKind, isValidISO, maxISO, type Account, type Cents, type CurrencyCode, type Holding,
-  type HoldingKind, type HoldingValue, type ID, type ISODate, type WorkspaceData,
-} from '@clarity/shared';
+  type HoldingKind, type HoldingValue, type ID, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 import { balanceSummary } from '@clarity/engine';
 import { CommandError, type Ctx } from './commands';
 import { checkOwner, matchesOwner, ownerName, type OwnerFilter } from './household';
@@ -21,10 +20,10 @@ const fail = (message: string, field = 'form'): never => {
 };
 
 function checkValue(cents: Cents, date: ISODate, today: ISODate, debt: boolean) {
-  if (!Number.isSafeInteger(cents)) fail('Enter a valid amount.', 'value');
-  if (cents < 0) fail(debt ? 'Enter how much is still owed (0 or more).' : 'Enter a value of 0 or more.', 'value');
-  if (!isValidISO(date)) fail('Enter a valid date.', 'date');
-  if (date > today) fail('The date can’t be in the future.', 'date');
+  if (!Number.isSafeInteger(cents)) fail(tr('Enter a valid amount.', 'Ingresa un monto válido.'), 'value');
+  if (cents < 0) fail(debt ? tr('Enter how much is still owed (0 or more).', 'Ingresa cuánto se sigue debiendo (0 o más).') : tr('Enter a value of 0 or more.', 'Ingresa un valor de 0 o más.'), 'value');
+  if (!isValidISO(date)) fail(tr('Enter a valid date.', 'Ingresa una fecha válida.'), 'date');
+  if (date > today) fail(tr('The date can’t be in the future.', 'La fecha no puede ser futura.'), 'date');
 }
 
 /** Values sorted by date, one per date: a value on a date that already has one replaces it. */
@@ -44,8 +43,8 @@ export interface HoldingInput {
 
 export function createHolding(ctx: Ctx, input: HoldingInput): { ops: Op[]; holding: Holding } {
   const name = input.name.trim();
-  if (!name) fail('Give it a name.', 'name');
-  if (!(input.kind in HOLDING_KIND_LABEL)) fail('Choose what it is.', 'kind');
+  if (!name) fail(tr('Give it a name.', 'Ponle un nombre.'), 'name');
+  if (!(input.kind in HOLDING_KIND_LABEL)) fail(tr('Choose what it is.', 'Elige qué es.'), 'kind');
   const date = input.date ?? ctx.today;
   checkValue(input.valueCents, date, ctx.today, isDebtKind(input.kind));
   const owner = checkOwner(ctx.data, input.ownerId);
@@ -64,7 +63,7 @@ export function createHolding(ctx: Ctx, input: HoldingInput): { ops: Op[]; holdi
 }
 
 function find(ctx: Ctx, id: ID): Holding {
-  return ctx.data.holdings.find((h) => h.id === id) ?? fail('Not found. It may have been removed in another window.');
+  return ctx.data.holdings.find((h) => h.id === id) ?? fail(tr('Not found. It may have been removed in another window.', 'No encontrado. Puede que se haya eliminado en otra ventana.'));
 }
 
 /** Record a value (or, for a debt, the amount owed) on a date; a value already on that date is replaced. */
@@ -77,14 +76,14 @@ export function setHoldingValue(ctx: Ctx, id: ID, valueCents: Cents, date: ISODa
 /** Remove one recorded value. The last remaining value can't be removed (remove the item instead). */
 export function removeHoldingValue(ctx: Ctx, id: ID, date: ISODate): Op[] {
   const h = find(ctx, id);
-  if (!h.values.some((v) => v.date === date)) fail('That value is no longer there.');
-  if (h.values.length === 1) fail('This is its only value. Remove the item instead.');
+  if (!h.values.some((v) => v.date === date)) fail(tr('That value is no longer there.', 'Ese valor ya no está.'));
+  if (h.values.length === 1) fail(tr('This is its only value. Remove the item instead.', 'Este es su único valor. Mejor elimina el elemento.'));
   return [{ t: 'put', table: 'holdings', value: { ...h, values: h.values.filter((v) => v.date !== date), updatedAt: ctx.now } }];
 }
 
 export function renameHolding(ctx: Ctx, id: ID, name: string): Op[] {
   const h = find(ctx, id);
-  if (!name.trim()) fail('Give it a name.', 'name');
+  if (!name.trim()) fail(tr('Give it a name.', 'Ponle un nombre.'), 'name');
   return [{ t: 'put', table: 'holdings', value: { ...h, name: name.trim(), updatedAt: ctx.now } }];
 }
 
@@ -95,7 +94,7 @@ export function renameHolding(ctx: Ctx, id: ID, name: string): Op[] {
 export function closeHolding(ctx: Ctx, id: ID, date: ISODate = ctx.today): Op[] {
   const h = find(ctx, id);
   checkValue(0, date, ctx.today, isDebtKind(h.kind));
-  if (h.values.some((v) => v.date > date)) fail('It has a value recorded after that date. Choose a later date.', 'date');
+  if (h.values.some((v) => v.date > date)) fail(tr('It has a value recorded after that date. Choose a later date.', 'Tiene un valor registrado después de esa fecha. Elige una fecha posterior.'), 'date');
   return [{ t: 'put', table: 'holdings', value: { ...h, values: withValue(h.values, { date, cents: 0, at: ctx.now }), archived: true, updatedAt: ctx.now } }];
 }
 
@@ -182,16 +181,16 @@ export interface NetWorthView {
 const STALE_DAYS = 90;
 const GROUP_ORDER: NetWorthGroupKey[] = ['cash', 'investment', 'retirement', 'home', 'vehicle', 'other_asset', 'cards', 'mortgage', 'loan', 'other_debt'];
 const GROUP_LABEL: Record<NetWorthGroupKey, string> = {
-  cash: 'Cash and bank accounts',
-  cards: 'Credit cards',
-  investment: 'Investments',
-  retirement: 'Retirement',
-  home: 'Homes and property',
-  vehicle: 'Vehicles',
-  other_asset: 'Other assets',
-  mortgage: 'Mortgages',
-  loan: 'Loans',
-  other_debt: 'Other debts',
+  get cash() { return tr('Cash and bank accounts', 'Efectivo y cuentas bancarias'); },
+  get cards() { return tr('Credit cards', 'Tarjetas de crédito'); },
+  get investment() { return tr('Investments', 'Inversiones'); },
+  get retirement() { return tr('Retirement', 'Jubilación'); },
+  get home() { return tr('Homes and property', 'Viviendas y propiedades'); },
+  get vehicle() { return tr('Vehicles', 'Vehículos'); },
+  get other_asset() { return tr('Other assets', 'Otros activos'); },
+  get mortgage() { return tr('Mortgages', 'Hipotecas'); },
+  get loan() { return tr('Loans', 'Préstamos'); },
+  get other_debt() { return tr('Other debts', 'Otras deudas'); },
 };
 
 /** Net worth at the end of `date`, counting only accounts opened by then and holdings with a value by then. */
@@ -318,33 +317,39 @@ export function netWorthDirection(v: Pick<NetWorthView, 'trend'>): 'up' | 'down'
 /** Phase 19a: the words both apps show, so web and mobile can't drift apart. */
 export function netWorthChangeLine(v: Pick<NetWorthView, 'trend' | 'currency'>): string {
   const { changeCents, since } = v.trend;
-  if (changeCents === null || !since) return 'Your trend starts once your values cover more than one day.';
-  if (changeCents === 0) return `No change since ${formatShortDate(since)}`;
-  return `${changeCents > 0 ? 'Up' : 'Down'} ${formatCents(Math.abs(changeCents), v.currency)} since ${formatShortDate(since)}`;
+  if (changeCents === null || !since) return tr('Your trend starts once your values cover more than one day.', 'Tu tendencia empieza cuando tus valores cubren más de un día.');
+  if (changeCents === 0) return tr(`No change since ${formatShortDate(since)}`, `Sin cambios desde el ${formatShortDate(since)}`);
+  return tr(`${changeCents > 0 ? 'Up' : 'Down'} ${formatCents(Math.abs(changeCents), v.currency)} since ${formatShortDate(since)}`, `${changeCents > 0 ? 'Subió' : 'Bajó'} ${formatCents(Math.abs(changeCents), v.currency)} desde el ${formatShortDate(since)}`);
 }
 
 export const NET_WORTH_UI = {
-  add: 'Add asset or debt',
-  emptyTitle: 'Nothing to add up yet',
-  emptyBody: 'Add a home, a car, investments, retirement savings, a mortgage or a loan. Your bank accounts and cards are counted automatically.',
-  note: 'Values of homes, vehicles, investments and loans are the amounts you enter. Clarity doesn’t look up prices or connect to your bank. Nothing here changes Safe to Spend.',
-  addCallout: 'This only changes your net worth. It never counts toward Safe to Spend.',
-  ownGroup: 'Something you own',
-  oweGroup: 'Something you owe',
-  valueLabel: (debt: boolean) => (debt ? 'Amount still owed' : 'What it’s worth'),
-  updateLabel: (debt: boolean) => (debt ? 'Amount still owed' : 'What it’s worth now'),
-  valueHint: (debt: boolean) => (debt ? 'From your latest statement.' : 'Your best estimate. You can update it any time.'),
-  dateHint: 'Choose an earlier date to start your history from then.',
-  asOf: (asOf: ISODate, today: ISODate, stale: boolean) => `${asOf === today ? 'Updated today' : `Value from ${formatShortDate(asOf)}`}${stale ? '. Worth updating' : ''}`,
-  currencyNote: (names: readonly string[]) => `Not included because ${names.length === 1 ? 'it is' : 'they are'} in another currency: ${names.join(', ')}. Nothing is converted.`,
-  closedTitle: (n: number) => `Sold or paid off (${n})`,
-  closeAction: (debt: boolean) => (debt ? 'Paid off' : 'Sold'),
+  get add() { return tr('Add asset or debt', 'Agregar activo o deuda'); },
+  get emptyTitle() { return tr('Nothing to add up yet', 'Todavía no hay nada que sumar'); },
+  get emptyBody() { return tr('Add a home, a car, investments, retirement savings, a mortgage or a loan. Your bank accounts and cards are counted automatically.', 'Agrega una casa, un auto, inversiones, ahorro para la jubilación, una hipoteca o un préstamo. Tus cuentas bancarias y tarjetas se cuentan automáticamente.'); },
+  get note() { return tr('Values of homes, vehicles, investments and loans are the amounts you enter. Clarity doesn’t look up prices or connect to your bank. Nothing here changes Safe to Spend.', 'Los valores de viviendas, vehículos, inversiones y préstamos son los montos que tú ingresas. Clarity no consulta precios ni se conecta a tu banco. Nada de esto cambia Disponible para gastar.'); },
+  get addCallout() { return tr('This only changes your net worth. It never counts toward Safe to Spend.', 'Esto solo cambia tu patrimonio neto. Nunca cuenta para Disponible para gastar.'); },
+  get ownGroup() { return tr('Something you own', 'Algo que tienes'); },
+  get oweGroup() { return tr('Something you owe', 'Algo que debes'); },
+  valueLabel: (debt: boolean) => (debt ? tr('Amount still owed', 'Monto que se sigue debiendo') : tr('What it’s worth', 'Lo que vale')),
+  updateLabel: (debt: boolean) => (debt ? tr('Amount still owed', 'Monto que se sigue debiendo') : tr('What it’s worth now', 'Lo que vale ahora')),
+  valueHint: (debt: boolean) => (debt ? tr('From your latest statement.', 'De tu estado de cuenta más reciente.') : tr('Your best estimate. You can update it any time.', 'Tu mejor estimado. Puedes actualizarlo cuando quieras.')),
+  get dateHint() { return tr('Choose an earlier date to start your history from then.', 'Elige una fecha anterior para empezar tu historial desde entonces.'); },
+  asOf: (asOf: ISODate, today: ISODate, stale: boolean) => tr(`${asOf === today ? 'Updated today' : `Value from ${formatShortDate(asOf)}`}${stale ? '. Worth updating' : ''}`, `${asOf === today ? 'Actualizado hoy' : `Valor del ${formatShortDate(asOf)}`}${stale ? '. Conviene actualizarlo' : ''}`),
+  currencyNote: (names: readonly string[]) => tr(`Not included because ${names.length === 1 ? 'it is' : 'they are'} in another currency: ${names.join(', ')}. Nothing is converted.`, `No se incluye${names.length === 1 ? '' : 'n'} porque ${names.length === 1 ? 'está' : 'están'} en otra moneda: ${names.join(', ')}. No se convierte nada.`),
+  closedTitle: (n: number) => tr(`Sold or paid off (${n})`, `Vendidos o liquidados (${n})`),
+  closeAction: (debt: boolean) => (debt ? tr('Paid off', 'Liquidado') : tr('Sold', 'Vendido')),
   closeConfirm: (name: string, debt: boolean) => (debt
-    ? `Mark ${name} as paid off? It will count as $0 from today. Its earlier amounts stay in your net worth history.`
-    : `Mark ${name} as sold? It will count as $0 from today. Its earlier values stay in your net worth history.`),
-  removeConfirm: (name: string) => `Remove ${name} and all of its history? Your past net worth will change. You can undo this right after.`,
+    ? tr(`Mark ${name} as paid off? It will count as $0 from today. Its earlier amounts stay in your net worth history.`, `¿Marcar ${name} como liquidado? Contará como $0 desde hoy. Sus montos anteriores se quedan en tu historial de patrimonio neto.`)
+    : tr(`Mark ${name} as sold? It will count as $0 from today. Its earlier values stay in your net worth history.`, `¿Marcar ${name} como vendido? Contará como $0 desde hoy. Sus valores anteriores se quedan en tu historial de patrimonio neto.`)),
+  removeConfirm: (name: string) => tr(`Remove ${name} and all of its history? Your past net worth will change. You can undo this right after.`, `¿Eliminar ${name} y todo su historial? Tu patrimonio neto pasado cambiará. Puedes deshacerlo justo después.`),
   placeholder: {
-    home: 'e.g. Our house', vehicle: 'e.g. Honda Civic', investment: 'e.g. Brokerage account', retirement: 'e.g. 401(k)', other_asset: 'e.g. Jewelry',
-    mortgage: 'e.g. Home mortgage', loan: 'e.g. Car loan', other_debt: 'e.g. Family loan',
+    get home() { return tr('e.g. Our house', 'p. ej., Nuestra casa'); },
+    get vehicle() { return tr('e.g. Honda Civic', 'p. ej., Honda Civic'); },
+    get investment() { return tr('e.g. Brokerage account', 'p. ej., Cuenta de inversión'); },
+    get retirement() { return tr('e.g. 401(k)', 'p. ej., Plan de retiro'); },
+    get other_asset() { return tr('e.g. Jewelry', 'p. ej., Joyas'); },
+    get mortgage() { return tr('e.g. Home mortgage', 'p. ej., Hipoteca de la casa'); },
+    get loan() { return tr('e.g. Car loan', 'p. ej., Préstamo del auto'); },
+    get other_debt() { return tr('e.g. Family loan', 'p. ej., Préstamo familiar'); },
   } satisfies Record<HoldingKind, string>,
 } as const;

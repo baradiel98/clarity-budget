@@ -6,7 +6,7 @@ import {
   ASK_UI, askAnnouncement, BASIS_LABEL, evidenceRecords, explanationFor, handoffOf, HANDOFF_UI, isStale, MAX_QUESTION_LENGTH, workingActions,
   type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction,
 } from '@clarity/ask';
-import { formatCents, formatShortDate } from '@clarity/shared';
+import { formatCents, formatShortDate, tr, onLocale } from '@clarity/shared';
 import { useAskHistory, useHandoffs, type AskEntry, type AskSource } from '../src/state/ask';
 import { setExplain } from '../src/state/nav';
 import { useData, useSession, useWorkspaceRevision } from '../src/state/session';
@@ -22,7 +22,8 @@ import { FONT, font, useTheme } from '../src/ui/theme';
  * shared presentation helpers as the web screen; this screen adds no amount, total, record or explanation of its own.
  * Each question is answered on its own; the history is kept for this session only (see src/state/ask.tsx).
  */
-export const ASK_PRIVACY_MOBILE = 'Questions and answers stay on this phone and aren’t saved. They are cleared when Clarity locks or the app restarts.';
+const ASK_PRIVACY_MOBILE__ = () => (tr('Questions and answers stay on this phone and aren’t saved. They are cleared when Clarity locks or the app restarts.', 'Las preguntas y respuestas se quedan en este teléfono y no se guardan. Se borran cuando Clarity se bloquea o la app se reinicia.'));
+export let ASK_PRIVACY_MOBILE = ASK_PRIVACY_MOBILE__();
 
 export default function AskScreen() {
   const { entries, submit, clear } = useAskHistory();
@@ -48,15 +49,15 @@ export default function AskScreen() {
       <T color="textSecondary" testID="ask-intro">{ASK_UI.intro}</T>
       <Card>
         <View style={{ gap: 12 }}>
-          <Field label="Your question">
+          <Field label={tr('Your question', 'Tu pregunta')}>
             <Input
               ref={inputRef} testID="ask-input" value={text} onChangeText={setText} maxLength={MAX_QUESTION_LENGTH}
-              placeholder="e.g. How much did I spend last month?" accessibilityLabel="Your question" accessibilityHint="Ask about your records, schedule or forecast"
+              placeholder={tr('e.g. How much did I spend last month?', 'p. ej., ¿Cuánto gasté el mes pasado?')} accessibilityLabel={tr('Your question', 'Tu pregunta')} accessibilityHint={tr('Ask about your records, schedule or forecast', 'Pregunta sobre tus registros, tu programación o tu pronóstico')}
               returnKeyType="send" onSubmitEditing={send} submitBehavior="submit" autoCorrect autoCapitalize="sentences"
             />
           </Field>
-          <Button title="Ask" onPress={send} disabled={!text.trim()} testID="ask-submit" accessibilityLabel="Ask" />
-          <View accessibilityLabel="Suggested questions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Button title={tr('Ask', 'Preguntar')} onPress={send} disabled={!text.trim()} testID="ask-submit" accessibilityLabel={tr('Ask', 'Preguntar')} />
+          <View accessibilityLabel={tr('Suggested questions', 'Preguntas sugeridas')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {ASK_UI.suggestions.map((s) => (
               <Pressable key={s} testID="ask-suggestion" accessibilityRole="button" onPress={() => run({ kind: 'text', text: s })}
                 style={({ pressed }) => ({ minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: pressed ? c.surfaceMuted : c.surface, maxWidth: '100%' })}>
@@ -73,11 +74,11 @@ export default function AskScreen() {
 
       {entries.length > 0 && (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <T variant="footnote" color="textSecondary" style={{ fontFamily: FONT.semibold }} accessibilityRole="header">This session · {entries.length} question{entries.length === 1 ? '' : 's'}</T>
-          <LinkButton title="Clear answers" testID="ask-clear" onPress={() => { clear(); AccessibilityInfo.announceForAccessibility(ASK_UI.cleared); inputRef.current?.focus(); }} />
+          <T variant="footnote" color="textSecondary" style={{ fontFamily: FONT.semibold }} accessibilityRole="header">{tr(`This session · ${entries.length} question${entries.length === 1 ? '' : 's'}`, `Esta sesión · ${entries.length} ${entries.length === 1 ? 'pregunta' : 'preguntas'}`)}</T>
+          <LinkButton title={tr('Clear answers', 'Borrar respuestas')} testID="ask-clear" onPress={() => { clear(); AccessibilityInfo.announceForAccessibility(ASK_UI.cleared); inputRef.current?.focus(); }} />
         </View>
       )}
-      <View testID="ask-history" accessibilityLabel="Answers, newest first" style={{ gap: 16 }}>
+      <View testID="ask-history" accessibilityLabel={tr('Answers, newest first', 'Respuestas, la más reciente primero')} style={{ gap: 16 }}>
         {entries.map((e) => <EntryCard key={e.id} entry={e} onAsk={run} />)}
       </View>
     </SubScreen>
@@ -95,8 +96,8 @@ function EntryCard({ entry, onAsk }: { entry: AskEntry; onAsk: (s: AskSource, ag
     <View testID="ask-entry" style={{ backgroundColor: c.surface, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 16, gap: 12 }}>
       <View style={{ gap: 2, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.border }}>
         <T variant="headline" accessibilityRole="header" testID="ask-question">{question}</T>
-        {entry.source.kind === 'choice' && <T variant="caption" color="textTertiary" testID="ask-choice">Your choice: {entry.source.label}</T>}
-        <T variant="caption" color="textTertiary">Calculated {r.asOf.today === today ? 'today' : `on ${formatShortDate(r.asOf.today)}`}{entry.againOf ? ' · asked again' : ''}</T>
+        {entry.source.kind === 'choice' && <T variant="caption" color="textTertiary" testID="ask-choice">{tr(`Your choice: ${entry.source.label}`, `Tu elección: ${entry.source.label}`)}</T>}
+        <T variant="caption" color="textTertiary">{tr(`Calculated ${r.asOf.today === today ? 'today' : `on ${formatShortDate(r.asOf.today)}`}${entry.againOf ? ' · asked again' : ''}`, `Calculado ${r.asOf.today === today ? 'hoy' : `el ${formatShortDate(r.asOf.today)}`}${entry.againOf ? ' · preguntado de nuevo' : ''}`)}</T>
       </View>
       {stale && (
         <View testID="ask-stale" accessibilityRole="alert" style={{ backgroundColor: c.warningSoft, borderRadius: 8, padding: 12, gap: 8 }}>
@@ -111,7 +112,7 @@ function EntryCard({ entry, onAsk }: { entry: AskEntry; onAsk: (s: AskSource, ag
             <Badge label={ASK_UI.clarifyBadge} />
             <T variant="callout">{r.question}</T>
             {r.options.length > 0 ? (
-              <View accessibilityLabel="Choose one" style={{ gap: 8 }}>
+              <View accessibilityLabel={tr('Choose one', 'Elige una')} style={{ gap: 8 }}>
                 {r.options.map((o) => <Button key={o.label} kind="secondary" small title={o.label} testID="ask-option" disabled={stale} style={{ alignSelf: 'stretch' }}
                   onPress={() => onAsk({ kind: 'choice', query: o.query, label: o.label, question })} />)}
               </View>
@@ -173,7 +174,7 @@ function HandoffAction({ r, stale }: { r: Response; stale: boolean }) {
 
 const BASIS_TONE: Partial<Record<Basis, 'accent' | 'warn'>> = { hypothetical: 'accent', pending: 'warn' };
 function BasisBadge({ basis }: { basis: Basis }) {
-  return <View testID="ask-basis" accessibilityLabel={`Basis: ${BASIS_LABEL[basis]}`}><Badge label={BASIS_LABEL[basis]} tone={BASIS_TONE[basis] ?? 'neutral'} /></View>;
+  return <View testID="ask-basis" accessibilityLabel={tr(`Basis: ${BASIS_LABEL[basis]}`, `Base: ${BASIS_LABEL[basis]}`)}><Badge label={BASIS_LABEL[basis]} tone={BASIS_TONE[basis] ?? 'neutral'} /></View>;
 }
 
 /** A line of text with its amounts (each from a Fact, never typed into the template). */
@@ -202,11 +203,11 @@ function AnswerBody({ r, stale }: { r: AnswerResponse; stale: boolean }) {
     <View testID="ask-answer" style={{ gap: 10 }}>
       {r.intent === 'what_if' && (
         <View testID="ask-whatif" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, backgroundColor: c.accentSoft, borderLeftWidth: 3, borderLeftColor: c.accent, borderRadius: 8, padding: 10 }}>
-          <Badge label="What-if" tone="accent" />
+          <Badge label={tr('What-if', 'Simulación')} tone="accent" />
           <T variant="footnote" style={{ fontFamily: FONT.semibold }}>{ASK_UI.whatIf}</T>
         </View>
       )}
-      {bases.length > 0 && <View accessibilityLabel="Kinds of figures in this answer" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{bases.map((b) => <BasisBadge key={b} basis={b} />)}</View>}
+      {bases.length > 0 && <View accessibilityLabel={tr('Kinds of figures in this answer', 'Tipos de cifras en esta respuesta')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{bases.map((b) => <BasisBadge key={b} basis={b} />)}</View>}
       <View testID="ask-headline"><LineText line={r.headline} facts={r.facts} stale={stale} variant="headline" /></View>
       {r.lines.length > 0 && (
         <View testID="ask-lines" style={{ gap: 4 }}>
@@ -220,7 +221,7 @@ function AnswerBody({ r, stale }: { r: AnswerResponse; stale: boolean }) {
       )}
       {r.facts.length > 0 && <Figures facts={r.facts} stale={stale} />}
       {r.caveats.length > 0 && (
-        <View testID="ask-caveats" accessibilityLabel="What this answer counts" style={{ gap: 2 }}>
+        <View testID="ask-caveats" accessibilityLabel={tr('What this answer counts', 'Qué cuenta esta respuesta')} style={{ gap: 2 }}>
           {r.caveats.map((x) => <T key={x} variant="caption" color="textTertiary">{x}</T>)}
         </View>
       )}
@@ -257,7 +258,7 @@ function Figures({ facts, stale }: { facts: readonly Fact[]; stale: boolean }) {
             <T variant="footnote" num style={{ fontFamily: FONT.semibold, textDecorationLine: stale ? 'line-through' : 'none' }} testID="ask-fact-amount">{formatCents(f.cents, f.currency)}</T>
             <T variant="caption" color="textTertiary" testID="ask-fact-currency">{f.currency}</T>
             <BasisBadge basis={f.basis} />
-            <T variant="caption" color="textTertiary" style={{ marginLeft: 'auto' }} testID="ask-fact-date">{f.date ? formatShortDate(f.date) : 'No date'}</T>
+            <T variant="caption" color="textTertiary" style={{ marginLeft: 'auto' }} testID="ask-fact-date">{f.date ? formatShortDate(f.date) : tr('No date', 'Sin fecha')}</T>
           </View>
         </View>
       ))}
@@ -286,7 +287,7 @@ function Records({ evidence, asOfToday }: { evidence: readonly Evidence[]; asOfT
               {x.cents !== undefined && <T variant="footnote" num style={{ fontFamily: FONT.semibold }}>{formatCents(x.cents, x.currency!)}</T>}
             </View>
           ))}
-          {rows.length > RECORDS_SHOWN && <T variant="caption" color="textTertiary">And {rows.length - RECORDS_SHOWN} more.</T>}
+          {rows.length > RECORDS_SHOWN && <T variant="caption" color="textTertiary">{tr(`And ${rows.length - RECORDS_SHOWN} more.`, `Y ${rows.length - RECORDS_SHOWN} más.`)}</T>}
         </View>
       )}
     </View>
@@ -309,3 +310,8 @@ function Actions({ r, stale }: { r: AnswerResponse; stale: boolean }) {
     </View>
   );
 }
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  ASK_PRIVACY_MOBILE = ASK_PRIVACY_MOBILE__();
+});

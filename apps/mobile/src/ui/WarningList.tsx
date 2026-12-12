@@ -1,16 +1,17 @@
 import { AlertTriangle, CircleAlert, Info } from 'lucide-react-native';
 import { View } from 'react-native';
 import type { Warning } from '@clarity/engine';
-import { formatShortDate } from '@clarity/shared';
+import { formatShortDate, tr, onLocale } from '@clarity/shared';
 import { Money } from './Money';
 import { T } from './Text';
 import { useTheme } from './theme';
 
-const GROUPS: { severity: Warning['severity']; title: string }[] = [
-  { severity: 'critical', title: 'Needs action' },
-  { severity: 'warning', title: 'Check these' },
-  { severity: 'info', title: 'For your information' },
-];
+const GROUPS__ = (): { severity: Warning['severity']; title: string }[] => ([
+  { severity: 'critical', title: tr('Needs action', 'Requiere acción') },
+  { severity: 'warning', title: tr('Check these', 'Revisa esto') },
+  { severity: 'info', title: tr('For your information', 'Para tu información') },
+]);
+let GROUPS: { severity: Warning['severity']; title: string }[] = GROUPS__();
 
 /**
  * Every warning the engine returns (Phase 4A.4.2), grouped by severity, with every dated amount listed.
@@ -48,3 +49,8 @@ export function WarningList({ warnings, currency }: { warnings: readonly Warning
     </View>
   );
 }
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  GROUPS = GROUPS__();
+});

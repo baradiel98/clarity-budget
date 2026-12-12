@@ -998,3 +998,5 @@ field is a select on web and chips on the phone, with Shared last.
 - Language switches on the landing page are a quiet text button with the language named in itself ("Español", `lang="es"`);
   on ≤420 px it shows "ES"/"EN" with the full name kept in `aria-label`.
 - Exact UI names keep the glossary in PROJECT_MEMORY (Phase 20a); the decimal point and "$" stay as in English.
+- (Phase 20b) "Disponible para gastar" names Safe to Spend only; a budget's "Left to spend" is "Queda por gastar", so the two figures never share a name. Kind labels are singular (Gasto, Ingreso); totals are plural (Ingresos, Gastos).
+- (Phase 20b) Segmented options keep short Spanish ("2 semanas", "2 al mes") so they fit one line at 390 px.

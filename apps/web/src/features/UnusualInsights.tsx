@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import { Copy, Repeat2, Store, TrendingUp } from 'lucide-react';
 import {
   INSIGHTS_LOADING, INSIGHTS_SHOW_DISMISSED, INSIGHTS_VIEW_TRANSACTIONS, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
@@ -21,7 +22,7 @@ export function UnusualInsights() {
   return (
     <section className="card spending" aria-labelledby="un-h" data-testid="unusual" style={{ marginTop: 16 }}>
       <div className="card-head"><h2 className="card-title" id="un-h">{UNUSUAL_TITLE}{v && v.cards.length > 0 ? <span className="muted"> · {v.cards.length}</span> : null}</h2></div>
-      <details className="inline-more section-about"><summary>How this is compared</summary><p className="hint" data-testid="unusual-intro">{UNUSUAL_INTRO}</p></details>
+      <details className="inline-more section-about"><summary>{tr('How this is compared', 'Cómo se compara')}</summary><p className="hint" data-testid="unusual-intro">{UNUSUAL_INTRO}</p></details>
       {v === null ? (
         <p className="t-callout muted" role="status" aria-busy="true">{INSIGHTS_LOADING}</p>
       ) : v.state === 'insufficient_history' ? (
@@ -36,9 +37,9 @@ export function UnusualInsights() {
         </div>
       ) : (
         <>
-          {v.cards.length === 0 && <p className="t-callout muted" data-testid="unusual-all-dismissed">All unusual-activity findings are dismissed for now.</p>}
+          {v.cards.length === 0 && <p className="t-callout muted" data-testid="unusual-all-dismissed">{tr('All unusual-activity findings are dismissed for now.', 'Por ahora se descartaron todos los hallazgos de actividad inusual.')}</p>}
           <div className="insight-list">{v.cards.map((c) => <Finding key={c.id} c={c} />)}</div>
-          {v.moreCount > 0 && <p className="hint" data-testid="unusual-more">{v.moreCount} more not listed.</p>}
+          {v.moreCount > 0 && <p className="hint" data-testid="unusual-more">{tr(`${v.moreCount} more not listed.`, `${v.moreCount} más sin mostrar.`)}</p>}
           <DismissNote />
           {v.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" style={{ justifySelf: 'start' }} onClick={() => void states.restore(v.dismissedKeys)} data-testid="unusual-restore">{INSIGHTS_SHOW_DISMISSED(v.dismissedCount)}</button>}
         </>
@@ -68,17 +69,17 @@ function Finding({ c }: { c: UnusualCard }) {
       </div>
       <ChangedNote c={c} />
       <dl className="insight-facts spending-facts">
-        <div><dt>{c.kind === 'frequency' ? 'Month' : 'Date'}</dt><dd data-testid="unusual-date">{c.dateText}</dd></div>
-        <div><dt>{c.kind === 'frequency' ? 'Purchases' : 'Amount'}</dt><dd className="num" data-testid="unusual-amount">{c.amountText}</dd></div>
+        <div><dt>{c.kind === 'frequency' ? tr('Month', 'Mes') : tr('Date', 'Fecha')}</dt><dd data-testid="unusual-date">{c.dateText}</dd></div>
+        <div><dt>{c.kind === 'frequency' ? tr('Purchases', 'Compras') : tr('Amount', 'Monto')}</dt><dd className="num" data-testid="unusual-amount">{c.amountText}</dd></div>
       </dl>
       <p className="t-callout" data-testid="unusual-reason">{c.reason}</p>
       <details className="insight-why">
-        <summary>What it was compared with</summary>
+        <summary>{tr('What it was compared with', 'Con qué se comparó')}</summary>
         <p className="hint" style={{ margin: '8px 0 4px' }} data-testid="unusual-baseline">{c.baseline}</p>
-        <ul className="insight-evidence" aria-label={`Transactions for ${c.title}`} data-testid="unusual-evidence">
+        <ul className="insight-evidence" aria-label={tr(`Transactions for ${c.title}`, `Movimientos de ${c.title}`)} data-testid="unusual-evidence">
           {c.evidence.map((e) => (
             <li key={e.transactionId}>
-              <button className="btn-link" onClick={() => ui.openAdd({ editId: e.transactionId })} aria-label={`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`}>{e.dateText}</button>
+              <button className="btn-link" onClick={() => ui.openAdd({ editId: e.transactionId })} aria-label={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)}>{e.dateText}</button>
               <span className="muted">{e.label} · {e.accountName}{e.note ? ` · ${e.note}` : ''}</span>
               <span className="num">{e.amountText}</span>
             </li>
@@ -86,7 +87,7 @@ function Finding({ c }: { c: UnusualCard }) {
         </ul>
       </details>
       <div className="insight-actions">
-        {c.transactionId && <button className="btn btn-secondary btn-sm" data-testid="unusual-open" onClick={() => ui.openAdd({ editId: c.transactionId! })}>Open transaction</button>}
+        {c.transactionId && <button className="btn btn-secondary btn-sm" data-testid="unusual-open" onClick={() => ui.openAdd({ editId: c.transactionId! })}>{tr('Open transaction', 'Abrir movimiento')}</button>}
         {link && <button className="btn btn-ghost btn-sm" data-testid="unusual-transactions" onClick={() => navigate(`/transactions?${link.toString()}`)}>{INSIGHTS_VIEW_TRANSACTIONS}</button>}
         <StateActions c={c} title={`${c.title} (${c.kindLabel.toLowerCase()})`} label={`${c.kindLabel}, ${c.title}, ${c.dateText}`} prefix="unusual" />
       </div>

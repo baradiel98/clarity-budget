@@ -1,4 +1,4 @@
-import { addDays, endOfMonth, maxISO, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type Transaction } from '@clarity/shared';
+import { addDays, endOfMonth, maxISO, type Account, type Category, type Cents, type CurrencyCode, type ID, type ISODate, type Transaction, tr } from '@clarity/shared';
 import { accountBalance, isCashAccount } from './balances';
 
 export interface PeriodTotals {
@@ -187,9 +187,9 @@ export function excludedCurrencyAccounts(
 /** "Not included: 1 EUR account (…)" for a total in `currency`; null when nothing in another currency was left out. */
 export function excludedCurrencyNote(excluded: readonly { currency: CurrencyCode; accountIds: readonly ID[] }[], currency: CurrencyCode): string | null {
   if (excluded.length === 0) return null;
-  const parts = excluded.map((e) => `${e.accountIds.length} ${e.currency} account${e.accountIds.length === 1 ? '' : 's'}`);
-  const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]!}`;
-  return `Not included: ${list}. Amounts in other currencies aren’t converted or added to ${currency} totals.`;
+  const parts = excluded.map((e) => tr(`${e.accountIds.length} ${e.currency} account${e.accountIds.length === 1 ? '' : 's'}`, `${e.accountIds.length} ${e.accountIds.length === 1 ? 'cuenta' : 'cuentas'} en ${e.currency}`));
+  const list = parts.length === 1 ? parts[0]! : tr(`${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]!}`, `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]!}`);
+  return tr(`Not included: ${list}. Amounts in other currencies aren’t converted or added to ${currency} totals.`, `No incluido: ${list}. Los montos en otras monedas no se convierten ni se suman a los totales en ${currency}.`);
 }
 
 /**

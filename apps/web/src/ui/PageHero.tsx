@@ -1,3 +1,4 @@
+import { tr } from '@clarity/shared';
 import type { ReactNode } from 'react';
 
 /**
@@ -12,7 +13,7 @@ export function PageHero({ title, actions, children, label, controls }: { title:
         {actions && <div className="page-actions">{actions}</div>}
       </div>
       {controls}
-      {children && <section className="statement" aria-label={label ?? `${title} summary`}>{children}</section>}
+      {children && <section className="statement" aria-label={label ?? tr(`${title} summary`, `Resumen de ${title}`)}>{children}</section>}
     </>
   );
 }

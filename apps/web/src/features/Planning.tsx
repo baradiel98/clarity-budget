@@ -14,8 +14,7 @@ import {
   addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
   type RecurringItem, type RecurringKind, type Schedule, type WeekendRule,
   WHATIF_ENTRY_HINT, WHATIF_TITLE,
-  FULL_BALANCE_COVERED, relativeDay,
-} from '@clarity/shared';
+  FULL_BALANCE_COVERED, relativeDay, tr } from '@clarity/shared';
 import { LowPointPanel } from './LowPoint';
 import { CashOutlook } from './CashOutlook';
 import { buildLowPointExplanation, LOW_SOURCE } from '@clarity/insights';
@@ -188,8 +187,8 @@ export function Planning() {
   };
 
   const occAct = async (o: Occurrence, act: 'skip' | 'unskip') => {
-    const r = await run((ctx) => (act === 'skip' ? setOccurrenceException(ctx, o, 'skip') : clearOccurrenceException(ctx, o)), { undoLabel: act === 'skip' ? `Skipped ${o.name}` : `Restored ${o.name}` });
-    if (r.ok) toast({ message: act === 'skip' ? `${o.name} on ${formatShortDate(o.date)} skipped` : `${o.name} restored`, action: { label: 'Undo', run: () => void store.undo() } });
+    const r = await run((ctx) => (act === 'skip' ? setOccurrenceException(ctx, o, 'skip') : clearOccurrenceException(ctx, o)), { undoLabel: act === 'skip' ? tr(`Skipped ${o.name}`, `Se omitió ${o.name}`) : tr(`Restored ${o.name}`, `Se restauró ${o.name}`) });
+    if (r.ok) toast({ message: act === 'skip' ? tr(`${o.name} on ${formatShortDate(o.date)} skipped`, `${o.name} del ${formatShortDate(o.date)} omitido`) : tr(`${o.name} restored`, `${o.name} restaurado`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
     setMenu(null);
   };
 
@@ -197,11 +196,11 @@ export function Planning() {
     <div>
       <PageHero
         title={TERMS.tabs.planning}
-        label="Forecast summary"
+        label={tr('Forecast summary', 'Resumen del pronóstico')}
         actions={
           <div className="plan-actions">
-            <button className="btn btn-secondary" onClick={() => setEdit({ kind: 'bill', once: true })}><CalendarPlus size={15} /> Planned expense</button>
-            <button className="btn btn-primary" onClick={() => setEdit({ kind: 'bill' })}><Plus size={15} /> Add bill</button>
+            <button className="btn btn-secondary" onClick={() => setEdit({ kind: 'bill', once: true })}><CalendarPlus size={15} /> {tr('Planned expense', 'Gasto planeado')}</button>
+            <button className="btn btn-primary" onClick={() => setEdit({ kind: 'bill' })}><Plus size={15} /> {tr('Add bill', 'Agregar factura')}</button>
           </div>
         }
       >
@@ -209,20 +208,20 @@ export function Planning() {
         {low.state === 'card' ? null : (
           <div className="plan-statement" data-testid="plan-statement">
             <div className="hero-figure">
-              <div className="k">{low.state !== 'ready' ? `Balance today · ${scopeName}` : low.low!.shortfall ? `Projected below zero · ${scopeName}` : `Lowest projected balance · ${scopeName}`}</div>
+              <div className="k">{low.state !== 'ready' ? tr(`Balance today · ${scopeName}`, `Saldo de hoy · ${scopeName}`) : low.low!.shortfall ? tr(`Projected below zero · ${scopeName}`, `Saldo proyectado bajo cero · ${scopeName}`) : tr(`Lowest projected balance · ${scopeName}`, `Saldo proyectado más bajo · ${scopeName}`)}</div>
               <div className={`v money ${low.state === 'ready' && low.low!.cents < 0 ? 'short' : ''}`} data-testid="plan-low" style={fitChars(formatCents(low.state === 'ready' ? low.low!.cents : low.startCents, low.currency))}>
                 <Money cents={low.state === 'ready' ? low.low!.cents : low.startCents} currency={low.currency} animate splitCents />
               </div>
               {low.state === 'ready' && <div className="hero-sub" data-testid="plan-low-date">{low.low!.dateText}</div>}
             </div>
             <div className="hero-figures">
-              {low.state === 'ready' && <div><div className="k">Today</div><div className="v num" data-testid="plan-today"><Money cents={low.startCents} currency={low.currency} /></div></div>}
-              <div><div className="k">Through</div><div className="v">{formatShortDate(horizon)}</div></div>
+              {low.state === 'ready' && <div><div className="k">{tr('Today', 'Hoy')}</div><div className="v num" data-testid="plan-today"><Money cents={low.startCents} currency={low.currency} /></div></div>}
+              <div><div className="k">{tr('Through', 'Hasta')}</div><div className="v">{formatShortDate(horizon)}</div></div>
             </div>
           </div>
         )}
         {/* Phase 10M: the balance the bank should show on any day (kept out of the header's two actions) */}
-        <button className="btn-link by-day-link" onClick={() => navigate('/balance')} data-testid="plan-by-day"><CalendarDays size={15} aria-hidden /> Balance by day</button>
+        <button className="btn-link by-day-link" onClick={() => navigate('/balance')} data-testid="plan-by-day"><CalendarDays size={15} aria-hidden /> {tr('Balance by day', 'Saldo por día')}</button>
       </PageHero>
 
       {/* Phase 11B: the runway, next income and cash chart, moved here from Home (owner-approved spec) */}
@@ -241,21 +240,21 @@ export function Planning() {
               <div className="catchup-groups">
                 {pastDue.groups.map((g) => (
                   <div key={g.recurringId} className="catchup-group" role="group" aria-labelledby={`cu-${g.recurringId}`} data-testid="catch-up-group">
-                    <h3 className="catchup-name" id={`cu-${g.recurringId}`}>{g.name}{g.items.length > 1 && <span className="faint"> · {g.items.length} past due</span>}</h3>
+                    <h3 className="catchup-name" id={`cu-${g.recurringId}`}>{g.name}{g.items.length > 1 && <span className="faint">{tr(`· ${g.items.length} past due`, `· ${g.items.length} vencido${g.items.length === 1 ? '' : 's'}`)}</span>}</h3>
                     <ul className="catchup-list">
                       {g.items.map((u) => {
                         const o = u.occurrence!;
                         const due = formatShortDate(u.date);
-                        const verb = u.isIncome ? 'Record' : 'Mark paid';
+                        const verb = u.isIncome ? tr('Record', 'Registrar') : tr('Mark paid', 'Marcar como pagado');
                         return (
                           <li key={u.id} className="catchup-row" data-testid="catch-up-row">
                             <span className="catchup-date">{formatWeekdayDate(u.date)}</span>
-                            <span className="catchup-status"><span className="badge" title={STATUS_HELP.overdue(u.isIncome)}>{(u.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL).overdue}<span className="sr-only">: {STATUS_HELP.overdue(u.isIncome)}</span></span>{!u.affectsCash && <span className="faint t-footnote"> Charged to a card</span>}{u.coveredByEarlierPayment && <span className="faint t-footnote" data-testid="covered-earlier"> {FULL_BALANCE_COVERED}</span>}</span>
-                            <span className={`catchup-amt num ${u.cents > 0 ? 'pos' : ''}`}>{o.amountBasis === 'unknown' ? <span className="faint">Not set</span> : <>{!u.coveredByEarlierPayment && o.amountBasis !== 'fixed' && o.amountBasis !== 'override' && o.amountBasis !== 'actual' && <span className="approx" aria-label="about">≈</span>}<Money cents={u.cents} currency={u.currency ?? cur} sign="always" /></>}</span>
+                            <span className="catchup-status"><span className="badge" title={STATUS_HELP.overdue(u.isIncome)}>{(u.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL).overdue}<span className="sr-only">: {STATUS_HELP.overdue(u.isIncome)}</span></span>{!u.affectsCash && <span className="faint t-footnote"> {tr('Charged to a card', 'Cargado a una tarjeta')}</span>}{u.coveredByEarlierPayment && <span className="faint t-footnote" data-testid="covered-earlier"> {FULL_BALANCE_COVERED}</span>}</span>
+                            <span className={`catchup-amt num ${u.cents > 0 ? 'pos' : ''}`}>{o.amountBasis === 'unknown' ? <span className="faint">{tr('Not set', 'Sin definir')}</span> : <>{!u.coveredByEarlierPayment && o.amountBasis !== 'fixed' && o.amountBasis !== 'override' && o.amountBasis !== 'actual' && <span className="approx" aria-label={tr('about', 'aprox.')}>≈</span>}<Money cents={u.cents} currency={u.currency ?? cur} sign="always" /></>}</span>
                             <span className="catchup-acts">
                               <button className="btn btn-secondary btn-sm" aria-label={CATCHUP_ACTION_LABEL(verb, g.name, due)}
                                 onClick={() => ui.openAdd({ occurrenceRef: { recurringId: o.recurringId, originalDate: o.originalDate }, occurrenceName: u.label, amountCents: o.amountCents || undefined })}>{verb}</button>
-                              <button className="btn btn-ghost btn-sm" aria-label={CATCHUP_ACTION_LABEL('Skip', g.name, due)} onClick={() => void occAct(o, 'skip')}>Skip</button>
+                              <button className="btn btn-ghost btn-sm" aria-label={CATCHUP_ACTION_LABEL(tr('Skip', 'Omitir'), g.name, due)} onClick={() => void occAct(o, 'skip')}>{tr('Skip', 'Omitir')}</button>
                             </span>
                           </li>
                         );
@@ -270,23 +269,23 @@ export function Planning() {
       )}
       {allWarnings.length > 0 && (
         <section className="card" id="warnings" ref={warningsRef} aria-labelledby="h-allwarn" data-testid="all-warnings" style={{ marginBottom: 16 }}>
-          <div className="card-head"><h2 className="card-title" id="h-allwarn">Needs attention · {allWarnings.length}</h2><span className="hint">Every warning from your forecast</span></div>
+          <div className="card-head"><h2 className="card-title" id="h-allwarn">{tr(`Needs attention · ${allWarnings.length}`, `Requiere atención · ${allWarnings.length}`)}</h2><span className="hint">{tr('Every warning from your forecast', 'Todas las alertas de tu pronóstico')}</span></div>
           <WarningList warnings={allWarnings} currency={cur} />
         </section>
       )}
       <div className="grid plan-grid">
         <section className="card" aria-labelledby="tl">
           <div className="card-head tl-card-head">
-            <h2 className="card-title" id="tl">Through {formatShortDate(horizon)}</h2>
+            <h2 className="card-title" id="tl">{tr(`Through ${formatShortDate(horizon)}`, `Hasta el ${formatShortDate(horizon)}`)}</h2>
             {/* Visual V3: the what-if entry sits on the forecast it changes */}
             <Link to="/what-if" className="btn btn-secondary btn-sm" data-testid="whatif-entry" title={WHATIF_ENTRY_HINT} aria-label={`${WHATIF_TITLE} ${WHATIF_ENTRY_HINT}`}><FlaskConical size={14} aria-hidden /> {WHATIF_TITLE}</Link>
           </div>
           {ledgerChoices.length > 1 && (
             <label className="row ledger-scope" style={{ gap: 8, marginBottom: 8 }}>
               <span className="t-footnote muted">{LEDGER_SHOW}</span>
-              <select className="input" style={{ width: 'auto', minWidth: 0, maxWidth: '100%' }} value={scopeId} onChange={(e) => setScope(e.target.value)} data-testid="ledger-scope" aria-label={`${LEDGER_SHOW}: account`}>
+              <select className="input" style={{ width: 'auto', minWidth: 0, maxWidth: '100%' }} value={scopeId} onChange={(e) => setScope(e.target.value)} data-testid="ledger-scope" aria-label={tr(`${LEDGER_SHOW}: account`, `${LEDGER_SHOW}: cuenta`)}>
                 <option value="cash">{LEDGER_ALL_CASH}</option>
-                {ledgerChoices.map((a) => <option key={a.id} value={a.id}>{a.name}{a.archived ? ' (archived)' : ''}</option>)}
+                {ledgerChoices.map((a) => <option key={a.id} value={a.id}>{a.name}{a.archived ? tr(' (archived)', ' (archivada)') : ''}</option>)}
               </select>
             </label>
           )}
@@ -294,21 +293,21 @@ export function Planning() {
           {scopeAcct && ledger.days.some((d) => d.entries.some((e) => e.coveredCents && e.basis !== 'overdrawn')) && <p className="hint" data-testid="ledger-shortfall-hint" style={{ marginTop: 0 }}>{LEDGER_SHORTFALL_HINT(scopeAcct.name)}</p>}
           <p className="hint" data-testid="timeline-scope" style={{ marginTop: 0 }}>
             {horizon === stsScope.horizonEnd
-              ? `Shows what's scheduled through ${formatShortDate(horizon)}, the end of the Safe to Spend forecast. Recurring items continue after that; see the lists.`
-              : `Safe to Spend counts items through ${formatShortDate(stsScope.horizonEnd)}; items after that are shown here but not counted.`}
+              ? tr(`Shows what's scheduled through ${formatShortDate(horizon)}, the end of the Safe to Spend forecast. Recurring items continue after that; see the lists.`, `Muestra lo programado hasta el ${formatShortDate(horizon)}, el final del pronóstico de Disponible para gastar. Los pagos recurrentes siguen después; consulta las listas.`)
+              : tr(`Safe to Spend counts items through ${formatShortDate(stsScope.horizonEnd)}; items after that are shown here but not counted.`, `Disponible para gastar cuenta lo programado hasta el ${formatShortDate(stsScope.horizonEnd)}; lo posterior se muestra aquí pero no se cuenta.`)}
             {stsScope.nextAfterNote && horizon === stsScope.horizonEnd ? ` ${stsScope.nextAfterNote}` : ''}
           </p>
           {/* Phase 16 (owner-approved): Animate UI's Collapsible instead of <details>, so the text opens with a height spring */}
           <Collapsible.Root className="inline-more forecast-about" data-testid="forecast-about">
-            <Collapsible.Trigger className="inline-more-toggle" data-testid="forecast-about-toggle"><ChevronRight size={14} className="chev" aria-hidden /> About this forecast</Collapsible.Trigger>
+            <Collapsible.Trigger className="inline-more-toggle" data-testid="forecast-about-toggle"><ChevronRight size={14} className="chev" aria-hidden /> {tr('About this forecast', 'Acerca de este pronóstico')}</Collapsible.Trigger>
             <Collapsible.Content>
-            <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? 'Balance shown is projected available cash at the end of each day.' : isCard ? `Amount owed on ${scopeName} at the end of each day.` : `Projected balance of ${scopeName} at the end of each day.`} {LEDGER_DAY_HINT('Select')}</p>
+            <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? tr('Balance shown is projected available cash at the end of each day.', 'El saldo mostrado es el efectivo disponible proyectado al final de cada día.') : isCard ? tr(`Amount owed on ${scopeName} at the end of each day.`, `Monto adeudado en ${scopeName} al final de cada día.`) : tr(`Projected balance of ${scopeName} at the end of each day.`, `Saldo proyectado de ${scopeName} al final de cada día.`)} {LEDGER_DAY_HINT('Select')}</p>
             <p className="hint">{LOW_SOURCE}</p>
             </Collapsible.Content>
           </Collapsible.Root>
           {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
           <LowPointPanel v={low} scopeName={scopeName} onDayDetails={dayDetails} />
-          {!timeline.some((d) => d.items.length) && <div className="empty"><div>Nothing scheduled yet.</div></div>}
+          {!timeline.some((d) => d.items.length) && <div className="empty"><div>{tr('Nothing scheduled yet.', 'Aún no hay nada programado.')}</div></div>}
           {timeline.length > 0 && (
             <div className="list" data-testid="timeline">
               {timeline.map((d) => {
@@ -324,11 +323,11 @@ export function Planning() {
                       </button>
                       <span className="h14-rel" data-testid="tl-day-when">{relativeDay(d.date, today)}</span>
                     </h3>
-                    <span className={`tl-end num ${!isCard && d.end < 0 ? 'neg' : ''}`} data-testid="tl-day-end"><span className="sr-only">{isCard ? 'Owed at end of day: ' : 'Projected balance at end of day: '}</span>{isCard && <span className="tl-end-k" aria-hidden>Owed </span>}<Money cents={isCard ? -d.end : d.end} currency={scopeCur} /></span>
+                    <span className={`tl-end num ${!isCard && d.end < 0 ? 'neg' : ''}`} data-testid="tl-day-end"><span className="sr-only">{isCard ? tr('Owed at end of day: ', 'Adeudado al final del día: ') : tr('Projected balance at end of day: ', 'Saldo proyectado al final del día: ')}</span>{isCard && <span className="tl-end-k" aria-hidden>{tr('Owed', 'Adeudado')} </span>}<Money cents={isCard ? -d.end : d.end} currency={scopeCur} /></span>
                   </div>
                   {ld && (
                     <div className="tl-range" data-testid="tl-day-range">
-                      <span data-testid="tl-day-start"><span aria-hidden>{isCard ? LEDGER_OWED_START_SHORT : LEDGER_START_SHORT} </span><span className="sr-only">{isCard ? `${LEDGER_START_OF_DAY}, owed: ` : `${LEDGER_START_OF_DAY}: `}</span><Money cents={isCard ? -ld.startCents : ld.startCents} currency={scopeCur} /></span>
+                      <span data-testid="tl-day-start"><span aria-hidden>{isCard ? LEDGER_OWED_START_SHORT : LEDGER_START_SHORT} </span><span className="sr-only">{isCard ? tr(`${LEDGER_START_OF_DAY}, owed: `, `${LEDGER_START_OF_DAY}, adeudado: `) : `${LEDGER_START_OF_DAY}: `}</span><Money cents={isCard ? -ld.startCents : ld.startCents} currency={scopeCur} /></span>
                       {low !== null && <span className={low < 0 ? 'neg' : ''} data-testid="tl-day-low"><span aria-hidden> · {LEDGER_LOWEST_SHORT} </span><span className="sr-only">, {LEDGER_LOWEST}: </span><Money cents={low} currency={scopeCur} /></span>}
                     </div>
                   )}
@@ -343,25 +342,25 @@ export function Planning() {
                       <span className="tl-label">
                         <span style={{ textDecoration: it.status === 'skipped' ? 'line-through' : undefined }} className={`tl-name ${it.status === 'skipped' ? 'faint' : ''}`}>{it.label}</span>
                         <span className="tl-meta">
-                          {it.status === 'excluded' ? <span className="tl-status warn">Estimated, not in Safe to Spend</span> : it.occ || it.status !== 'expected' ? statusText({ status: it.status as Occurrence['status'], isIncome: it.isIncome }) : null /* no schedule behind it (e.g. an overdrawn balance): no status, as before */}
+                          {it.status === 'excluded' ? <span className="tl-status warn">{tr('Estimated, not in Safe to Spend', 'Estimado, no incluido en Disponible para gastar')}</span> : it.occ || it.status !== 'expected' ? statusText({ status: it.status as Occurrence['status'], isIncome: it.isIncome }) : null /* no schedule behind it (e.g. an overdrawn balance): no status, as before */}
                           {it.earlier ? <span className="faint t-footnote" data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span> : null}
                           {it.covered ? <span className="badge warn wrap" data-testid="covered-badge">{LEDGER_COVER_BADGE(formatCents(it.covered, it.currency ?? cur), it.overdrawn)}</span> : null}
                         </span>
                       </span>
-                      <span className={`tl-amt num ${it.cents > 0 ? 'pos' : ''}`}>{it.status === 'unknown' || it.status === 'skipped' || it.infoOnly ? <span className="faint">{it.status === 'unknown' ? 'Not set' : 'Not counted'}</span> : <>{it.status === 'estimated' && <span className="approx" aria-label="about">≈</span>}<Money cents={it.cents} currency={it.currency ?? cur} sign="always" /></>}</span>
+                      <span className={`tl-amt num ${it.cents > 0 ? 'pos' : ''}`}>{it.status === 'unknown' || it.status === 'skipped' || it.infoOnly ? <span className="faint">{it.status === 'unknown' ? tr('Not set', 'Sin definir') : tr('Not counted', 'No se cuenta')}</span> : <>{it.status === 'estimated' && <span className="approx" aria-label={tr('about', 'aprox.')}>≈</span>}<Money cents={it.cents} currency={it.currency ?? cur} sign="always" /></>}</span>
                       {it.occ ? (
                         <span className="tl-act-cell">
-                          <button className="icon-btn tl-act" id={`act-${it.key}`} aria-label={`Actions for ${it.label}`} aria-haspopup="menu" aria-expanded={menu === it.key} onClick={(e) => { menuTrigger.current = e.currentTarget; setMenu(menu === it.key ? null : it.key); }}><MoreHorizontal size={16} /></button>
+                          <button className="icon-btn tl-act" id={`act-${it.key}`} aria-label={tr(`Actions for ${it.label}`, `Acciones para ${it.label}`)} aria-haspopup="menu" aria-expanded={menu === it.key} onClick={(e) => { menuTrigger.current = e.currentTarget; setMenu(menu === it.key ? null : it.key); }}><MoreHorizontal size={16} /></button>
                         {menu === it.key && (
                           <div className="suggest" role="menu" aria-labelledby={`act-${it.key}`} ref={menuRef} onKeyDown={onMenuKey}>
                             {it.status === 'skipped' ? (
-                              <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); void occAct(it.occ!, 'unskip'); }}>Restore</button>
+                              <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); void occAct(it.occ!, 'unskip'); }}>{tr('Restore', 'Restaurar')}</button>
                             ) : (
                               <>
-                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); ui.openAdd({ occurrenceRef: { recurringId: it.occ!.recurringId, originalDate: it.occ!.originalDate }, occurrenceName: it.label, amountCents: it.occ!.amountCents || undefined }); }}>{it.isIncome ? 'Record as received' : 'Mark paid'}</button>
-                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); void occAct(it.occ!, 'skip'); }}>Skip this one</button>
-                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); setOccAction({ occ: it.occ!, action: 'move' }); }}>Move date</button>
-                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); setOccAction({ occ: it.occ!, action: 'override' }); }}>Change amount</button>
+                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); ui.openAdd({ occurrenceRef: { recurringId: it.occ!.recurringId, originalDate: it.occ!.originalDate }, occurrenceName: it.label, amountCents: it.occ!.amountCents || undefined }); }}>{it.isIncome ? tr('Record as received', 'Registrar como recibido') : tr('Mark paid', 'Marcar como pagado')}</button>
+                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); void occAct(it.occ!, 'skip'); }}>{tr('Skip this one', 'Omitir esta vez')}</button>
+                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); setOccAction({ occ: it.occ!, action: 'move' }); }}>{tr('Move date', 'Cambiar fecha')}</button>
+                                <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); setOccAction({ occ: it.occ!, action: 'override' }); }}>{tr('Change amount', 'Cambiar monto')}</button>
                               </>
                             )}
                           </div>
@@ -379,10 +378,10 @@ export function Planning() {
 
         <div className="stack" style={{ alignContent: 'start' }}>
           <section className="card" aria-labelledby="bod">
-            <h2 className="card-title" id="bod">Balance on a date</h2>
-            <input className="input" type="date" min={today} value={target} onChange={(e) => setTarget(e.target.value || today)} aria-label="Date" />
+            <h2 className="card-title" id="bod">{tr('Balance on a date', 'Saldo en una fecha')}</h2>
+            <input className="input" type="date" min={today} value={target} onChange={(e) => setTarget(e.target.value || today)} aria-label={tr('Date', 'Fecha')} />
             <div className="metric money" data-testid="balance-on-date"><Money cents={onDate.cents} currency={cur} /></div>
-            <div className="t-footnote muted">Projected available cash at the end of {formatShortDate(onDate.date)}.</div>
+            <div className="t-footnote muted">{tr(`Projected available cash at the end of ${formatShortDate(onDate.date)}.`, `Efectivo disponible proyectado al final del ${formatShortDate(onDate.date)}.`)}</div>
             <button className="btn-link" style={{ marginTop: 8 }} onClick={() => ui.explain(onDate.explanation)}>{TERMS.whyThisNumber}</button>
           </section>
           <PaidSection />
@@ -390,21 +389,21 @@ export function Planning() {
             <Fragment key={g}>
             <section className="card" aria-labelledby={`g-${g}`}>
               <div className="card-head">
-                <h2 className="card-title" id={`g-${g}`}>{g === 'income' ? 'Income' : g === 'bills' ? 'Bills & subscriptions' : 'Transfers & savings'}</h2>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEdit({ kind: g === 'income' ? 'income' : g === 'bills' ? 'bill' : 'savings' })}><Plus size={14} /> Add</button>
+                <h2 className="card-title" id={`g-${g}`}>{g === 'income' ? tr('Income', 'Ingresos') : g === 'bills' ? tr('Bills & subscriptions', 'Facturas y suscripciones') : tr('Transfers & savings', 'Transferencias y ahorro')}</h2>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEdit({ kind: g === 'income' ? 'income' : g === 'bills' ? 'bill' : 'savings' })}><Plus size={14} /> {tr('Add', 'Agregar')}</button>
               </div>
               {items(g).length === 0 ? (
-                <div className="t-callout muted">{g === 'income' ? 'No income added. Your forecast assumes no money coming in.' : g === 'bills' ? 'No bills yet.' : 'No scheduled transfers. Add a savings transfer or a card payment.'}</div>
+                <div className="t-callout muted">{g === 'income' ? tr('No income added. Your forecast assumes no money coming in.', 'No hay ingresos. Tu pronóstico supone que no entra dinero.') : g === 'bills' ? tr('No bills yet.', 'Aún no hay facturas.') : tr('No scheduled transfers. Add a savings transfer or a card payment.', 'No hay transferencias programadas. Agrega una transferencia a ahorro o un pago de tarjeta.')}</div>
               ) : (
                 <>
                   <div className="list">
                     {items(g).map((r) => <ItemRow key={r.id} r={r} />)}
                   </div>
-                  {g === 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: 'income' })} data-testid="add-paycheck"><Plus size={16} /> Add paycheck</button>}
+                  {g === 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: 'income' })} data-testid="add-paycheck"><Plus size={16} /> {tr('Add paycheck', 'Agregar sueldo')}</button>}
                   {totals(g).m > 0 && (
                     <div className="row between t-footnote muted" style={{ borderTop: '1px solid var(--c-border)', paddingTop: 10 }}>
-                      <span>About <Money cents={totals(g).m} currency={cur} /> a month</span>
-                      {g === 'bills' && <span><Money cents={totals(g).a} currency={cur} /> a year</span>}
+                      <span>{tr('About', 'Aprox.')} <Money cents={totals(g).m} currency={cur} /> {tr('a month', 'al mes')}</span>
+                      {g === 'bills' && <span><Money cents={totals(g).a} currency={cur} /> {tr('a year', 'al año')}</span>}
                     </div>
                   )}
                 </>
@@ -413,11 +412,11 @@ export function Planning() {
             {g === 'income' && (
               paydays.length > 0 && (
             <section className="card tcard" aria-labelledby="h-paydays" data-testid="next-paydays">
-              <div className="thead"><h2 className="t" id="h-paydays">Next paydays</h2><span className="c">Amount</span></div>
+              <div className="thead"><h2 className="t" id="h-paydays">{tr('Next paydays', 'Próximos días de pago')}</h2><span className="c">{tr('Amount', 'Monto')}</span></div>
               {paydays.map((p) => (
                 <div className="tr" key={`${p.recurringId}|${p.date}`}>
                   <span className="n">{formatWeekdayDate(p.date)}<small>{p.name} · <span data-testid="payday-when">{relativeDay(p.date, today)}</span></small></span>
-                  <span className="c num pos">{p.basis === 'unknown' ? <span className="q">Not set</span> : <>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" /></>}</span>
+                  <span className="c num pos">{p.basis === 'unknown' ? <span className="q">{tr('Not set', 'Sin definir')}</span> : <>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" /></>}</span>
                 </div>
               ))}
             </section>
@@ -446,7 +445,7 @@ export function Planning() {
         <h2 className="card-title paid-head" id="h-paid">
           <button type="button" className="paid-toggle" aria-expanded={paidOpen} aria-controls="paid-list" onClick={() => setPaidOpen((v) => !v)} data-testid="paid-toggle">
             <span>{PAID_TITLE}</span>
-            <span className="muted t-footnote" data-testid="paid-count">{paid.entries.length === 0 ? 'None yet' : `${paid.entries.length} item${paid.entries.length === 1 ? '' : 's'}`}</span>
+            <span className="muted t-footnote" data-testid="paid-count">{paid.entries.length === 0 ? tr('None yet', 'Ninguno aún') : tr(`${paid.entries.length} item${paid.entries.length === 1 ? '' : 's'}`, `${paid.entries.length} elemento${paid.entries.length === 1 ? '' : 's'}`)}</span>
             <ChevronDown size={16} className={`chev ${paidOpen ? 'open' : ''}`} aria-hidden />
           </button>
         </h2>
@@ -459,14 +458,14 @@ export function Planning() {
                 <p className="hint" style={{ margin: '8px 0 4px' }}>{PAID_HINT(month, 'Select')}</p>
                 <ul className="paid-list" aria-label={PAID_TITLE}>
                   {paid.entries.map((e) => {
-                    const verb = e.kind === 'income' ? 'Received' : 'Paid';
+                    const verb = e.kind === 'income' ? tr('Received', 'Recibido') : tr('Paid', 'Pagado');
                     const where = e.toAccountName ? `${e.accountName} → ${e.toAccountName}` : e.accountName;
                     const due = e.dueDate !== e.paidDate ? PAID_DUE(formatShortDate(e.dueDate)) : null;
                     const amount = formatCents(e.amountCents, e.currency, { sign: 'always' });
                     return (
                       <li key={e.key}>
                         <button type="button" className="paid-row" data-testid="paid-row" onClick={() => ui.openAdd({ editId: e.tx.id })}
-                          aria-label={`${e.name}. ${verb} ${formatShortDate(e.paidDate)}${due ? `, ${due}` : ''}. ${amount}, ${where}. ${e.statusLabel}. Open the transaction.`}>
+                          aria-label={tr(`${e.name}. ${verb} ${formatShortDate(e.paidDate)}${due ? `, ${due}` : ''}. ${amount}, ${where}. ${e.statusLabel}. Open the transaction.`, `${e.name}. ${verb} ${formatShortDate(e.paidDate)}${due ? `, ${due}` : ''}. ${amount}, ${where}. ${e.statusLabel}. Abrir el movimiento.`)}>
                           <span className={`cat-icon paid-icon ${e.kind === 'income' ? 'inflow' : ''}`} aria-hidden>{e.kind === 'income' ? <ArrowDownLeft size={14} /> : e.toAccountName ? <ArrowLeftRight size={14} /> : <ArrowUpRight size={14} />}</span>
                           <span className="paid-main">
                             <span className="title">{e.name}</span>
@@ -508,23 +507,23 @@ export function Planning() {
       <div className="item-row">
         <Tile r={r} isIncome={isIncome} />
         <div>
-          <div className="title" style={{ fontWeight: 500 }}>{r.name} {r.paused && <span className="badge">Paused</span>}</div>
-          <div className="hint">{describeSchedule(r.schedule)}{effective && !r.paused ? <> · <span className="nowrap">next {formatShortDate(effective)}</span> <span className="h14-rel nowrap" data-testid="item-next-when">· {relativeDay(effective, today)}</span></> : ''}</div>
+          <div className="title" style={{ fontWeight: 500 }}>{r.name} {r.paused && <span className="badge">{tr('Paused', 'En pausa')}</span>}</div>
+          <div className="hint">{describeSchedule(r.schedule)}{effective && !r.paused ? <> · <span className="nowrap">{tr(`next ${formatShortDate(effective)}`, `próximo: ${formatShortDate(effective)}`)}</span> <span className="h14-rel nowrap" data-testid="item-next-when">· {relativeDay(effective, today)}</span></> : ''}</div>
           {view.kind === 'estimate' && <div className="hint" data-testid="estimate-note">{estimateNote(view, (c) => formatCents(c, cur))}</div>}
         </div>
         <div>
           <div className="amt num">{amountLabel(view)}</div>
           <div className="actions">
-            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={`Edit ${r.name}`} title="Edit" onClick={() => setEdit({ item: r, kind: r.kind })}><Pencil size={14} /></button>
-            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={r.paused ? `Resume ${r.name}` : `Pause ${r.name}`} title={r.paused ? 'Resume' : 'Pause'} onClick={() => void run((ctx) => setRecurringPaused(ctx, r.id, !r.paused))}>{r.paused ? <Play size={14} /> : <Pause size={14} />}</button>
+            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={tr(`Edit ${r.name}`, `Editar ${r.name}`)} title={tr('Edit', 'Editar')} onClick={() => setEdit({ item: r, kind: r.kind })}><Pencil size={14} /></button>
+            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={r.paused ? tr(`Resume ${r.name}`, `Reanudar ${r.name}`) : tr(`Pause ${r.name}`, `Pausar ${r.name}`)} title={r.paused ? tr('Resume', 'Reanudar') : tr('Pause', 'Pausar')} onClick={() => void run((ctx) => setRecurringPaused(ctx, r.id, !r.paused))}>{r.paused ? <Play size={14} /> : <Pause size={14} />}</button>
             <button
               className="icon-btn"
               style={{ width: 28, height: 28 }}
-              aria-label={`Delete ${r.name}`}
-              title="Delete"
+              aria-label={tr(`Delete ${r.name}`, `Eliminar ${r.name}`)}
+              title={tr('Delete', 'Eliminar')}
               onClick={async () => {
-                const res = await run((ctx) => deleteRecurring(ctx, r.id), { undoLabel: `Deleted ${r.name}` });
-                if (res.ok) toast({ message: `${r.name} deleted. Past transactions are kept.`, action: { label: 'Undo', run: () => void store.undo() } });
+                const res = await run((ctx) => deleteRecurring(ctx, r.id), { undoLabel: tr(`Deleted ${r.name}`, `Se eliminó ${r.name}`) });
+                if (res.ok) toast({ message: tr(`${r.name} deleted. Past transactions are kept.`, `${r.name} eliminado. Los movimientos anteriores se conservan.`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
               }}
             >
               <Trash2 size={14} />
@@ -537,9 +536,9 @@ export function Planning() {
 
   /** Same estimate treatment as Upcoming: ≈ before the amount the forecast actually uses. */
   function amountLabel(v: RecurringAmountView) {
-    if (v.kind === 'unknown') return <span className="faint">Amount unknown</span>;
-    if (v.kind === 'card_full_balance') return <span className="muted">Full balance</span>;
-    return <>{v.kind === 'estimate' && <span className="approx" aria-label="about">≈</span>}<Money cents={v.forecastCents} currency={cur} /></>;
+    if (v.kind === 'unknown') return <span className="faint">{tr('Amount unknown', 'Monto desconocido')}</span>;
+    if (v.kind === 'card_full_balance') return <span className="muted">{tr('Full balance', 'Saldo total')}</span>;
+    return <>{v.kind === 'estimate' && <span className="approx" aria-label={tr('about', 'aprox.')}>≈</span>}<Money cents={v.forecastCents} currency={cur} /></>;
   }
 }
 
@@ -607,14 +606,14 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const save = async () => {
     const e: Record<string, string> = {};
     const cents = parseAmountInput(amount, cur);
-    if ((amountType === 'fixed' || amountType === 'variable') && (cents === null || cents <= 0)) e.amount = 'Enter an amount.';
-    if (!date && freq !== 'twice') e.date = 'Choose a date.';
+    if ((amountType === 'fixed' || amountType === 'variable') && (cents === null || cents <= 0)) e.amount = tr('Enter an amount.', 'Escribe un monto.');
+    if (!date && freq !== 'twice') e.date = tr('Choose a date.', 'Elige una fecha.');
     setErrors(e);
     if (Object.keys(e).length) return;
     const schedule: Schedule = draftSchedule()!;
     const amt: RecurringAmount = amountType === 'fixed' || amountType === 'variable' ? { type: amountType, cents: cents! } : { type: amountType };
     const input: RecurringInput = {
-      name: name.trim() || (kind === 'income' ? 'Income' : 'Bill'),
+      name: name.trim() || (kind === 'income' ? tr('Income', 'Ingreso') : tr('Bill', 'Factura')),
       kind, accountId, ...(isTransfer && toAccountId ? { toAccountId } : {}), categoryId: isTransfer ? null : categoryId, schedule, amount: amt, weekendRule,
       ...(endDate ? { endDate } : {}),
     };
@@ -630,9 +629,9 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
     else onClose();
   };
 
-  const title = proposal ? SCHEDULE_PROPOSAL_UI.title : item ? `Edit ${item.name}` : once ? 'Planned expense' : kind === 'income' ? 'Add income' : isTransfer ? 'Add transfer or savings' : 'Add bill or subscription';
+  const title = proposal ? SCHEDULE_PROPOSAL_UI.title : item ? tr(`Edit ${item.name}`, `Editar ${item.name}`) : once ? tr('Planned expense', 'Gasto planeado') : kind === 'income' ? tr('Add income', 'Agregar ingreso') : isTransfer ? tr('Add transfer or savings', 'Agregar transferencia o ahorro') : tr('Add bill or subscription', 'Agregar factura o suscripción');
   return (
-    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()} data-testid="recurring-save">Save</button></>}>
+    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="recurring-save">{tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         {proposal && (
           <div className="callout" data-testid="proposal-intro">
@@ -641,84 +640,84 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
           </div>
         )}
         {!item && !once && kind !== 'income' && (
-          <Segmented label="Kind" value={kind} block onChange={(k) => { setKind(k); if (k !== 'transfer' && k !== 'savings' && amountType === 'card_full_balance') setAmountType('fixed'); }}
-            options={isTransfer ? [{ value: 'savings', label: 'Savings' }, { value: 'transfer', label: 'Transfer / card payment' }] : [{ value: 'bill', label: 'Bill' }, { value: 'subscription', label: 'Subscription' }]} />
+          <Segmented label={tr('Kind', 'Tipo')} value={kind} block onChange={(k) => { setKind(k); if (k !== 'transfer' && k !== 'savings' && amountType === 'card_full_balance') setAmountType('fixed'); }}
+            options={isTransfer ? [{ value: 'savings', label: tr('Savings', 'Ahorro') }, { value: 'transfer', label: tr('Transfer / card payment', 'Transferencia / pago de tarjeta') }] : [{ value: 'bill', label: tr('Bill', 'Factura') }, { value: 'subscription', label: tr('Subscription', 'Suscripción') }]} />
         )}
         <div className="form-grid">
-          <Field label="Name" className="full" error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === 'income' ? 'e.g. Paycheck, Acme' : isTransfer ? 'e.g. Savings, Card payment' : 'e.g. Rent, Phone'} autoFocus />}</Field>
-          <Field label={kind === 'income' ? 'Paid into' : isTransfer ? 'From account' : 'Paid from'} error={errors.accountId}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
+          <Field label={tr('Name', 'Nombre')} className="full" error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === 'income' ? tr('e.g. Paycheck, Acme', 'p. ej. Sueldo, Acme') : isTransfer ? tr('e.g. Savings, Card payment', 'p. ej. Ahorro, Pago de tarjeta') : tr('e.g. Rent, Phone', 'p. ej. Renta, Teléfono')} autoFocus />}</Field>
+          <Field label={kind === 'income' ? tr('Paid into', 'Se deposita en') : isTransfer ? tr('From account', 'Desde la cuenta') : tr('Paid from', 'Se paga desde')} error={errors.accountId}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
           {isTransfer ? (
-            <Field label="To account" error={errors.toAccountId}>
+            <Field label={tr('To account', 'A la cuenta')} error={errors.toAccountId}>
               {(id) => (
                 <select id={id} className="select" value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>
-                  <option value="">Choose…</option>
+                  <option value="">{tr('Choose…', 'Elegir…')}</option>
                   {data.accounts.filter((a) => !a.archived && a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               )}
             </Field>
           ) : (
-            <Field label="Category">{(id) => <CategorySelect id={id} value={categoryId} onChange={setCategoryId} kind={kind === 'income' ? 'income' : 'expense'} />}</Field>
+            <Field label={tr('Category', 'Categoría')}>{(id) => <CategorySelect id={id} value={categoryId} onChange={setCategoryId} kind={kind === 'income' ? 'income' : 'expense'} />}</Field>
           )}
-          <Field label="Amount" className="full" error={errors.amount}>
+          <Field label={tr('Amount', 'Monto')} className="full" error={errors.amount}>
             {() => (
               <div className="stack" style={{ gap: 10 }}>
-                <Segmented label="Amount type" value={amountType} onChange={setAmountType} options={[
-                  { value: 'fixed', label: 'Same every time' },
-                  { value: 'variable', label: 'Varies (estimate)' },
-                  ...(kind === 'income' ? [{ value: 'unknown' as const, label: "Don't know" }] : []),
-                  ...(isTransfer && toAccount?.type === 'credit_card' ? [{ value: 'card_full_balance' as const, label: 'Full card balance' }] : []),
+                <Segmented label={tr('Amount type', 'Tipo de monto')} value={amountType} onChange={setAmountType} options={[
+                  { value: 'fixed', label: tr('Same every time', 'Siempre igual') },
+                  { value: 'variable', label: tr('Varies (estimate)', 'Varía (estimado)') },
+                  ...(kind === 'income' ? [{ value: 'unknown' as const, label: tr('Don\'t know', 'No lo sé') }] : []),
+                  ...(isTransfer && toAccount?.type === 'credit_card' ? [{ value: 'card_full_balance' as const, label: tr('Full card balance', 'Saldo total de la tarjeta') }] : []),
                 ]} />
-                {(amountType === 'fixed' || amountType === 'variable') && <AmountInput value={amount} onChange={setAmount} currency={cur} aria-label="Amount" />}
+                {(amountType === 'fixed' || amountType === 'variable') && <AmountInput value={amount} onChange={setAmount} currency={cur} aria-label={tr('Amount', 'Monto')} />}
                 <div className="hint">
-                  {amountType === 'variable' && 'Uses your estimate until there is history, then the average of the last 3 payments. Shown as estimated.'}
-                  {amountType === 'unknown' && 'Counts as $0 and is flagged until you add an amount. Clarity never invents income.'}
-                  {amountType === 'card_full_balance' && 'Pays whatever the card owes on that day, based on your recorded card balance.'}
+                  {amountType === 'variable' && tr('Uses your estimate until there is history, then the average of the last 3 payments. Shown as estimated.', 'Usa tu estimado hasta que haya historial; luego, el promedio de los últimos 3 pagos. Se muestra como estimado.')}
+                  {amountType === 'unknown' && tr('Counts as $0 and is flagged until you add an amount. Clarity never invents income.', 'Cuenta como $0 y queda marcado hasta que agregues un monto. Clarity nunca inventa ingresos.')}
+                  {amountType === 'card_full_balance' && tr('Pays whatever the card owes on that day, based on your recorded card balance.', 'Paga lo que deba la tarjeta ese día, según el saldo registrado de la tarjeta.')}
                 </div>
               </div>
             )}
           </Field>
           {!once && (
-            <Field label="How often" className="full">
+            <Field label={tr('How often', 'Frecuencia')} className="full">
               {(id) => (
                 <select id={id} className="select" value={freq} onChange={(e) => setFreq(e.target.value as FreqUI)}>
-                  <option value="once">One time</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="biweekly">Every 2 weeks</option>
-                  <option value="twice">Twice a month</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="yearly">Yearly</option>
+                  <option value="once">{tr('One time', 'Una vez')}</option>
+                  <option value="weekly">{tr('Weekly', 'Semanal')}</option>
+                  <option value="biweekly">{tr('Every 2 weeks', 'Cada 2 semanas')}</option>
+                  <option value="twice">{tr('Twice a month', 'Dos veces al mes')}</option>
+                  <option value="monthly">{tr('Monthly', 'Mensual')}</option>
+                  <option value="quarterly">{tr('Quarterly', 'Trimestral')}</option>
+                  <option value="yearly">{tr('Yearly', 'Anual')}</option>
                 </select>
               )}
             </Field>
           )}
           {freq === 'twice' ? (
             <>
-              <Field label="First day">{(id) => <select id={id} className="select" value={d1} onChange={(e) => setD1(e.target.value)}>{dayOptions.map((d) => <option key={d} value={d}>{d === 'last' ? 'Last day' : d}</option>)}</select>}</Field>
-              <Field label="Second day">{(id) => <select id={id} className="select" value={d2} onChange={(e) => setD2(e.target.value)}>{dayOptions.map((d) => <option key={d} value={d}>{d === 'last' ? 'Last day' : d}</option>)}</select>}</Field>
+              <Field label={tr('First day', 'Primer día')}>{(id) => <select id={id} className="select" value={d1} onChange={(e) => setD1(e.target.value)}>{dayOptions.map((d) => <option key={d} value={d}>{d === 'last' ? tr('Last day', 'Último día') : d}</option>)}</select>}</Field>
+              <Field label={tr('Second day', 'Segundo día')}>{(id) => <select id={id} className="select" value={d2} onChange={(e) => setD2(e.target.value)}>{dayOptions.map((d) => <option key={d} value={d}>{d === 'last' ? tr('Last day', 'Último día') : d}</option>)}</select>}</Field>
             </>
           ) : (
-            <Field label={freq === 'once' ? 'Date' : 'Next date'} error={errors.date}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+            <Field label={freq === 'once' ? tr('Date', 'Fecha') : tr('Next date', 'Próxima fecha')} error={errors.date}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
           )}
           {freq !== 'once' && (
-            <Field label="If it falls on a weekend">
+            <Field label={tr('If it falls on a weekend', 'Si cae en fin de semana')}>
               {(id) => (
                 <select id={id} className="select" value={weekendRule} onChange={(e) => setWeekendRule(e.target.value as WeekendRule)}>
-                  <option value="none">Keep the date</option>
-                  <option value="before">Move to Friday before</option>
-                  <option value="after">Move to Monday after</option>
+                  <option value="none">{tr('Keep the date', 'Mantener la fecha')}</option>
+                  <option value="before">{tr('Move to Friday before', 'Mover al viernes anterior')}</option>
+                  <option value="after">{tr('Move to Monday after', 'Mover al lunes siguiente')}</option>
                 </select>
               )}
             </Field>
           )}
           {(freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && (
-            <label className="check full"><input type="checkbox" checked={lastDay} onChange={(e) => setLastDay(e.target.checked)} /> Always on the last day of the month</label>
+            <label className="check full"><input type="checkbox" checked={lastDay} onChange={(e) => setLastDay(e.target.checked)} /> {tr('Always on the last day of the month', 'Siempre el último día del mes')}</label>
           )}
-          {freq !== 'once' && <Field label="Ends (optional)">{(id) => <input id={id} className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />}</Field>}
+          {freq !== 'once' && <Field label={tr('Ends (optional)', 'Termina (opcional)')}>{(id) => <input id={id} className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />}</Field>}
         </div>
-        {preview.length > 0 && <div className="hint" data-testid="schedule-preview">{kind === 'income' ? 'Next paydays' : 'Next dates'}: {preview.map((d) => formatWeekdayDate(d)).join(' · ')}</div>}
+        {preview.length > 0 && <div className="hint" data-testid="schedule-preview">{kind === 'income' ? tr('Next paydays', 'Próximos días de pago') : tr('Next dates', 'Próximas fechas')}: {preview.map((d) => formatWeekdayDate(d)).join(' · ')}</div>}
         {freq !== 'twice' && freq !== 'once' && date && !lastDay && parseISO(date).d > 28 && (freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && (
-          <div className="hint">In months without a day {parseISO(date).d}, it falls on the last day of the month.</div>
+          <div className="hint">{tr(`In months without a day ${parseISO(date).d}, it falls on the last day of the month.`, `En los meses sin día ${parseISO(date).d}, cae el último día del mes.`)}</div>
         )}
         {proposal && !nameRecognized(name, proposal) && <div className="hint" data-testid="proposal-renamed">{SCHEDULE_PROPOSAL_UI.renamed(proposal.payee)}</div>}
         {confirmNeeded && (
@@ -728,7 +727,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
           </div>
         )}
         {errors.form && <div className="error-text" role="alert" data-testid="recurring-form-error">{errors.form}</div>}
-        {planned && <button type="button" className="btn btn-secondary btn-sm" style={{ justifySelf: 'start' }} onClick={() => { onClose(); navigate('/planning'); }} data-testid="proposal-open-planning">Open Planning</button>}
+        {planned && <button type="button" className="btn btn-secondary btn-sm" style={{ justifySelf: 'start' }} onClick={() => { onClose(); navigate('/planning'); }} data-testid="proposal-open-planning">{tr('Open Planning', 'Abrir Planificación')}</button>}
       </form>
     </Dialog>
   );
@@ -747,12 +746,12 @@ function OccurrenceDialog({ occ, action, onClose }: { occ: Occurrence; action: '
     else onClose();
   };
   return (
-    <Dialog title={`${action === 'move' ? 'Move' : 'Change amount for'} ${occ.name} on ${formatShortDate(occ.date)}`} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" onClick={() => void save()}>Save</button></>}>
-      <p className="t-callout muted" style={{ marginTop: 0 }}>Only this occurrence changes. The schedule stays the same.</p>
+    <Dialog title={tr(`${action === 'move' ? 'Move' : 'Change amount for'} ${occ.name} on ${formatShortDate(occ.date)}`, `${action === 'move' ? 'Mover' : 'Cambiar el monto de'} ${occ.name} del ${formatShortDate(occ.date)}`)} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{tr('Save', 'Guardar')}</button></>}>
+      <p className="t-callout muted" style={{ marginTop: 0 }}>{tr('Only this occurrence changes. The schedule stays the same.', 'Solo cambia esta vez. La programación sigue igual.')}</p>
       {action === 'move' ? (
-        <Field label="New date" error={error}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus />}</Field>
+        <Field label={tr('New date', 'Nueva fecha')} error={error}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus />}</Field>
       ) : (
-        <Field label="Amount this time" error={error}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} autoFocus />}</Field>
+        <Field label={tr('Amount this time', 'Monto esta vez')} error={error}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} autoFocus />}</Field>
       )}
     </Dialog>
   );

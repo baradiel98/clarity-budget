@@ -1,4 +1,4 @@
-import { addDays, daysInMonth, endOfMonth, formatShortDate, isValidISO, monthNameLong, startOfMonth, toISO, weekday, type ISODate } from '@clarity/shared';
+import { addDays, daysInMonth, endOfMonth, formatShortDate, isValidISO, monthNameLong, startOfMonth, toISO, weekday, type ISODate, tr } from '@clarity/shared';
 import type { Period } from './types';
 
 /**
@@ -49,18 +49,18 @@ const num = (s: string) => NUM[s.toLowerCase()] ?? Number(s);
 
 export function monthPeriod(year: number, month: number): Period {
   const from = toISO(year, month, 1);
-  return { from, to: endOfMonth(from), label: `${monthNameLong(month)} ${year}` };
+  return { from, to: endOfMonth(from), label: tr(`${monthNameLong(month)} ${year}`, `${monthNameLong(month)} de ${year}`) };
 }
 export function dayPeriod(date: ISODate): Period {
-  return { from: date, to: date, label: `${formatShortDate(date)}, ${y(date)}` };
+  return { from: date, to: date, label: tr(`${formatShortDate(date)}, ${y(date)}`, `${formatShortDate(date)} de ${y(date)}`) };
 }
 export function rangePeriod(from: ISODate, to: ISODate): Period {
   if (from === to) return dayPeriod(from);
   const sameYear = y(from) === y(to);
   if (sameYear && from === startOfMonth(from) && to === endOfMonth(from)) return monthPeriod(y(from), m(from));
-  if (sameYear && m(from) === m(to)) return { from, to, label: `${formatShortDate(from)}-${Number(to.slice(8, 10))}, ${y(to)}` };
-  if (sameYear) return { from, to, label: `${formatShortDate(from)} to ${formatShortDate(to)}, ${y(to)}` };
-  return { from, to, label: `${formatShortDate(from)}, ${y(from)} to ${formatShortDate(to)}, ${y(to)}` };
+  if (sameYear && m(from) === m(to)) return { from, to, label: tr(`${formatShortDate(from)}-${Number(to.slice(8, 10))}, ${y(to)}`, `del ${Number(from.slice(8, 10))} al ${formatShortDate(to)} de ${y(to)}`) };
+  if (sameYear) return { from, to, label: tr(`${formatShortDate(from)} to ${formatShortDate(to)}, ${y(to)}`, `del ${formatShortDate(from)} al ${formatShortDate(to)} de ${y(to)}`) };
+  return { from, to, label: tr(`${formatShortDate(from)}, ${y(from)} to ${formatShortDate(to)}, ${y(to)}`, `del ${formatShortDate(from)} de ${y(from)} al ${formatShortDate(to)} de ${y(to)}`) };
 }
 
 /** Monday of the week containing `d`. */

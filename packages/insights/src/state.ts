@@ -1,3 +1,4 @@
+import { tr, onLocale } from '@clarity/shared';
 import type { ID } from '@clarity/shared';
 
 /**
@@ -30,11 +31,14 @@ export interface InsightMark {
   changedFrom?: 'dismissed' | 'acknowledged';
 }
 
-export const INSIGHT_REVIEWED = 'Reviewed';
-export const INSIGHT_ACKNOWLEDGE = 'Mark as reviewed';
+const INSIGHT_REVIEWED__ = () => (tr('Reviewed', 'Revisado'));
+export let INSIGHT_REVIEWED = INSIGHT_REVIEWED__();
+const INSIGHT_ACKNOWLEDGE__ = () => (tr('Mark as reviewed', 'Marcar como revisado'));
+export let INSIGHT_ACKNOWLEDGE = INSIGHT_ACKNOWLEDGE__();
 export const INSIGHT_CHANGED = (was: 'dismissed' | 'acknowledged') =>
-  was === 'dismissed' ? 'Shown again: its evidence changed since you dismissed it.' : 'No longer marked Reviewed: its evidence changed since you reviewed it.';
-export const INSIGHT_REVIEWED_NOTE = 'Reviewed findings stay listed but aren’t counted on Home. If their evidence changes, they show as new again.';
+  was === 'dismissed' ? tr('Shown again: its evidence changed since you dismissed it.', 'Se muestra de nuevo: su evidencia cambió desde que lo descartaste.') : tr('No longer marked Reviewed: its evidence changed since you reviewed it.', 'Ya no está marcado como Revisado: su evidencia cambió desde que lo revisaste.');
+const INSIGHT_REVIEWED_NOTE__ = () => (tr('Reviewed findings stay listed but aren’t counted on Home. If their evidence changes, they show as new again.', 'Los hallazgos revisados siguen en la lista pero no se cuentan en Inicio. Si su evidencia cambia, vuelven a aparecer como nuevos.'));
+export let INSIGHT_REVIEWED_NOTE = INSIGHT_REVIEWED_NOTE__();
 
 export interface Resolved { hidden: boolean; reviewed: boolean; changedFrom?: 'dismissed' | 'acknowledged' }
 
@@ -66,8 +70,17 @@ export function mtdBand(changeCents: number, medianCents: number): number | 'new
 }
 
 /** Saved-mode wording (demo mode keeps the session wording, INSIGHTS_DISMISS_NOTE). */
-export const INSIGHT_DISMISS_NOTE_SAVED = 'Dismissing hides a finding until its evidence changes; marking it as reviewed keeps it listed. Neither deletes a transaction or changes any figure.';
+const INSIGHT_DISMISS_NOTE_SAVED__ = () => (tr('Dismissing hides a finding until its evidence changes; marking it as reviewed keeps it listed. Neither deletes a transaction or changes any figure.', 'Descartar oculta un hallazgo hasta que cambie su evidencia; marcarlo como revisado lo mantiene en la lista. Ninguna de las dos opciones elimina un movimiento ni cambia una cifra.'));
+export let INSIGHT_DISMISS_NOTE_SAVED = INSIGHT_DISMISS_NOTE_SAVED__();
 export const INSIGHT_TOAST = (title: string, action: 'dismissed' | 'acknowledged', saved: boolean) =>
   action === 'acknowledged'
-    ? `${title} marked as reviewed${saved ? '' : ' for this session'}. Nothing was deleted or changed.`
-    : `${title} dismissed ${saved ? 'until its evidence changes' : 'for this session'}. Nothing was deleted or changed.`;
+    ? tr(`${title} marked as reviewed${saved ? '' : ' for this session'}. Nothing was deleted or changed.`, `${title} marcado como revisado${saved ? '' : ' para esta sesión'}. No se eliminó ni cambió nada.`)
+    : tr(`${title} dismissed ${saved ? 'until its evidence changes' : 'for this session'}. Nothing was deleted or changed.`, `${title} descartado ${saved ? 'hasta que cambie su evidencia' : 'para esta sesión'}. No se eliminó ni cambió nada.`);
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  INSIGHT_REVIEWED = INSIGHT_REVIEWED__();
+  INSIGHT_ACKNOWLEDGE = INSIGHT_ACKNOWLEDGE__();
+  INSIGHT_REVIEWED_NOTE = INSIGHT_REVIEWED_NOTE__();
+  INSIGHT_DISMISS_NOTE_SAVED = INSIGHT_DISMISS_NOTE_SAVED__();
+});

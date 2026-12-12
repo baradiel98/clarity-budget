@@ -1,4 +1,4 @@
-import { formatCents, formatShortDate, formatWeekdayDate, LEDGER_BASIS, type CurrencyCode, type ID, type ISODate } from '@clarity/shared';
+import { formatCents, formatShortDate, formatWeekdayDate, LEDGER_BASIS, type CurrencyCode, type ID, type ISODate, tr, onLocale } from '@clarity/shared';
 import type { DailyLedger, LedgerDay, LedgerEntry } from '@clarity/engine';
 
 /**
@@ -12,16 +12,22 @@ import type { DailyLedger, LedgerDay, LedgerEntry } from '@clarity/engine';
  * day's money going out; money coming in later that day doesn't lower it).
  */
 
-export const LOW_TITLE = 'What leads to the lowest point';
-export const LOW_SOURCE = 'From the same forecast as the schedule below: nothing is recalculated.';
-export const LOW_CARD = 'A card shows what is owed, not money you have, so it has no lowest balance to explain. Choose a cash or savings account, or all spendable cash.';
-export const LOW_NOTHING = (to: string, start: string) => `Nothing is scheduled through ${to}, so there is no lowest point to explain. The balance stays at ${start}.`;
-export const LOW_NO_DROP = (to: string, start: string) => `Nothing scheduled through ${to} takes the balance below today's ${start}, so there is no lower point to explain.`;
-export const LOW_ESTIMATES = 'Estimated amounts are Clarity’s estimates, not recorded transactions; what you actually pay or receive can differ.';
-export const LOW_ESTIMATED_INCOME = 'Planning counts estimated income (marked Estimated). Safe to Spend leaves it out, so its lowest point can be on another day or lower.';
+const LOW_TITLE__ = () => (tr('What leads to the lowest point', 'Qué lleva al punto más bajo'));
+export let LOW_TITLE = LOW_TITLE__();
+const LOW_SOURCE__ = () => (tr('From the same forecast as the schedule below: nothing is recalculated.', 'Del mismo pronóstico que la programación de abajo: no se recalcula nada.'));
+export let LOW_SOURCE = LOW_SOURCE__();
+const LOW_CARD__ = () => (tr('A card shows what is owed, not money you have, so it has no lowest balance to explain. Choose a cash or savings account, or all spendable cash.', 'Una tarjeta muestra lo que se debe, no dinero que tienes, así que no tiene un saldo mínimo que explicar. Elige una cuenta de efectivo o de ahorro, o todo el efectivo disponible.'));
+export let LOW_CARD = LOW_CARD__();
+export const LOW_NOTHING = (to: string, start: string) => tr(`Nothing is scheduled through ${to}, so there is no lowest point to explain. The balance stays at ${start}.`, `No hay nada programado hasta el ${to}, así que no hay punto más bajo que explicar. El saldo se queda en ${start}.`);
+export const LOW_NO_DROP = (to: string, start: string) => tr(`Nothing scheduled through ${to} takes the balance below today's ${start}, so there is no lower point to explain.`, `Nada programado hasta el ${to} baja el saldo de los ${start} de hoy, así que no hay un punto más bajo que explicar.`);
+const LOW_ESTIMATES__ = () => (tr('Estimated amounts are Clarity’s estimates, not recorded transactions; what you actually pay or receive can differ.', 'Los montos estimados son estimados de Clarity, no movimientos registrados; lo que realmente pagues o recibas puede variar.'));
+export let LOW_ESTIMATES = LOW_ESTIMATES__();
+const LOW_ESTIMATED_INCOME__ = () => (tr('Planning counts estimated income (marked Estimated). Safe to Spend leaves it out, so its lowest point can be on another day or lower.', 'Planificación cuenta los ingresos estimados (marcados como Estimado). Disponible para gastar los deja fuera, así que su punto más bajo puede ser otro día o más bajo.'));
+export let LOW_ESTIMATED_INCOME = LOW_ESTIMATED_INCOME__();
 /** Where a scheduled contributor comes from; its name only when it differs from the item's label. */
-export const LOW_SCHEDULED_SOURCE = (name: string, label: string, due: string) => (name === label ? `Scheduled item, due ${due}` : `Scheduled item “${name}”, due ${due}`);
-export const LOW_START_RECORDED = 'Today’s start already includes every transaction you’ve recorded through today, pending ones too.';
+export const LOW_SCHEDULED_SOURCE = (name: string, label: string, due: string) => (name === label ? tr(`Scheduled item, due ${due}`, `Elemento programado, vence el ${due}`) : tr(`Scheduled item “${name}”, due ${due}`, `Elemento programado “${name}”, vence el ${due}`));
+const LOW_START_RECORDED__ = () => (tr('Today’s start already includes every transaction you’ve recorded through today, pending ones too.', 'El saldo inicial de hoy ya incluye cada movimiento que registraste hasta hoy, también los pendientes.'));
+export let LOW_START_RECORDED = LOW_START_RECORDED__();
 
 export interface LowPointContributor {
   key: string;
@@ -113,12 +119,12 @@ export function buildLowPointExplanation(ledger: DailyLedger, scopeName: string)
   const dateText = formatWeekdayDate(low.date);
 
   // a word joiner keeps the minus sign with its amount when the sentence wraps ("−" and "$" may otherwise break apart)
-  const describe = (c: LowPointContributor) => `${c.label}, ${c.deltaText.replace('−', '−\u2060')} on ${formatWeekdayDate(c.date)}${c.estimated ? ' (estimated)' : ''}`;
+  const describe = (c: LowPointContributor) => tr(`${c.label}, ${c.deltaText.replace('−', '−\u2060')} on ${formatWeekdayDate(c.date)}${c.estimated ? ' (estimated)' : ''}`, `${c.label}, ${c.deltaText.replace('−', '−\u2060')} el ${formatWeekdayDate(c.date)}${c.estimated ? ' (estimado)' : ''}`);
   const out = contributors.filter((c) => c.deltaCents < 0).sort((a, b) => a.deltaCents - b.deltaCents || (a.date < b.date ? -1 : 1)).slice(0, 3);
   const into = contributors.filter((c) => c.deltaCents > 0).sort((a, b) => b.deltaCents - a.deltaCents || (a.date < b.date ? -1 : 1)).slice(0, 2);
   const largest: string[] = [];
-  if (out.length) largest.push(`The largest amounts going out before then: ${out.map(describe).join('; ')}.`);
-  if (into.length) largest.push(`The largest amounts coming in before then: ${into.map(describe).join('; ')}.`);
+  if (out.length) largest.push(tr(`The largest amounts going out before then: ${out.map(describe).join('; ')}.`, `Las salidas más grandes antes de esa fecha: ${out.map(describe).join('; ')}.`));
+  if (into.length) largest.push(tr(`The largest amounts coming in before then: ${into.map(describe).join('; ')}.`, `Las entradas más grandes antes de esa fecha: ${into.map(describe).join('; ')}.`));
 
   const notes: string[] = [LOW_START_RECORDED];
   if (contributors.some((c) => c.estimated)) notes.push(LOW_ESTIMATES);
@@ -128,7 +134,7 @@ export function buildLowPointExplanation(ledger: DailyLedger, scopeName: string)
     ...base,
     low: {
       date: low.date, dateText, cents: low.lowCents, text: lowText, shortfall,
-      headline: shortfall ? `Projected to be ${formatCents(-low.lowCents, cur)} below zero on ${dateText}` : `Lowest projected balance: ${lowText} on ${dateText}`,
+      headline: shortfall ? tr(`Projected to be ${formatCents(-low.lowCents, cur)} below zero on ${dateText}`, `Se proyecta ${formatCents(-low.lowCents, cur)} por debajo de cero el ${dateText}`) : tr(`Lowest projected balance: ${lowText} on ${dateText}`, `Saldo proyectado más bajo: ${lowText} el ${dateText}`),
     },
     contributors,
     largest,
@@ -137,3 +143,13 @@ export function buildLowPointExplanation(ledger: DailyLedger, scopeName: string)
     days: [...new Set(contributors.map((c) => c.date))],
   };
 }
+
+// Phase 20b: module-level wording follows the current language (ES module live bindings, as in terms.ts)
+onLocale(() => {
+  LOW_TITLE = LOW_TITLE__();
+  LOW_SOURCE = LOW_SOURCE__();
+  LOW_CARD = LOW_CARD__();
+  LOW_ESTIMATES = LOW_ESTIMATES__();
+  LOW_ESTIMATED_INCOME = LOW_ESTIMATED_INCOME__();
+  LOW_START_RECORDED = LOW_START_RECORDED__();
+});

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Forecast, ForecastEvent } from '@clarity/engine';
-import { formatCents, formatShortDate, formatWeekdayDate, type Cents, type ISODate } from '@clarity/shared';
+import { formatCents, formatShortDate, formatWeekdayDate, type Cents, type ISODate, tr } from '@clarity/shared';
 
 interface Point {
   date: ISODate;
@@ -108,7 +108,7 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
    */
   const lowLabel = useMemo(() => {
     if (!geo || !lowP) return null;
-    const text = `Lowest ${fmt(lowP.low)}`;
+    const text = tr(`Lowest ${fmt(lowP.low)}`, `Más bajo ${fmt(lowP.low)}`);
     const w = textWidth(text, 600) + 4; // Phase 10D: measured in the chart's own font (was a fixed 6.9 px per character for Inter)
     const fs = chartFontPx();
     const cx = geo.x(geo.lowIdx);
@@ -138,7 +138,7 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
     if (!pick) return { inPlot: false as const, text, date: lowP.date };
     return { inPlot: true as const, x: pick.x, y: pick.y, anchor: pick.anchor, text, date: lowP.date };
   }, [geo, lowP, H, width, n, points, pad.l, pad.r, pad.b, fmt]);
-  const summary = last && lowP ? `Cash from ${formatShortDate(points[0]!.date)} to ${formatShortDate(last.date)}. Projected ${fmt(last.end)} on ${formatShortDate(last.date)}. Lowest ${fmt(lowP.low)} on ${formatShortDate(lowP.date)}.` : 'Not enough data for a chart yet.';
+  const summary = last && lowP ? tr(`Cash from ${formatShortDate(points[0]!.date)} to ${formatShortDate(last.date)}. Projected ${fmt(last.end)} on ${formatShortDate(last.date)}. Lowest ${fmt(lowP.low)} on ${formatShortDate(lowP.date)}.`, `Efectivo del ${formatShortDate(points[0]!.date)} al ${formatShortDate(last.date)}. Proyectado ${fmt(last.end)} el ${formatShortDate(last.date)}. Más bajo ${fmt(lowP.low)} el ${formatShortDate(lowP.date)}.`) : tr('Not enough data for a chart yet.', 'Aún no hay datos suficientes para una gráfica.');
 
   const pick = (clientX: number) => {
     if (!geo || !box.current) return;
@@ -161,7 +161,7 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
       const anchor = px < 28 ? 'start' : px > width - 28 ? 'end' : 'middle';
       out.push({ i, x: anchor === 'start' ? pad.l : anchor === 'end' ? width - pad.r : px, text, anchor, strong });
     };
-    place(todayIdx, 'Today', true);
+    place(todayIdx, tr('Today', 'Hoy'), true);
     place(n - 1, formatShortDate(points[n - 1]!.date));
     if (meIdx > todayIdx && meIdx < n - 1) place(meIdx, formatShortDate(monthEnd));
     if (todayIdx > 3) place(0, formatShortDate(points[0]!.date));
@@ -246,27 +246,27 @@ export function ForecastChart({ history, forecast, currency, reserve, monthEnd }
       )}
       {geo && cur && cursor !== null && (
         <div className="chart-tip" style={{ left: Math.max(0, Math.min(width - 230, geo.x(cursor) - 105)) }} data-testid="chart-tip">
-          <div className="d">{formatWeekdayDate(cur.date)}{cursor === todayIdx ? ' · Today' : ''}</div>
+          <div className="d">{formatWeekdayDate(cur.date)}{cursor === todayIdx ? tr(' · Today', ' · Hoy') : ''}</div>
           <div className="b num">{fmt(cur.end)}</div>
-          <div className="e"><span>{cur.kind === 'recorded' ? 'Recorded balance' : 'Projected end of day'}</span></div>
-          {cur.low !== cur.end && <div className="e"><span>Lowest that day</span><span className="num">{fmt(cur.low)}</span></div>}
+          <div className="e"><span>{cur.kind === 'recorded' ? tr('Recorded balance', 'Saldo registrado') : tr('Projected end of day', 'Fin del día proyectado')}</span></div>
+          {cur.low !== cur.end && <div className="e"><span>{tr('Lowest that day', 'Lo más bajo ese día')}</span><span className="num">{fmt(cur.low)}</span></div>}
           {cur.events.slice(0, 5).map((e) => (
             <div key={e.id} className="e">
-              <span>{e.label}{e.estimated ? ' (estimated)' : ''}{e.source === 'overdue' ? ' (overdue)' : ''}</span>
+              <span>{e.label}{e.estimated ? tr(' (estimated)', ' (estimado)') : ''}{e.source === 'overdue' ? tr(' (overdue)', ' (vencido)') : ''}</span>
               <span className={`num ${e.cashDeltaCents > 0 ? 'pos' : ''}`}>{formatCents(e.cashDeltaCents, currency, { sign: 'always' })}</span>
             </div>
           ))}
-          {cur.events.length > 5 && <div className="e"><span>{cur.events.length - 5} more</span></div>}
+          {cur.events.length > 5 && <div className="e"><span>{tr(`${cur.events.length - 5} more`, `${cur.events.length - 5} más`)}</span></div>}
         </div>
       )}
       </div>
       <div className="sr-only" aria-live="polite">{cur ? `${formatWeekdayDate(cur.date)}: ${fmt(cur.end)}${cur.events.length ? `, ${cur.events.map((e) => `${e.label} ${formatCents(e.cashDeltaCents, currency, { sign: 'always' })}`).join(', ')}` : ''}` : ''}</div>
       <div className="legend" aria-hidden>
-        {history.length > 0 && <span><i className="rec" /> Recorded</span>}
-        <span><i className="proj" /> Projected</span>
-        <span><i className="in" /> Income</span>
-        <span><i className="out" /> Bills and transfers out</span>
-        {reserve > 0 && <span><i className="proj" style={{ borderColor: 'var(--c-warning)' }} /> Reserve</span>}
+        {history.length > 0 && <span><i className="rec" /> {tr('Recorded', 'Registrado')}</span>}
+        <span><i className="proj" /> {tr('Projected', 'Proyectado')}</span>
+        <span><i className="in" /> {tr('Income', 'Ingresos')}</span>
+        <span><i className="out" /> {tr('Bills and transfers out', 'Facturas y transferencias salientes')}</span>
+        {reserve > 0 && <span><i className="proj" style={{ borderColor: 'var(--c-warning)' }} /> {tr('Reserve', 'Reserva')}</span>}
       </div>
     </div>
   );

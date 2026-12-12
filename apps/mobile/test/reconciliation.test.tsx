@@ -72,7 +72,7 @@ it('Update balance on a card in credit: shown as a credit; switching to Owed $30
   expect(ui.getByText('Confirm balance')).toBeTruthy();
   await act(async () => { fireEvent.press(ui.getByText('Owed')); });
   await act(async () => { fireEvent.changeText(ui.getByTestId('update-balance-input'), '30'); });
-  expect(ui.getByTestId('adjustment-preview').props.children.join('')).toBe('Adjustment: +$80.00 to the amount owed');
+  expect([ui.getByTestId('adjustment-preview').props.children].flat().join('')).toBe('Adjustment: +$80.00 to the amount owed');
   await act(async () => { fireEvent.changeText(ui.getByTestId('update-balance-input'), '-30'); });
   expect(ui.getByText('Enter the amount without a sign, then choose Owed or In credit.')).toBeTruthy();
 });

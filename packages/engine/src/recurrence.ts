@@ -10,6 +10,7 @@ import {
   type ISODate,
   type Schedule,
   type WeekendRule,
+  getLocale,
 } from '@clarity/shared';
 
 /**
@@ -89,6 +90,7 @@ export function nextScheduleDate(schedule: Schedule, from: ISODate): ISODate | n
 
 /** Human description used by both apps, e.g. "Every 2 weeks", "Monthly on the 31st (or last day)". */
 export function describeSchedule(schedule: Schedule): string {
+  if (getLocale() === 'es') return describeScheduleEs(schedule);
   const ord = (d: number | 'last'): string => {
     if (d === 'last') return 'last day';
     const s = ['th', 'st', 'nd', 'rd'];
@@ -147,3 +149,26 @@ export const annualEquivalentCents = (schedule: Schedule, cents: number): number
 };
 
 export { toDayNumber };
+
+/** Spanish (es-419) wording of describeSchedule, e.g. "Cada 2 semanas", "Mensual el día 31 (o el último día)". */
+function describeScheduleEs(schedule: Schedule): string {
+  const day = (d: number | 'last'): string => (d === 'last' ? 'el último día' : `el día ${d}`);
+  switch (schedule.freq) {
+    case 'once':
+      return 'Una vez';
+    case 'every_n_days':
+      return `Cada ${schedule.interval} días`;
+    case 'weekly':
+      return schedule.interval === 1 ? 'Semanal' : `Cada ${schedule.interval} semanas`;
+    case 'twice_monthly':
+      return `Dos veces al mes (${schedule.day1 === 'last' ? 'último día' : `día ${schedule.day1}`} y ${schedule.day2 === 'last' ? 'último día' : `día ${schedule.day2}`})`;
+    case 'monthly': {
+      const when = day(schedule.day);
+      const clampNote = typeof schedule.day === 'number' && schedule.day > 28 ? ' (o el último día)' : '';
+      if (schedule.interval === 1) return `Mensual ${when}${clampNote}`;
+      if (schedule.interval === 3) return `Trimestral ${when}${clampNote}`;
+      if (schedule.interval === 12) return `Anual ${when}${clampNote}`;
+      return `Cada ${schedule.interval} meses ${when}${clampNote}`;
+    }
+  }
+}

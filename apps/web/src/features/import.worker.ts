@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { buildPreview, csvParser, guessMapping, nonBlankRowCount, suggestSignConvention, type ImportSettings, type PreviewContext, type RawTable } from '@clarity/import';
-import type { Account } from '@clarity/shared';
+import { setLocale, tr, type Account, type Locale } from '@clarity/shared';
 
 /** Statement parsing runs here, off the main thread. Nothing is sent over the network. */
 let table: RawTable | null = null;
@@ -10,8 +10,9 @@ type Msg =
   | { id: number; type: 'sign'; settings: Omit<ImportSettings, 'signConvention'>; account: Account }
   | { id: number; type: 'preview'; settings: ImportSettings; ctx: PreviewContext };
 
-self.onmessage = (e: MessageEvent<Msg>) => {
+self.onmessage = (e: MessageEvent<Msg & { locale?: Locale }>) => {
   const m = e.data;
+  if (m.locale === 'en' || m.locale === 'es') setLocale(m.locale);
   try {
     if (m.type === 'analyze') {
       table = csvParser.parse(m.text);
@@ -23,6 +24,6 @@ self.onmessage = (e: MessageEvent<Msg>) => {
       self.postMessage({ id: m.id, ok: true, result: buildPreview(table!, m.settings, m.ctx) });
     }
   } catch (err) {
-    self.postMessage({ id: m.id, ok: false, error: err instanceof Error ? err.message : 'Could not read this file.' });
+    self.postMessage({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr('Could not read this file.', 'No se pudo leer este archivo.') });
   }
 };

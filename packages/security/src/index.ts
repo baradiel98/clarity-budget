@@ -5,3 +5,4 @@ export * from './records';
 export * from './backup';
 export * from './passphrase';
 export * from './vectors';
+export * from './language';

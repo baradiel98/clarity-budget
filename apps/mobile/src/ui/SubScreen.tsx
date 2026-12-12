@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { TERMS } from '@clarity/shared';
+import { TERMS, tr } from '@clarity/shared';
 import { Pressable } from 'react-native';
 import { Screen } from './Screen';
 import { T } from './Text';
@@ -15,9 +15,9 @@ export function SubScreen({ title, children, backLabel = TERMS.tabs.more }: { ti
   const { c } = useTheme();
   return (
     <Screen tabBar={false}>
-      <Pressable accessibilityRole="button" accessibilityLabel={backLabel ? `Back to ${backLabel}` : 'Back'} onPress={() => router.back()} hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -6 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={backLabel ? tr(`Back to ${backLabel}`, `Volver a ${backLabel}`) : tr('Back', 'Atrás')} onPress={() => router.back()} hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -6 }}>
         <ChevronLeft size={24} color={c.accent} />
-        <T color="accent">{backLabel ?? 'Back'}</T>
+        <T color="accent">{backLabel ?? tr('Back', 'Atrás')}</T>
       </Pressable>
       <T variant="title1" accessibilityRole="header">{title}</T>
       {children}

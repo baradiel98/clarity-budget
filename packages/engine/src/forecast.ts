@@ -8,8 +8,7 @@ import {
   type ISODate,
   type OccurrenceException,
   type RecurringItem,
-  type Transaction,
-} from '@clarity/shared';
+  type Transaction, tr } from '@clarity/shared';
 import { accountBalance, buildTransferIndex, cardPaymentsInTransit, isCardPaymentInTransit, isCashAccount, isPendingCredit, pendingCreditTotal } from './balances';
 import { expandOccurrences, OVERDUE_LOOKBACK_DAYS, type Occurrence } from './occurrences';
 
@@ -304,7 +303,7 @@ export function buildForecast(input: ForecastInput): Forecast {
     // Phase 4A.5.6: a future-dated credit still marked pending isn't counted until it is posted. Phase 4A.5.15: except
     // the card side of a card payment from another account: it moves with its sending leg, counted once.
     if (isPendingCredit(t) && !isCardPaymentInTransit(acct, t, transactions, transferIx)) {
-      excluded.push({ id: `tx:${t.id}`, date: t.date, label: t.merchant || 'Pending credit', source: 'scheduled_tx', legs: [], cashDeltaCents: 0, txId: t.id, estimated: false, excluded: 'pending_credit' });
+      excluded.push({ id: `tx:${t.id}`, date: t.date, label: t.merchant || tr('Pending credit', 'Abono pendiente'), source: 'scheduled_tx', legs: [], cashDeltaCents: 0, txId: t.id, estimated: false, excluded: 'pending_credit' });
       continue;
     }
     if (t.transferGroupId) {
@@ -321,7 +320,7 @@ export function buildForecast(input: ForecastInput): Forecast {
     const ev: ForecastEvent = {
       id: `tx:${t.id}`,
       date: t.date,
-      label: t.merchant || 'Planned transaction',
+      label: t.merchant || tr('Planned transaction', 'Movimiento planeado'),
       source: 'scheduled_tx',
       legs: [{ accountId: t.accountId, deltaCents: t.amountCents }],
       cashDeltaCents: 0,
@@ -369,7 +368,7 @@ export function buildForecast(input: ForecastInput): Forecast {
     if (a.type === 'credit_card' || a.currency !== baseCurrency) continue;
     if (a.spendable && !a.archived) continue; // counted directly as spendable money
     if ((balances.get(a.id) ?? 0) >= 0) continue;
-    push({ id: `overdrawn:${a.id}`, date: today, label: `${a.name}${a.archived ? ' (archived)' : ''} overdrawn balance`, source: 'archived_balance', legs: [], cashDeltaCents: 0, estimated: false });
+    push({ id: `overdrawn:${a.id}`, date: today, label: tr(`${a.name}${a.archived ? ' (archived)' : ''} overdrawn balance`, `Saldo negativo de ${a.name}${a.archived ? ' (archivada)' : ''}`), source: 'archived_balance', legs: [], cashDeltaCents: 0, estimated: false });
   }
 
   // 3) Hypothetical purchases ("Can I afford this?") — never stored.
