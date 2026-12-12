@@ -1905,6 +1905,18 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **Tests added/changed:** ask `spanish.test.ts` (6) + Spanish claims in `integrity.test.ts`; capture `spanish.test.ts`
   (5); data Spanish undo text in `statement-matching`/`transfer-settlement`; mobile `spanish-scan.test.tsx` (34);
   mobile `reconciliation.test.tsx` reads the preview as one string or pieces (same expected text).
+- **[Verified] Full runs (2026-12-12):** vitest 1,459 passed (1 skipped); mobile jest 66 suites / 360 tests; root and
+  web typechecks, lint, landing typecheck clean; web Playwright 549 passed, 10 skipped, 2 failed → both reran green:
+  phase4b4 (a real regression, fixed: see below) and phase3c test 9 (the known `tabLabelWorstContrast` issue recorded
+  under Phase 19l, 1 in 6 alone; not caused by 20b). Mobile `expo export` not run for 20b. Commits e29b24b + the
+  catch-up space fix; local tag `p20b-complete`.
+- **[Mistake, do not repeat] Web typecheck skipped:** I ran only the root `npm run typecheck`, which does NOT cover
+  `apps/web/src` (already recorded above). A live-constant conversion turned `KINDS` (Add Transaction type options) into a
+  function while the JSX still passed `KINDS`: Vite built it, and pressing N crashed with "t.map is not a function".
+  Always run `npm run typecheck -w @clarity/web` too.
+- **[Mistake, do not repeat] Lost JSX spaces:** the string-extraction tool trimmed JSX text, so `<span> · N past due`
+  became `{tr('· N past due')}` ("Electricity· 2 past due"). Keep a leading space inside both strings (or as JSX text
+  before `{tr(`). A whole-diff scan found no other case.
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
