@@ -1986,6 +1986,10 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   (offset 122.52) 2.5 s after opening, drawn 0.15 s / 0.4 s / 1.3 s after scrolling to it (41.31 / 5.73 / 0). Web tsc,
   eslint; phase21 7/7 (2 new: waits with no animation below the fold, runs `g-sweep` once scrolled to, stays finished;
   on-screen hero meter animates at once; reduced motion marks nothing).
+- **[Verified] Full web Playwright (2026-12-12):** 558 passed, 10 skipped, 0 failed (the known flaky phase3c test 9 passed
+  this run). Deployed at the owner's "Push" (`eefb365..4461ccb`) while that run was a quarter done; production served
+  `4461ccb` ~1.5 min later, and on it the Reports gauges waited with no animation below the fold and ran `g-sweep` once
+  scrolled to (phone width, sample data, no page errors).
 - **[Needs verification]** Real devices (measureInWindow timing during fast flings on iOS/Android); Safari.
 
 ## Queued owner requests (2026-12-06)
