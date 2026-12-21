@@ -32,12 +32,13 @@ test('Budget › this month’s pace: chart, flag and sentence before the budget
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('Transactions › the category as a pill on phones and in the desktop table (body-colour text)', async ({ page }) => {
+test('Transactions › the category as a dot and its name on phones and in the desktop table', async ({ page }) => {
   await sample(page);
   await go(page, '/transactions');
   const pill = page.locator('.tx-l2 .h12-pill').first();
   await expect(pill).toBeVisible();
-  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)'); // Phase 17 body text #0B1220
+  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(74, 83, 99)'); // Phase 23: the quiet second line, #4A5363, 7.7:1 on white; the colour is on the dot
+  expect(await pill.evaluate((e) => getComputedStyle(e, '::before').backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
   expect(await pill.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)'); // Phase 17: a dot and the name, no filled pill
   await page.setViewportSize({ width: 1440, height: 900 });
   const cell = page.locator('table.data td.col-cat .h12-pill').filter({ hasText: 'Groceries' }).first();

@@ -88,7 +88,7 @@ export const TERMS_ES: TermsDict = {
     confirmed: (i) => (i ? 'Registrado como recibido.' : 'Registrado como pagado.'),
     skipped: () => 'Omitido. No se cuenta.',
   },
-  UPCOMING_NOTE: 'Nada de esto queda registrado hasta que lo registres o lo marques como pagado. Los montos estimados (≈) pueden cambiar.',
+  UPCOMING_NOTE: 'Elige un elemento para marcarlo como pagado o registrarlo. Nada de esto queda registrado hasta que lo hagas. Los montos estimados (≈) pueden cambiar.',
   UPCOMING_LATER_TITLE: 'Más adelante · también se cuenta en Disponible para gastar',
   BALANCE_ENTRY_HINT:
     'Ingresa el saldo procesado (confirmado) que muestra tu banco ahora mismo, sin movimientos pendientes. Si la cuenta está sobregirada, escribe un signo menos (por ejemplo -50.00). Todo lo que registres después con fecha de hoy o posterior se suma a ese saldo; si algo con fecha de hoy ya está en este saldo, marca “Ya incluido” al registrarlo.',

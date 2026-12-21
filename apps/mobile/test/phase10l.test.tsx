@@ -50,35 +50,30 @@ const actions = () => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); tabBar.show(); });
 
 describe('Home', () => {
-  it('the runway (Phase 11B: moved to Planning, Cash over time): described in words; 4 paydays above the line, 9 bills and transfers below; the low ring', async () => {
-    const home = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(home.queryByTestId('runway-pic', { includeHiddenElements: true })).toBeNull();
-    await home.unmount();
-    const ui = await render(<ToastProvider><Planning /></ToastProvider>);
-    expect(within(ui.getByTestId('cash-outlook')).getByTestId('runway-pic')).toBeTruthy();
-    expect(ui.getByTestId('runway-pic').props.accessibilityLabel).toBe('From today to Dec 31: 4 paydays and 9 bills or transfers; lowest $2,621.42 on Dec 1.');
-    expect(ui.getAllByTestId('runway-in')).toHaveLength(4);
-    expect(ui.getAllByTestId('runway-out')).toHaveLength(9);
-    // Dec 1 is 18 of 48 days along = 37.5%
-    expect([ui.getByTestId('runway-low').props.style].flat().find((s: any) => s && 'left' in s).left).toBe('37.5%');
+  it('the timeline (Phase 23: on Home, Safe to Spend card): described in words; 4 paydays above the line, 9 bills and transfers below; the low ring', async () => {
+    const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
+    const card = within(ui.getByTestId('sts-card'));
+    expect(card.getByTestId('timeline-pic').props.accessibilityLabel).toBe('From today to Dec 31: 4 paydays and 9 bills or transfers; lowest $2,621.42 on Dec 1.');
+    expect(ui.getAllByTestId('timeline-in')).toHaveLength(4);
+    expect(ui.getAllByTestId('timeline-out')).toHaveLength(9);
+    // Dec 1 is 18 of 48 days along = 37.5 %; on a 332 pt line inset 6: 6 + 0.375 × 320 − 10 (half the ring) = 116
+    await act(async () => { fireEvent(ui.getByTestId('timeline'), 'layout', { nativeEvent: { layout: { width: 332, height: 100 } } }); });
+    expect(ui.getByTestId('timeline-low').props.style.left).toBe(116);
+    // paydays Nov 19, Dec 3, Dec 17, Dec 31 = days 6, 20, 34, 48 of 48: 6 + 320 × d/48 − 5
+    expect(ui.getAllByTestId('timeline-in').map((x) => Math.round(x.props.style.left))).toEqual([41, 134, 228, 321]);
   });
 
-  it('Phase 11B: the bills checklist (first: Electricity, Wed, Nov 18), Accounts, the month’s budget and coloured Recent circles; This week is on Reports', async () => {
+  it('Next up (first: Electricity, Wed 18), the budgets, the bank list and its details; This week is on Reports', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(ui.getAllByTestId('upcoming-row')[0]).toHaveTextContent('ElectricityIn 5 days · Wed, Nov 18', { exact: false });
-    const accts = ui.getAllByTestId('account-row');
-    expect(accts).toHaveLength(2);
-    expect(accts[0]).toHaveTextContent('Everyday Checking$2,871.23');
-    expect(accts[1]).toHaveTextContent('Visa Card$253.41 owed');
-    expect(ui.getByTestId('home-budget-left')).toHaveTextContent('$720.75');
+    expect(ui.getAllByTestId('upcoming-row')[0]).toHaveTextContent('Wed18Electricity≈−$91.40Estimated$2,779.83', { exact: true });
+    expect(ui.getByTestId('bank-today')).toHaveTextContent('Everyday Checking$2,871.23', { exact: false });
+    expect(ui.getByTestId('bank-today')).toHaveTextContent('Visa Card$253.41 owed', { exact: false });
+    expect(ui.getByTestId('home-budget')).toHaveTextContent('$720.75 left in budgets', { exact: false });
     expect(ui.queryByTestId('week-total')).toBeNull();
-    const recent = ui.getAllByTestId('recent-row');
-    expect(bg(within(recent[0]!).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#2F6BF0'); // Whole Foods, Groceries
-    expect(bg(within(recent[1]!).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#D9307A'); // Blue Bottle Coffee, Dining out
-    // order (Budget First): Safe to Spend, Budgets, Bills and income, Accounts (with the month-end figure), Recent
+    await act(async () => { fireEvent.press(ui.getByTestId('balance-details-toggle')); });
     const json = JSON.stringify(ui.toJSON());
     const at = (id: string) => json.indexOf(`"testID":"${id}"`);
-    const seq = ['safe-to-spend', 'home-budget', 'upcoming', 'accounts-card', 'month-end', 'recent'].map(at);
+    const seq = ['safe-to-spend', 'upcoming', 'home-budget', 'bank-today', 'accounts-card', 'month-end'].map(at);
     expect(seq.every((v) => v > -1)).toBe(true);
     expect([...seq].sort((a, b) => a - b)).toEqual(seq);
     await ui.unmount();
@@ -94,25 +89,23 @@ describe('Home', () => {
 });
 
 describe('Transactions', () => {
-  it('income and spending side by side, a split bar in proportion, the net; category circles', async () => {
+  it('the month and its net, then income and spending (Phase 23); each row carries its day', async () => {
     const ui = await render(<Transactions />);
     expect(ui.getByTestId('tx-income')).toHaveTextContent('$1,860.00');
     expect(ui.getByTestId('tx-spending')).toHaveTextContent('$1,723.73');
-    expect(ui.getByTestId('tx-net')).toHaveTextContent('Net +$136.27');
-    expect([ui.getByTestId('tx-split-income', { includeHiddenElements: true }), ui.getByTestId('tx-split-spending', { includeHiddenElements: true })].map((v) => [v.props.style].flat().find((s: any) => s && 'flex' in s).flex)).toEqual([186000, 172373]);
-    expect(ui.getByTestId('tx-split', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true); // the figures say it in words
+    expect(ui.getByTestId('tx-net')).toHaveTextContent('+$136.27', { exact: true });
+    expect(ui.getByTestId('tx-summary')).toHaveTextContent('November 2026+$136.27$1,860.00 income, $1,723.73 spendingnet', { exact: true });
+    expect(ui.getAllByTestId('tx-row')[0]).toHaveTextContent('Thu12Whole FoodsGroceriesVisa Card−$64.12', { exact: true });
   });
 });
 
 describe('Budget', () => {
-  it('a ring per budget (26% for Groceries, today’s dot); Where it went after the lists, five largest then 2 more', async () => {
+  it('a bar per budget (26% for Groceries, today at 43%); Where it went after the lists, five largest then 2 more', async () => {
     const ui = await render(<BudgetScreen />);
     expect(ui.getByTestId('budget-left')).toHaveTextContent('$720.75');
     const gro = ui.getByTestId('budget-cat_groceries');
     expect(within(gro).getByLabelText('26% of budget spent')).toBeTruthy();
-    const fill = within(gro).getByTestId('budget-ring-fill', { includeHiddenElements: true });
-    expect(Number([fill.props.strokeDasharray].flat()[0])).toBeCloseTo(34.31, 1); // react-native-svg parses the dash pattern into a list
-    expect(within(gro).getByTestId('budget-ring-today', { includeHiddenElements: true })).toBeTruthy();
+    expect(ui.getByTestId('budget-hero')).toHaveTextContent('Left to spend$720.75$239.25 spent of $960.00TodayEvery budgeted category is within its amount', { exact: false });
     const ring = ui.getByTestId('spending-ring');
     expect(within(ring).getByTestId('ring-total')).toHaveTextContent('$1,723.73'); // read out (not hidden with the drawing)
     expect(within(ring).getByTestId('ring-centre')).toHaveTextContent('$1,723.73spent in November');
@@ -147,14 +140,20 @@ describe('tab bar', () => {
     // centres 35, 110, 186, 252: x = 150 is 40 from Transactions and 36 from Budget
     expect([0, 34, 100, 150, 190, 300].map((x) => nearestTab(x, tabs))).toEqual([0, 0, 1, 2, 2, 3]);
   });
-  it('scrolling down slides the tabs away (no longer pressable or read out); Add stays', async () => {
+  it('Liquid: scrolling down slides the tabs away (no longer pressable or read out); Classic (the default) stays put', async () => {
+    const classic = await render(<TabsLayout />);
+    await act(async () => { tabBar.report(100, false); tabBar.report(400, false); });
+    expect(classic.getByTestId('tab-capsule').props.pointerEvents).toBe('auto');
+    expect(classic.getByTestId('tab-capsule').props.accessibilityElementsHidden).toBeFalsy();
+    await classic.unmount();
+    await act(async () => { tabBar.show(); });
+    mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'liquid' } };
     const ui = await render(<TabsLayout />);
     const capsule = () => ui.getByTestId('tab-capsule', { includeHiddenElements: true });
     expect(capsule().props.pointerEvents).toBe('auto');
     await act(async () => { tabBar.report(100, false); tabBar.report(400, false); });
     expect(capsule().props.pointerEvents).toBe('none');
     expect(capsule().props.accessibilityElementsHidden).toBe(true);
-    expect(ui.getByLabelText('Add Transaction')).toBeTruthy();
     await act(async () => { tabBar.report(380, false); });
     expect(capsule().props.pointerEvents).toBe('auto');
   });

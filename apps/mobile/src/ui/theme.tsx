@@ -60,3 +60,6 @@ export function mixHex(a: string, b: string, p: number): string {
   const ch = (h: string, i: number) => parseInt(h.replace('#', '').slice(i, i + 2), 16);
   return '#' + [0, 2, 4].map((i) => Math.round(ch(a, i) * p + ch(b, i) * (1 - p)).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
+
+/** Phase 23: a screen's headline figure (Safe to Spend, Left to spend). */
+export const HEADLINE = { fontSize: 52, lineHeight: 60, letterSpacing: -1.8, fontFamily: 'Inter_700Bold' } as const;

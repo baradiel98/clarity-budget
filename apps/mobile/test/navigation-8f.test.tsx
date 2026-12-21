@@ -41,20 +41,22 @@ const text = (n: unknown): string => (n == null ? '' : typeof n === 'string' ? n
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); (router.push as jest.Mock).mockClear(); });
 
 describe('tab bar', () => {
-  it('Phase 11A: Home, Transactions, Budget, Planning and Reports, then Add; the current tab is selected and each opens its screen', async () => {
+  it('Phase 11A: Home, Transactions, Budget, Planning and Reports; the current tab is selected and each opens its screen', async () => {
     mockTabIndex = 2; // Budget
     const ui = await render(<TabsLayout />);
     const tabs = ui.getAllByRole('tab');
     expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([TERMS.tabs.home, TERMS.tabs.transactions, 'Budget', TERMS.tabs.planning, 'Reports']);
     expect(tabs.map((t) => t.props.accessibilityState)).toEqual([{ selected: false }, { selected: false }, { selected: true }, { selected: false }, { selected: false }]);
-    expect(ui.getByLabelText(TERMS.addTransaction)).toBeTruthy();
     await act(async () => { fireEvent.press(tabs[3]!); });
     expect(mockNavigateToTab).toHaveBeenLastCalledWith('planning-k');
     await act(async () => { fireEvent.press(tabs[4]!); });
     expect(mockNavigateToTab).toHaveBeenLastCalledWith('reports-k');
-    await act(async () => { fireEvent.press(ui.getByLabelText(TERMS.addTransaction)); });
-    expect(router.push).toHaveBeenLastCalledWith('/add');
     await ui.unmount();
+    // Phase 23: Add is in the header of every tab page
+    const top = await render(<TopActions title="Budget" />);
+    await act(async () => { fireEvent.press(top.getByLabelText(TERMS.addTransaction)); });
+    expect(router.push).toHaveBeenLastCalledWith('/add');
+    await top.unmount();
   });
 
   it('Phase 10L: on More (a page without a tab) no tab is selected and there is no lens; More is a top-right button', async () => {
@@ -64,9 +66,9 @@ describe('tab bar', () => {
     expect(ui.queryByTestId('tab-lens')).toBeNull();
     await ui.unmount();
     const top = await render(<TopActions />);
-    // Phase 19d (Liquid, the default): More is the round menu button on the left, then Ask and Capture in the pill
-    expect(top.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
-    for (const [label, path] of [['Ask Clarity', '/ask'], ['Clarity Capture', '/capture'], ['More', '/settings']] as const) {
+    // Phase 23 (Classic, the default): Ask, More, Add; Capture is the More page's third row (below)
+    expect(top.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ask Clarity', 'More', 'Add Transaction']);
+    for (const [label, path] of [['Ask Clarity', '/ask'], ['More', '/settings']] as const) {
       await act(async () => { fireEvent.press(top.getByLabelText(label)); });
       expect(router.push).toHaveBeenLastCalledWith(path);
     }
@@ -95,24 +97,25 @@ describe('Home', () => {
   const home = (a: HomeActions, insightCount?: number) => render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={a} insightCount={insightCount} />);
   const order = (ui: Awaited<ReturnType<typeof home>>, ids: string[]) => { const json = JSON.stringify(ui.toJSON()); return ids.map((id) => json.indexOf(`"testID":"${id}"`)); };
 
-  it('Phase 10L: Home leads with Safe to Spend (Ask and Capture are the top-right buttons, not on Home); then Upcoming and Accounts', async () => {
+  it('Phase 10L: Home leads with Safe to Spend (Ask and Capture are the top-right buttons, not on Home); then Next up and the balances', async () => {
     const a = actions();
     const ui = await home(a);
     for (const id of ['home-actions', 'home-ask', 'capture-launch', 'home-ask-line']) expect(ui.queryByTestId(id)).toBeNull();
     expect(ui.queryByText('Tell Clarity what you spent. We’ll organize it for you.')).toBeNull();
+    await act(async () => { fireEvent.press(ui.getByTestId('balance-details-toggle')); });
     const [sts, up, acc, bal] = order(ui, ['safe-to-spend', 'upcoming', 'accounts-card', 'recorded-balance']);
     expect([sts! > -1, sts! < up!, up! < acc!, acc! < bal!]).toEqual([true, true, true, true]);
   });
 
-  it('Insights: no entry without findings; with findings one link row after the Accounts figures and before Recent (Phase 11B)', async () => {
+  it('Insights: no entry without findings; with findings one link row after everything else (Phase 23)', async () => {
     const a = actions();
     const none = await home(a, 0);
     expect(none.queryByTestId('home-insights')).toBeNull();
     await none.unmount();
     const ui = await home(a, 1);
     expect(ui.getByTestId('home-insights')).toHaveTextContent('1 repeated payment found in your records', { exact: true });
-    const [sts, month, ins, recent] = order(ui, ['safe-to-spend', 'month-end', 'home-insights', 'recent']);
-    expect([sts! < ins!, month! < ins!, ins! < recent!]).toEqual([true, true, true]);
+    const [sts, up, bud, bank, ins] = order(ui, ['safe-to-spend', 'upcoming', 'home-budget', 'bank-today', 'home-insights']);
+    expect([sts!, up!, bud!, bank!].every((x) => x > -1 && x < ins!)).toBe(true);
     await act(async () => { fireEvent.press(within(ui.getByTestId('home-insights')).getByLabelText('1 repeated payment found in your records. View Insights')); });
     expect(a.open).toHaveBeenCalledWith('/insights');
   });

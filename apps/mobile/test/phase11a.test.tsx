@@ -27,7 +27,7 @@ import { ThemeProvider, useTheme } from '../src/ui/theme';
 /**
  * Phase 11A on mobile (component tests in Node; not a simulator or a device): the Budget First foundations.
  * Light, Dim (the default dark) and OLED come from the shared tokens; OLED applies only while the app is dark; groups
- * (Phase 18) have a soft shadow in Light and a hairline in dark; the page has no blue wash; Preferences › Dark style saves the choice.
+ * (Phase 23) have no box; the page has no blue wash; Preferences › Dark style saves the choice.
  */
 const style = (el: { props: { style?: unknown } }) => Object.assign({}, ...[el.props.style].flat(3).filter((s) => s && typeof s === 'object')) as Record<string, unknown>;
 function Probe() { const t = useTheme(); return <Text testID="probe">{JSON.stringify({ bg: t.c.bg, surface: t.c.surface, scheme: t.scheme, oled: t.oled })}</Text>; }
@@ -46,19 +46,15 @@ describe('Light, Dim and OLED', () => {
     expect(await probe('light', 'oled')).toEqual({ bg: light.bg, surface: '#FFFFFF', scheme: 'light', oled: false });
   });
 
-  it('groups (Phase 18, the web\'s Phase 17 panels): Light one soft shadow and no outline; Dim and OLED a hairline in the border colour and no shadow; 14 pt corners', async () => {
-    for (const [pref, ds, hair, border] of [['light', undefined, false, undefined], ['dark', 'dim', true, dark.border], ['dark', 'oled', true, oled.border]] as const) {
+  it('sections (Phase 23): no box, outline or shadow in Light, Dim or OLED', async () => {
+    for (const [pref, ds] of [['light', undefined], ['dark', 'dim'], ['dark', 'oled']] as const) {
       const ui = await render(<ThemeProvider preference={pref} darkStyle={ds}><Card testID="g"><Text>x</Text></Card></ThemeProvider>);
-      const st = style(ui.getByTestId('g'));
-      expect(st.shadowOpacity).toBe(hair ? undefined : 0.07);
-      expect(st.borderRadius).toBe(14);
-      expect(st.borderWidth === 1).toBe(hair);
-      expect(st.borderColor).toBe(border);
+      expect(style(ui.getByTestId('g'))).toEqual({});
       await ui.unmount();
     }
   });
 
-  it('the page has no blue wash any more (system grey ground)', async () => {
+  it('the page has no blue wash any more (plain ground)', async () => {
     const ui = await render(<ThemeProvider preference="light"><Wash /></ThemeProvider>);
     expect(ui.toJSON()).toBeNull();
   });

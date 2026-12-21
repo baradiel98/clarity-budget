@@ -43,7 +43,7 @@ test('D1: an overdue rent paid 38 days late: Show older transactions lists it (u
   await go(page, '/');
   const beforeText = await page.getByTestId('safe-to-spend').innerText();
   const before = money(beforeText);
-  const recorded = await page.getByTestId('available-cash').innerText();
+  const recorded = await page.getByTestId('available-cash').textContent();
   // Phase 4B.4: past-due items are resolved from Planning's catch-up review (Home shows one line for them)
   await page.getByTestId('past-due-review').click();
   await page.getByRole('button', { name: 'Mark paid: Rent, due Dec 1' }).click();
@@ -65,7 +65,8 @@ test('D1: an overdue rent paid 38 days late: Show older transactions lists it (u
   const after = money(afterText);
   // e.g. "Short by $2,986.89" → "Short by $1,536.89": the overdue $1,450 Dec 1 rent is no longer counted
   expect(after - before).toBe(145000);
-  expect(await page.getByTestId('available-cash').innerText()).toBe(recorded); // $1,421.23 before and after
+  expect(await page.getByTestId('available-cash').textContent()).toBe(recorded); // before and after
+  expect(recorded).toBe('$1,421.23');
   await go(page, '/transactions');
   await expect(page.locator('table.data tbody tr').filter({ hasText: 'OAKWOOD RENT' })).toHaveCount(1);
 });

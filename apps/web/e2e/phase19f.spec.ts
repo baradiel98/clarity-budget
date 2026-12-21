@@ -24,7 +24,7 @@ const css = (page: Page, sel: string, prop: string) => page.locator(sel).first()
 async function choose(page: Page, label: 'Liquid' | 'Clear' | 'Classic') {
   await go(page, '/settings');
   const group = page.getByRole('group', { name: 'Bar style' });
-  await expect(group.getByRole('button')).toHaveText(['Liquid', 'Clear', 'Classic']);
+  await expect(group.getByRole('button')).toHaveText(['Classic', 'Liquid', 'Clear']);
   await group.getByRole('button', { name: label }).click();
   await expect(group.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
   await go(page, '/');
@@ -49,7 +49,7 @@ test('Clear: same shapes as Liquid, see-through glass, haloed names; switching b
   await choose(page, 'Clear');
   expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('clear');
   // the Liquid arrangement: menu circle on the left, Ask and Capture in one pill
-  expect(await page.locator('.appbar button, .appbar a').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
+  expect(await page.locator('.appbar button, .appbar a').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['More', 'Ask Clarity', 'Clarity Capture', 'Add Transaction']);
   expect(await css(page, '.appbar-menu', 'border-radius')).toBe('50%');
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px');
   // the material: 14 % white (Liquid is 62 %), no blur (Liquid 16 px): the page stays sharp and is only bent at the rims

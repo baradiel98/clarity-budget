@@ -45,7 +45,7 @@ test.describe('unlock screen', () => {
     await expect(unlockBtn(page)).toBeEnabled();
     await field(page).fill(PASS);
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     // the user's theme setting (system) applies again after unlocking
     expect(await page.evaluate(() => document.documentElement.dataset.theme ?? null)).toBeNull();
     expect(errors).toEqual([]);
@@ -84,7 +84,7 @@ test.describe('unlock screen', () => {
     await field(page).fill(PASS);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await field(page).press('Enter');
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
   });
 
   test('show / hide passphrase', async ({ page }) => {
@@ -133,7 +133,7 @@ test.describe('unlock screen', () => {
     await page.getByRole('button', { name: 'Use recovery key instead' }).click();
     await page.getByLabel('Recovery key', { exact: true }).fill(key.toLowerCase().replaceAll('-', ''));
     await page.getByLabel('Recovery key', { exact: true }).press('Enter');
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
   });
 
   test('help explains the options; cancelling erase keeps the data', async ({ page }) => {
@@ -154,7 +154,7 @@ test.describe('unlock screen', () => {
     await page.getByRole('button', { name: 'Back to unlock' }).click();
     await field(page).fill(PASS);
     await field(page).press('Enter');
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
   });
 
   test('erase from help, after typing DELETE, returns to the welcome screen', async ({ page }) => {

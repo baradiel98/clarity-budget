@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ChevronRight, ListChecks, ReceiptText, Search, Slid
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { deleteTransactions, queryTransactions, recategorize as recategorizeOps, TO_REVIEW_UI, toReviewCount, transferSettlement } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
-import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatCents, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction, tr } from '@clarity/shared';
+import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction, tr, weekdayShort } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
 import { NARROW, useMedia } from '../lib/media';
 import { useRouter } from '../lib/router';
@@ -15,7 +15,6 @@ import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
 import { Dialog } from '../ui/Dialog';
 import { PageHero } from '../ui/PageHero';
-import { fitChars } from '../ui/fit';
 
 type Period = 'this' | 'last' | '90' | 'year' | 'all' | 'custom';
 type Sort = { key: 'date' | 'merchant' | 'amount'; dir: 1 | -1 };
@@ -191,22 +190,28 @@ export function Transactions() {
         actions={
           <>
             {linked && <button className="btn btn-secondary" onClick={() => navigate('/transactions')}>{tr('Clear filters', 'Quitar filtros')}</button>}
-            <button className="btn btn-secondary" onClick={() => navigate('/capture')} data-testid="tx-capture"><Sparkles size={15} /> {tr('Capture', 'Capturar')}</button>
-            <button className="btn btn-secondary" onClick={() => navigate('/import')}><Upload size={15} /> {TERMS.importStatement}</button>
+            <button className="btn btn-secondary hide-mobile" onClick={() => navigate('/capture')} data-testid="tx-capture"><Sparkles size={15} /> {tr('Capture', 'Capturar')}</button>
+            <button className="btn btn-secondary hide-mobile" onClick={() => navigate('/import')}><Upload size={15} /> {TERMS.importStatement}</button>
             <button className="btn btn-primary hide-mobile" onClick={() => ui.openAdd()}>{TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           </>
         }
       >
-        <div className="tx-totals tx-sum" data-testid="tx-totals">
-          {/* Phase 10I: income against spending as one split bar, then the net (same figures as before) */}
-          <div className="sum-pair">
-            <div><div className="k">{tr('Income', 'Ingresos')}</div><div className="v pos num"><Money cents={totals.incomeCents} currency={totalsCur} splitCents /></div></div>
-            <div className="right"><div className="k">{tr('Spending', 'Gastos')}</div><div className="v lead num" style={fitChars(formatCents(totals.spendingCents, totalsCur))}><Money cents={totals.spendingCents} currency={totalsCur} splitCents /></div></div>
+        <div className="toolbar" role="search">
+          <div className="search">
+            <Search size={16} />
+            <input id="tx-search" className="input" placeholder={tr('Search', 'Buscar')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Search transactions', 'Buscar movimientos')} />
           </div>
-          {(totals.incomeCents > 0 || totals.spendingCents > 0) && (
-            <div className="split" aria-hidden><span className="a" style={{ flexGrow: Math.max(0, totals.incomeCents) }} /><span className="b" style={{ flexGrow: Math.max(0, totals.spendingCents) }} /></div>
-          )}
-          <div className="sum-net"><span className="k">{tr('Net', 'Neto')}</span><b className={`num ${totals.netCents < 0 ? 'neg' : 'pos'}`}><Money cents={totals.netCents} currency={totalsCur} sign="always" /></b></div>
+          {narrow ? (
+            <>
+              <button className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} data-testid="tx-filters"><SlidersHorizontal size={16} /> {tr('Filters', 'Filtros')}{activeFilters > 0 && <span className="count-badge">{activeFilters}</span>}</button>
+              <button className="btn btn-secondary" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); if (selecting) setSelected(new Set()); }} data-testid="tx-select"><ListChecks size={18} aria-hidden /><span className={selecting ? undefined : 'sr-only'}>{selecting ? tr('Done', 'Listo') : tr('Select', 'Seleccionar')}</span></button>
+            </>
+          ) : filterControls}
+        </div>
+        <div className="tx-totals tx-sum" data-testid="tx-totals">
+          {/* Phase 23: one line for the period (its net), then what came in and went out; same figures as before */}
+          <div className="tx-line"><h2>{periodLabel.charAt(0).toUpperCase() + periodLabel.slice(1)}</h2><b className="v lead num" data-testid="tx-net"><Money cents={totals.netCents} currency={totalsCur} sign="always" /></b></div>
+          <div className="tx-line sub"><span><span className="num" data-testid="tx-income"><Money cents={totals.incomeCents} currency={totalsCur} /></span> {tr('income', 'de ingresos')}, <span className="num" data-testid="tx-spending"><Money cents={totals.spendingCents} currency={totalsCur} /></span> {tr('spending', 'de gastos')}</span><span>{tr('net', 'neto')}</span></div>
           {plannedRows.length > 0 && <div className="planned" data-testid="tx-planned"><div className="k">{tr('Planned, not yet happened', 'Planeado, aún no ocurre')}</div><div className="v num"><Money cents={plannedTotals.netCents} currency={totalsCur} sign="always" /></div></div>}
           <p className="hero-sub" data-testid="tx-scope">{tr(`${recordedRows.length} recorded transaction${recordedRows.length === 1 ? '' : 's'} · ${periodLabel}${filtered ? ' · filtered' : ''} ${plannedRows.length > 0 ? ` · ${plannedRows.length} planned not included` : ''} ${totalsCur !== cur ? ` · in ${totalsCur}` : ''}`, `${recordedRows.length} movimiento${recordedRows.length === 1 ? '' : 's'} registrado${recordedRows.length === 1 ? '' : 's'} · ${periodLabel}${filtered ? ' · filtrados' : ''} ${plannedRows.length > 0 ? ` · ${plannedRows.length} planeado${plannedRows.length === 1 ? '' : 's'} no incluido${plannedRows.length === 1 ? '' : 's'}` : ''} ${totalsCur !== cur ? ` · en ${totalsCur}` : ''}`)}</p>
           {currencyNote && <p className="hero-sub" role="note" data-testid="tx-currency-note">{currencyNote}</p>}
@@ -221,18 +226,6 @@ export function Transactions() {
         </button>
       )}
 
-      <div className="toolbar" role="search">
-        <div className="search">
-          <Search size={16} />
-          <input id="tx-search" className="input" placeholder={tr('Search', 'Buscar')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('Search transactions', 'Buscar movimientos')} />
-        </div>
-        {narrow ? (
-          <>
-            <button className="btn btn-secondary" aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} data-testid="tx-filters"><SlidersHorizontal size={16} /> {tr('Filters', 'Filtros')}{activeFilters > 0 && <span className="count-badge">{activeFilters}</span>}</button>
-            <button className="btn btn-secondary" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); if (selecting) setSelected(new Set()); }} data-testid="tx-select"><ListChecks size={16} /> {selecting ? tr('Done', 'Listo') : tr('Select', 'Seleccionar')}</button>
-          </>
-        ) : filterControls}
-      </div>
       {narrow && filtersOpen && (
         <Dialog title={tr('Filters', 'Filtros')} onClose={() => setFiltersOpen(false)} footer={<button className="btn btn-primary" onClick={() => setFiltersOpen(false)}>{tr(`Show ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`, `Mostrar ${rows.length} movimiento${rows.length === 1 ? '' : 's'}`)}</button>}>
           <div className="filter-sheet">{filterControls}</div>
@@ -272,7 +265,7 @@ export function Transactions() {
                   {visible.flatMap((t) => {
                     const out = [];
                     const m = t.date.slice(0, 7);
-                    if (sort.key === 'date' && m !== lastMonth) {
+                    if (sort.key === 'date' && period !== 'this' && period !== 'last' && m !== lastMonth) { // one month: the line above says it
                       lastMonth = m;
                       const mt = periodTotals(rows.filter((r) => r.date.startsWith(m)), '0000-01-01', '9999-12-31', scopeIds);
                       out.push(<li key={`g${m}`} className="tx-group"><span>{formatMonthYear(`${m}-01`)}</span><span className="num">{mt.count ? <Money cents={mt.netCents} currency={totalsCur} sign="always" /> : ''}</span></li>);
@@ -298,7 +291,7 @@ export function Transactions() {
                 {visible.flatMap((t) => {
                   const out = [];
                   const m = t.date.slice(0, 7);
-                  if (sort.key === 'date' && m !== lastMonth) {
+                  if (sort.key === 'date' && period !== 'this' && period !== 'last' && m !== lastMonth) { // one month: the line above says it
                     lastMonth = m;
                     const mt = periodTotals(rows.filter((r) => r.date.startsWith(m)), '0000-01-01', '9999-12-31', scopeIds);
                     out.push(
@@ -377,8 +370,13 @@ export function Transactions() {
     return c ? ({ '--cc': c } as CSSProperties) : undefined;
   }
 
+  /** Phase 23: the dot beside the category's name; money in is green, as its amount is. */
+  function dotStyle(t: Transaction, inflow: boolean): CSSProperties | undefined {
+    return inflow ? ({ '--cc': 'var(--c-positive)' } as CSSProperties) : ccStyle(t, inflow);
+  }
+
   function item(t: Transaction) {
-    const { acct, name, catName, inflow, icon } = describe(t);
+    const { acct, name, catName, inflow } = describe(t);
     const amount = <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />;
     return (
       <li key={t.id} data-row={t.id} className={['tx-item', selecting ? 'selecting' : '', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
@@ -388,13 +386,13 @@ export function Transactions() {
           </label>
         )}
         <button className="tx-main" onClick={() => ui.openAdd({ editId: t.id })} aria-describedby={`acct-${t.id}`}>
-          <span className={`cat-icon sm tx-ico cc ${inflow ? 'inflow' : ''}`} style={ccStyle(t, inflow)} aria-hidden><CategoryIcon name={icon} size={15} /></span>
+          <span className="nx-day" aria-hidden><small>{weekdayShort(t.date)}</small><b>{Number(t.date.slice(8))}</b></span>
           <span className="tx-l1">
             <span className="tx-n">{name}</span>
             <span className={`tx-amt num ${inflow ? 'pos' : ''}`}>{amount}</span>
           </span>
           <span className="tx-l2">
-            <span>{formatShortDate(t.date)} · <span className={`h12-pill ${ccStyle(t, inflow) ? '' : 'plain'}`} style={ccStyle(t, inflow)}>{catName}</span></span>
+            <span><span className="sr-only">{formatShortDate(t.date)} · </span><span className={`h12-pill ${dotStyle(t, inflow) ? '' : 'plain'}`} style={dotStyle(t, inflow)}>{catName}</span></span>
             {badges(t)}
           </span>
           <span className="sr-only" id={`acct-${t.id}`}>{tr(`Account: ${acct?.name ?? 'unknown'}. Opens details to view or edit.`, `Cuenta: ${acct?.name ?? 'desconocida'}. Abre los detalles para ver o editar.`)}</span>
@@ -432,7 +430,7 @@ export function Transactions() {
         </td>
         <td className="col-cat">
           {/* Phase 13: the category as a pill (a coloured dot, body-colour text), as on Home */}
-          <span className={`cat-cell h12-pill ${ccStyle(t, t.amountCents > 0 && t.kind !== 'transfer') ? '' : 'plain'}`} style={ccStyle(t, t.amountCents > 0 && t.kind !== 'transfer')}>
+          <span className={`cat-cell h12-pill ${dotStyle(t, t.amountCents > 0 && t.kind !== 'transfer') ? '' : 'plain'}`} style={dotStyle(t, t.amountCents > 0 && t.kind !== 'transfer')}>
             {t.kind === 'transfer' || cat || t.splits?.length ? catName : <span className="faint">{tr('Uncategorized', 'Sin categoría')}</span>}
           </span>
         </td>

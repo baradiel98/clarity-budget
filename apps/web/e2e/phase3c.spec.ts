@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast } from './helpers';
+import { tabLabelWorstContrast, openDetails } from './helpers';
 
 async function sample(page: Page, width: number, height = 900, scheme: 'dark' | 'light' = 'dark') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -7,7 +7,7 @@ async function sample(page: Page, width: number, height = 900, scheme: 'dark' | 
   await page.setViewportSize({ width, height });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('month-end')).toBeVisible();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 async function emptyWorkspace(page: Page, scheme: 'dark' | 'light') {
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
@@ -67,9 +67,9 @@ test.describe('2. dialogs return focus to the control that opened them', () => {
     await page.keyboard.press('Escape');
     await expect(why).toBeFocused();
   });
-  test('phone: Add Transaction from the tab bar', async ({ page }) => {
+  test('phone: Add Transaction from the top bar', async ({ page }) => {
     await sample(page, 390, 844);
-    const add = page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' });
+    const add = page.locator('.appbar').getByRole('button', { name: 'Add Transaction' });
     await add.click();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -106,7 +106,7 @@ test.describe('3. Planning actions menu works from the keyboard', () => {
       await page.keyboard.press('Enter'); await expect(menu).toBeVisible();
       await page.keyboard.press('Tab'); await expect(menu).toHaveCount(0);
       await trigger.click(); await expect(menu).toBeVisible();
-      await page.locator('h1').click(); await expect(menu).toHaveCount(0);
+      await page.locator(w < 768 ? '.appbar-title' : 'h1').click(); await expect(menu).toHaveCount(0);
       // choosing an item opens its dialog; closing that dialog returns to the ··· button
       await trigger.focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
       await expect(page.getByRole('dialog', { name: 'Record Electricity' })).toBeVisible();
@@ -163,7 +163,7 @@ test.describe('5. phone sheets keep their actions on screen', () => {
       const lb = (await last.boundingBox())!, fb = (await dlg.locator('.dialog-foot').boundingBox())!;
       expect(lb.y + lb.height).toBeLessThanOrEqual(fb.y + 1);
       await page.keyboard.press('Escape');
-      await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
+      await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
       await inView('Cancel'); await inView('Save');
       await page.keyboard.press('Escape');
     });
@@ -183,9 +183,10 @@ test('6. empty Transactions at 320px: actions stay inside the card', async ({ pa
 
 test('7–8. one name for the recorded balance; clear affordability label', async ({ page }) => {
   await sample(page, 1280);
-  // The recorded balance has its own region (a supporting figure since V2); the breakdown is in "Why this number?"
-  await expect(page.getByRole('region', { name: 'Accounts' })).toContainText('Current recorded balance'); // Phase 10B: the section is Accounts; the figure keeps its one name
-  await expect(page.getByRole('region', { name: 'Accounts' }).getByTestId('available-cash')).toHaveText('$2,871.23');
+  await openDetails(page);
+  // The recorded balance is a supporting figure (since V2) in the bank's section; the breakdown is in "Why this number?"
+  await expect(page.getByRole('region', { name: 'Your bank should show' })).toContainText('Current recorded balance');
+  await expect(page.getByRole('region', { name: 'Your bank should show' }).getByTestId('available-cash')).toHaveText('$2,871.23');
   await expect(page.locator('main')).not.toContainText('Available cash now');
   await page.getByTestId('why-sts').click();
   await expect(page.getByRole('dialog')).toContainText('Current recorded balance');

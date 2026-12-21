@@ -65,27 +65,33 @@ test('a shortfall (the phase10b setup: $1,200.00, rent $1,400.00 on Sep 5 before
   await expect(page.getByTestId('sts-per-day')).toHaveCount(0);
 });
 
-test('bills say how far away they are; Recent shows the category as a pill; nothing overflows from 320 to 1440 px', async ({ page }) => {
+test('Next up: three to come on a phone, two more on request; how far away is spoken; nothing overflows from 320 to 1440 px', async ({ page }) => {
   await sample(page, 390);
+  const rows = page.getByTestId('upcoming').locator('.h11-check');
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByTestId('next-up-more')).toHaveText('2 more this month');
+  await page.getByTestId('next-up-more').click();
+  await expect(page.getByTestId('next-up-more')).toHaveText('Show fewer');
   await expect(page.getByTestId('checklist-when')).toHaveText(['In 5 days ·', 'In 6 days ·', 'In 9 days ·', 'In 12 days ·', 'In 17 days ·']);
-  await expect(page.getByTestId('upcoming').locator('.h11-check').first().locator('.meta')).toContainText('In 5 days · Wed, Nov 18 Estimated');
-  const pill = page.getByTestId('recent').locator('.h12-pill').first();
-  await expect(pill).toHaveText('Groceries');
-  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)'); // body text #0B1220 (Phase 17), not the category colour
+  await expect(rows.first()).toHaveAccessibleDescription(/In 5 days · Wed, Nov 18/);
+  // by hand from $2,871.23: −91.40, +1,860.00, −65.00, −253.41, −250.00
+  await expect(rows.locator('.nx-left .money')).toHaveText(['$2,779.83', '$4,639.83', '$4,574.83', '$4,321.42', '$4,071.42']);
+  await expect(rows.locator('.nx-day')).toHaveText(['Wed18', 'Thu19', 'Sun22', 'Wed25', 'Mon30']);
   for (const w of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width: w, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${w}`).toBeLessThanOrEqual(0);
   }
+  await expect(page.getByTestId('next-up-more')).toHaveCount(0); // wide screens show all five
 });
 
-test('budget rings: one per budget, a 44 px target or more, zero spent draws no arc; tapping opens Budget', async ({ page }) => {
+test('budget rows: one per budget, a 44 px target or more, zero spent draws no bar; tapping opens Budget', async ({ page }) => {
   await sample(page, 390);
   const rings = page.getByTestId('home-budget-row');
   await expect(rings).toHaveCount(5);
   for (const r of await rings.all()) { const b = (await r.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44); }
   const ent = page.getByRole('button', { name: 'Entertainment: $50.00 left, $0.00 of $50.00 spent' });
-  await expect(ent.locator('circle.fill')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Groceries:/ }).locator('circle.fill')).toHaveCount(1);
+  expect(await ent.locator('.b i').evaluate((e) => e.getBoundingClientRect().width)).toBe(0);
+  expect(await page.getByRole('button', { name: /^Groceries:/ }).locator('.b i').evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(10);
   await ent.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
 });

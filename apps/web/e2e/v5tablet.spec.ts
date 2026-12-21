@@ -67,10 +67,10 @@ test.describe('tablet layouts', () => {
       await sample(page, w);
       for (const path of ['/', '/planning', '/transactions', '/budget', '/reports', '/settings', '/what-if']) { await go(page, path); await page.waitForTimeout(200); await noSideways(page, w); }
       await go(page, '/');
-      // Phase 11B (Budget First): one column below 1100 px, each group at the 24 px gap: Safe to Spend, Your bank should show today (19c), Budgets, Bills and income, Accounts, Recent
+      // Phase 23: one column below 1100 px, each section at the 30 px gap: Safe to Spend, Next up, Budgets, Your bank should show
       await page.waitForTimeout(200);
-      const parts = await page.evaluate(() => ['[data-testid="sts-group"]', '[data-testid="bank-today"]', '[data-testid="home-budget"]', '.upcoming-card', '.h11-accounts', '[aria-labelledby="h-recent"]'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, height: r.height }; })); // one measurement
-      for (let i = 1; i < parts.length; i++) { expect(Math.round(parts[i]!.y - (parts[i - 1]!.y + parts[i - 1]!.height))).toBe(24); expect(Math.abs(parts[i]!.x - parts[0]!.x)).toBeLessThan(1); }
+      const parts = await page.evaluate(() => ['[data-testid="sts-group"]', '.upcoming-card', '[data-testid="home-budget"]', '[data-testid="bank-today"]'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return { x: r.x, y: r.y, height: r.height }; })); // one measurement
+      for (let i = 1; i < parts.length; i++) { expect(Math.round(parts[i]!.y - (parts[i - 1]!.y + parts[i - 1]!.height))).toBe(i === 1 && w <= 900 ? 28 : 30); expect(Math.abs(parts[i]!.x - parts[0]!.x)).toBeLessThan(1); }
       await go(page, '/planning');
       const income = await box(page, 'section[aria-labelledby="g-income"]');
       const bills = await box(page, 'section[aria-labelledby="g-bills"]');
@@ -103,15 +103,13 @@ test.describe('tablet layouts', () => {
   });
 
   for (const w of [1100, 1280, 1440]) {
-    test(`${w}px desktop Home (Phase 11B): Bills and income lines up with Safe to Spend; Accounts follows at the normal gap; Your bank should show today follows Safe to Spend, then Budgets`, async ({ page }) => {
+    test(`${w}px desktop Home (Phase 23): Next up, Budgets and Your bank should show start on one line, 30 px under Safe to Spend`, async ({ page }) => {
       await sample(page, w);
       await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished))); // figures settle (fit-to-width) before measuring
-      const [sts, bal, up, bank, next] = [await box(page, '[data-testid="sts-group"]'), await box(page, '.h11-accounts'), await box(page, '.upcoming-card'), await box(page, '[data-testid="bank-today"]'), await box(page, '[data-testid="home-budget"]')];
-      expect(Math.round(bal.y - (up.y + up.height))).toBe(24); // Accounts follows Bills and income at the gap
-      expect(Math.abs(up.y - sts.y)).toBeLessThan(1);
-      expect(Math.round(bank.y - (sts.y + sts.height))).toBe(24); // Phase 19c: Your bank should show today follows Safe to Spend at the gap
-      expect(Math.round(next.y - (bank.y + bank.height))).toBe(24); // then Budgets
-      expect(up.x).toBeGreaterThan(sts.x + sts.width - 1); // beside Safe to Spend
+      const [sts, up, bud, bank] = [await box(page, '[data-testid="sts-group"]'), await box(page, '.upcoming-card'), await box(page, '[data-testid="home-budget"]'), await box(page, '[data-testid="bank-today"]')];
+      for (const c of [up, bud, bank]) expect(Math.round(c.y - (sts.y + sts.height))).toBe(30);
+      expect(bud.x).toBeGreaterThan(up.x + up.width - 1);
+      expect(bank.x).toBeGreaterThan(bud.x + bud.width - 1);
       await noSideways(page, w);
     });
   }

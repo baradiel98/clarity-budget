@@ -1,10 +1,10 @@
-import { BarChart3, CalendarRange, Ellipsis, Home as HomeIcon, Menu, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { BarChart3, CalendarRange, Home as HomeIcon, Menu, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
-import { DESTINATIONS, TERMS, tr } from '@clarity/shared';
+import { DESTINATIONS, formatLongWeekdayDate, TERMS, tr, WHATIF_TITLE } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession, useStore } from './state/session';
-import { barStyleOf, dailySnapshotOps } from '@clarity/data';
+import { barStyleOf, dailySnapshotOps, TO_REVIEW_UI } from '@clarity/data';
 import { InsightsProvider } from './state/insights';
 import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
@@ -129,8 +129,31 @@ const NAV = [
   { to: '/settings', get label() { return TERMS.tabs.settings; }, icon: SettingsIcon, key: '6' },
 ];
 
+/** Phase 23: the phone top bar's title, the same words as each screen's h1. */
+function screenTitle(path: string, today: string): string {
+  switch (path) {
+    case '/transactions': return TERMS.tabs.transactions;
+    case '/budget': return DESTINATIONS.budget.title;
+    case '/planning': return TERMS.tabs.planning;
+    case '/reports': return DESTINATIONS.reports.title;
+    case '/transactions/review': return TO_REVIEW_UI.title;
+    case '/balance': return tr('Balance by day', 'Saldo por día');
+    case '/what-if': return WHATIF_TITLE;
+    case '/insights': return DESTINATIONS.insights.title;
+    case '/net-worth': return DESTINATIONS.netWorth.title;
+    case '/ask': return DESTINATIONS.ask.title;
+    case '/capture': return DESTINATIONS.capture.title;
+    case '/settings': return TERMS.tabs.settings;
+    case '/import': return TERMS.importStatement;
+    case '/privacy': return TERMS.privacyCenter;
+    case '/dev/self-test': return tr('Self-test', 'Autoprueba');
+    default: return formatLongWeekdayDate(today);
+  }
+}
+
 function Shell() {
   const session = useSession();
+  const { today } = session;
   const { path, search, navigate } = useRouter();
   const [add, setAdd] = useState<AddPrefill | null>(null);
   const [afford, setAfford] = useState(false);
@@ -210,6 +233,7 @@ function Shell() {
       <span className="tab-label">{n.label}</span>
     </Link>
   );
+  const addButton = <button className="appbar-add" aria-label={TERMS.addTransaction} title={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={22} strokeWidth={2.2} aria-hidden /></button>;
   const inMore = ['/ask', '/capture', '/insights', '/net-worth', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
@@ -253,24 +277,28 @@ function Shell() {
           </div>
         </nav>
         <main className="main" id="main">
-          {/* Phase 10G: phones get a solid top bar (the Moonsight look): the name, then Ask, Capture and More */}
-          {/* Phase 19d: Liquid (default) is the iOS 26 arrangement: a round glass menu button on the left (More) and one glass
-              pill on the right holding Ask and Capture. Classic is a solid bar: the name, then Ask, Capture and More. */}
+          {/* Phase 23 (direction A): the phone top bar carries Add, so nothing floats over the page. Classic (the default) is
+              solid: this screen's title, then Ask, More and Add. The title here is a picture of the page's own h1, which
+              stays in the page (visually hidden on phones). Liquid and Clear keep their floating glass (Phase 19d): More on
+              the left, Ask and Capture in one pill, then Add. */}
           {liquid ? (
             <header className="appbar appbar-liquid" aria-label="Clarity" ref={appbarRef}>
               <button className="ibtn lg-surface appbar-menu" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Menu size={20} aria-hidden /></button>
-              <div className="appbar-actions lg-surface appbar-pill">
-                <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
-                <Link to="/capture" className="ibtn" aria-label={DESTINATIONS.capture.title} title={DESTINATIONS.capture.title}><Sparkles size={19} aria-hidden /></Link>
+              <div className="appbar-right">
+                <div className="appbar-actions lg-surface appbar-pill">
+                  <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
+                  <Link to="/capture" className="ibtn" aria-label={DESTINATIONS.capture.title} title={DESTINATIONS.capture.title}><Sparkles size={19} aria-hidden /></Link>
+                </div>
+                {addButton}
               </div>
             </header>
           ) : (
             <header className="appbar appbar-classic" aria-label="Clarity" ref={appbarRef}>
-              <Link to="/" className="wordmark">{TERMS.appName}</Link>
+              <span className="appbar-title" aria-hidden>{screenTitle(path, today)}</span>
               <div className="appbar-actions">
-                <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
-                <Link to="/capture" className="ibtn" aria-label={DESTINATIONS.capture.title} title={DESTINATIONS.capture.title}><Sparkles size={19} aria-hidden /></Link>
-                <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Ellipsis size={19} aria-hidden /></button>
+                <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={22} strokeWidth={1.9} aria-hidden /></Link>
+                <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Menu size={22} strokeWidth={1.9} aria-hidden /></button>
+                {addButton}
               </div>
             </header>
           )}
@@ -280,8 +308,8 @@ function Shell() {
         </main>
       </div>
 
-      {/* phone-width navigation (Phase 10I): four tabs in a liquid-glass capsule with a draggable lens; it slides away on
-          scroll down. The add button beside it always stays. More is in the top bar. */}
+      {/* phone-width navigation: five named tabs. Solid and always there in Classic; a glass capsule with a draggable lens
+          that slides away on scroll down in Liquid and Clear. Add and More are in the top bar. */}
       <TabBar
         path={path}
         label={tr('Main (compact)', 'Principal (compacta)')}
@@ -289,7 +317,6 @@ function Shell() {
         clear={clear}
         tabs={NAV.slice(0, 5).map((n) => ({ to: n.to, node: tab(n) }))}
         onPick={navigate}
-        after={<button className="tab-add fab" aria-label={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={28} strokeWidth={2.3} /></button>}
       />
 
       {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}

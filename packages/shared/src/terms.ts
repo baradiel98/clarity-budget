@@ -96,7 +96,7 @@ export let STATUS_HELP: Record<keyof typeof OCCURRENCE_STATUS_LABEL, (income: bo
 };
 
 /** Shown above the Upcoming list on both apps. */
-export let UPCOMING_NOTE = 'Nothing here is recorded until you record it or mark it paid. Estimated amounts (≈) may change.';
+export let UPCOMING_NOTE = 'Select an item to mark it paid or record it. Nothing here is recorded until you do. Estimated amounts (≈) may change.';
 
 /** Heading for items after the Upcoming window that Safe to Spend still counts (both apps). */
 export let UPCOMING_LATER_TITLE = 'Later · also counted in Safe to Spend';

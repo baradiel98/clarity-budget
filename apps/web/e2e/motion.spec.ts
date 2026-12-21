@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, toDashboard, toTransactions } from './helpers';
 
 const animNames = (page: Page, selector: string) =>
   page.evaluate((sel) => {
@@ -45,8 +45,10 @@ test.describe('motion system', () => {
     const seen = await page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen]);
     for (const v of seen) expect(['$1,200.00', '$1,156.79']).toContain(v);
     await expect(page.getByTestId('available-cash').locator('.value-in')).toHaveCount(1);
-    // the new transaction is highlighted briefly in Recent transactions
-    await expect(page.getByTestId('recent').locator('.list-row.fresh')).toHaveCount(1);
+    // the new transaction is highlighted briefly at the top of Transactions (Phase 23: not repeated on Home)
+    await toTransactions(page);
+    await expect(page.locator('table.data tr.fresh')).toHaveCount(1);
+    await expect(page.locator('table.data tr.fresh')).toContainText('Trader Joes');
   });
 
   test('dialogs leave with a short exit; the segmented control slides', async ({ page }) => {

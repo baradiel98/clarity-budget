@@ -3,10 +3,10 @@
    Kept from Clarity: the accent blue #2457D6 (brand), green/red/amber meaning colours, category colours. */
 :root, :root[data-theme='light'] {
   --hero-1: #2457D6; --hero-2: #1A44B5;   /* Phase 17: the Safe to Spend blue (white text 6.2:1 at the lightest) */
-  --c-bg: #F3F5F9 !important;              /* Phase 17: a cool neutral ground */
+  --c-bg: #FFFFFF !important;              /* Phase 23: plain white; groups are hairlines, not boxes */
   --c-bg-elevated: #FFFFFF !important;
   --c-surface: #FFFFFF !important;          /* background/primary/default */
-  --c-surface-muted: #F4F6FA !important;    /* Phase 17 */
+  --c-surface-muted: #EFF2F6 !important;    /* Phase 23: fields and quiet buttons on white */
   --c-surface-pressed: #E9EDF3 !important;  /* Phase 17 */
   --c-text: #0B1220 !important;             /* Phase 17: ink with a little navy */
   --c-text-secondary: #4A5363 !important;   /* Phase 17: 7.4:1 on the ground */

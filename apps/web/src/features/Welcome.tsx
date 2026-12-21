@@ -86,7 +86,7 @@ export function Welcome() {
         <p className="hint">{NO_SYNC_NOTICE}</p>
         <div className="stack" style={{ marginTop: 20 }}>
           <button className="btn btn-primary btn-lg btn-block" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
-          <div className="row">
+          <div className="row welcome-more">
             <button className="btn btn-secondary btn-block" onClick={() => setStep('restore')}><Upload size={16} /> {tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
             <button className="btn btn-secondary btn-block" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
           </div>

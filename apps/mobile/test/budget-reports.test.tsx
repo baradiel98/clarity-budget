@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { BUDGET_UI, buildBudgetView, buildReportsView, REPORTS_UI, type Ctx, type Op } from '@clarity/data';
 import type { WorkspaceData } from '@clarity/shared';
@@ -90,7 +91,10 @@ describe('Budget', () => {
     expect(content(ui.getByTestId('currency-note'))).toBe(EUR_NOTE);
     expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe(`${v.totalPct}% of the budget spent, ${v.monthPct}% of the month gone`);
     expect(ui.getByTestId('budget-meter').props.accessibilityLabel).toBe('47% of the budget spent, 63% of the month gone');
-    expect(ui.getByText(BUDGET_UI.monthMark(63))).toBeTruthy();
+    // Phase 23: "Today" is written under the mark, at 63.33 % (19 of 30 days)
+    const mark = ui.getByTestId('budget-today', { includeHiddenElements: true });
+    expect(content(mark)).toBe('Today');
+    expect(parseFloat(StyleSheet.flatten(mark.props.style).left)).toBeCloseTo(63, 0);
     const gro = ui.getByTestId('budget-cat_groceries');
     expect(content(gro)).toContain('$160.00 of $400.00'); // recorded through today (the $70.00 on Nov 25 is planned)
     expect(content(gro)).toContain('$240.00 left');
@@ -121,7 +125,7 @@ describe('Budget', () => {
     expect(content(ui.getByTestId('budget-month'))).toBe('October 2026');
     expect(content(ui.getByTestId('budget-left'))).toBe('$420.00'); // 500.00 − 80.00
     expect(content(ui.getByTestId('currency-note'))).toBe(EUR_NOTE); // EUR dining 60.00 on Oct 16
-    expect(ui.queryByText(BUDGET_UI.monthMark(100))).toBeNull(); // no "today" mark in a past month
+    expect(ui.queryByTestId('budget-today', { includeHiddenElements: true })).toBeNull(); // no "today" mark in a past month
     expect(ui.getByTestId('budget-next').props.accessibilityState).toMatchObject({ disabled: false });
     await press(ui.getByTestId('budget-next'));
     expect(content(ui.getByTestId('budget-month'))).toBe('November 2026');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, PASS, toDashboard } from './helpers';
+import { fresh, PASS, toDashboard, openDetails } from './helpers';
 
 /**
  * Phase 10M in Chromium (production build, sample data, Fri, Nov 13, 2026): Balance by day ("Your bank should show").
@@ -17,8 +17,9 @@ async function sample(page: Page, width = 390) {
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 
-test('Home → See by day: today’s balances, posted and pending; the days before, with a running balance', async ({ page }) => {
+test('Home → Balance details → Balance by day: today’s balances, posted and pending; the days before, with a running balance', async ({ page }) => {
   await sample(page);
+  await openDetails(page);
   await page.getByTestId('home-by-day').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Balance by day' })).toBeVisible();
   await expect(page.getByTestId('bd-kind')).toContainText('Recorded');
@@ -131,6 +132,7 @@ test('the first question asks for today’s balance and names the date; Balance 
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByTestId('overview-month-end')).toBeVisible();
   await toDashboard(page);
+  await openDetails(page);
   await page.getByTestId('home-by-day').click();
   await expect(page.getByTestId('bd-cash')).toHaveText('$1,200.00');
   await page.getByRole('button', { name: 'Previous day' }).click();

@@ -22,22 +22,21 @@ const noSideways = (page: Page) => page.evaluate(() => document.documentElement.
 
 test.describe('brand surface', () => {
   // Phase 10D (direction B): the blue is one statement panel per screen; the sidebar is white with blue for the current page
-  test('Phase 17: Safe to Spend is the one blue card; every other screen’s headline is a white card in both themes; the sidebar is white', async ({ page }) => {
+  test('Phase 23: Safe to Spend is the one coloured surface; every other screen’s headline is text on the ground, in both themes; the sidebar is white', async ({ page }) => {
     await sample(page, 1440, 'light');
     expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
-    // Phase 10I (owner, runway prototype): the headline sits in a white card, never a coloured box
-    // Phase 17 (owner brief: strong blue identity): Safe to Spend is the only blue card (#2457D6 → #1A44B5); white text 6.2:1 at the lighter end
-    expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))');
+    // one flat blue card (#2457D6), white text 6.2:1
+    expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).backgroundColor])).toEqual(['none', 'rgb(36, 87, 214)']);
     expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
     await go(page, '/budget');
-    // Phase 21 (owner references): Budget's headline is the dark "ink" card (#1D2433 → #0E121A), its figure white
-    const inkImage = () => page.locator('.statement.ink').evaluate((e) => getComputedStyle(e).backgroundImage);
-    expect(await inkImage()).toBe('linear-gradient(155deg, rgb(29, 36, 51) 0%, rgb(14, 18, 26) 100%)');
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    // Budget's headline has no surface of its own; its figure is in the text colour (#0B1220, 18.7:1 on white)
+    const surface = () => page.locator('.statement').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.backgroundColor, c.borderTopWidth, c.boxShadow]; });
+    expect(await surface()).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px', 'none']);
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)');
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(inkImage).toBe('linear-gradient(155deg, rgb(30, 37, 51) 0%, rgb(20, 25, 34) 100%)'); // Dim: #1E2533 → #141922 with the Dim hairline
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    expect(await surface()).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px', 'none']);
+    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 247, 250)'); // Dim text #F5F7FA
     await expect.poll(() => bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922 (waits: the theme switch reaches the sidebar a frame later)
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
@@ -98,15 +97,15 @@ test.describe('Budget', () => {
 });
 
 test.describe('Transactions', () => {
-  test('the period totals lead (Income and Spending side by side), in a card; the scope in one short line', async ({ page }) => {
+  test('the period and its net lead, then income and spending, on two lines; the scope in one short line', async ({ page }) => {
     await sample(page);
     await go(page, '/transactions');
     const totals = page.getByTestId('tx-totals');
-    await expect(totals).toContainText('Spending$1,723.73');
-    await expect(totals).toContainText('Income$1,860.00');
-    await expect(totals).toContainText('Net+$136.27');
+    await expect(totals.getByRole('heading')).toHaveText('November 2026');
+    await expect(totals.getByTestId('tx-net')).toHaveText('+$136.27');
+    await expect(totals.locator('.sub')).toHaveText('$1,860.00 income, $1,723.73 spendingnet');
     await expect(page.getByTestId('tx-scope')).toHaveText('11 recorded transactions · November 2026');
-    expect(await totals.locator('.v.lead').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(22); // Phase 10I: the pair is read side by side over the split bar (owner-approved prototype), 22 px
+    expect(await totals.locator('.v.lead').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(18); // Phase 23: the size of the month beside it
   });
 
   test('phones: search, Filters and Select share one row; filters open in a sheet; checkboxes only when selecting', async ({ page }) => {
@@ -114,7 +113,9 @@ test.describe('Transactions', () => {
       await sample(page, w, 'light', 844);
       await go(page, '/transactions');
       const [search, filters, select] = [page.getByLabel('Search transactions'), page.getByTestId('tx-filters'), page.getByTestId('tx-select')];
-      const ys = await Promise.all([search, filters, select].map(async (l) => Math.round((await l.boundingBox())!.y + (await l.boundingBox())!.height / 2)));
+      for (const l of [search, filters, select]) await expect(l).toBeVisible();
+      // one measurement: the page may still be settling into place
+      const ys = await page.evaluate(() => ['[aria-label="Search transactions"]', '[data-testid="tx-filters"]', '[data-testid="tx-select"]'].map((q) => { const r = document.querySelector(q)!.getBoundingClientRect(); return r.y + r.height / 2; }));
       expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2);
       await expect(page.getByLabel('Period')).toHaveCount(0); // not taking space on the screen
       await expect(page.getByTestId('tx-list').getByRole('checkbox')).toHaveCount(0);

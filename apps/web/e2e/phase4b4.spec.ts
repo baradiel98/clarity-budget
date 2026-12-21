@@ -53,6 +53,7 @@ test('returning weeks later (Jan 10, 2027): 16 items in one line on Home; Planni
   await expect(page.getByTestId('past-due-summary')).toHaveText('16 items since Nov 18 need a decision');
   // Upcoming now starts with what is still ahead
   await expect(page.getByTestId('upcoming').locator('.up-row').first()).toContainText('Thu, Jan 14');
+  await expect(page.getByTestId('upcoming').locator('.nx-day').first()).toHaveText('Thu14');
   await expect(page.getByTestId('upcoming')).not.toContainText('Overdue');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4b4-01-home-past-due.png`, fullPage: false });
   // a $1,450 rent payment recorded on Jan 8, not linked to anything

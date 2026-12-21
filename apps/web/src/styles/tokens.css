@@ -45,10 +45,10 @@
   --motion-stagger: 45ms;
   --glass-blur: 24px;
   --glass-saturate: 1.8;
-  --c-bg: #F3F5F9;
+  --c-bg: #FFFFFF;
   --c-bg-elevated: #FFFFFF;
   --c-surface: #FFFFFF;
-  --c-surface-muted: #F4F6FA;
+  --c-surface-muted: #EFF2F6;
   --c-surface-pressed: #E9EDF3;
   --c-text: #0B1220;
   --c-text-secondary: #4A5363;

@@ -61,10 +61,10 @@ export interface ColorScheme {
  * Greys meet the Phase 10A rules (≥ 5.5:1 everywhere, three distinct steps); green means income, red over or short.
  */
 export const light: ColorScheme = {
-  bg: '#F3F5F9',
+  bg: '#FFFFFF',
   bgElevated: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F4F6FA',
+  surfaceMuted: '#EFF2F6',
   surfacePressed: '#E9EDF3',
   text: '#0B1220',
   textSecondary: '#4A5363',

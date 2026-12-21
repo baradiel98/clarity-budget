@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openDetails } from './helpers';
 
 /**
  * Phase 8F: Home hierarchy and navigation (Chromium, production build; sample data, Fri, Nov 13, 2026). Safe to Spend
@@ -29,34 +30,36 @@ for (const scheme of ['light', 'dark'] as const) {
       // Phase 10G: up to 900 px, Ask and Capture are in the top bar (above everything); wider, beside the date
       const narrow = width <= 900;
       const ask = narrow ? (await page.locator('.appbar').getByRole('link', { name: 'Ask Clarity' }).boundingBox())! : await box(page, 'home-ask');
-      const cap = narrow ? (await page.locator('.appbar').getByRole('link', { name: 'Clarity Capture' }).boundingBox())! : await box(page, 'capture-launch');
+      // Phase 23: on phones Capture is in More (Classic bars); the top bar's second small button is Add
+      const cap = narrow ? (await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).boundingBox())! : await box(page, 'capture-launch');
       // the actions sit above the overview but are small: shorter than the Safe to Spend figure, and the figure's font is the largest on the page
       expect(ask.y + ask.height).toBeLessThanOrEqual(sts.y);
       expect(Math.max(ask.height, cap.height)).toBeLessThan(sts.height + 1);
       expect(Math.min(ask.height, cap.height)).toBeGreaterThanOrEqual(width <= 767 ? 44 : 36); // touch targets on phones
       const sizes = await page.evaluate(() => ({ sts: parseFloat(getComputedStyle(document.querySelector('[data-testid="safe-to-spend"]')!).fontSize), ask: parseFloat(getComputedStyle(document.querySelector(innerWidth <= 900 ? '.appbar .ibtn' : '[data-testid="home-ask"]')!).fontSize) }));
       expect(sizes.sts).toBeGreaterThan(sizes.ask * 2);
-      expect(await page.locator('.home11 .h11-col').first().locator(':scope > section').first().getAttribute('data-testid')).toBe('sts-group'); // Phase 11B: Safe to Spend leads Home
+      expect(await page.locator('.home11 section').first().getAttribute('data-testid')).toBe('sts-group');
+      await openDetails(page); // Phase 11B: Safe to Spend leads Home
       // financial information intact
-      for (const id of ['sts-low', 'sts-next', 'why-sts', 'available-cash', 'month-end', 'lowest', 'upcoming', 'upcoming-later-toggle', 'recent']) await expect(page.getByTestId(id)).toBeVisible(); // Phase 11B: Later is folded
+      for (const id of ['sts-low', 'sts-next', 'why-sts', 'available-cash', 'month-end', 'lowest', 'upcoming', 'upcoming-later-toggle', 'home-budget', 'bank-today']) await expect(page.getByTestId(id)).toBeVisible(); // Phase 11B: Later is folded
       await expect(page.getByRole('button', { name: 'Can I afford this?' })).toBeVisible();
       // the accounts behind the recorded balance: checking is the only spendable account, so it IS the recorded balance; the card row is what is owed
-      const rows = page.getByTestId('balance-rows').getByRole('listitem');
-      await expect(rows).toHaveCount(2);
+      const rows = page.getByTestId('bank-today').getByRole('listitem');
+      await expect(rows).toHaveCount(3); // checking, savings, then the card
       await expect(rows.nth(0)).toContainText('Everyday Checking');
       expect(cents((await rows.nth(0).locator('.num').textContent())!)).toBe(cents((await page.getByTestId('available-cash').textContent())!));
-      await expect(rows.nth(1)).toContainText('Visa Card');
-      await expect(rows.nth(1)).toContainText('owed');
+      await expect(rows.nth(2)).toContainText('Visa Card');
+      await expect(rows.nth(2)).toContainText('owed');
       const owedLine = (await page.locator('[data-testid="recorded-balance"] .h11-fs').textContent())!;
-      expect(owedLine).toContain(((await rows.nth(1).locator('.num').textContent())!).replace(/\s*owed$/, ''));
+      expect(owedLine).toContain(((await rows.nth(2).locator('.num').textContent())!).replace(/\s*owed$/, ''));
       expect(await noSideScroll(page)).toBe(true);
       // navigation fully on screen
       if (width <= 900) {
         const tabs = await page.getByRole('navigation', { name: 'Main (compact)' }).boundingBox();
         expect(tabs!.x).toBeGreaterThanOrEqual(0);
         expect(tabs!.x + tabs!.width).toBeLessThanOrEqual(width);
-        await expect(page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' })).toBeInViewport();
-        await expect(page.getByRole('button', { name: 'More' })).toBeInViewport(); // Phase 10G: More is in the top bar
+        await expect(page.locator('.appbar').getByRole('button', { name: 'Add Transaction' })).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('button', { name: 'More', exact: true })).toBeInViewport(); // Phase 10G: More is in the top bar
       } else {
         await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Ask Clarity' })).toBeInViewport();
         await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Insights' })).toBeInViewport();
@@ -81,15 +84,15 @@ test('sidebar: Ask Clarity and Insights once each; each opens its page and is ma
 test('compact navigation (390px): More lists the tools (Insights, Ask Clarity, …; Reports is a tab since Phase 11A); each opens; More is marked current there', async ({ page }) => {
   await sample(page, 390);
   // Phase 10G: More is in the phone top bar
-  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'More' });
   await expect(dialog.getByRole('link')).toHaveText(['Net worth', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 10B order + Net worth (19a), Reports now a tab (11A)
   expect(await noSideScroll(page)).toBe(true);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/8f-more-390.png` });
   await dialog.getByRole('link', { name: 'Ask Clarity' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ask Clarity' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page');
-  await page.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('button', { name: 'More', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Insights' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();
 });

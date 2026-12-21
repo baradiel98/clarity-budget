@@ -20,7 +20,11 @@ async function sample(page: Page, scheme: 'light' | 'dark' = 'light') {
 const chipContrast = (page: Page) => page.getByTestId('nw-change').evaluate((el) => {
   const cv = document.createElement('canvas').getContext('2d')!;
   const rgba = (c: string) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#fff'; cv.fillRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-  const panel = rgba(getComputedStyle(el.closest('.statement')!).backgroundColor);
+  // the chip is a tint over what is really behind it: the nearest painted ancestor (Phase 23: the page itself)
+  let host: Element | null = el.parentElement;
+  while (host && /rgba\(.*, 0\)$/.test(getComputedStyle(host).backgroundColor)) host = host.parentElement;
+  if (!host) throw new Error('nothing painted behind the chip');
+  const panel = rgba(getComputedStyle(host).backgroundColor);
   cv.fillStyle = `rgb(${panel.join(',')})`; cv.fillRect(0, 0, 1, 1); cv.fillStyle = getComputedStyle(el).backgroundColor; cv.fillRect(0, 0, 1, 1);
   const bg = [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3);
   const fg = rgba(getComputedStyle(el).color);

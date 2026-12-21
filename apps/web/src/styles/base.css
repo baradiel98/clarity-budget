@@ -2249,8 +2249,8 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
    this? as the card's white button. Budgets: the pace chart with its flag and sentence, then a ring per budget.
    Bills: "In 5 days ·". Recent: the category as a pill (a coloured dot, body-colour text). */
 :root { --c-hero: #2457D6; --c-hero-short: #C0261B; --c-hero-ink: #1E46B0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --c-hero: #2A55C4; --c-hero-short: #A8231B; --c-hero-ink: #1D3F9E; } }
-:root[data-theme='dark'] { --c-hero: #2A55C4; --c-hero-short: #A8231B; --c-hero-ink: #1D3F9E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --c-hero: #1F48B8; --c-hero-short: #A8231B; --c-hero-ink: #1D3F9E; } }
+:root[data-theme='dark'] { --c-hero: #1F48B8; --c-hero-short: #A8231B; --c-hero-ink: #1D3F9E; }
 .home11 .g11.h12-hero { background: var(--c-hero); color: #FFFFFF; box-shadow: none; }
 .home11 .g11.h12-hero.short { background: var(--c-hero-short); }
 .home11 .h12-hero .h11-k { gap: 8px; }

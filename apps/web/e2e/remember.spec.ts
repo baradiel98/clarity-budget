@@ -29,7 +29,7 @@ async function unlock(page: Page, opts: { remember?: 7 | 30 | false; secret?: st
   await pass(page).fill(opts.secret ?? PASS);
   await pass(page).press('Enter');
   // wait until unlocking (and remembering) has finished, unless a wrong secret is expected
-  if (!opts.secret) await expect(page.getByTestId('month-end')).toBeVisible();
+  if (!opts.secret) await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 const trustRecord = (page: Page) =>
   page.evaluate(async () => {
@@ -54,7 +54,7 @@ test.describe('remember this device', () => {
     await expect(page.getByRole('alert')).toHaveText('That passphrase is not correct.');
     expect(await trustRecord(page)).toBeNull(); // a failed attempt never remembers anything
     await unlock(page, { remember: false });
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     await page.reload();
     await expect(lockScreen(page)).toBeVisible();
   });
@@ -81,14 +81,14 @@ test.describe('remember this device', () => {
     await setUp(page);
     await lock(page);
     await unlock(page, { remember: 7 });
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     await page.clock.setFixedTime(at('2026-09-10')); // 7 days later, exactly at expiry
     await page.reload();
     await expect(page.getByTestId('lock-reason')).toHaveText(/remembered access on this device has ended/);
     await expect(page.getByRole('checkbox', { name: 'Remember this device' })).not.toBeChecked();
     expect(await trustRecord(page)).toBeNull();
     await unlock(page);
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
   });
 
   test('30 days: coming back on day 29 opens directly; on day 30 the passphrase is needed', async ({ page, context }) => {
@@ -100,7 +100,7 @@ test.describe('remember this device', () => {
     const day29 = await context.newPage();
     await day29.clock.setFixedTime(at('2026-10-02'));
     await day29.goto('/');
-    await expect(day29.getByTestId('month-end')).toBeVisible();
+    await expect(day29.getByTestId('safe-to-spend')).toBeVisible();
     await day29.close();
     const day30 = await context.newPage();
     await day30.clock.setFixedTime(at('2026-10-03'));
@@ -119,14 +119,14 @@ test.describe('remember this device', () => {
     await expect(page.getByRole('checkbox', { name: 'Remember this device' })).toBeChecked();
     await unlock(page);
     await page.reload();
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
   });
 
   test('automatic lock after inactivity also pauses remembered access', async ({ page }) => {
     await setUp(page);
     await lock(page);
     await unlock(page, { remember: 7 });
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     await page.clock.setFixedTime(new Date('2026-09-03T10:20:00')); // default auto-lock: 15 minutes
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.getByTestId('lock-reason')).toHaveText('Locked after a period of inactivity.');
@@ -153,16 +153,16 @@ test.describe('remember this device', () => {
     await page.getByRole('checkbox', { name: 'Remember this device' }).check();
     await page.getByLabel('Recovery key', { exact: true }).fill(key);
     await page.getByLabel('Recovery key', { exact: true }).press('Enter');
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     await page.reload();
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
   });
 
   test('key material: device key is non-extractable; no passphrase anywhere in browser storage', async ({ page }) => {
     await setUp(page);
     await lock(page);
     await unlock(page, { remember: 7 });
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     const rec = (await trustRecord(page))!;
     expect(rec.extractable).toBe(false);
     expect(rec.exportable).toBe(false);

@@ -17,21 +17,23 @@ const noBackup = { due: false, reason: null };
 const actions = (): HomeActions => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
 const show = (data: WorkspaceData, a = actions()) => render(<HomeView data={data} today={SAMPLE_TODAY} backup={noBackup} actions={a} />);
 
-describe('Your bank should show today', () => {
-  it('lists each bank account’s posted balance, no cards, right after Safe to Spend; the link opens Balance by day', async () => {
+describe('Your bank should show', () => {
+  it('lists each bank account’s posted balance, then the card with what is owed, after the budgets (Phase 23); the link opens Balance by day', async () => {
     const data = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
     const a = actions();
     const ui = await show(data, a);
     const card = ui.getByTestId('bank-today');
-    expect(card).toHaveTextContent('Your bank should show today', { exact: false });
+    expect(card).toHaveTextContent('Your bank should show', { exact: false });
     const chk = data.accounts.find((x) => x.name === 'Everyday Checking')!;
     const sav = data.accounts.find((x) => x.name === 'Savings')!;
     expect(ui.getByTestId(`bank-today-${chk.id}`)).toHaveTextContent('Everyday Checking$2,871.23');
     expect(ui.getByTestId(`bank-today-${sav.id}`)).toHaveTextContent('Savings$5,200.00');
-    expect(card).not.toHaveTextContent('Visa', { exact: false });
+    const visa = data.accounts.find((x) => x.name === 'Visa Card')!;
+    expect(ui.queryByTestId(`bank-today-${visa.id}`)).toBeNull(); // never as a bank balance
+    expect(ui.getByTestId(`bank-card-${visa.id}`)).toHaveTextContent('Visa Card$253.41 owed', { exact: true });
     expect(ui.queryByTestId('bank-today-pending')).toBeNull();
     const json = JSON.stringify(ui.toJSON());
-    const at = ['sts-card', 'bank-today', 'home-budget'].map((id) => json.indexOf(`"testID":"${id}"`));
+    const at = ['sts-card', 'home-budget', 'bank-today'].map((id) => json.indexOf(`"testID":"${id}"`));
     expect(at[0]).toBeGreaterThan(-1);
     expect(at[1]).toBeGreaterThan(at[0]!);
     expect(at[1]).toBeLessThan(at[2]!);

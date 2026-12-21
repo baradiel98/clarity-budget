@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExpense, TODAY } from './helpers';
+import { addExpense, TODAY, toTransactions } from './helpers';
 
 /**
  * Phase 5B.2: What-if with two tabs on the same stored workspace (the test-mode build, which keeps a real IndexedDB
@@ -7,7 +7,7 @@ import { addExpense, TODAY } from './helpers';
  * When that refresh happens, What-if recalculates from the refreshed real data; its own changes were never saved.
  */
 test('two tabs: after the refresh, What-if is recalculated from the latest real data; nothing hypothetical is stored', async ({ context }) => {
-  const open = async () => { const p = await context.newPage(); await p.clock.setFixedTime(TODAY); await p.goto('/'); await expect(p.getByTestId('month-end')).toBeVisible(); return p; };
+  const open = async () => { const p = await context.newPage(); await p.clock.setFixedTime(TODAY); await p.goto('/'); await expect(p.getByTestId('safe-to-spend')).toBeVisible(); return p; };
   const a = await open();
   const b = await open();
   await b.evaluate(() => { history.pushState({}, '', '/what-if'); dispatchEvent(new PopStateEvent('popstate')); });
@@ -30,6 +30,7 @@ test('two tabs: after the refresh, What-if is recalculated from the latest real 
   expect(after).not.toBe(before);
   await expect(b.getByTestId('whatif-card')).toHaveCount(1);
   await a.reload();
-  await expect(a.getByTestId('recent')).toContainText('Tab A Bakery');
+  await toTransactions(a);
+  await expect(a.locator('table.data')).toContainText('Tab A Bakery');
   await expect(a.locator('body')).not.toContainText('Tab B what-if');
 });

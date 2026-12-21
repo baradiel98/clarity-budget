@@ -18,24 +18,20 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
 }
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test('Budget: the dark card shows left, spent, budgeted and the share spent; white text passes 4.5:1', async ({ page }) => {
+test('Budget: the headline shows left, then spent of budgeted; the bar says the share spent and marks today', async ({ page }) => {
   await sample(page);
   await go(page, '/budget');
-  const card = page.locator('.statement.ink');
-  await expect(card.getByTestId('budget-left')).toHaveText('$720.75');
-  await expect(card.getByTestId('budget-spent')).toHaveText('$239.25');
-  await expect(card.getByTestId('budget-total')).toHaveText('$960.00');
-  await expect(card.locator('.ink-pct')).toHaveText('25%of the budget spent');
-  await expect(card.getByRole('img')).toHaveAttribute('aria-label', '25% of the budget spent, 43% of the month gone');
-  // the muted words (70 % white) over the lighter end of the card (#1D2433): ≥ 4.5:1
-  const muted = await card.locator('.ink-pct span').evaluate((e) => getComputedStyle(e).color);
-  expect(muted).toBe('rgba(255, 255, 255, 0.7)');
-  const L = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-  const lum = (r: number, g: number, b: number) => 0.2126 * L(r) + 0.7152 * L(g) + 0.0722 * L(b);
-  const over = (bgc: number) => Math.round(255 * 0.7 + bgc * 0.3); // 70 % white composited over the card
-  const fg = lum(over(0x1d), over(0x24), over(0x33));
-  const bgl = lum(0x1d, 0x24, 0x33);
-  expect((fg + 0.05) / (bgl + 0.05)).toBeGreaterThanOrEqual(4.5);
+  const head = page.locator('.statement');
+  await expect(head.getByTestId('budget-left')).toHaveText('$720.75');
+  await expect(head.locator('.bh-of')).toHaveText('$239.25 spent of $960.00');
+  await expect(head.getByTestId('budget-spent')).toHaveText('$239.25');
+  await expect(head.getByTestId('budget-total')).toHaveText('$960.00');
+  const bar = head.getByRole('img');
+  await expect(bar).toHaveAttribute('aria-label', '25% of the budget spent, 43% of the month gone');
+  const [track, fill] = [(await bar.boundingBox())!, (await bar.locator('> span').boundingBox())!];
+  expect((fill.width / track.width) * 100).toBeCloseTo(25, 0);
+  await expect(page.getByTestId('budget-today')).toHaveText('Today');
+  await expect(page.getByTestId('budget-today')).toBeVisible();
 });
 
 test('Budget rows on phones read "spent of" beside the budget; wide screens keep the column heads', async ({ page }) => {
@@ -131,7 +127,7 @@ test('Phase 21c: a chart on screen when the page opens animates at once; reduced
   await sample(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await go(page, '/budget');
-  const meter = page.locator('.statement.ink .hero-meter');
+  const meter = page.locator('.statement .hero-meter');
   await expect(meter).toBeVisible();
   expect(await meter.getAttribute('data-reveal')).toBeNull();
   expect(await meter.locator('span').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('grow-x');

@@ -85,6 +85,7 @@ test.describe('transactions', () => {
     await page.getByTestId('amount').fill('25');
     await page.getByTestId('save-tx').click();
     await expect(page.locator('table.data')).toContainText('−$25.00');
+    await expect(page.getByRole('dialog')).toHaveCount(0); // the table's keys work once the dialog has finished closing
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Delete');
     await expect(page.getByText('Transaction deleted')).toBeVisible();
@@ -105,7 +106,7 @@ test.describe('transactions', () => {
     await page.getByTestId('save-tx').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.keyboard.press('2');
-    await expect(page.getByTestId('tx-totals')).toContainText('Spending$0.00');
+    await expect(page.getByTestId('tx-spending')).toHaveText('$0.00');
     await page.keyboard.press('1');
     await expect(money(page, 'available-cash')).toHaveText('$1,000.00');
   });
@@ -315,7 +316,7 @@ test.describe('demo mode', () => {
     await fresh(page);
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await expect(page.getByText('Nothing is saved.')).toBeVisible();
-    await expect(money(page, 'month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     await page.getByRole('button', { name: 'Exit demo' }).click();
     await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
     const dbs = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));

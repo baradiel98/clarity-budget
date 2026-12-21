@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, PieChart, Wallet } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
@@ -51,7 +51,7 @@ export function Budget() {
   return (
     <div>
       <PageHero
-        tone="ink"
+        tone="plain"
         title={BUDGET_UI.title}
         actions={
           <div className="month-nav" role="group" aria-label={tr('Month', 'Mes')}>
@@ -68,22 +68,16 @@ export function Budget() {
         }
       >
         <div className="hero-month" key={month} data-dir={dir ?? undefined} aria-label={tr('Budget summary', 'Resumen del presupuesto')} role="group">
-          {/* Phase 21 (owner references): a dark headline card. The figure, a gradient meter with today, then spent and
-              budgeted on the left and the share spent on the right */}
+          {/* Phase 23 (direction A): a plain headline on the page (the blue card is Home's alone): what is left, what was
+              spent of what, and one bar with today on it */}
           <div className="hero-figure">
-            <div className="k"><span className="ink-chip" aria-hidden><Wallet size={16} /></span>{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</div>
-            <div className="v money" data-testid="budget-left" style={fitChars(formatCents(Math.abs(b.remainingCents), cur))}><Money cents={Math.abs(b.remainingCents)} currency={cur} animate splitCents /></div>
+            <div className="k">{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</div>
+            <div className={`v money ${b.remainingCents < 0 ? 'neg' : ''}`} data-testid="budget-left" style={fitChars(formatCents(Math.abs(b.remainingCents), cur))}><Money cents={Math.abs(b.remainingCents)} currency={cur} animate splitCents /></div>
           </div>
+          <p className="bh-of"><span className="money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} animate /></span> {tr('spent of', 'gastados de')} <span className="money" data-testid="budget-total"><Money cents={b.budgetedCents} currency={cur} animate /></span></p>
           <div className={`hero-meter ${b.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={anyBudget ? tr(`${totalPct}% of the budget spent${isCurrent ? `, ${monthPct}% of the month gone` : ''}`, `${totalPct}% del presupuesto gastado${isCurrent ? `, ${monthPct}% del mes transcurrido` : ''}`) : tr('No budget set', 'Sin presupuesto')}>
             <span style={{ width: `${Math.min(100, totalPct)}%` }} />
             {isCurrent && anyBudget && <i style={{ left: `${monthPct}%` }} data-testid="budget-today"><em aria-hidden>{tr('Today', 'Hoy')}</em></i>}
-          </div>
-          <div className="ink-foot">
-            <div className="hero-meter-legend">
-              <span><b className="money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} animate /></b> {tr('spent', 'gastados')}</span>
-              <span><b className="money" data-testid="budget-total"><Money cents={b.budgetedCents} currency={cur} animate /></b> {tr('budgeted', 'presupuestados')}</span>
-            </div>
-            {anyBudget && <div className="ink-pct" aria-hidden><b className="num">{totalPct}%</b><span>{tr('of the budget spent', 'del presupuesto gastado')}</span></div>}
           </div>
           <p className="hero-sub" data-testid="budget-status">{view.status}</p>
         </div>
@@ -175,7 +169,7 @@ export function Budget() {
     const pct = budgetRowPct(r);
     const idle = r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId); // Phase 9A: planned-only rows stay visible
     return (
-      <div className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`}>
+      <div className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`} style={colors.get(r.categoryId) ? ({ '--cc': colors.get(r.categoryId) } as CSSProperties) : undefined}>
         <span className="name">
           {/* Phase 10J: on phones a ring around the category's circle fills as it is spent (the dot is today); the bar
               beside it says the same for assistive technology and on wide screens */}

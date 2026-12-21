@@ -26,19 +26,21 @@ async function choose(page: Page, label: 'Liquid' | 'Classic') {
   await go(page, '/');
 }
 
-test('Liquid (picked in Settings; Clear is the default since 19g): menu circle on the left, one pill with Ask and Capture on the right, clearer glass bar', async ({ page }) => {
+test('Liquid (picked in Settings): menu circle on the left, one pill with Ask and Capture then Add on the right, clearer glass bar', async ({ page }) => {
   await sample(page);
   await useLiquid(page);
   const bar = page.locator('.appbar');
   // order on screen and for the keyboard: More, then Ask Clarity and Clarity Capture
-  await expect(bar.locator('button, a')).toHaveText(['', '', '']);
-  expect(await bar.locator('button, a').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['More', 'Ask Clarity', 'Clarity Capture']);
+  await expect(bar.locator('button, a')).toHaveText(['', '', '', '']);
+  expect(await bar.locator('button, a').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['More', 'Ask Clarity', 'Clarity Capture', 'Add Transaction']);
   const more = await box(page, '.appbar-menu');
   const pill = await box(page, '.appbar-pill');
   expect([Math.round(more.width), Math.round(more.height)]).toEqual([46, 46]);
   expect(Math.round(more.x)).toBe(16); // the page gutter
   expect(Math.round(pill.height)).toBe(46);
-  expect(Math.round(pill.x + pill.width)).toBe(390 - 16);
+  const addBtn = await box(page, '.appbar-add');
+  expect(Math.round(addBtn.x + addBtn.width)).toBe(390 - 16);
+  expect(pill.x + pill.width).toBeLessThan(addBtn.x);
   expect(await css(page, '.appbar-menu', 'border-radius')).toBe('50%');
   expect(await css(page, '.appbar-pill', 'border-radius')).toBe('999px');
   // the pill's buttons paint nothing of their own (the pill is the glass), and keep 44 px targets
@@ -76,14 +78,14 @@ test('Liquid on an iPhone (Safari): the blur, sheen and rim are there; no refrac
   await ctx.close();
 });
 
-test('Classic: solid bars docked to the edges, the name at the top, no glass; switching back restores Liquid', async ({ page }) => {
+test('Classic (the default since Phase 23): solid bars docked to the edges, the screen’s title at the top, no glass; Liquid can be picked', async ({ page }) => {
   await sample(page);
   await choose(page, 'Classic');
   expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('classic');
   const bar = page.locator('.appbar');
-  await expect(bar.locator('.wordmark')).toHaveText('Clarity');
-  await expect(bar.locator('.wordmark')).toBeVisible();
-  expect(await bar.locator('.ibtn').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Ask Clarity', 'Clarity Capture', 'More']);
+  await expect(bar.locator('.appbar-title')).toHaveText('Friday, Nov 13');
+  await expect(bar.locator('.appbar-title')).toBeVisible();
+  expect(await bar.locator('.ibtn').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Ask Clarity', 'More']); // Capture is in More and on Transactions' wide header
   expect(await css(page, '.appbar', 'background-color')).toBe('rgb(255, 255, 255)');
   for (const b of await bar.locator('.ibtn').all()) {
     const r = (await b.boundingBox())!;
@@ -97,9 +99,9 @@ test('Classic: solid bars docked to the edges, the name at the top, no glass; sw
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
   expect(await css(page, '.tabbar', 'background-image')).toBe('none');
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
-  // Add stays above the bar
-  const add = await box(page, '.tab-add');
-  expect(add.y + add.height).toBeLessThan(tb.y);
+  // Add is in the top bar, at its right end
+  const add = await box(page, '.appbar-add');
+  expect([Math.round(add.width), Math.round(add.height), Math.round(add.x + add.width)]).toEqual([44, 44, 390 - 16]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   // the tabs still work
   await page.locator('.tabbar').getByRole('link', { name: 'Budget' }).click();
@@ -111,10 +113,10 @@ test('Classic: solid bars docked to the edges, the name at the top, no glass; sw
   await expect(page.locator('.appbar-menu')).toBeVisible();
 });
 
-test('Classic in dark (Dim): the Dim surface, labels ≥ 4.5:1', async ({ page }) => {
+test('Classic in dark (Dim): the Dim ground, labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
   await choose(page, 'Classic');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(20, 25, 34)'); // the Dim surface #141922
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(12, 15, 21)'); // the Dim ground #0C0F15
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
@@ -130,9 +132,14 @@ test('Liquid in dark keeps the 68 % veil and bright names (≥ 4.5:1); only the 
 
 test('more contrast: both styles are solid', async ({ page }) => {
   await sample(page);
+  await useLiquid(page);
   await page.emulateMedia({ contrast: 'more' });
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none');
   for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
+  await choose(page, 'Classic');
+  expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
+  for (const sel of ['.tabbar', '.appbar']) expect(await css(page, sel, 'background-color')).toBe('rgb(255, 255, 255)');
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExpense, TODAY } from './helpers';
+import { addExpense, TODAY, toTransactions } from './helpers';
 
 /**
  * Phase 4A.5.14: two tabs of the same browser on the same stored workspace (the test-mode build, which keeps a real
@@ -7,7 +7,7 @@ import { addExpense, TODAY } from './helpers';
  * tab shows the latest data, and the user can try again. Runs against the CLARITY_TEST_MODE=1 build (port 4174).
  */
 test('two tabs: a save from the out-of-date tab is refused and that tab is refreshed; an import committed in both tabs is added once', async ({ context }) => {
-  const open = async () => { const p = await context.newPage(); await p.clock.setFixedTime(TODAY); await p.goto('/'); await expect(p.getByTestId('month-end')).toBeVisible(); return p; };
+  const open = async () => { const p = await context.newPage(); await p.clock.setFixedTime(TODAY); await p.goto('/'); await expect(p.getByTestId('safe-to-spend')).toBeVisible(); return p; };
   const a = await open();
   const b = await open();
   // tab A adds an expense; tab B still has the data from before
@@ -19,10 +19,13 @@ test('two tabs: a save from the out-of-date tab is refused and that tab is refre
   await expect(b.getByTestId('form-error')).toHaveText('Clarity was changed in another tab or window, so this change was not saved. The latest data is now shown; check it and try again.');
   await b.getByTestId('save-tx').click(); // trying again, now on the latest data
   await expect(b.getByRole('dialog')).toHaveCount(0);
-  await expect(b.getByTestId('recent')).toContainText('Tab A Bakery');
-  await expect(b.getByTestId('recent')).toContainText('Tab B Cafe');
+  await toTransactions(b);
+  await expect(b.locator('table.data')).toContainText('Tab A Bakery');
+  await toTransactions(b);
+  await expect(b.locator('table.data')).toContainText('Tab B Cafe');
   await a.reload();
-  await expect(a.getByTestId('recent')).toContainText('Tab B Cafe');
+  await toTransactions(a);
+  await expect(a.locator('table.data')).toContainText('Tab B Cafe');
 
   // both tabs review the same statement; A imports it; B's commit is refused (no duplicate) and B is refreshed
   const csv = 'Date,Description,Amount,Balance\n2026-09-02,CORNER STORE 4411,-7.77,100.00\n';

@@ -79,7 +79,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('F1 (phone width): ↓ focuses the row button, which has its own visible focus ring', async ({ page }) => {
   await sample(page, 390);
   await go(page, '/transactions');
-  await page.getByRole('heading', { name: 'Transactions' }).click();
+  await page.locator('.appbar-title').click(); // Phase 23: the title is in the top bar
   await page.keyboard.press('ArrowDown');
   const active = await page.evaluate(() => ({ cls: document.activeElement?.className, row: document.activeElement?.closest('[data-row]')?.tagName, outline: getComputedStyle(document.activeElement!).outlineStyle }));
   expect(active).toEqual({ cls: 'tx-main', row: 'LI', outline: 'solid' });

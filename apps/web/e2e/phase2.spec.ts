@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, onboard, toDashboard, openDetails } from './helpers';
 
 /** Phase 2: dashboard reconciliation and explanations, chart, transactions totals, responsive layout. */
 async function sampleOn(page: Page, date: string, width = 1440) {
@@ -8,7 +8,7 @@ async function sampleOn(page: Page, date: string, width = 1440) {
   await page.setViewportSize({ width, height: 1000 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('month-end')).toBeVisible();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 
 test.describe('dashboard (sample data, Nov 13 2026)', () => {
@@ -16,11 +16,13 @@ test.describe('dashboard (sample data, Nov 13 2026)', () => {
     await sampleOn(page, '2026-11-13');
     await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
     // Phase 11B: the month's bills and income checklist (through Nov 30, the same period as the month-end figure)
-    await expect(page.getByRole('heading', { name: 'Bills and income · November' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Next up' })).toBeVisible();
     const up = page.getByTestId('upcoming');
     await expect(up.locator('.h11-check')).toHaveCount(5);
-    for (const [name, amt] of [['Electricity', '−$91.40'], ['Paycheck', '+$1,860.00'], ['Phone', '−$65.00'], ['Card payment', '−$253.41'], ['Savings', '−$250.00']] as const) {
-      await expect(up.locator('.h11-check', { hasText: name })).toContainText(amt);
+    // each with what it leaves, by hand from $2,871.23; the last is the month-end figure
+    for (const [name, amt, leaves] of [['Electricity', '−$91.40', '$2,779.83'], ['Paycheck', '+$1,860.00', '$4,639.83'], ['Phone', '−$65.00', '$4,574.83'], ['Card payment', '−$253.41', '$4,321.42'], ['Savings', '−$250.00', '$4,071.42']] as const) {
+      await expect(up.locator('.h11-check', { hasText: name }).locator('.up-amount')).toContainText(amt);
+      await expect(up.locator('.h11-check', { hasText: name }).locator('.nx-left .money')).toHaveText(leaves);
     }
     // Phase 4A: Safe to Spend now covers the Dec 1 rent (horizon = end of next month); it was $2,579.83 when it stopped at Nov 30.
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
@@ -34,15 +36,15 @@ test.describe('dashboard (sample data, Nov 13 2026)', () => {
 
   test('upcoming states are explained and estimated amounts are marked; record/mark paid still offered', async ({ page }) => {
     await sampleOn(page, '2026-11-13');
-    // Phase 11B: checklist rows; the action is the leading circle, named for its item
+    // Phase 11B: Phase 23: the whole row is the action, named for its item
     const elec = page.getByTestId('upcoming').locator('.h11-check', { hasText: 'Electricity' });
     await expect(elec.locator('.badge')).toHaveAttribute('title', /estimate/);
     await expect(elec.getByLabel('about')).toHaveText('≈');
-    await expect(elec.getByRole('button', { name: 'Mark paid: Electricity' })).toBeVisible();
+    await expect(page.getByTestId('upcoming').getByRole('button', { name: 'Mark paid: Electricity' })).toBeVisible();
     const pay = page.getByTestId('upcoming').locator('.h11-check', { hasText: 'Paycheck' });
     await expect(pay.locator('.badge')).toHaveAttribute('title', /not received yet/);
-    await expect(pay.getByRole('button', { name: 'Record: Paycheck' })).toBeVisible();
-    await expect(page.getByText('Nothing here is recorded until you record it or mark it paid.')).toBeVisible();
+    await expect(page.getByTestId('upcoming').getByRole('button', { name: 'Record: Paycheck' })).toBeVisible();
+    await expect(page.getByText('Select an item to mark it paid or record it. Nothing here is recorded until you do.')).toBeVisible();
   });
 
   test('repeated figures are not repeated (Phase 4B.2: hidden; they used to be greyed and said in words)', async ({ page }) => {
@@ -50,6 +52,7 @@ test.describe('dashboard (sample data, Nov 13 2026)', () => {
     // the lowest before next income is this month's low (Nov 18); end of today is the recorded balance
     await expect(page.getByTestId('lowest-before-income')).toHaveCount(0);
     await expect(page.getByTestId('end-of-day')).toHaveCount(0);
+    await openDetails(page);
     // "Why this number?" on every figure shown: recorded balance, month-end, this month's low, Safe to Spend
     await expect(page.getByRole('button', { name: /Why this number\?/ })).toHaveCount(4);
   });

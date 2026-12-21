@@ -1,5 +1,7 @@
 # Clarity design language
 
+**Current direction: Phase 23, "Timeline" (last section).** Where an earlier section disagrees with it, Phase 23 wins.
+
 Phase 10A (2026-11-27). One design system, defined in `packages/design-system/src/tokens.ts` and used by both apps
 (web through the generated `apps/web/src/styles/tokens.css`, native through `type`, `fontSize` and the colour schemes).
 This page records the rules; the tokens are the source of truth.
@@ -10,8 +12,8 @@ This page records the rules; the tokens are the source of truth.
 2. **One headline per screen.** Safe to Spend on Home is the only hero figure; everything else steps down.
 3. **Craft over decoration.** No gradients on content, no coloured glows, no decorative icons, no illustrations.
    Personality comes from type, spacing, alignment and how things move.
-4. **Fewer containers.** Cards are a hairline border on the surface colour, without a resting shadow. Shadows belong
-   to floating layers only (dialogs, sheets, menus, toasts, the phone tab bar).
+4. **Fewer containers.** Since Phase 23 a section is a bold title and rows with hairlines on the white ground, not a boxed
+   card. Shadows belong to floating layers only (dialogs, sheets, menus, toasts, the glass tab bars).
 5. **Restrained colour.** One blue accent for actions and selection. Green and red only for money in and out or
    shortfalls; orange only for estimates and warnings. Text greys carry the hierarchy.
 6. **Qualifications stay visible.** Financial caveats (estimates, pending, not included, currency notes) are never
@@ -355,7 +357,7 @@ The Expo app now follows the web's 10I–10K design with native components (no n
 - **Same numbers:** every figure comes from the same shared view models as the web (`buildHomeView`, `buildBudgetView`,
   `buildWeekSpending`, `buildSpendingShare`, `balanceRows`), and the category colours from `categoryColorFor`.
 
-## Phase 11: Budget First (current; owner-approved spec, built in phases)
+## Phase 11: Budget First (superseded on Home by Phase 23; owner-approved spec, built in phases)
 
 The owner chose direction B, "Budget First", after two rounds of prototypes, and approved the full specification
 (every screen, web and native). Implementation runs in phases: 11A foundations, 11B Home, 11C Budget and
@@ -412,7 +414,7 @@ the stagger.
 Moved off Home, unchanged: the runway and the cash chart → Planning ("Cash over time", first after the header; web
 keeps the Month-end / 30 / 90 days range and the next income); "This week" → Reports (first section).
 
-## Phase 12: the combined design (current; owner-approved, after the Copilot, "Track Your Money" and "Overview" references)
+## Phase 12: the combined design (restyled by Phase 23; owner-approved, after the Copilot, "Track Your Money" and "Overview" references)
 
 The owner approved one design combining principles from several reference apps. Their layouts, colours, emoji and
 logos were not copied. Prototype: https://claude.ai/artifact/KtjW67LjyQzJP7PeA6tith (Combined · Home,
@@ -612,7 +614,7 @@ The Expo app now follows the web's 10I–10K design with native components (no n
 - **Same numbers:** every figure comes from the same shared view models as the web (`buildHomeView`, `buildBudgetView`,
   `buildWeekSpending`, `buildSpendingShare`, `balanceRows`), and the category colours from `categoryColorFor`.
 
-## Phase 11: Budget First (current; owner-approved spec, built in phases)
+## Phase 11: Budget First (superseded on Home by Phase 23; owner-approved spec, built in phases)
 
 The owner chose direction B, "Budget First", after two rounds of prototypes, and approved the full specification
 (every screen, web and native). Implementation runs in phases: 11A foundations, 11B Home, 11C Budget and
@@ -669,7 +671,7 @@ the stagger.
 Moved off Home, unchanged: the runway and the cash chart → Planning ("Cash over time", first after the header; web
 keeps the Month-end / 30 / 90 days range and the next income); "This week" → Reports (first section).
 
-## Phase 12: the combined design (current; owner-approved, after the Copilot, "Track Your Money" and "Overview" references)
+## Phase 12: the combined design (restyled by Phase 23; owner-approved, after the Copilot, "Track Your Money" and "Overview" references)
 
 The owner approved one design combining principles from several reference apps. Their layouts, colours, emoji and
 logos were not copied. Prototype: https://claude.ai/artifact/KtjW67LjyQzJP7PeA6tith (Combined · Home,
@@ -1044,3 +1046,28 @@ Safe to Spend stays the blue card (Phase 17), Clear bars by default, outlined ta
   (secondary; "Leave uncategorized" is ghost) because a statement repeats them many times.
 - Below 1080 px the category and its button go on their own line under the payee; at 320 px a long button wraps under it.
 - After Confirm the keyboard moves to the next row's button, or to the page title when the list is empty.
+
+## Phase 23 (2026-12-21): "Timeline" (web + native; current)
+Owner asked to "revisit the design", saw two directions on a canvas, and chose "Build A Timeline". Presentation only: every
+figure still comes from the engine. Web CSS: `apps/web/src/styles/timeline.css` (last layer). Shared logic and words:
+`packages/data/src/homeTimeline.ts`.
+- **Ground and sections:** white ground (Dim #0C0F15, OLED black). A section is an 18/24 bold title and rows with hairlines; no
+  box, border or shadow. Dialogs, menus and toasts are still surfaces.
+- **One blue card:** Safe to Spend, flat #2457D6 (Dim #1F48B8), 20 px corners, 72 px figure (phones 13.5 vw, at most 52 px).
+- **The line** on that card: today → end of the Safe to Spend period. Bright to the lowest point, then faded; a ring at the
+  lowest point with its date and amount; green pins for paydays above, ticks for bills below. Phones name the first payday,
+  wide cards each one that has room. The picture is one image with a spoken summary; "Lowest Dec 1: $2,621.42" stays text.
+- **Home order:** Safe to Spend, attention and To review (only when needed), Next up, budgets, Your bank should show. From
+  1100 px the last three sit side by side under the card.
+- **Next up:** each item to come this month and what it leaves (projected cash at the end of its day). The whole row opens Mark
+  paid / Record. Phones start with three. An item that does not move cash (on a card, amount unknown) shows no "leaves".
+- **Budgets on Home:** "$720.75 left in budgets", then one coloured bar per category. The pace chart and rings are not on Home.
+- **Your bank should show:** bank accounts, then cards as "owed"; **Balance details** (closed) holds the recorded, month-end and
+  lowest balances, which exist nowhere else as figures.
+- **Not on Home any more:** recent transactions (the top of Transactions), the checklist's "3 of 8 done", the budget rings.
+- **Top bar (phones):** the screen's title, Ask (glass styles also Capture), More, and Add at the right end (44 px). The floating Add button is gone.
+- **Bar style:** Classic (solid) is the default and comes first; Liquid and Clear remain in Settings. A stored choice is kept.
+- **Budget:** the headline is text on the ground ("$239.25 spent of $960.00"), a 12 px bar with Today. The ink card (Phase 21) is gone.
+- **Buttons:** flat accent, 14 px corners. **Categories:** a coloured dot and the name.
+- **Table cells keep their tints** (hover, selected, new row, What-if) and the sticky heading row is painted: never set table
+  backgrounds with a blanket `!important` rule.

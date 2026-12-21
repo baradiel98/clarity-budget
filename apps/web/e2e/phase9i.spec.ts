@@ -110,7 +110,7 @@ test.describe('cross-tab key slots and workspace integrity', () => {
     await toDashboard(page);
     const b = await tab(context);
     await unlock(b);
-    await expect(b.getByTestId('month-end')).toBeVisible();
+    await expect(b.getByTestId('safe-to-spend')).toBeVisible();
     await changePassphrase(page);
     await lockedElsewhere(b);
     await noWorkspaceOnPage(b);
@@ -124,7 +124,7 @@ test.describe('cross-tab key slots and workspace integrity', () => {
     const b = await tab(context, { noMessages: true });
     await unlock(b);
     await changePassphrase(page);
-    await expect(b.getByTestId('month-end')).toBeVisible(); // no message, no action yet
+    await expect(b.getByTestId('safe-to-spend')).toBeVisible(); // no message, no action yet
     await visible(b);
     await lockedElsewhere(b);
   });

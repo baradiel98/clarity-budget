@@ -43,16 +43,15 @@ test('phones: five tabs (Home, Transactions, Budget, Planning, Reports) in the g
   await expect(more.getByRole('link', { name: 'Reports' })).toHaveCount(0);
 });
 
-test('desktop: Reports stays in the sidebar; the ground is #F3F5F9 with no wash; panels share one faint shadow, the blue hero its own (Phase 17)', async ({ page }) => {
+test('desktop: Reports stays in the sidebar; the ground is white with no wash; no section has a shadow or a box (Phase 23)', async ({ page }) => {
   await sample(page, 1280);
   await expect(page.locator('.sidebar').getByRole('link', { name: /Reports/ })).toBeVisible();
-  expect(await bodyBg(page)).toBe('rgb(243, 245, 249)'); // Phase 17 ground #F3F5F9
+  expect(await bodyBg(page)).toBe('rgb(255, 255, 255)');
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toBe('none');
-  const shadows = await page.locator('.card, .g11:not(.h12-hero)').evaluateAll((els) => els.map((e) => getComputedStyle(e).boxShadow)); // Phase 11B: Home's groups are .g11
-  expect(shadows.length).toBeGreaterThan(0);
-  for (const s of shadows) expect(s).toBe('rgba(16, 24, 40, 0.04) 0px 1px 2px 0px, rgba(16, 24, 40, 0.06) 0px 2px 8px -2px'); // Phase 17: one faint two-step shadow under every panel
-  // the blue hero lifts with a soft shadow of its own blue plus an inner top highlight
-  expect(await page.locator('.h12-hero').evaluate((e) => getComputedStyle(e).boxShadow)).toMatch(/^color\(srgb 0\.141176 0\.34117\d 0\.839216 \/ 0\.75\) 0px 14px 30px -14px, rgba\(255, 255, 255, 0\.14\) 0px 1px 0px 0px inset$/);
+  const boxes = await page.locator('.card, .g11').evaluateAll((els) => els.map((e) => { const c = getComputedStyle(e); return [c.boxShadow, e.matches('.h12-hero') ? 'hero' : c.backgroundColor]; }));
+  expect(boxes.length).toBeGreaterThan(3);
+  expect(boxes.filter(([, b]) => b === 'hero')).toHaveLength(1);
+  for (const [sh, b] of boxes) { expect(sh).toBe('none'); if (b !== 'hero') expect(b).toBe('rgba(0, 0, 0, 0)'); }
 });
 
 test('headline cents: smaller, same colour as the dollars', async ({ page }) => {
@@ -76,10 +75,11 @@ test('Settings › Dark style: Dim by default when dark; OLED is true black; Lig
   await style.getByRole('button', { name: 'OLED' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-dark-style', 'oled');
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)'); // OLED #000000
-  // OLED groups carry a hairline so they stay distinct on black (Phase 17: a 1 px #1E2530 border, was an inset shadow)
-  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopStyle, getComputedStyle(e).borderTopColor])).toEqual(['1px', 'solid', 'rgb(30, 37, 48)']);
+  // OLED: sections have no box here either; rows are split by the OLED hairline #1E2530
+  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopWidth])).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-border').trim().toUpperCase())).toBe('#1E2530');
   await theme.getByRole('button', { name: 'Light' }).click();
-  await expect.poll(() => bodyBg(page)).toBe('rgb(243, 245, 249)'); // OLED only applies while dark (Phase 17 light ground #F3F5F9)
+  await expect.poll(() => bodyBg(page)).toBe('rgb(255, 255, 255)'); // OLED only applies while dark
   await style.getByRole('button', { name: 'Dim' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-dark-style', /.+/);
 });

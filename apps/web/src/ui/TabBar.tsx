@@ -5,13 +5,12 @@ import { attachLiquidGlass, CLEAR_GLASS } from './liquidGlass';
  * Phase 10I: the phone tab bar. A liquid-glass capsule (web approximation) with a lighter glass "lens" on the current
  * tab. Press and slide left or right to move the lens; letting go opens the tab under it (tapping still works).
  * Scrolling down slides the tabs away; any scroll up, the top or the end of the page, a page change or keyboard focus
- * brings them back. The add button (`after`) never hides.
+ * brings them back. Phase 23: Add moved to the top bar, and Classic's solid bar never hides.
  */
-export function TabBar({ path, tabs, onPick, after, label, glass = true, clear = false }: {
+export function TabBar({ path, tabs, onPick, label, glass = true, clear = false }: {
   path: string;
   tabs: { to: string; node: ReactNode }[];
   onPick: (to: string) => void;
-  after: ReactNode;
   label: string;
   /** Phase 19d: false for Classic bars (solid, no refraction) */
   glass?: boolean;
@@ -84,6 +83,7 @@ export function TabBar({ path, tabs, onPick, after, label, glass = true, clear =
 
   // hide on scroll down, show on scroll up / top / end; a page change shows it
   useEffect(() => {
+    if (!glass) { setHidden(false); return; }
     let last = window.scrollY;
     let raf = 0;
     const onScroll = () => {
@@ -98,17 +98,11 @@ export function TabBar({ path, tabs, onPick, after, label, glass = true, clear =
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
-  }, []);
+  }, [glass]);
   useEffect(() => setHidden(false), [path]);
 
-  // Phase 16c: rim refraction on the bar and on Add (Chromium only; elsewhere the stylesheet's glass stays as is)
-  useEffect(() => {
-    if (!glass) return;
-    const cleanups = [barRef.current, navRef.current?.querySelector<HTMLElement>('.tab-add')]
-      .filter((e): e is HTMLElement => !!e)
-      .map((e) => attachLiquidGlass(e, clear ? CLEAR_GLASS : {}));
-    return () => cleanups.forEach((c) => c());
-  }, [glass, clear]);
+  // Phase 16c: rim refraction on the bar (Chromium only; elsewhere the stylesheet's glass stays as is)
+  useEffect(() => (glass && barRef.current ? attachLiquidGlass(barRef.current, clear ? CLEAR_GLASS : {}) : undefined), [glass, clear]);
 
   const onDown = (e: React.PointerEvent) => { drag.current = { x0: e.clientX, moved: false }; };
   const onMove = (e: React.PointerEvent) => {
@@ -159,7 +153,6 @@ export function TabBar({ path, tabs, onPick, after, label, glass = true, clear =
         {lensStyle && <i className="tab-lens" aria-hidden style={lensStyle} />}
         {tabs.map((t) => <span key={t.to} style={{ display: 'contents' }}>{t.node}</span>)}
       </div>
-      {after}
     </nav>
   );
 }

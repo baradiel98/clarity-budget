@@ -37,6 +37,9 @@ for (const width of [390, 1280]) {
 test('Transactions and Reports › month and total rows are real table rows on desktop (not squeezed into the first column)', async ({ page }) => {
   await sample(page, 1440);
   await go(page, '/transactions');
+  // Phase 23: months have their own row only when the period spans several (this month is named above the list)
+  await expect(page.locator('table.data tr.group')).toHaveCount(0);
+  await page.getByLabel('Period').selectOption({ label: 'Last 90 days' });
   const month = page.locator('table.data tr.group').first();
   await expect(month).toContainText('November 2026');
   expect(await month.evaluate((e) => getComputedStyle(e).display)).toBe('table-row');

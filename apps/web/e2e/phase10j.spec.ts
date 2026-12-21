@@ -20,7 +20,6 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
 }
 const BLUE = 'rgb(47, 107, 240)';
 const PINK = 'rgb(217, 48, 122)';
-const circle = (page: Page, row: ReturnType<Page['locator']>) => row.locator('.cat-icon').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color, getComputedStyle(e).borderRadius]);
 
 test('This week (Phase 11B: first on Reports, moved from Home): spending over the last 7 days, a bar per day in the category colour, described day by day', async ({ page }) => {
   await sample(page);
@@ -41,16 +40,16 @@ test('This week (Phase 11B: first on Reports, moved from Home): spending over th
   await expect(cols.nth(6)).toHaveClass(/today/);
 });
 
-test('category circles: the category colour with a white icon in Transactions and Recent; income is green', async ({ page }) => {
+test('category colour on phones (Phase 23): a dot before the category’s name, income green; the circles stay on Budget and wide screens', async ({ page }) => {
   await sample(page);
-  const recent = page.getByTestId('recent');
-  expect(await circle(page, recent.getByRole('button', { name: 'Edit Whole Foods' }))).toEqual([BLUE, 'rgb(255, 255, 255)', '50%']);
   await go(page, '/transactions');
   const list = page.locator('main');
-  expect(await circle(page, list.locator('.tx-item', { hasText: 'Corner Bistro' }))).toEqual([PINK, 'rgb(255, 255, 255)', '50%']);
-  expect(await circle(page, list.locator('.tx-item', { hasText: 'Paycheck' }).first())).toEqual(['rgb(21, 127, 63)', 'rgb(255, 255, 255)', '50%']);
-  const box = (await list.locator('.tx-item', { hasText: 'Whole Foods' }).locator('.cat-icon').boundingBox())!;
-  expect([Math.round(box.width), Math.round(box.height)]).toEqual([40, 40]);
+  const dot = (name: string) => list.locator('.tx-item', { hasText: name }).first().locator('.h12-pill').evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
+  expect(await dot('Whole Foods')).toBe(BLUE);
+  expect(await dot('Corner Bistro')).toBe(PINK);
+  expect(await dot('Paycheck')).toBe('rgb(21, 127, 63)');
+  expect(await dot('Pharmacy')).toBe('rgb(225, 29, 72)'); // Health is rose #E11D48, not green
+  expect(await list.locator('.tx-item', { hasText: 'Paycheck' }).first().locator('.tx-amt .money').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(21, 127, 63)');
 });
 
 test('Budget, Where it went: the month’s spending in the centre, the five largest listed, the rest one tap away', async ({ page }) => {
@@ -73,21 +72,20 @@ test('Budget, Where it went: the month’s spending in the centre, the five larg
   expect((await ring.boundingBox())!.y).toBeGreaterThan((await page.getByRole('heading', { name: 'Not budgeted' }).boundingBox())!.y);
 });
 
-test('Budget rows on phones: a progress ring around the category circle (26% for Groceries, a dot for today); the bar keeps the words', async ({ page }) => {
+test('Budget rows on phones: a bar in the category colour (26% for Groceries, a mark for today); the bar keeps the words', async ({ page }) => {
   await sample(page);
   await go(page, '/budget');
   const row = page.getByTestId('budget-cat_groceries');
-  const arc = row.locator('.bring-arc');
-  await expect(arc).toBeVisible();
-  expect(Number((await arc.locator('.bring-fill').getAttribute('stroke-dasharray'))!.split(' ')[0])).toBeCloseTo(34.31, 1);
-  await expect(arc.locator('.bring-today')).toHaveCount(1);
-  await expect(row.getByRole('img', { name: '26% of budget spent' })).toHaveCount(1); // the bar, kept for assistive technology
+  const bar = row.getByRole('img', { name: '26% of budget spent' });
+  await expect(bar).toBeVisible();
+  const [track, fill, today] = [(await bar.boundingBox())!, (await bar.locator('> span').boundingBox())!, (await bar.locator('> i').boundingBox())!];
+  expect((fill.width / track.width) * 100).toBeCloseTo(26, 0);
+  expect(((today.x + today.width / 2 - track.x) / track.width) * 100).toBeCloseTo(43, 0); // 13 of 30 days
+  expect(await bar.locator('> span').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(BLUE);
   await expect(row).toContainText('$333.55 left');
   await expect(row.getByRole('textbox', { name: 'Monthly budget for Groceries' })).toHaveValue('450.00');
-  // wide screens: the bar column, no ring
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(arc).toBeHidden();
-  await expect(row.getByRole('img', { name: '26% of budget spent' })).toBeVisible();
+  await expect(bar).toBeVisible();
 });
 
 test('no two categories share a colour: all 12 default categories on Budget, in both themes', async ({ page }) => {
@@ -116,26 +114,25 @@ test('no sideways scroll on Home, Transactions and Budget at 320–1440 px in bo
   }
 });
 
-test('fix: Health is rose, not green, so only income is green; Rent is fuchsia (no grey ring)', async ({ page }) => {
+test('fix: Rent is fuchsia (no grey ring)', async ({ page }) => {
   await sample(page);
-  await go(page, '/transactions');
-  const list = page.locator('main');
-  expect(await circle(page, list.locator('.tx-item', { hasText: 'Pharmacy' }))).toEqual(['rgb(225, 29, 72)', 'rgb(255, 255, 255)', '50%']); // #E11D48
-  expect(await circle(page, list.locator('.tx-item', { hasText: 'Paycheck' }).first())).toEqual(['rgb(21, 127, 63)', 'rgb(255, 255, 255)', '50%']); // income #157F3F (Phase 11A)
   await go(page, '/budget');
   expect(await page.getByTestId('ring-cat_housing').locator('.cat-icon').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(192, 38, 211)'); // #C026D3
 });
 
-test('fix: on phones the low point’s date sits on its own line under the label; wide screens keep one line', async ({ page }) => {
+test('the low point on the timeline: under its ring where it fits, never over Today or the last day, at every width', async ({ page }) => {
   await sample(page);
   const low = page.getByTestId('sts-low');
-  await expect(low).toHaveText('Lowest through Dec 31 · Dec 1$2,621.42'); // the words are unchanged
-  const [label, date] = [(await low.locator('> span').first().boundingBox())!, (await low.locator('.sub').boundingBox())!];
-  expect(date.y).toBeGreaterThan(label.y + 10); // its own line
-  expect(Math.round(date.x)).toBe(Math.round(label.x)); // under the label, not broken off mid-line
-  await expect(low.locator('.sep')).toBeHidden();
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(low.locator('.sep')).toBeVisible();
-  // same line, once the resize has settled (polled: the boxes are read right after the viewport changes)
-  await expect.poll(async () => { const [l2, d2] = [(await low.locator('> span').first().boundingBox())!, (await low.locator('.sub').boundingBox())!]; return Math.abs(d2.y + d2.height / 2 - (l2.y + l2.height / 2)); }).toBeLessThan(6);
+  await expect(low).toHaveText('Lowest Dec 1: $2,621.42');
+  for (const w of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await expect.poll(async () => {
+      const b = (await low.boundingBox())!;
+      const others = await page.locator('.tl .tl-bot:not(.tl-lowest)').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+      return others.filter(([x, y, ww, h]) => b.x < x! + ww! && x! < b.x + b.width && b.y < y! + h! && y! < b.y + b.height).length;
+    }, { message: `${w}` }).toBe(0);
+    const [b, ring] = [(await low.boundingBox())!, (await page.getByTestId('timeline-low').boundingBox())!];
+    expect(b.y, `${w}`).toBeGreaterThan(ring.y + ring.height);
+    if (w >= 768) expect(Math.abs(b.x + b.width / 2 - (ring.x + ring.width / 2)), `${w}`).toBeLessThan(3); // centred on its ring
+  }
 });

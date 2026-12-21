@@ -99,7 +99,8 @@ test('dismiss for this session only: hidden, counted, restorable; figures and re
   await sample(page);
   await importPatterns(page);
   const sts = await page.getByTestId('safe-to-spend').innerText();
-  const month = await page.getByTestId('month-end').innerText();
+  const month = (await page.getByTestId('month-end').textContent())!; // folded under Balance details: innerText would be empty
+  expect(month).toMatch(/^\$[\d,]+\.\d\d$/);
   await go(page, '/insights');
   await expect(page.getByTestId('insights-dismiss-note')).toHaveText('Dismissing only hides this insight until Clarity is closed or locked. It doesn’t delete any transaction or change any figure.');
   await page.getByRole('button', { name: /^Dismiss insight: City Gym$/i }).click();
@@ -126,7 +127,7 @@ for (const [w, scheme] of [[390, 'light'], [834, 'dark'], [1440, 'dark'], [320, 
     await sample(page, w, scheme);
     await importPatterns(page);
     if (w <= 900) { // Phase 10G: More is in the phone top bar (the sidebar is hidden up to 900px)
-      await page.getByRole('button', { name: 'More' }).click();
+      await page.getByRole('button', { name: 'More', exact: true }).click();
       await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Insights' }).click();
     } else {
       await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Insights' }).click();

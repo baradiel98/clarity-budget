@@ -14,17 +14,15 @@ async function sample(page: Page) {
 }
 const card = (page: Page) => page.getByTestId('bank-today');
 
-test('Home: what the bank should show today, per account, cards left out, right under Safe to Spend', async ({ page }) => {
+test('Home: what the bank should show, per account; a card is listed after them as owed, never as a bank balance; Check opens Balance by day', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await sample(page);
-  await expect(card(page).getByRole('heading')).toHaveText('Your bank should show today');
-  await expect(card(page).locator('li')).toHaveText([/^Everyday Checking\$2,871\.23$/, /^Savings\$5,200\.00$/]);
-  await expect(card(page)).not.toContainText('Visa');
-  await expect(card(page)).toContainText('Credit cards are not included.');
-  // placed right after Safe to Spend
-  const order = await page.evaluate(() => [...document.querySelectorAll('[data-testid="sts-group"], [data-testid="bank-today"], #h-attn, #h-budget')].map((e) => e.getAttribute('data-testid') ?? e.id));
-  expect(order.slice(0, 2)).toEqual(['sts-group', 'bank-today']);
+  await expect(card(page).getByRole('heading')).toHaveText('Your bank should show');
+  await expect(card(page).locator('li')).toHaveText([/^Everyday Checking\$2,871\.23$/, /^Savings\$5,200\.00$/, /^Visa Card\$253\.41 owed$/]);
+  // placed after Safe to Spend, Next up and the budgets
+  const order = await page.evaluate(() => [...document.querySelectorAll('[data-testid="sts-group"], #h-up, #h-budget, #h-bank')].map((e) => e.getAttribute('data-testid') ?? e.id));
+  expect(order).toEqual(['sts-group', 'h-up', 'h-budget', 'h-bank']);
   await card(page).getByTestId('bank-today-check').click();
   await expect(page.getByRole('heading', { name: 'Balance by day', level: 1 })).toBeVisible();
   await expect(page.getByTestId('bd-cash')).toHaveText('$2,871.23');
@@ -52,7 +50,7 @@ test('phone width: no sideways scroll, amounts on the same line as the names', a
   await sample(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   const rows = card(page).locator('li');
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     const r = rows.nth(i);
     const [name, amount] = await Promise.all([r.locator('.h11-an').boundingBox(), r.locator('.num').boundingBox()]);
     expect(Math.abs(name!.y - amount!.y)).toBeLessThan(12);

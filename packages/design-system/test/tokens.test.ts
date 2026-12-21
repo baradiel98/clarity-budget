@@ -38,7 +38,7 @@ describe.each([['light', light], ['dark (Dim)', dark], ['OLED', oled]] as const)
 
 describe('Phase 11A: Light, Dim and OLED', () => {
   it('the owner-approved grounds and groups (Phase 17 "Statement"): Light cool neutral / white, Dim blue-black, OLED true black', () => {
-    expect([light.bg, light.surface, light.text]).toEqual(['#F3F5F9', '#FFFFFF', '#0B1220']);
+    expect([light.bg, light.surface, light.text]).toEqual(['#FFFFFF', '#FFFFFF', '#0B1220']);
     expect([dark.bg, dark.surface, dark.text]).toEqual(['#0C0F15', '#141922', '#F5F7FA']);
     expect([oled.bg, oled.surface, oled.text]).toEqual(['#000000', '#0B0E14', '#F5F7FA']);
   });

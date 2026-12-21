@@ -66,7 +66,7 @@ test('every name is shown whole, under its icon, 12 px, the current one inside t
   }
 });
 
-test('one curve with no overshoot for the lens, the tab widths, the bar hiding and Add', async ({ page }) => {
+test('one curve with no overshoot for the lens, the tab widths and the bar hiding', async ({ page }) => {
   await sample(page, 390, 'no-preference');
   const t = await page.evaluate(() => {
     const q = (s: string) => getComputedStyle(document.querySelector(s)!);
@@ -77,11 +77,11 @@ test('one curve with no overshoot for the lens, the tab widths, the bar hiding a
     };
     return {
       lensT: pick(q('.tab-lens'), 'transform'), lensW: pick(q('.tab-lens'), 'width'), tabW: pick(q('.tabbar .tab'), 'width'),
-      bar: pick(q('.tabnav .tabbar'), 'transform'), add: pick(q('.fab.tab-add'), 'transform'),
+      bar: pick(q('.tabnav .tabbar'), 'transform'),
       all: [...document.querySelectorAll('.tabnav, .tabnav *')].flatMap((e) => getComputedStyle(e).transitionTimingFunction.split(/,\s*(?![^(]*\))/)),
     };
   });
-  for (const k of ['lensT', 'lensW', 'tabW', 'bar', 'add'] as const) expect(t[k], k).toBe(EASE);
+  for (const k of ['lensT', 'lensW', 'tabW', 'bar'] as const) expect(t[k], k).toBe(EASE);
   // no curve anywhere in the tab bar goes past its end point (the old one used 1.15, a bounce)
   for (const f of t.all) {
     const m = f.match(/cubic-bezier\(([^)]+)\)/);
@@ -122,7 +122,7 @@ test('switching tabs: the lens slides and resizes continuously, in one direction
 
 test('reduced motion: nothing in the tab bar animates', async ({ page }) => {
   await sample(page, 390, 'reduce');
-  const durs = await page.evaluate(() => ['.tab-lens', '.tabnav .tabbar', '.tabbar .tab', '.tabbar .tab .tab-label', '.fab.tab-add']
+  const durs = await page.evaluate(() => ['.tab-lens', '.tabnav .tabbar', '.tabbar .tab', '.tabbar .tab .tab-label']
     .map((s) => getComputedStyle(document.querySelector(s)!).transitionDuration));
   for (const d of durs) expect(d.split(', ').every((x) => x === '0s')).toBe(true);
 });

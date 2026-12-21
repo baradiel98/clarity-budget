@@ -36,7 +36,20 @@ export async function onboard(page: Page, opts: { withBill?: boolean } = {}) {
 
 export async function toDashboard(page: Page) {
   await page.getByTestId('go-dashboard').click();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
+}
+
+/** Phase 23: on Home the recorded, month-end and lowest balances are under "Balance details", closed until opened. */
+export async function openDetails(page: Page) {
+  const d = page.getByTestId('balance-details');
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').first().click();
   await expect(page.getByTestId('month-end')).toBeVisible();
+}
+
+/** Phase 23: recent transactions are on Transactions (newest first), not on Home. */
+export async function toTransactions(page: Page) {
+  await page.evaluate(() => { history.pushState({}, '', '/transactions'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
+  await expect(page.getByTestId('tx-totals')).toBeVisible();
 }
 
 export async function addExpense(page: Page, amount: string, merchant: string) {
@@ -79,7 +92,7 @@ export async function tabLabelWorstContrast(page: Page): Promise<number> {
   });
 }
 
-/** Phase 19g: Clear is the default bar style; tests about the Liquid look pick it first (Settings → Bar style). */
+/** Phase 23: Classic is the default bar style; tests about the glass look pick Liquid first (Settings → Bar style). */
 export async function useLiquid(page: Page) {
   const back = await page.evaluate(() => location.pathname);
   const go = (p: string) => page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, p);

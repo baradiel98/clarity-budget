@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, onboard, toDashboard, toTransactions } from './helpers';
 
 async function addGroceries(page: Page, amount: string) {
   await page.keyboard.press('n');
@@ -61,7 +61,8 @@ test.describe('dashboard', () => {
 
   test('recent transactions open the editor', async ({ page }) => {
     await addGroceries(page, '60');
-    await page.getByTestId('recent').getByRole('button', { name: 'Edit Corner Market' }).click();
+    await toTransactions(page);
+    await page.locator('table.data').getByRole('button', { name: /Corner Market/ }).first().click();
     await expect(page.getByRole('dialog')).toContainText('Edit transaction');
   });
 });
@@ -121,14 +122,14 @@ test.describe('budget and reports', () => {
 test.describe('phone-width layout', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('tab bar navigation, add from the tab bar, no sideways scrolling on any page', async ({ page }) => {
+  test('tab bar navigation, add from the top bar, no sideways scrolling on any page', async ({ page }) => {
     await fresh(page);
     await onboard(page);
     await toDashboard(page);
     await expect(page.locator('.sidebar')).toBeHidden();
     const bar = page.getByRole('navigation', { name: 'Main (compact)' });
     await expect(bar).toBeVisible();
-    await bar.getByRole('button', { name: 'Add Transaction' }).click();
+    await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
     await page.getByTestId('amount').fill('12');
     await page.getByTestId('merchant').fill('Bakery');
     await page.getByTestId('save-tx').click();

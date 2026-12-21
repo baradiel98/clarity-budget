@@ -67,13 +67,13 @@ test('first run: short balance question with the full explanation on request; on
   await expect(page.getByRole('dialog', { name: 'Add Transaction' })).toBeVisible();
 });
 
-test('narrow window: Add Transaction stays reachable from the tab bar', async ({ page }) => {
+test('narrow window: Add Transaction stays reachable from the top bar', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
-  await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
+  await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
   await expect(page.getByRole('dialog', { name: 'Add Transaction' })).toBeVisible();
 });
 

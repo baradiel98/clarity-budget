@@ -53,15 +53,13 @@ describe('Home, combined design', () => {
     expect(ui.queryByTestId('sts-per-day')).toBeNull();
   });
 
-  it('the pace chart draws once it has a width, with the flag at today', async () => {
+  it('Phase 23: the pace chart is on Budget (phase13.test.tsx), not on Home', async () => {
     const ui = await render(<HomeView data={data} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    const chart = ui.getByTestId('home-budget-pace');
-    expect(ui.queryByTestId('pace-flag')).toBeNull(); // nothing is drawn before layout
-    await act(async () => { fireEvent(chart, 'layout', { nativeEvent: { layout: { width: 320, height: 150 } } }); });
-    expect(ui.getByTestId('pace-flag')).toHaveTextContent('$176.75 under', { exact: true });
+    expect(ui.queryByTestId('home-budget-pace')).toBeNull();
+    expect(ui.queryByTestId('pace-flag')).toBeNull();
   });
 
-  it('budget rings: five, each what is left; Recent shows the category as a pill', async () => {
+  it('budget rows: five, each what is left', async () => {
     const ui = await render(<HomeView data={data} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
     expect(ui.getAllByTestId('home-budget-row').map((r) => r.props.accessibilityLabel)).toEqual([
       'Groceries: $333.55 left, $116.45 of $450.00 spent',
@@ -70,6 +68,5 @@ describe('Home, combined design', () => {
       'Shopping: $75.50 left, $24.50 of $100.00 spent',
       'Entertainment: $50.00 left, $0.00 of $50.00 spent',
     ]);
-    expect(ui.getAllByTestId('recent-row')[0]).toHaveTextContent('Whole FoodsNov 12 · Groceries−$64.12', { exact: true });
   });
 });

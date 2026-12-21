@@ -144,11 +144,15 @@ const WEEKDAYS_SHORT_ES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 let MONTHS_LONG = MONTHS_LONG_EN;
 let MONTHS_SHORT = MONTHS_LONG_EN.map((m) => m.slice(0, 3));
 let WEEKDAYS_SHORT = WEEKDAYS_SHORT_EN;
+const WEEKDAYS_LONG_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAYS_LONG_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+let WEEKDAYS_LONG = WEEKDAYS_LONG_EN;
 const MONTHS_SHORT_EN = MONTHS_SHORT;
 onLocale((l) => {
   MONTHS_LONG = l === 'es' ? MONTHS_LONG_ES : MONTHS_LONG_EN;
   MONTHS_SHORT = l === 'es' ? MONTHS_SHORT_ES : MONTHS_SHORT_EN;
   WEEKDAYS_SHORT = l === 'es' ? WEEKDAYS_SHORT_ES : WEEKDAYS_SHORT_EN;
+  WEEKDAYS_LONG = l === 'es' ? WEEKDAYS_LONG_ES : WEEKDAYS_LONG_EN;
 });
 
 export const monthNameLong = (m: number): string => MONTHS_LONG[m - 1] ?? '';
@@ -164,6 +168,14 @@ export function formatShortDate(date: ISODate): string {
 export function formatWeekdayDate(date: ISODate): string {
   return `${WEEKDAYS_SHORT[weekday(date)]}, ${formatShortDate(date)}`;
 }
+
+/** Phase 23: Home's title. "Friday, Nov 13"; Spanish "Viernes, 13 nov" (a title, so capitalised). */
+export function formatLongWeekdayDate(date: ISODate): string {
+  return `${WEEKDAYS_LONG[weekday(date)]}, ${formatShortDate(date)}`;
+}
+
+/** Phase 23: "Fri"; Spanish "vie" (the small word over a day's number). */
+export const weekdayShort = (date: ISODate): string => WEEKDAYS_SHORT[weekday(date)]!;
 
 /** "September 2025"; Spanish "septiembre de 2025" */
 export function formatMonthYear(date: ISODate): string {

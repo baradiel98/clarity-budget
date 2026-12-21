@@ -1,0 +1,192 @@
+/* ───────── Phase 23 (2026-12-21): direction A, "Timeline" (the owner's choice) ─────────
+   One plain page instead of cards on grey: sections are a heading and hairline rows on the ground; the only coloured
+   surface is Safe to Spend. Type: page title 24/700 (28 on wide screens), headline figure 52/58 (72 on Home's wide
+   card), section title 18/700, row 16/600, secondary 14, labels 13, tab names 12. Corners: hero 20, controls 14.
+   Loaded last; rules are scoped `html body` and use !important where the earlier layers do. Spec: docs/design-language.md. */
+
+:root { --tl-pay: #8FF0B4; --tl-pay-text: #B5F7CE; }
+
+/* ── the ground: groups lose their box ── */
+html body :is(.main, .to-review) :is(.card, .tile, .g11, .tcard, .statement, .up-stack, .metric-tiles):not(.h12-hero, .capture-input, .keep-card) {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+html body .main :is(.card, .tile, .statement):not(.flush, .capture-input, .keep-card, .h12-hero) { padding-left: 0 !important; padding-right: 0 !important; }
+html body .main .statement { padding-top: 0 !important; padding-bottom: 0 !important; margin-bottom: 28px; }
+html body .main .card:not(.flush, .capture-input, .keep-card) { padding-top: 0 !important; padding-bottom: 0 !important; }
+html body .main .g11 { border-top: 1px solid var(--c-border) !important; }
+html body .main .g11:not(.h12-hero) :is(.g11-row, .g11-pad, .rv-row) { padding-left: 0; padding-right: 0; }
+html body .main :is(.g11-title, .group-head) { padding-left: 0; padding-right: 0; }
+html body .main :is(.g11-title h2, .card-title, .group-title) { font-size: 18px !important; line-height: 24px !important; font-weight: 700 !important; letter-spacing: -0.01em !important; }
+html body .main .page-head h1 { letter-spacing: -0.02em !important; }
+html body .btn:not(.btn-link) { border-radius: 14px !important; }
+/* the two quieter welcome buttons share a line when both fit, else one under the other */
+.welcome-more { flex-wrap: wrap; } .welcome-more > .btn-block { flex: 1 1 auto; width: auto; max-width: 100%; height: auto; min-height: 44px; padding-block: 8px; white-space: normal; }
+html body .main .btn-secondary { background: var(--c-surface-muted) !important; border-color: transparent !important; box-shadow: none !important; }
+html body .sidebar .sidebar-add { border-radius: 14px !important; }
+
+/* ── Home ── */
+html body .home11 .g11.h12-hero.h11-sts { padding: 26px 28px 24px; border: 0 !important; border-radius: 20px !important; background: var(--c-hero) !important; color: #fff !important; box-shadow: none !important; margin-bottom: 30px; }
+html body .home11 .g11.h12-hero.h11-sts.short { background: var(--c-hero-short) !important; }
+html body .home11 .g11.h12-hero .tl-head { position: relative; }
+html body .home11 .g11.h12-hero .tl-lead > :is(.h11-k, h2) { padding-right: 76px; }
+html body .home11 .g11.h12-hero h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #fff !important; }
+html body .home11 .g11.h12-hero .h11-hero { font-size: clamp(24px, calc(150cqw / var(--chars, 9)), 72px) !important; line-height: 1.12; margin: 2px 0 2px; letter-spacing: -0.04em !important; }
+html body .home11 .g11.h12-hero .h11-hero .cents { font-size: 0.53em !important; color: inherit !important; }
+html body .home11 .g11.h12-hero .h11-cap, html body .home11 .g11.h12-hero .h11-cap :is(b, span, .money) { font-size: 16px; line-height: 24px; color: #fff !important; }
+html body .home11 .g11.h12-hero .h11-cap b, html body .home11 .g11.h12-hero .h11-cap b .money { font-weight: 700; }
+html body .home11 .g11.h12-hero .h11-cap .warn { color: #FFE2A8 !important; }
+html body .home11 .g11.h12-hero .h11-note { font-size: 14px; line-height: 20px; color: #fff !important; }
+html body .home11 .g11.h12-hero button.why.why-pill { position: absolute; top: -10px; right: -6px; min-width: 44px; height: 44px !important; margin: 0; padding: 0 6px; border: 0 !important; border-radius: 10px !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important;
+  color: #fff; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+html body .home11 .g11.h12-hero .h12-afford { width: auto; min-width: 220px; height: 48px; margin-top: 18px; padding: 0 22px; border-radius: 14px !important; border: 0 !important; background: #fff !important; color: #1A44B5 !important; font-size: 16px; font-weight: 700; box-shadow: none !important; }
+html body .home11 .g11.h12-hero.short .h12-afford { color: var(--c-hero-short) !important; }
+
+.tl { position: relative; height: 106px; margin-top: 18px; color: #fff; container-type: inline-size; }
+.tl-pic { position: absolute; left: 6px; right: 6px; top: 26px; height: 52px; }
+.tl-pic > i { position: absolute; display: block; }
+.tl-track, .tl-done { left: -2px; top: 24px; height: 4px; border-radius: 2px; background: #fff; }
+.tl-track { right: -2px; opacity: 0.45; }
+.tl-done { transform-origin: left; animation: grow-x 700ms var(--ease-out) both; }
+.tl-bill { top: 34px; width: 2px; height: 9px; margin-left: -1px; border-radius: 1px; background: #fff; opacity: 0.8; }
+.tl-pay { top: 6px; width: 2px; height: 16px; margin-left: -1px; background: var(--tl-pay); }
+.tl-pay::before { content: ''; position: absolute; left: -4px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--tl-pay); }
+.tl-low { top: 16px; width: 20px; height: 20px; margin-left: -10px; box-sizing: border-box; border-radius: 50%; background: var(--c-hero); border: 4px solid #fff; }
+.tl-low.short { border-color: #FFD0D0; }
+.tl-t { position: absolute; font-size: 13px; line-height: 18px; white-space: nowrap; text-align: center; }
+.tl-top { top: 0; font-weight: 600; color: var(--tl-pay-text); }
+.tl-bot { top: 80px; }
+.tl-last { right: 0; }
+.tl-lowest { font-weight: 700; }
+.tl-long .tl-lowest { top: 100px; }
+.tl.tl-long { height: 122px; }
+.tl .tl-wide { display: none; }
+@container (min-width: 620px) { .tl .tl-wide { display: block; } .tl-long .tl-lowest { top: 80px; } }
+@container (max-width: 296px) { .tl .tl-lowest { top: 100px; } }
+@media (max-width: 380px) { .tl { height: 122px; } }
+
+.tl-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; }
+@media (min-width: 1100px) { .tl-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; } }
+html body .home11 .h11-attn { margin-bottom: 28px; }
+html body .home11 .g11[data-testid='home-to-review'], html body .home11 .home-insights { margin-bottom: 28px; border-bottom: 1px solid var(--c-border) !important; }
+html body .home11 .home-insights { margin-top: 28px; margin-bottom: 0; }
+.tl-start { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--c-border); display: grid; gap: 10px; }
+
+/* a day, as a small word over its number */
+.nx-day { flex: none; width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+.nx-day small { display: block; font-size: 13px; line-height: 16px; color: var(--c-text-secondary); }
+.nx-day b { display: block; font-size: 20px; line-height: 24px; font-weight: 700; color: var(--c-text); }
+html body .home11 .nx-row { min-height: 62px; gap: 14px; }
+@media (hover: hover) { html body .home11 .nx-row:hover { box-shadow: -8px 0 0 var(--c-surface-muted), 8px 0 0 var(--c-surface-muted); background: var(--c-surface-muted); } }
+html body .home11 .upcoming-card .h11-foot { margin: 8px 0 0; }
+html body .home11 .upcoming-card :is(.g11, [data-testid='upcoming']) { overflow: visible; } /* the row highlight reaches 8 px past the text */
+.nx-main { flex: 1 1 auto; min-width: 0; }
+html body .home11 .nx-main .title { display: block; font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+html body .home11 .nx-main .meta { display: block; font-size: 14px; line-height: 20px; color: var(--c-text-secondary); }
+html body .home11 .nx-main .up-amount, html body .home11 .nx-main .up-amount .money { font-size: 14px; font-weight: 500 !important; }
+html body .home11 .nx-main .up-amount.pos, html body .home11 .nx-main .up-amount.pos .money { color: var(--c-positive) !important; font-weight: 600 !important; }
+html body .home11 .nx-main .badge { padding: 0 !important; border: 0 !important; background: none !important; font-size: 14px; font-weight: 500; line-height: 20px; height: auto; min-height: 0; text-transform: lowercase; }
+.nx-left { flex: none; text-align: right; font-size: 16px; font-weight: 600; }
+html body .home11 :is(.g11-link, .btn-link) { font-size: 15px; font-weight: 600; }
+
+.tl-bud { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 118px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; cursor: pointer; }
+.tl-bud:hover .n { text-decoration: underline; }
+.tl-bud:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 6px; }
+.tl-bud .n { overflow-wrap: anywhere; line-height: 20px; }
+.tl-bud .b { display: block; height: 8px; border-radius: 4px; background: var(--c-surface-pressed); overflow: hidden; }
+.tl-bud .b i { display: block; height: 100%; border-radius: 4px; background: var(--cc, var(--c-accent)); transform-origin: left; animation: grow-x var(--motion-chart) var(--ease-out) both; }
+.tl-bud.over .b i { background: var(--c-negative); }
+.tl-bud > b { font-weight: 600; text-align: right; min-width: 64px; }
+.tl-bud.over > b, .tl-bud.over > b .money { color: var(--c-negative) !important; }
+.tl-bud small { font-size: 13px; font-weight: 500; }
+@media (max-width: 1099px) { html body .home11 [data-testid='home-budget'] .g11 { border-top: 0 !important; } }
+@media (min-width: 1100px) { .tl-bud { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; min-height: 58px; align-content: center; border-top: 1px solid var(--c-border); } .tl-bud:first-child { border-top: 0; } .tl-bud .b { grid-row: 2; grid-column: 1 / -1; } }
+
+.bal-details { border-top: 1px solid var(--c-border); }
+.bal-details > summary { border-top: 0; cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; }
+.bal-details > summary::-webkit-details-marker { display: none; }
+.bal-details > summary .h11-pend { display: block; font-weight: 400; }
+.bal-details[open] > summary .chev { transform: rotate(180deg); }
+
+/* the "+ Add …" row of a list, outside the old table cards too */
+html body .main .card > .tadd { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--c-accent); font: 600 15px/20px var(--font-sans); cursor: pointer; text-align: left; }
+html body .main .tcard :is(.thead, .trow, .tr, .tadd) { padding-left: 0; padding-right: 0; }
+html body .main table :is(th, td):first-child { padding-left: 0 !important; }
+html body .main table :is(th, td):last-child { padding-right: 0 !important; }
+/* the heading row sticks, so it is painted (the page's ground); hover, selected, new-row and What-if tints stay */
+html body .main table.data th:not(.whatif-after) { background: var(--c-bg); }
+html body .main table.data tr.group td { background: transparent; }
+html body .main table.data tbody tr:not(.group, .cursor, .checked):hover td:not(.whatif-after) { background: var(--c-surface-muted); }
+html body .main table.data:has(.w-check) :is(th, td):last-child { padding-right: 8px !important; } /* the tints reach past the amounts */
+html body .main table.data .h12-pill { vertical-align: top; line-height: inherit; }
+html body .main table.data .w-check { padding-left: 8px !important; } /* room for the checkbox's 36 px click area */
+html body .main .btn-icon, html body .main .icon-btn { background: transparent !important; box-shadow: none !important; }
+html body .btn-primary:not(:disabled), html body .sidebar .sidebar-add { background: var(--c-accent) !important; box-shadow: none !important; }
+html body .btn-primary:hover:not(:disabled), html body .sidebar .sidebar-add:hover { background: color-mix(in srgb, var(--c-accent) 88%, #000) !important; }
+
+/* ── Budget ── */
+html body .statement.plain .hero-figure .k { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--c-text) !important; }
+html body .statement.plain .hero-figure .v { font-size: min(52px, 13.5vw) !important; line-height: 1.12 !important; margin: 2px 0; letter-spacing: -0.035em !important; }
+html body .statement.plain .hero-figure .v .cents { font-size: 0.54em !important; }
+html body .statement.plain .bh-of { margin: 0; font-size: 15px; line-height: 22px; color: var(--c-text-secondary); }
+html body .statement.plain .hero-meter { height: 12px; border-radius: 6px; margin: 14px 0 28px; }
+html body .statement.plain .hero-meter > span { border-radius: 6px; }
+html body .statement.plain .hero-meter > i { top: -4px; bottom: -4px; background: var(--c-text); }
+html body .statement.plain .hero-meter > i > em { color: var(--c-text); top: 22px; }
+html body .statement.plain .hero-sub { margin: 0; font-size: 14px; line-height: 20px; }
+html body .budget-row .meter { height: 8px; border-radius: 4px; background: var(--c-surface-pressed); }
+html body .budget-row .meter:not(.over) > span { background: var(--cc, var(--c-accent)); border-radius: 4px; }
+html body .budget-row .meter > i { top: -2px; bottom: -2px; background: var(--c-text); }
+@media (max-width: 760px) {
+  html body .budget-row { grid-template-columns: minmax(0, 1fr) 104px; grid-template-areas: 'nm lf' 'bar bar' 'sp in'; column-gap: 12px; row-gap: 4px; padding: 8px 0; }
+  html body .budget-row .bring { display: none; }
+  html body .budget-row:not(.idle) .col-meter { grid-area: bar; position: relative; width: auto; height: auto; overflow: visible; clip: auto; }
+  html body .budget-row .col-meter:empty { display: none; }
+  html body .budget-row .name button { font-size: 16px; font-weight: 600; }
+  html body .budget-row .col-left { white-space: nowrap; justify-self: end; }
+}
+
+/* ── Transactions ── */
+.tx-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+html body .tx-sum .tx-line h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em !important; }
+html body .statement .tx-sum .tx-line .v.lead, html body .statement .tx-sum .tx-line .v.lead .money { font-size: 18px !important; line-height: 24px; font-weight: 700 !important; letter-spacing: -0.01em !important; margin: 0; }
+html body .tx-sum .tx-line.sub { margin-top: 2px !important; font-size: 14px; line-height: 20px; color: var(--c-text-secondary) !important; }
+html body .tx-sum .tx-line.sub .money { font-size: 14px; }
+html body .main .toolbar { margin-bottom: 20px; }
+@media (max-width: 760px) {
+  html body .tx-item .tx-main { grid-template-columns: 36px minmax(0, 1fr); column-gap: 14px; row-gap: 0; padding: 10px 0 !important; min-height: 64px; }
+  html body .tx-main > .nx-day { grid-row: 1 / span 2; align-self: center; }
+  html body .tx-item { grid-template-columns: minmax(0, 1fr); }
+  html body .tx-item.selecting { grid-template-columns: 44px minmax(0, 1fr); }
+  html body .tx-n { font-size: 16px; line-height: 22px; font-weight: 600; }
+  html body .tx-amt, html body .tx-amt .money { font-size: 16px; line-height: 22px; font-weight: 600; }
+  html body .tx-l2, html body .tx-l2 .h12-pill { font-size: 14px; line-height: 20px; color: var(--c-text-secondary); }
+  html body .tx-group { padding: 14px 0 6px; background: none; font-size: 18px; line-height: 24px; font-weight: 700; color: var(--c-text); }
+  html body .main .toolbar .btn { min-height: 48px; }
+  html body .main .toolbar .search input { height: 48px; border-color: transparent; background: var(--c-surface-muted); border-radius: 14px !important; }
+}
+
+/* ── phones: the solid top bar with this screen's title and Add; the solid tab bar ── */
+.appbar-add { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--c-text); color: var(--c-bg); cursor: pointer; }
+.appbar-add:active { transform: scale(0.95); }
+.appbar-add:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.appbar-right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+@media (max-width: 900px) {
+  html body .main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  :root[data-bars='classic']:not(#lg-classic) body .appbar { background: var(--c-bg); box-shadow: none; gap: 8px; margin-bottom: 8px; padding-bottom: 8px; }
+  .appbar-title { min-width: 0; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em !important; color: var(--c-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-bars='classic'] body .appbar-actions { gap: 0; flex: none; }
+  :root[data-bars='classic'] body .appbar-add { margin-left: 6px; }
+  /* the bar shows the title; the page's own h1 stays for assistive technology */
+  :root[data-bars='classic'] body .main-inner h1 { position: absolute; width: 1px; height: 1px; margin: -1px !important; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  :root[data-bars='classic'] body .main-inner .page-head:not(:has(.sub, .page-actions, p)) { margin: 0; min-height: 0; }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar { background: var(--c-bg) !important; padding: 8px 4px calc(10px + env(safe-area-inset-bottom)) !important; }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar .tab { color: var(--c-text-secondary); }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); font-weight: 700 !important; }
+  /* the current tab is bold and blue; the pill only shows while a finger slides along the bar */
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar:not(.dragging) .tab-lens { background-color: transparent !important; }
+
+  html body .home11 .g11.h12-hero.h11-sts { padding: 18px 18px 16px; margin-bottom: 28px; }
+  html body .home11 .g11.h12-hero .h11-hero { font-size: clamp(24px, min(calc(150cqw / var(--chars, 9)), 13.5vw), 52px) !important; letter-spacing: -0.035em !important; }
+  html body .home11 .g11.h12-hero .h11-cap, html body .home11 .g11.h12-hero .h11-cap :is(b, span, .money) { font-size: 15px; line-height: 22px; }
+  html body .home11 .g11.h12-hero .h12-afford { width: 100%; margin-top: 14px; }
+}
+@media (max-width: 359px) { .appbar-title { font-size: 18px !important; } html body .tabnav .tabbar .tab .tab-label { letter-spacing: -0.03em !important; } }

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { formatMonthYear, formatWeekdayDate } from '@clarity/shared';
+import { formatLongWeekdayDate } from '@clarity/shared';
 import { backupDue } from '@clarity/data';
 import { HomeView } from '../../src/features/Home';
 import { useInsightCount } from '../../src/state/insights';
@@ -14,7 +14,7 @@ export default function Home() {
   const insightCount = useInsightCount();
   const backup = demo ? { due: false, reason: null } : backupDue(data, Date.now());
   return (
-    <Screen title={formatMonthYear(today)} kicker={formatWeekdayDate(today)}>
+    <Screen title={formatLongWeekdayDate(today)}>
       <HomeView
         data={data}
         today={today}

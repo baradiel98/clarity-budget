@@ -38,11 +38,11 @@ test('Español from Settings: frame, Home and Settings change at once; the sampl
   await nav.getByRole('link', { name: 'Inicio' }).click();
   // the sample data is still open (the language change does not lock or reload), amounts unchanged
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('noviembre de 2026');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Viernes, 13 nov');
   await expect(page.getByRole('heading', { name: 'Disponible para gastar' })).toBeVisible();
   await expect(page.getByTestId('home-afford')).toHaveText('¿Me alcanza para esto?');
-  await expect(page.getByRole('heading', { name: /^Pagos e ingresos/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Recientes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que sigue' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu banco debería mostrar' })).toBeVisible();
   await expect(page.getByText('Datos de ejemplo.')).toBeVisible();
 
   // back to English

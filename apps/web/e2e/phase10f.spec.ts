@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, useLiquid } from './helpers';
+import { tabLabelWorstContrast, useLiquid, openDetails } from './helpers';
 
 /**
  * Phase 10F checks, updated for Phase 10G (the owner's Moonsight look). The 10F "Tiles and Glass" look (pill buttons,
@@ -26,25 +26,26 @@ test('headline figures keep their exact text; the cents are smaller', async ({ p
   await expect(sts).toHaveText('$2,421.42');
   await expect(sts.locator('.cents')).toHaveText('.42');
   const [whole, cents] = [parseFloat(await css(page, '[data-testid="safe-to-spend"]', 'font-size')), parseFloat(await css(page, '[data-testid="safe-to-spend"] .cents', 'font-size'))];
-  expect(whole).toBe(64);
+  expect(whole).toBe(72);
   expect(cents).toBeLessThan(whole);
   expect(cents).toBeGreaterThanOrEqual(13);
+  await openDetails(page);
   await expect(page.getByTestId('month-end')).toHaveText('$4,071.42');
 });
 
-test('Home: section titles sit above their groups; accounts and the bills checklist are lists with dividers; the soonest item first', async ({ page }) => {
+test('Home: section titles sit above their groups; the bank list and Next up are lists with dividers; the soonest item first', async ({ page }) => {
   await sample(page, 390);
-  for (const id of ['h-budget', 'h-up', 'h-accounts', 'h-recent']) { // Phase 11B (Budget First)
+  for (const id of ['h-up', 'h-budget', 'h-bank']) {
     const h = page.locator(`#${id}`);
     await expect(h).toBeVisible();
     expect(await h.evaluate((e) => !!e.closest('.g11') || !!e.closest('.tile') || !!e.closest('.card'))).toBe(false);
   }
-  await expect(page.locator('.h11-accounts .h11-acct')).toHaveCount(2);
+  await expect(page.locator('.h11-accounts .h11-acct')).toHaveCount(3); // two bank accounts, one card
   await expect(page.locator('.h11-accounts .h11-acct').first()).toContainText('Everyday Checking');
   expect(await css(page, '.h11-accounts .h11-acct + .h11-acct', 'border-top-width')).toBe('1px');
   const first = page.getByTestId('upcoming').locator('.h11-check').first();
   await expect(first).toContainText('Electricity');
-  await expect(first).toContainText('Estimated'); // the qualification stays on the row
+  await expect(first).toContainText('Estimated'); // shown in lower case beside the amount; the qualification stays on the row
   await expect(first.locator('.up-amount')).toHaveText('≈−$91.40');
   const second = page.getByTestId('upcoming').locator('.h11-check').nth(1);
   expect(await second.evaluate((e) => getComputedStyle(e).marginTop)).toBe('0px'); // a list
@@ -52,18 +53,18 @@ test('Home: section titles sit above their groups; accounts and the bills checkl
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour (Phase 17): 10 px buttons, 14 px panels, Safe to Spend the one blue card; the main action is the blue', async ({ page }) => {
+test('shape and colour (Phase 23): 14 px buttons, sections without a box, Safe to Spend the one coloured card, 20 px; the main action is the blue', async ({ page }) => {
   await sample(page);
-  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('10px'); // Phase 15 (owner-approved, BoardUI reference): 10 px corners, not capsules
+  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('14px');
   expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 11A #2457D6
-  expect(await css(page, '.h11-accounts .g11', 'border-radius')).toBe('14px'); // Phase 17: 14 px panels (Phase 16: 12 px)
-  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('14px');
-  expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))'); // Phase 17: the blue hero
-  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(255, 255, 255)'); // the other groups stay white
+  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('20px');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(36, 87, 214)');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
+  for (const sel of ['.h11-accounts .g11', '[data-testid="home-budget"] .g11', '.upcoming-card .g11']) {
+    expect([await css(page, sel, 'background-color'), await css(page, sel, 'border-radius'), await css(page, sel, 'box-shadow')], sel).toEqual(['rgba(0, 0, 0, 0)', '0px', 'none']);
+  }
   await go(page, '/budget');
-  // Phase 21 (references refresh): the Budget statement is the dark "ink" hero, not white; it must still not be the blue card
-  expect(await css(page, '.statement', 'background-image')).toBe('linear-gradient(155deg, rgb(29, 36, 51) 0%, rgb(14, 18, 26) 100%)');
-  expect(await css(page, '.statement', 'background-image')).not.toContain('rgb(36, 87, 214)');
+  expect([await css(page, '.statement', 'background-image'), await css(page, '.statement', 'background-color')]).toEqual(['none', 'rgba(0, 0, 0, 0)']);
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
   expect(await css(page, '.page-head h1', 'font-size')).toBe('28px'); // Phase 17 page title
 });
@@ -77,7 +78,7 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
   const tb = (await page.locator('.tabbar').boundingBox())!;
   expect([Math.round(tb.x), Math.round(tb.width), Math.round(tb.y + tb.height)]).toEqual([10, 370, 834]); // floats 10 px in from each side and the bottom
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
-  await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
+  await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(dlg).toBeVisible();
   const d = await dlg.evaluate((e) => { const c = getComputedStyle(e.closest('.dialog') ?? e); return [c.backdropFilter, c.backgroundColor, c.borderTopLeftRadius]; });
@@ -102,13 +103,15 @@ test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', asy
   expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(20, 25, 34)'); // the Dim surface (Phase 17: #141922)
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
-  expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('linear-gradient(155deg, rgb(31, 72, 184), rgb(20, 47, 126))'); // Phase 17 Dim hero #1F48B8 → #142F7E (white 7.9:1 at the lighter end)
-  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922
-  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(20, 25, 34)');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(31, 72, 184)'); // Dim hero #1F48B8 (white 7.9:1)
+  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgba(0, 0, 0, 0)');
 });
 
-test('phones: Ask Clarity and Clarity Capture are 44 px and More 46 px in the top bar; wide screens keep the labelled buttons', async ({ page }) => {
+test('phones, Liquid: Ask Clarity and Clarity Capture are 44 px and More 46 px in the top bar; wide screens keep the labelled buttons', async ({ page }) => {
   await sample(page, 390);
+  await useLiquid(page);
   const bar = page.locator('.appbar');
   // Phase 19d (Liquid): More is the 46 px glass circle; Ask and Capture are 44 px buttons inside the 46 px pill
   for (const [name, size] of [['Ask Clarity', 44], ['Clarity Capture', 44], ['More', 46]] as const) {

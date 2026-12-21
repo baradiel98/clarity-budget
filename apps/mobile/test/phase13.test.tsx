@@ -41,7 +41,7 @@ describe('Budget › this month’s pace', () => {
 });
 
 describe('Transactions › category pills', () => {
-  it('each row shows its category as a pill, then the account', async () => {
+  it('each row shows its category as a dot and its name, then the account', async () => {
     const ui = await render(<ToastProvider><Transactions /></ToastProvider>);
     const pills = ui.getAllByTestId('cat-pill');
     expect(pills.length).toBeGreaterThan(0);

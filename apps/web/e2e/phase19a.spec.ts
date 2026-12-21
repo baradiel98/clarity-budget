@@ -108,7 +108,7 @@ test('phones: rows keep the amount beside the name; no sideways scrolling', asyn
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('link', { name: 'Net worth' }).click();
   await expect(total(page)).toHaveText('$65,167.82');
   const rows = await page.locator('.nw-side .nw-item').evaluateAll((els) => els.map((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length));

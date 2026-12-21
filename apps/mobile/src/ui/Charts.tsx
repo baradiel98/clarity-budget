@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { REPORTS_UI, type SpendingShare, type WeekSpending } from '@clarity/data';
-import type { UpcomingItem } from '@clarity/engine';
 import { formatCents, formatShortDate, formatWeekdayDate, tr } from '@clarity/shared';
 import { CatCircle } from './CatCircle';
 import { Money } from './Money';
@@ -11,53 +10,9 @@ import { rgba, useTheme } from './theme';
 import { AnimatedCircle, MOTION, useDrawIn, useReveal } from './motion';
 
 /**
- * Phase 10L: the web's charts on the phone (apps/web/src/ui/Runway.tsx, WeekBars.tsx, SpendingRing.tsx). Each draws
+ * Phase 10L: the web's charts on the phone (apps/web/src/ui/WeekBars.tsx, SpendingRing.tsx). Each draws
  * only figures the shared view models already give (no new arithmetic) and is described in words for screen readers.
  */
-
-function daysBetween(a: string, b: string): number {
-  const t = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
-  return Math.round((t(b) - t(a)) / 86_400_000);
-}
-
-/** Safe to Spend's period as a line: paydays above, cash bills and transfers below, the lowest point as a ring. */
-export function Runway({ today, end, items, low, currency }: { today: string; end: string; items: readonly UpcomingItem[]; low: { date: string; cents: number }; currency: string }) {
-  const { c } = useTheme();
-  const span = Math.max(1, daysBetween(today, end));
-  const pct = (date: string) => (Math.min(span, Math.max(0, daysBetween(today, date))) / span) * 100;
-  const inRange = items.filter((u) => u.affectsCash && u.status !== 'skipped' && u.date >= today && u.date <= end);
-  const ins = inRange.filter((u) => u.isIncome);
-  const outs = inRange.filter((u) => !u.isIncome);
-  const summary = tr(`From today to ${formatShortDate(end)}: ${ins.length} payday${ins.length === 1 ? '' : 's'} and ${outs.length} bill${outs.length === 1 ? '' : 's'} or transfer${outs.length === 1 ? '' : 's'}; lowest ${formatCents(low.cents, currency)} on ${formatShortDate(low.date)}.`,
-    `De hoy al ${formatShortDate(end)}: ${ins.length} ${ins.length === 1 ? 'día de pago' : 'días de pago'} y ${outs.length} ${outs.length === 1 ? 'factura o transferencia' : 'facturas o transferencias'}; mínimo de ${formatCents(low.cents, currency)} el ${formatShortDate(low.date)}.`);
-  const at = (p: number, w: number) => ({ left: `${p}%` as const, marginLeft: -w / 2 });
-  return (
-    <View testID="runway" style={{ marginTop: 14, marginBottom: 4 }}>
-      <View accessible accessibilityRole="image" accessibilityLabel={summary} testID="runway-pic" style={{ height: 96 }}>
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 44, height: 8, borderRadius: 4, overflow: 'hidden' }}>
-          <Svg width="100%" height="8">
-            <Defs><LinearGradient id="rw" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={c.accent} /><Stop offset="1" stopColor={c.accent} stopOpacity={0.3} /></LinearGradient></Defs>
-            <Rect x="0" y="0" width="100%" height="8" fill="url(#rw)" />
-          </Svg>
-        </View>
-        {ins.map((u) => (
-          <View key={u.id} testID="runway-in" style={{ position: 'absolute', top: 18, height: 24, width: 8, alignItems: 'center', ...at(pct(u.date), 8) }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.positive }} />
-            <View style={{ width: 2, flex: 1, backgroundColor: c.positive }} />
-          </View>
-        ))}
-        {outs.map((u) => <View key={u.id} testID="runway-out" style={{ position: 'absolute', top: 54, height: 16, width: 2, borderRadius: 1, backgroundColor: c.textTertiary, opacity: 0.55, ...at(pct(u.date), 2) }} />)}
-        <View testID="runway-low" style={{ position: 'absolute', top: 38, width: 20, height: 20, borderRadius: 10, borderWidth: 3, borderColor: low.cents < 0 ? c.negative : c.textTertiary, backgroundColor: c.surface, ...at(pct(low.date), 20) }} />
-        <T variant="caption" color="textTertiary" style={{ position: 'absolute', left: 0, bottom: 0 }}>{tr('Today', 'Hoy')}</T>
-        <T variant="caption" color="textTertiary" style={{ position: 'absolute', right: 0, bottom: 0 }}>{formatShortDate(end)}</T>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Legend color={c.positive}>{tr('Paydays', 'Días de pago')}</Legend>
-        <Legend color={rgba(c.textTertiary, 0.55)}>{tr('Bills and transfers', 'Facturas y transferencias')}</Legend>
-      </View>
-    </View>
-  );
-}
 
 function Legend({ color, children }: { color: string; children: ReactNode }) {
   return (
@@ -174,22 +129,6 @@ export function SpendingRing({ share, colors, icons, currency, monthName, centre
 
 const BR = 21;
 const BC = 2 * Math.PI * BR;
-
-/** A budget's progress ring around its category circle: spent of budget (red when over), a dot for today. */
-export function BudgetRing({ pct, over, monthPct, color, icon }: { pct: number; over: boolean; monthPct: number | null; color: string | undefined; icon: string | undefined }) {
-  const { c } = useTheme();
-  const a = ((monthPct ?? 0) / 100) * 2 * Math.PI;
-  return (
-    <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }} testID="budget-ring">
-      <Svg width={48} height={48} viewBox="0 0 48 48" style={{ position: 'absolute' }}>
-        <Circle cx={24} cy={24} r={BR} fill="none" stroke={c.surfacePressed} strokeWidth={4} />
-        <Circle testID="budget-ring-fill" cx={24} cy={24} r={BR} fill="none" stroke={over ? c.negative : color ?? c.accent} strokeWidth={4} strokeLinecap="round" strokeDasharray={`${Math.max(0.01, (pct / 100) * BC)} ${BC}`} transform="rotate(-90 24 24)" />
-        {monthPct !== null && <Circle testID="budget-ring-today" cx={24 + BR * Math.sin(a)} cy={24 - BR * Math.cos(a)} r={2.2} fill={c.text} />}
-      </Svg>
-      <CatCircle icon={icon} color={color} size={34} />
-    </View>
-  );
-}
 
 const G_R = 26;
 const G_C = 2 * Math.PI * G_R;

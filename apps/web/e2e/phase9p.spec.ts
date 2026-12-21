@@ -45,16 +45,13 @@ test.describe('L1: Home recent transactions in the account currency', () => {
       await page.getByLabel('Passphrase used when the backup was made').fill(MIXED_PASSPHRASE);
       await page.getByRole('button', { name: 'Restore' }).click();
       await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-      await go(page, '/');
-      const rows = page.getByTestId('recent').locator('.list-row');
-      // Phase 11B (owner-approved spec): Home lists the 3 most recent; the other three rows of this fixture (the USD
-      // transfer, both refunds) are checked by packages/data/test/home-recent-currency.test.ts and the mobile test
-      await expect(rows).toHaveCount(3);
-      const amounts = await rows.locator('.num').allInnerTexts();
-      expect(amounts.map((a) => a.trim())).toEqual(['−€25.00', '−$45.00', '€400.00']);
-      await expect(rows.nth(0)).toContainText('Café');
-      await expect(rows.nth(1)).toContainText('Bistro');
-      await expect(rows.nth(2)).toContainText('Transfer');
+      // Phase 23: recent transactions are on Transactions; every row of the fixture is seen there
+      await go(page, '/transactions');
+      const wide = await page.evaluate(() => innerWidth >= 768);
+      const rows = wide ? page.locator('table.data tbody tr:not(.group)') : page.getByTestId('tx-list').locator('.tx-item');
+      const amounts = await rows.evaluateAll((els) => els.map((e) => [...e.querySelectorAll('.money')].pop()!.textContent));
+      expect(amounts).toEqual(['−$70.00', '−€25.00', '−$45.00', '−€400.00', '+€400.00', '−$500.00', '+$500.00', '+€50.00', '+$20.00', '−€100.00', '−$90.00', '−€200.00', '−$120.00', '+€3,000.00', '+$2,000.00']);
+      for (const [i, name] of ['Market', 'Café', 'Bistro'].entries()) await expect(rows.nth(i)).toContainText(name);
     });
   }
 });

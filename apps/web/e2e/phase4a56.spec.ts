@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openDetails } from './helpers';
 
 /**
  * Phase 4A.5.6 through the real UI: pending credits and the balance convention.
@@ -49,6 +50,7 @@ test('a pending refund into checking is visible but not spendable; marking it po
   await expect(why).toContainText("pending; it's in your recorded balance but not counted until it clears");
   await expect(why).toContainText('−$300.00');
   await page.keyboard.press('Escape');
+  await openDetails(page);
   await page.getByRole('button', { name: 'Why this number? Current recorded balance' }).click();
   await expect(page.getByRole('dialog')).toContainText("includes $300.00 of pending credits, which aren't available to spend until they clear");
   await page.keyboard.press('Escape');

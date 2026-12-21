@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { buildDemoWorkspace } from '@clarity/data';
 import type { WorkspaceData } from '@clarity/shared';
@@ -34,36 +35,38 @@ const actions = () => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); });
 
 describe('Home', () => {
-  it('order: Safe to Spend, Budgets, Bills and income, Accounts, Recent; no runway, chart or This week', async () => {
+  it('order (Phase 23): Safe to Spend, Next up, Budgets, Your bank should show; no recent list, pace chart or This week', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
     const json = JSON.stringify(ui.toJSON());
-    const seq = ['sts-card', 'home-budget', 'checklist-count', 'accounts-card', 'recent'].map((id) => json.indexOf(`"testID":"${id}"`));
+    const seq = ['sts-card', 'timeline', 'next-up', 'home-budget', 'bank-today', 'balance-details-toggle'].map((id) => json.indexOf(`"testID":"${id}"`));
     expect(seq.every((v) => v > -1)).toBe(true);
     expect([...seq].sort((a, b) => a - b)).toEqual(seq);
-    for (const id of ['runway-pic', 'week-total', 'week-spending']) expect(ui.queryByTestId(id, { includeHiddenElements: true })).toBeNull();
+    for (const id of ['recent', 'home-budget-pace', 'week-total', 'week-spending']) expect(ui.queryByTestId(id, { includeHiddenElements: true })).toBeNull();
   });
 
-  it('Budgets (Phase 12C): what is left, the pace chart and its sentence, a ring per budget with its remaining amount', async () => {
+  it('Budgets: the total left of the total budgeted, then a bar and what is left per budget', async () => {
     const a = actions();
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={a} />);
     const g = ui.getByTestId('home-budget');
-    expect(within(g).getByTestId('home-budget-left')).toHaveTextContent('$720.75', { exact: true });
-    expect(g).toHaveTextContent('left of $960.00', { exact: false });
-    // 239.25 / 960 = 25% spent; 13 / 30 = 43% of the month; even pace 416.00 − 239.25 = 176.75 under; October by the 13th 253.25
-    expect(within(g).getByTestId('home-budget-pace').props.accessibilityLabel).toBe('25% of the budget spent, 43% of the month gone. $176.75 under an even pace. $14.00 less than October by the 13th.');
-    expect(within(g).getByTestId('home-pace-line')).toHaveTextContent('$176.75 under an even pace. $14.00 less than October by the 13th.', { exact: true });
+    expect(within(g).getByText('$720.75 left in budgets')).toBeTruthy();
+    expect(g).toHaveTextContent('of $960.00', { exact: false });
     const rows = within(g).getAllByTestId('home-budget-row');
     expect(rows).toHaveLength(5);
     const gro = rows.find((r) => r.props.accessibilityLabel.startsWith('Groceries'))!;
     expect(gro.props.accessibilityLabel).toBe('Groceries: $333.55 left, $116.45 of $450.00 spent');
-    expect(gro).toHaveTextContent('$333.55left', { exact: true }); // a ring: what is left under it; the rest is in the spoken label
+    expect(gro).toHaveTextContent('Groceries$333.55', { exact: true });
+    // 116.45 / 450.00 = 25.88 % of the bar, in the category's own colour
+    const fill = StyleSheet.flatten(within(gro).getByTestId('home-budget-bar-fill', { includeHiddenElements: true }).props.style);
+    expect(parseFloat(String(fill.width))).toBeCloseTo(25.88, 2);
+    expect(fill.backgroundColor).toBe('#2F6BF0');
     await act(async () => { fireEvent.press(gro); });
     expect(a.open).toHaveBeenCalledWith('/budget');
   });
 
-  it('Bills and income: 3 of 8 done; Done is folded and lists what was paid or received; Later is folded', async () => {
+  it('Next up: 5 to come, 3 done; Done is folded and lists what was paid or received; Later is folded', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(ui.getByTestId('checklist-count')).toHaveTextContent('3 of 8 done', { exact: true });
+    expect(ui.getAllByTestId('upcoming-row')).toHaveLength(3);
+    await act(async () => { fireEvent.press(ui.getByTestId('next-up-more')); });
     expect(ui.getAllByTestId('upcoming-row').map((r) => r.props.accessibilityLabel.split(',')[0])).toEqual(['Electricity', 'Paycheck', 'Phone', 'Card payment', 'Savings']);
     expect(ui.queryByTestId('checklist-done')).toBeNull();
     expect(ui.getByTestId('checklist-done-toggle')).toHaveTextContent('Done · 3', { exact: false });
@@ -77,11 +80,11 @@ describe('Home', () => {
 });
 
 describe('Planning', () => {
-  it('Cash over time: the runway and the forecast chart (through Nov 30, lowest $2,779.83 on Nov 18)', async () => {
+  it('Cash over time: the forecast chart; the line of paydays and bills is on Home (Phase 23) (through Nov 30, lowest $2,779.83 on Nov 18)', async () => {
     const ui = await render(<ToastProvider><Planning /></ToastProvider>);
     const card = ui.getByTestId('cash-outlook');
     expect(card).toHaveTextContent('Cash over time', { exact: false });
-    expect(within(card).getByTestId('runway-pic').props.accessibilityLabel).toBe('From today to Dec 31: 4 paydays and 9 bills or transfers; lowest $2,621.42 on Dec 1.');
+    expect(ui.queryByTestId('timeline')).toBeNull();
     await act(async () => { fireEvent(within(card).getByTestId('cash-chart'), 'layout', { nativeEvent: { layout: { width: 320, height: 120 } } }); });
     expect(within(card).getByLabelText('Projected cash through Nov 30. Lowest $2,779.83 on Nov 18.')).toBeTruthy();
     // it sits right after the Balance by day button, before everything else on Planning

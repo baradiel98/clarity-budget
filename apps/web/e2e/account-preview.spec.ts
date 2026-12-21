@@ -101,7 +101,7 @@ test.describe('account sign-in preview (not connected)', () => {
     await expect(page.getByRole('heading', { name: 'Unlock Clarity' })).toBeVisible();
     await page.getByLabel('Passphrase', { exact: true }).fill(PASS);
     await page.getByLabel('Passphrase', { exact: true }).press('Enter');
-    await expect(page.getByTestId('month-end')).toBeVisible();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     // also reachable from Settings while unlocked
     await page.getByRole('link', { name: /Settings/ }).first().click();
     await page.getByRole('button', { name: 'Open preview' }).click();

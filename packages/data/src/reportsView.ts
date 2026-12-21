@@ -14,7 +14,6 @@ export const BUDGET_UI = {
   get noBudgets() { return tr('No budgets set yet', 'Todavía no hay presupuestos'); },
   get allWithin() { return tr('Every budgeted category is within its amount', 'Todas las categorías con presupuesto están dentro de su monto'); },
   over: (n: number) => tr(`${n} ${n === 1 ? 'category is' : 'categories are'} over budget`, `${n} ${n === 1 ? 'categoría se pasó' : 'categorías se pasaron'} del presupuesto`),
-  monthMark: (pct: number) => tr(`The small mark shows how far through the month you are (${pct}%).`, `La pequeña marca muestra qué tanto del mes ha pasado (${pct}%).`),
   get notBudgeted() { return tr('Not budgeted', 'Sin presupuesto'); },
   /** Phase 8G, mobile: how to set one (the web says to type in the Budget column). */
   get howToMobile() { return tr('Tap a category to set a monthly amount. Leave it empty for categories you don’t want to track.', 'Toca una categoría para ponerle un monto mensual. Déjala vacía si no quieres darle seguimiento.'); },

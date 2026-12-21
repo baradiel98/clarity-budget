@@ -6,7 +6,6 @@ import { withRecordedActivity, catchUp, nextPaydays, clearOccurrenceException, d
 import { annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence } from '@clarity/engine';
 import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, relativeDay, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE, tr } from '@clarity/shared';
 import { LowPointPanel } from '../../src/features/LowPoint';
-import { Runway } from '../../src/ui/Charts';
 import { ForecastChart } from '../../src/ui/ForecastChart';
 import { setAddPrefill, setExplain } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
@@ -167,9 +166,8 @@ export default function Planning() {
   return (
     <Screen title={TERMS.tabs.planning} subtitle={tr('Income, bills and transfers that shape your forecast.', 'Ingresos, facturas y transferencias que dan forma a tu pronóstico.')}>
       <Button kind="secondary" small title={tr('Balance by day', 'Saldo por día')} testID="plan-by-day" onPress={() => router.push('/balance')} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 999 }} />
-      {/* Phase 11B (Budget First): the runway and the cash chart moved here from Home, unchanged */}
+      {/* Phase 11B (Budget First): the cash chart moved here from Home; Phase 23: the line of paydays and bills is on Home again */}
       <Card title={tr('Cash over time', 'Efectivo en el tiempo')} testID="cash-outlook">
-        <Runway today={today} end={dash.safeToSpend.horizonEnd} items={[...dash.upcoming, ...dash.upcomingLater]} low={dash.safeToSpend.lowPoint} currency={cur} />
         <View onLayout={(e) => setChartW(e.nativeEvent.layout.width)} testID="cash-chart" style={{ marginTop: 12 }}>
           <ForecastChart forecast={dash.forecast} currency={cur} low={dash.lowestThroughMonthEnd} reserve={data.settings.minReserveCents} width={chartW} />
         </View>

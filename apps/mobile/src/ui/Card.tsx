@@ -1,26 +1,19 @@
 import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { T } from './Text';
-import { radius, space, useTheme } from './theme';
+import { space, useTheme } from './theme';
 
-/**
- * Phase 11A (Budget First): a grouped list on the ground. Phase 18 (the web's Phase 17 panels): 14 pt corners; in Light
- * no outline and one soft shadow; in Dim and OLED a hairline instead (shadows vanish on dark grounds). Glass is reserved
- * for floating chrome. The title is a small uppercase section header.
- */
-export const cardShadow = (scheme: 'light' | 'dark', _oled = false, border = 'rgba(255,255,255,0.11)'): ViewStyle =>
-  scheme === 'dark'
-    ? { borderWidth: 1, borderColor: border }
-    : { shadowColor: '#101828', shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 };
-
-/** Phase 18 (the web's Phase 17 card-title / group-title): 15 pt semibold, the text colour, sentence case. */
+/** Phase 23: 18 pt bold, the text colour, sentence case. */
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <T variant="footnote" color="text" accessibilityRole="header" style={{ fontFamily: 'Inter_600SemiBold', fontSize: 15, lineHeight: 20, flexShrink: 1 }}>{children}</T>;
+  return <T variant="footnote" color="text" accessibilityRole="header" style={{ fontFamily: 'Inter_700Bold', fontSize: 18, lineHeight: 24, letterSpacing: -0.18, flexShrink: 1 }}>{children}</T>;
 }
+/**
+ * Phase 23 (direction A): a section on the plain ground: a heading, then its content, no box, outline or shadow.
+ * `style` can still add one where the box means something.
+ */
 export function Card({ title, right, children, style, testID }: { title?: string; right?: ReactNode; children: ReactNode; style?: ViewStyle; testID?: string }) {
-  const { c, scheme, oled } = useTheme();
   return (
-    <View testID={testID} style={[{ backgroundColor: c.surface, borderRadius: radius.card, padding: 18 }, cardShadow(scheme, oled, c.border), style]}>
+    <View testID={testID} style={style}>
       {(title || right) && (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm, gap: 8 }}>
           {title ? <SectionTitle>{title}</SectionTitle> : <View />}

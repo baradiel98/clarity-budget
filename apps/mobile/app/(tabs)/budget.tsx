@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, Wallet } from 'lucide-react-native';
+import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
@@ -13,14 +13,14 @@ import { useData, useRun, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
-import { INK, Meter } from '../../src/ui/Meter';
+import { Meter } from '../../src/ui/Meter';
 import { Note } from '../../src/ui/Note';
 import { Money } from '../../src/ui/Money';
 import { Screen } from '../../src/ui/Screen';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
-import { BudgetRing, SpendingRing } from '../../src/ui/Charts';
+import { SpendingRing } from '../../src/ui/Charts';
 import { T } from '../../src/ui/Text';
-import { FONT, useTheme } from '../../src/ui/theme';
+import { FONT, HEADLINE, useTheme } from '../../src/ui/theme';
 import { AmountNote } from '../../src/ui/AmountNote';
 import { PaceChart, PaceLegend } from '../../src/ui/PaceChart';
 
@@ -32,7 +32,7 @@ import { PaceChart, PaceLegend } from '../../src/ui/PaceChart';
 export default function BudgetScreen() {
   const data = useData();
   const { today } = useSession();
-  const { c, scheme, oled } = useTheme();
+  const { c } = useTheme();
   const cur = data.settings.baseCurrency;
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
@@ -74,37 +74,26 @@ export default function BudgetScreen() {
 
       {v.currencyNote && <Note testID="currency-note">{v.currencyNote}</Note>}
 
-      {/* Phase 21 (owner references): the dark headline card. The figure, a bright meter with today, spent and budgeted
-          on the left, the share spent on the right */}
-      <Card style={{ backgroundColor: scheme === 'dark' ? (oled ? '#0F131B' : '#1B2130') : '#161B26', borderWidth: scheme === 'dark' ? 1 : 0, borderColor: c.border, borderRadius: 22 }} testID="budget-hero">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: INK.chip, alignItems: 'center', justifyContent: 'center' }}><Wallet size={16} color={INK.text} /></View>
-          <T variant="callout" style={{ fontFamily: FONT.semibold, color: INK.muted }}>{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</T>
-        </View>
-        <Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" splitCents testID="budget-left" numberOfLines={1} adjustsFontSizeToFit style={{ color: b.remainingCents < 0 ? INK.over : INK.text, marginTop: 8 }} />
-        <View style={{ marginTop: 12, marginBottom: 4 }}>
-          <Meter tone="ink" pct={v.totalPct} over={b.remainingCents < 0} mark={mark} testID="budget-meter"
+      {/* Phase 23 (direction A): a plain headline on the page (the blue card is Home's alone): what is left, what was spent
+          of what, and one bar with today on it */}
+      <View testID="budget-hero">
+        <T style={{ fontFamily: FONT.semibold }}>{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</T>
+        <Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" splitCents testID="budget-left" numberOfLines={1} adjustsFontSizeToFit color={b.remainingCents < 0 ? 'negative' : 'text'} style={HEADLINE} />
+        <T variant="callout" color="textSecondary"><Money cents={b.spentBudgetedCents} currency={cur} variant="callout" color="textSecondary" testID="budget-spent" /> {tr('spent of', 'gastados de')} <Money cents={b.budgetedCents} currency={cur} variant="callout" color="textSecondary" testID="budget-total" /></T>
+        <View style={{ marginTop: 14, marginBottom: 6 }}>
+          <Meter large pct={v.totalPct} over={b.remainingCents < 0} mark={mark} testID="budget-meter"
             label={v.anyBudget ? tr(`${v.totalPct}% of the budget spent${v.isCurrent ? `, ${v.monthPct}% of the month gone` : ''}`, `${v.totalPct}% del presupuesto gastado${v.isCurrent ? `, ${v.monthPct}% del mes transcurrido` : ''}`) : tr('No budget set', 'Sin presupuesto')} />
         </View>
-        {mark !== null && <T variant="footnote" style={{ marginTop: 6, color: INK.muted }}>{BUDGET_UI.monthMark(v.monthPct)}</T>}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12, gap: 12 }}>
-          <View style={{ gap: 4, flexShrink: 1 }}>
-            <T variant="footnote" style={{ color: INK.muted }}><Money cents={b.spentBudgetedCents} currency={cur} variant="footnote" testID="budget-spent" style={{ fontFamily: FONT.semibold, color: INK.text }} /> {tr('spent', 'gastado')}</T>
-            <T variant="footnote" style={{ color: INK.muted }}><Money cents={b.budgetedCents} currency={cur} variant="footnote" testID="budget-total" style={{ fontFamily: FONT.semibold, color: INK.text }} /> {tr('budgeted', 'presupuestado')}</T>
+        {mark !== null && (
+          <View style={{ height: 20, marginBottom: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <T variant="caption" testID="budget-today" style={{ position: 'absolute', left: `${Math.min(92, Math.max(8, mark))}%`, width: 60, marginLeft: -30, textAlign: 'center' }}>{tr('Today', 'Hoy')}</T>
           </View>
-          {v.anyBudget && (
-            <View style={{ alignItems: 'flex-end' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <T num variant="title2" style={{ color: INK.text, fontFamily: FONT.bold }}>{v.totalPct}%</T>
-              <T variant="footnote" style={{ color: INK.muted }}>{tr('of the budget spent', 'del presupuesto gastado')}</T>
-            </View>
-          )}
-        </View>
-        <View style={{ height: 1, backgroundColor: INK.rule, marginTop: 14, marginBottom: 10 }} />
-        <T variant="footnote" testID="budget-status" style={{ color: INK.muted }}>{v.status}</T>
-        {b.spentUnbudgetedCents > 0 && <T variant="footnote" style={{ color: INK.muted }}>{tr('Plus', 'Además,')} <Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" style={{ color: INK.muted }} /> {tr('not budgeted.', 'sin presupuesto.')}</T>}
+        )}
+        <T variant="footnote" testID="budget-status" color="textSecondary">{v.status}</T>
+        {b.spentUnbudgetedCents > 0 && <T variant="footnote" color="textSecondary">{tr('Plus', 'Además,')} <Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" color="textSecondary" /> {tr('not budgeted.', 'sin presupuesto.')}</T>}
         {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
-        {v.plannedCents !== 0 && <T variant="footnote" style={{ marginTop: 10, color: INK.muted }} testID="budget-planned">{BUDGET_UI.plannedTotal(formatCents(v.plannedCents, cur))} {BUDGET_UI.plannedRule}</T>}
-      </Card>
+        {v.plannedCents !== 0 && <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }} testID="budget-planned">{BUDGET_UI.plannedTotal(formatCents(v.plannedCents, cur))} {BUDGET_UI.plannedRule}</T>}
+      </View>
 
       {pace && words && (
         <Card title={tr('This month’s pace', 'Ritmo de este mes')} testID="budget-pace">
@@ -178,20 +167,14 @@ export default function BudgetScreen() {
         accessibilityState={{ expanded: open }}
         accessibilityHint={r.budgetCents === null ? tr('Sets a monthly budget', 'Establece un presupuesto mensual') : tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
         onPress={() => setEditing(open ? null : r.categoryId)}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, opacity: pressed ? 0.7 : isIdle ? 0.6 : 1 })}
+        style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : isIdle ? 0.6 : 1 })}
       >
-        {r.budgetCents !== null ? (
-          <View accessible accessibilityRole="image" accessibilityLabel={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)}>
-            <BudgetRing pct={pct} over={r.over} monthPct={v.isCurrent ? v.monthPct : null} color={colors.get(r.categoryId)} icon={r.icon} />
-          </View>
-        ) : (
-          <View style={{ width: 48, alignItems: 'center' }}><CatCircle icon={r.icon} color={colors.get(r.categoryId)} size={34} /></View>
-        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <T style={{ fontFamily: FONT.semibold }} numberOfLines={2}>{r.name}</T>
-          <T variant="footnote" color="textTertiary" num>
-            <Money cents={r.spentCents} currency={cur} variant="footnote" color="textTertiary" />
-            {r.budgetCents !== null && <T variant="footnote" color="textTertiary"> {tr('of', 'de')} <Money cents={r.budgetCents} currency={cur} variant="footnote" color="textTertiary" /></T>}
+          <T variant="footnote" color="textSecondary" num>
+            <Money cents={r.spentCents} currency={cur} variant="footnote" color="textSecondary" />
+            {r.budgetCents !== null && <T variant="footnote" color="textSecondary"> {tr('of', 'de')} <Money cents={r.budgetCents} currency={cur} variant="footnote" color="textSecondary" /></T>}
           </T>
         </View>
         <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
@@ -207,6 +190,8 @@ export default function BudgetScreen() {
           )}
           {(v.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <T variant="footnote" color="textSecondary" testID={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(v.plannedByCategory.get(r.categoryId)!, cur))}</T>}
         </View>
+        </View>
+        {r.budgetCents !== null && <Meter pct={pct} over={r.over} mark={v.isCurrent ? v.monthPct : null} color={colors.get(r.categoryId)} label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)} />}
       </Pressable>
     );
   }

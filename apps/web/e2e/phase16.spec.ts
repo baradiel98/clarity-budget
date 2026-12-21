@@ -3,8 +3,8 @@ import { useLiquid } from './helpers';
 
 /**
  * Phase 16 (owner-approved): BoardUI's look (src/styles/boardui.css) and Animate UI motion pieces.
- * Hand-checked values (Phase 17 tokens): ground #F3F5F9 = rgb(243, 245, 249); hero #2457D6 → #1A44B5;
- * Dim ground #0C0F15 = rgb(12, 15, 21); Dim hero #1F48B8 → #142F7E. Sample data on Nov 13: Safe to Spend $2,421.42; minus a $43.21 expense = $2,378.21.
+ * Hand-checked values (Phase 17 tokens): ground white (Phase 23); hero #2457D6;
+ * Dim ground #0C0F15 = rgb(12, 15, 21); Dim hero #1F48B8. Sample data on Nov 13: Safe to Spend $2,421.42; minus a $43.21 expense = $2,378.21.
  */
 async function sample(page: Page, opts: { scheme?: 'light' | 'dark'; motion?: 'reduce' | 'no-preference'; width?: number } = {}) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -25,29 +25,29 @@ async function addExpense(page: Page, amount: string, merchant: string) {
   await expect(page.locator('[role=dialog]')).toHaveCount(0);
 }
 
-test('BoardUI ground, panels and type (light) and the Dim ground (dark)', async ({ page }) => {
+test('the white ground, the one blue card and the type (light) and the Dim ground (dark)', async ({ page }) => {
   await sample(page);
   const look = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
     const hero = document.querySelector('.h12-hero')!;
     const h = getComputedStyle(hero);
-    return { bg: body.backgroundColor, font: body.fontFamily, heroBg: h.backgroundImage, heroBorder: h.borderTopWidth, heroRadius: h.borderTopLeftRadius };
+    return { bg: body.backgroundColor, font: body.fontFamily, heroBg: h.backgroundColor, heroImg: h.backgroundImage, heroBorder: h.borderTopWidth, heroRadius: h.borderTopLeftRadius };
   });
-  expect(look.bg).toBe('rgb(243, 245, 249)');
+  expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.font.startsWith('"Inter Variable"')).toBe(true);
-  expect(look.heroBg).toBe('linear-gradient(155deg, rgb(36, 87, 214), rgb(26, 68, 181))'); // Phase 17: Safe to Spend is the blue hero (supersedes the Phase 16 white panel)
+  expect([look.heroBg, look.heroImg]).toEqual(['rgb(36, 87, 214)', 'none']); // Phase 23: one flat blue
   expect(look.heroBorder).toBe('0px');
-  expect(look.heroRadius).toBe('14px');
+  expect(look.heroRadius).toBe('20px');
   const fig = await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color);
-  expect(fig).toBe('rgb(255, 255, 255)'); // white on blue: 6.2:1 on #2457D6, 8.3:1 on #1A44B5
+  expect(fig).toBe('rgb(255, 255, 255)'); // white on blue: 6.2:1 on #2457D6
 
   expect(await page.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(26, 68, 181)', 'rgb(255, 255, 255)']); // hero blue #1A44B5 on white: 8.3:1
 
   const dark = await page.context().newPage();
   await sample(dark, { scheme: 'dark' });
   expect(await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(12, 15, 21)');
-  // Phase 17: the Afford button stays white on the blue hero in Dim; its text is the Dim hero blue #142F7E (12.1:1)
-  expect(await dark.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(20, 47, 126)', 'rgb(255, 255, 255)']);
+  // the Afford button stays white on the blue card in Dim, with the same deep blue text #1A44B5 (8.3:1)
+  expect(await dark.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(26, 68, 181)', 'rgb(255, 255, 255)']);
 });
 
 test('no console errors (CSP) and no nested buttons from the Animate UI pieces', async ({ page }) => {
@@ -137,8 +137,9 @@ test('reduced motion: Safe to Spend changes at once, no roll', async ({ page }) 
   expect(await page.evaluate(() => (window as unknown as { __rolled: boolean }).__rolled)).toBe(false);
 });
 
-test('Liquid Glass refraction (Phase 16c): the bar and Add bend the backdrop in Chromium through a baked displacement filter', async ({ page }) => {
+test('Liquid Glass refraction (Phase 16c): the bar and the top buttons bend the backdrop in Chromium through a baked displacement filter', async ({ page }) => {
   await sample(page, { width: 390 });
+  await useLiquid(page);
   // refraction is attached on the next frame after layout (ResizeObserver → rAF): wait for it, then check the filter itself
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('.tabbar')!).backdropFilter)).toMatch(/^url\("#liquid-glass-\d+"\)/);
   const f = await page.evaluate(() => {
@@ -146,12 +147,12 @@ test('Liquid Glass refraction (Phase 16c): the bar and Add bend the backdrop in 
     const filter = id ? document.getElementById(id) : null;
     const disp = filter?.querySelector('feDisplacementMap');
     return { inDefs: !!filter?.closest('.liquid-glass-defs'), map: filter?.querySelector('feImage')?.getAttribute('href')?.slice(0, 22),
-      scale: Number(disp?.getAttribute('scale')), add: getComputedStyle(document.querySelector('.tab-add')!).backdropFilter };
+      scale: Number(disp?.getAttribute('scale')), top: getComputedStyle(document.querySelector('.appbar-menu')!).backdropFilter };
   });
   expect(f.inDefs).toBe(true);
   expect(f.map).toBe('data:image/png;base64,'); // CSP allows data: images
   expect(f.scale).toBeGreaterThan(0);
-  expect(f.add).toMatch(/^url\("#liquid-glass-\d+"\)/);
+  expect(f.top).toMatch(/^url\("#liquid-glass-\d+"\)/);
 });
 
 test('Liquid Glass refraction is Chromium-only: an iPhone (Safari) keeps the plain glass, nothing blank', async ({ browser }) => {

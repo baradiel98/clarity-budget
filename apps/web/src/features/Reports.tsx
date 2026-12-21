@@ -133,7 +133,7 @@ Gastos ${formatCents(p.spendingCents, cur)}`)}>
             </section>
 
             <section className="card flush" aria-labelledby="r-tbl">
-              <div style={{ padding: '22px 24px 8px' }}><h2 className="card-title" id="r-tbl">{tr('Month by month', 'Mes a mes')}</h2></div>
+              <div style={{ padding: '22px 0 8px' }}><h2 className="card-title" id="r-tbl">{tr('Month by month', 'Mes a mes')}</h2></div>
               <div className="table-wrap">
                 <table className="data" data-testid="report-table">
                   <thead><tr><th>{tr('Month', 'Mes')}</th><th className="right">{tr('Income', 'Ingresos')}</th><th className="right">{tr('Spending', 'Gastos')}</th><th className="right">{tr('Net', 'Neto')}</th></tr></thead>

@@ -27,23 +27,22 @@ import { router } from 'expo-router';
 import TabsLayout from '../app/(tabs)/_layout';
 import { HomeView } from '../src/features/Home';
 import { Card } from '../src/ui/Card';
-import { Group } from '../src/ui/Group';
+import { Group, GroupRow } from '../src/ui/Group';
+import { TopActions } from '../src/ui/Screen';
 import { ThemeProvider } from '../src/ui/theme';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
 /**
- * Phase 18: the native app in the web's Phase 17 "Statement" look (component tests in Node; not a simulator or a
- * device). Tab bar (owner chose option B on the web): icons only, the current tab shows its icon and name inside the
- * lens, Add is a round button above the bar. Safe to Spend: the shared hero gradient (light #2457D6 → #1A44B5, dark
- * #1F48B8 → #142F7E); red on a shortfall with no gradient. Panels: 14 pt corners, a soft shadow in Light, a hairline in
- * dark. Section titles: 15 pt semibold in the text colour, sentence case.
+ * Phase 18, revised by Phase 23 (component tests in Node; not a simulator or a device). Tab bar: every tab shows its icon
+ * with its name under it, the current one bold and blue; Add is in the header. Safe to Spend: one flat blue card (light
+ * #2457D6, dark #1F48B8), red on a shortfall. Sections are plain: a heading (18 pt bold) over rows, no box or shadow.
  */
 const flat = (el: { props: { style?: unknown } }) => (StyleSheet.flatten(el.props.style as never) ?? {}) as Record<string, unknown>;
 const actions = () => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); (router.push as jest.Mock).mockClear(); });
 
-describe('tab bar (option B)', () => {
-  it.each([[0, 'Home'], [1, 'Transactions'], [2, 'Budget'], [4, 'Reports']] as const)('on tab %i only "%s" is written out, 13 pt, in a row with its icon; the other tabs are icons with names for VoiceOver', async (index, name) => {
+describe('tab bar (Phase 23)', () => {
+  it.each([[0, 'Home'], [1, 'Transactions'], [2, 'Budget'], [4, 'Reports']] as const)('on tab %i every tab shows its name under its icon, 12 pt; "%s" is bold and blue', async (index, name) => {
     mockTabIndex = index;
     const ui = await render(<TabsLayout />);
     const tabs = ui.getAllByRole('tab');
@@ -51,18 +50,17 @@ describe('tab bar (option B)', () => {
     const shown = ui.getAllByTestId('tab-current-label', { includeHiddenElements: true });
     expect(shown).toHaveLength(1);
     expect(shown[0]).toHaveTextContent(name, { exact: true });
-    expect(flat(shown[0]!).fontSize).toBe(13);
+    expect(flat(shown[0]!)).toMatchObject({ fontSize: 12, fontFamily: 'ui-rounded', fontWeight: '800', color: light.accent });
     expect(within(tabs[index]!).getByTestId('tab-current-label', { includeHiddenElements: true })).toBeTruthy();
-    // the current tab lays its icon and name side by side with 16 pt either side; the others share the rest
-    expect(flat(tabs[index]!)).toMatchObject({ flexDirection: 'row', paddingHorizontal: 16, gap: 6, flexGrow: 0 });
-    for (const [i, t] of tabs.entries()) if (i !== index) {
+    expect(tabs.map((t) => within(t).getByTestId(/^tab-(current-)?label$/, { includeHiddenElements: true }).props.children)).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Reports']);
+    for (const [i, t] of tabs.entries()) {
       expect(flat(t)).toMatchObject({ flexGrow: 1, minWidth: 44 });
-      expect(within(t).queryByTestId('tab-current-label', { includeHiddenElements: true })).toBeNull();
+      if (i !== index) expect(flat(within(t).getByTestId('tab-label', { includeHiddenElements: true }))).toMatchObject({ fontSize: 12, fontFamily: 'ui-rounded', fontWeight: '500', color: light.textSecondary });
     }
     await ui.unmount();
   });
 
-  it('a pill: the capsule and the lens are fully rounded; Add sits above the bar and opens Add Transaction', async () => {
+  it('the solid bar draws no pill at rest; Add is in the header, 44 pt, and opens Add Transaction', async () => {
     mockTabIndex = 2;
     const ui = await render(<TabsLayout />);
     // the lens appears once the tabs report their size, at the current tab's width
@@ -72,71 +70,65 @@ describe('tab bar (option B)', () => {
     let x = 6;
     await act(async () => { tabs.forEach((t, i) => { fireEvent(t, 'layout', { nativeEvent: { layout: { x, y: 6, width: widths[i], height: 52 } } }); x += widths[i]!; }); });
     const lens = ui.getByTestId('tab-lens', { includeHiddenElements: true });
-    expect(flat(lens)).toMatchObject({ borderRadius: 999, width: 118 });
-    const json = JSON.stringify(ui.toJSON());
-    expect(json.indexOf('"accessibilityLabel":"Add Transaction"')).toBeLessThan(json.indexOf('"testID":"tab-capsule"')); // above the bar in the layout
-    const add = ui.getByLabelText(TERMS.addTransaction);
-    expect(flat(add)).toMatchObject({ width: 56, height: 56, borderRadius: 28 });
+    expect(flat(lens)).toMatchObject({ width: 118, backgroundColor: 'transparent' });
+    expect(ui.queryByLabelText(TERMS.addTransaction)).toBeNull(); // not above the bar any more
+    await ui.unmount();
+    const top = await render(<TopActions title="Budget" />);
+    const add = top.getByLabelText(TERMS.addTransaction);
+    expect(flat(add)).toMatchObject({ width: 44, height: 44, borderRadius: 22, backgroundColor: light.text });
     await act(async () => { fireEvent.press(add); });
     expect(router.push).toHaveBeenCalledWith('/add');
-    await ui.unmount();
+    await top.unmount();
   });
 });
 
-describe('Safe to Spend (the web\'s Phase 17 hero)', () => {
-  // react-native-svg renders a gradient as [offset, colour, offset, colour, …] with colours as signed 0xAARRGGBB numbers
-  const stops = (ui: Awaited<ReturnType<typeof render>>) => {
-    const m = JSON.stringify(ui.toJSON()).match(/"name":"stsHero","gradient":\[([^\]]+)\]/);
-    const n = m![1]!.split(',').map(Number);
-    return n.flatMap((v, i) => (i % 2 ? [`#${((v >>> 0) & 0xffffff).toString(16).padStart(6, '0').toUpperCase()}@${n[i - 1]}`] : []));
-  };
-  it('light: the shared hero gradient #2457D6 → #1A44B5 behind white text; "Can I afford this?" in the deep blue', async () => {
+describe('Safe to Spend', () => {
+  it('light: one flat blue #2457D6 behind white text; "Can I afford this?" in the deep blue on white', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(ui.getByTestId('sts-gradient')).toBeTruthy();
-    expect([light.hero, light.heroEnd]).toEqual(['#2457D6', '#1A44B5']);
-    expect(stops(ui)).toEqual(['#2457D6@0', '#1A44B5@1']);
+    expect(light.hero).toBe('#2457D6');
+    expect(flat(ui.getByTestId('sts-card'))).toMatchObject({ backgroundColor: '#2457D6', borderRadius: 20 });
+    expect(ui.queryByTestId('sts-gradient')).toBeNull();
     const afford = ui.getByTestId('home-afford');
     expect(flat(afford)).toMatchObject({ backgroundColor: '#FFFFFF', borderRadius: 14 });
     expect(within(afford).getByText(TERMS.canIAfford)).toHaveStyle({ color: '#1A44B5' });
   });
-  it('dark: #1F48B8 → #142F7E', async () => {
+  it('dark: #1F48B8, still "Can I afford this?" on white', async () => {
     const ui = await render(<ThemeProvider preference="dark"><HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} /></ThemeProvider>);
-    expect([dark.hero, dark.heroEnd]).toEqual(['#1F48B8', '#142F7E']);
-    expect(stops(ui)).toEqual(['#1F48B8@0', '#142F7E@1']);
+    expect(dark.hero).toBe('#1F48B8');
+    expect(flat(ui.getByTestId('sts-card')).backgroundColor).toBe('#1F48B8');
+    expect(flat(ui.getByTestId('home-afford')).backgroundColor).toBe('#FFFFFF');
   });
   it('a shortfall keeps the plain red card: no gradient', async () => {
     const ui = await render(<HomeView data={mockData} today="2027-01-10" backup={{ due: false, reason: null }} actions={actions()} />);
     expect(flat(ui.getByTestId('sts-card')).backgroundColor).toBe('#C0261B');
     expect(ui.queryByTestId('sts-gradient')).toBeNull();
   });
-  it('"a day" and "Why?" are glass chips (16 % white, 22 % white rim), and Why? stays a 40 pt target', async () => {
+  it('"$49.41 a day" is bold white text and "Why?" a link with a 44 pt target', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    for (const id of ['sts-per-day', 'why-sts']) expect(flat(ui.getByTestId(id))).toMatchObject({ backgroundColor: 'rgba(255,255,255,0.16)', borderColor: 'rgba(255,255,255,0.22)', borderRadius: 999 });
-    expect(flat(ui.getByTestId('why-sts')).minHeight).toBe(40);
+    expect(flat(ui.getByTestId('sts-per-day'))).toMatchObject({ color: '#FFFFFF', fontFamily: 'ui-rounded', fontWeight: '800' });
+    expect(flat(ui.getByTestId('why-sts')).minHeight).toBe(44);
+    expect(ui.getByText('Why?')).toHaveStyle({ textDecorationLine: 'underline', color: '#FFFFFF' });
   });
 });
 
 describe('panels and section titles', () => {
-  it('a Group: the shadow (Light) or hairline (dark) sits outside the view that clips its 14 pt corners', async () => {
+  it('a Group: a heading over plain rows, no box, outline or shadow, in both themes; rows are split by hairlines', async () => {
     for (const pref of ['light', 'dark'] as const) {
-      const ui = await render(<ThemeProvider preference={pref}><Group title="Accounts" testID="grp"><Text testID="row">x</Text></Group></ThemeProvider>);
-      const clip = ui.getByTestId('row').parent!;
-      expect(flat(clip as never)).toMatchObject({ overflow: 'hidden', borderRadius: 14 });
-      const outer = flat(clip.parent as never);
-      expect(outer.borderRadius).toBe(14);
-      if (pref === 'light') expect(outer).toMatchObject({ shadowOpacity: 0.07, shadowRadius: 8 });
-      else expect(outer).toMatchObject({ borderWidth: 1, borderColor: dark.border });
-      expect(outer.overflow).toBeUndefined();
-      // the title: 15 pt semibold in the text colour, sentence case
+      const ui = await render(<ThemeProvider preference={pref}><Group title="Accounts" testID="grp"><GroupRow first testID="r1"><Text>x</Text></GroupRow><GroupRow testID="r2"><Text>y</Text></GroupRow></Group></ThemeProvider>);
+      const box = flat(ui.getByTestId('grp'));
+      for (const k of ['backgroundColor', 'borderWidth', 'shadowOpacity', 'borderRadius']) expect(box[k]).toBeUndefined();
+      expect([flat(ui.getByTestId('r1')).borderTopWidth, flat(ui.getByTestId('r2')).borderTopWidth]).toEqual([0, 1]);
+      expect(flat(ui.getByTestId('r2')).borderTopColor).toBe(pref === 'light' ? light.border : dark.border);
+      // the title: 18 pt bold in the text colour, sentence case
       const title = ui.getByText('Accounts');
-      expect(flat(title)).toMatchObject({ fontSize: 15, lineHeight: 20, color: pref === 'light' ? light.text : dark.text });
+      expect(flat(title)).toMatchObject({ fontSize: 18, lineHeight: 24, fontFamily: 'ui-rounded', fontWeight: '800', color: pref === 'light' ? light.text : dark.text });
       expect(flat(title).textTransform).toBeUndefined();
       await ui.unmount();
     }
   });
-  it('a Card title is the same: 15 pt, text colour, no capitals', async () => {
+  it('a Card title is the same: 18 pt, text colour, no capitals', async () => {
     const ui = await render(<ThemeProvider preference="light"><Card title="This week"><Text>x</Text></Card></ThemeProvider>);
-    expect(flat(ui.getByText('This week'))).toMatchObject({ fontSize: 15, color: light.text });
+    expect(flat(ui.getByText('This week'))).toMatchObject({ fontSize: 18, color: light.text });
     expect(flat(ui.getByText('This week')).textTransform).toBeUndefined();
   });
 });

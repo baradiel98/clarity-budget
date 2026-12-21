@@ -24,4 +24,5 @@ export * from './paydays';
 export * from './netWorth';
 export * from './household';
 export * from './barStyle';
+export * from './homeTimeline';
 export * from './localize';

@@ -40,6 +40,7 @@ Durable decisions and facts. Keep concise. Labels: **[Decision]** confirmed by t
 Safe to Spend · Projected month-end balance · Current recorded balance · Available cash · Lowest projected balance · Lowest before next income · Projected end of today · Can I afford this? · Why this number? · Privacy Center · Import Statement · Add Transaction.
 
 ## Design
+- **Current look: Phase 23 "Timeline" (below); docs/design-language.md, last section.**
 - **[Decision]** Apple-inspired, restrained Liquid Glass. Glass is used only on floating chrome (navigation, sheets, toasts); data sits on solid surfaces.
 - Palette: one accent (blue), no purple gradients, no emoji, Lucide icons, Inter with tabular numerals.
 - **[Verified]** All text and semantic colors meet WCAG AA in light and dark (test).
@@ -2019,6 +2020,31 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Tip]** The Expo web preview can't read a picked file (`expo-file-system` `File` is native only); patch the exported
   bundle's copy, never the source, to test imports there.
 - **[Needs verification]** Real iPhone and Android, Safari, screen readers: docs/device-test-script.md §2m (NOT RUN).
+
+## Phase 23 (2026-12-21): "Timeline" redesign (web + native)
+- **Owner request:** "I want you to revisit the design of this app"; of two directions on a canvas, the owner chose
+  **"Build A Timeline"**. Rules and sizes: docs/design-language.md, last section. Presentation only: no change to
+  calculations, schema, backup format or security.
+- **[Confirmed decision] The design:** white ground, sections without boxes, Safe to Spend the one blue card with the days ahead
+  as a line. Home order: Safe to Spend, Next up, budgets, Your bank should show.
+- **[Decision] Bar style:** Classic (solid) is the default (supersedes Clear by default, 19g). A stored choice is kept.
+- **[Decision] Add** is in the phone top bar; the floating button is gone. Home no longer has recent transactions, the budget
+  rings, the pace chart or "3 of 8 done".
+- **[Correction]** The recorded, month-end and lowest balances were first said to exist elsewhere; they exist only on Home, so
+  they are kept there under **Balance details** (closed).
+- **[Implementation]** Marks, Next up's "leaves you with" and the words: `packages/data/src/homeTimeline.ts`
+  (`buildHomeTimeline`, `nextUp`, `HOME_UI`). Web `ui/Timeline.tsx` and `styles/timeline.css` (last CSS layer); native
+  `src/ui/Timeline.tsx`, `src/ui/DayBlock.tsx`.
+- **[Mistake, fixed]** A blanket `background: transparent !important` on table cells hid the hover, selected, new-row and
+  What-if tints and left the sticky heading unpainted. Scope such resets.
+- **[Mistake, fixed]** `innerText` of a figure inside the closed Balance details is empty, so a before/after comparison passes on
+  nothing. In e2e tests call `openDetails(page)` or read `textContent` and check its value.
+- **[Known limitation]** Planning is still long on phones (about 5,000 px); not redesigned beyond the new look.
+- **[Verified] Checks (2026-12-21):** typechecks (root, web, mobile), lint; vitest 1,475; mobile jest 68 suites / 378; full web
+  Playwright 569 passed, 10 skipped, 8 failed: 7 tests that still expected the old layout or raced a closing dialog, and one
+  real overflow (long Spanish welcome buttons at 320 px). All fixed and those files re-run green; the full run was not
+  repeated after that. iOS and Android bundles export. About 50 web specs and 14 mobile suites were moved to the new layout.
+- **[Needs verification]** Real iPhone and Android, Safari, screen readers: docs/device-test-script.md §2n (NOT RUN).
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openDetails } from './helpers';
 import { NO_DATA_ROWS_MESSAGE } from '@clarity/import';
 
 const PHONES = [320, 360, 390, 430];
@@ -10,7 +11,7 @@ async function sample(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('month-end')).toBeVisible();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 const noSideScroll = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -156,6 +157,7 @@ test.describe('3. Touch targets on phones', () => {
   for (const w of PHONES) {
     test(`${w}px: Why icons and links, Budget category links are at least 40px and do not overlap others`, async ({ page }) => {
       await sample(page, w);
+      await openDetails(page);
       // Phase 4B.2: Home shows 3 figure icons on the sample day (repeated figures are hidden)
       const icons = await page.locator('button.why').count();
       expect(icons).toBeGreaterThanOrEqual(3);

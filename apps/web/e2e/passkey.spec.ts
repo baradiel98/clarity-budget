@@ -76,7 +76,7 @@ test('a declined check fails safely; the passphrase still works', async ({ page 
   await expect(lockScreen(page)).toBeVisible();
   await page.getByLabel('Passphrase', { exact: true }).fill(PASS);
   await page.getByLabel('Passphrase', { exact: true }).press('Enter');
-  await expect(page.getByTestId('month-end')).toBeVisible();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 });
 
 test('a passkey deleted from the device cannot open Clarity', async ({ page }) => {
@@ -131,7 +131,7 @@ test('changing the passphrase keeps passkey unlock working (the key it protects 
   await expect(dlg).toHaveCount(0);
   await lock(page);
   await passkeyButton(page).click();
-  await expect(page.getByTestId('month-end')).toBeVisible();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 });
 
 test('Delete all data also turns passkey unlock off', async ({ page }) => {

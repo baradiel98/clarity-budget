@@ -19,7 +19,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await fresh(page);
       await page.screenshot({ path: join(out, `${name}-welcome-${scheme}.png`) });
       await page.getByRole('button', { name: 'Explore sample data' }).click();
-      await expect(page.getByTestId('month-end')).toBeVisible();
+      await expect(page.getByTestId('safe-to-spend')).toBeVisible();
       // give the demo a few budgets so the Budget page shows real states
       await page.evaluate(() => history.pushState(null, '', '/budget'));
       await page.evaluate(() => dispatchEvent(new PopStateEvent('popstate')));

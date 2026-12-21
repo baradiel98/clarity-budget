@@ -28,6 +28,13 @@ const lensOffset = (page: Page) => page.evaluate(() => {
 });
 const tabScale = (page: Page, name: string) => bar(page).getByRole('link', { name }).evaluate((e) => getComputedStyle(e).scale);
 
+async function pickClear(page: Page) {
+  await go(page, '/settings');
+  await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: 'Clear' })).toHaveAttribute('aria-pressed', 'true');
+  await go(page, '/');
+}
+
 /** press on Home, move past the 8 px drag threshold, then hold over Budget */
 async function dragToBudget(page: Page) {
   const home = (await bar(page).getByRole('link', { name: 'Home' }).boundingBox())!;
@@ -40,19 +47,22 @@ async function dragToBudget(page: Page) {
   await page.mouse.move(budget.x + budget.width / 2, y, { steps: 8 });
 }
 
-test('Clear is the default bar style', async ({ page }) => {
+test('Classic is the default bar style (Phase 23; Clear was, from 19g); a stored choice is kept', async ({ page }) => {
   await sample(page);
-  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('clear');
+  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('classic');
   await go(page, '/settings');
   const group = page.getByRole('group', { name: 'Bar style' });
-  await expect(group.getByRole('button')).toHaveText(['Liquid', 'Clear', 'Classic']);
-  await expect(group.getByRole('button', { name: 'Clear' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button')).toHaveText(['Classic', 'Liquid', 'Clear']);
+  await expect(group.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'true');
   await expect(group.getByRole('button', { name: 'Liquid' })).toHaveAttribute('aria-pressed', 'false');
-  await expect(group.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(group.getByRole('button', { name: 'Clear' })).toHaveAttribute('aria-pressed', 'false');
+  await pickClear(page);
+  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('clear');
 });
 
 test('Clear: dragging grows the lens a little, keeps it matte and magnifies the tab under it; letting go settles it', async ({ page }) => {
   await sample(page);
+  await pickClear(page);
   // resting: the light Clear pill, no magnified tab
   expect(await lensCss(page, 'background-color')).toBe('rgba(36, 87, 214, 0.14)');
   expect(await tabScale(page, 'Home')).toBe('none');

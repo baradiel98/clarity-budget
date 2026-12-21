@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { useLiquid } from './helpers';
 
 /**
  * Phase 10H in Chromium (production build, sample data, Fri, Nov 13, 2026): the owner-approved native iOS prototype.
@@ -19,69 +20,75 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 
-test('Home shows this month’s budgets: what is left, the pace against the month, a row per budget; Edit goes to Budget', async ({ page }) => {
+test('Home shows this month’s budgets: what is left in all of them, a bar and what is left of each; a row opens Budget', async ({ page }) => {
   await sample(page, 390);
   const b = page.getByTestId('home-budget');
-  await expect(b.getByTestId('home-budget-left')).toHaveText('$720.75');
-  await expect(b.locator('.h11-bt')).toHaveText('$720.75left of $960.00');
-  // Phase 12C: the pace chart (25% spent, 43% of the month; even pace $416.00 − $239.25 = $176.75 under; October by the 13th $253.25)
-  await expect(b.getByRole('img', { name: '25% of the budget spent, 43% of the month gone. $176.75 under an even pace. $14.00 less than October by the 13th.' })).toBeVisible();
-  await expect(b.getByTestId('pace-flag')).toHaveText('$176.75 under');
-  await expect(b.getByTestId('home-pace-line')).toHaveText('$176.75 under an even pace. $14.00 less than October by the 13th.');
-  // a ring per budget, what is left under it
+  await expect(b.getByTestId('home-budget-left')).toHaveText('$720.75 left in budgets');
+  await expect(b.locator('.g11-title')).toHaveText('$720.75 left in budgetsof $960.00');
   await expect(b.getByTestId('home-budget-row')).toHaveCount(5);
-  await expect(b.getByRole('button', { name: 'Groceries: $333.55 left, $116.45 of $450.00 spent' })).toHaveText('$333.55left');
-  await b.getByRole('button', { name: 'Edit' }).click();
+  const gro = b.getByRole('button', { name: 'Groceries: $333.55 left, $116.45 of $450.00 spent' });
+  await expect(gro).toHaveText('Groceries$333.55');
+  // the bar: 116.45 / 450.00 = 25.88 % of its width, in the category's colour
+  const [fill, track] = [(await gro.locator('.b i').boundingBox())!, (await gro.locator('.b').boundingBox())!];
+  expect((fill.width / track.width) * 100).toBeCloseTo(25.88, 0);
+  expect(await gro.locator('.b i').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(47, 107, 240)');
+  await expect(page.getByTestId('home-pace-line')).toHaveCount(0); // the pace chart is on Budget (e2e/phase13.spec.ts)
+  await gro.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
   await expect(page.getByTestId('budget-left')).toHaveText('$720.75'); // the same figure as the Budget screen
 });
 
-test('Bills checklist rows (Phase 11B): an open circle to Mark paid, the name, the weekday date and status, the amount; the circle opens the form', async ({ page }) => {
+test('Next up rows (Phase 23): the day, the name, the amount and status, what it leaves; the whole row opens Mark paid', async ({ page }) => {
   await sample(page, 390);
   const row = page.getByTestId('upcoming').locator('.h11-check').first();
+  await expect(row).toHaveAccessibleName('Mark paid: Electricity');
+  await expect(row).toHaveAccessibleDescription(/^In 5 days · Wed, Nov 18|Electricity.*In 5 days · Wed, Nov 18/);
+  await expect(row).toHaveAccessibleDescription(/Leaves you with \$2,779\.83$/);
+  await expect(row.locator('.nx-day')).toHaveText('Wed18');
   await expect(row.locator('.title')).toHaveText('Electricity');
-  await expect(row.locator('.h11-wd')).toHaveText('Wed, Nov 18');
-  await expect(row.locator('.h11-wd')).toBeVisible();
   await expect(row).toContainText('Estimated');
   await expect(row.locator('.up-amount')).toHaveText('≈−$91.40');
-  const tick = row.getByRole('button', { name: 'Mark paid: Electricity' });
-  await tick.scrollIntoViewIfNeeded(); // elementFromPoint needs the row on screen
-  const [t, title] = [(await tick.boundingBox())!, (await row.locator('.title').boundingBox())!];
-  expect(t.x + t.width).toBeLessThanOrEqual(title.x); // the circle leads the row
-  expect(Math.min(t.width, t.height)).toBeGreaterThanOrEqual(28);
-  // the target is 44 px: a point 7 px outside the circle still lands on it
-  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('button')?.getAttribute('aria-label'), [t.x - 7, t.y + t.height / 2])).toBe('Mark paid: Electricity');
-  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest('button')?.getAttribute('aria-label'), [t.x + t.width / 2, t.y + t.height + 7])).toBe('Mark paid: Electricity');
-  await tick.click();
+  await expect(row.locator('.nx-left')).toContainText('$2,779.83'); // $2,871.23 − $91.40
+  await row.scrollIntoViewIfNeeded(); // elementFromPoint needs the row on screen
+  const [r, day, title] = [(await row.boundingBox())!, (await row.locator('.nx-day').boundingBox())!, (await row.locator('.title').boundingBox())!];
+  expect(day.x + day.width).toBeLessThanOrEqual(title.x); // the day leads the row
+  expect(r.height).toBeGreaterThanOrEqual(44);
+  // the target is the whole row: its far corners land on it
+  for (const [x, y] of [[r.x + 3, r.y + 4], [r.x + r.width - 3, r.y + r.height - 4]]) expect(await page.evaluate(([a, b]) => document.elementFromPoint(a!, b!)?.closest('button')?.getAttribute('aria-label'), [x, y])).toBe('Mark paid: Electricity');
+  await row.click();
   const dlg = page.getByRole('dialog');
   await expect(dlg).toBeVisible();
   await expect(dlg).toContainText('Electricity'); // the form is for this item
 });
 
-test('phones: the top bar holds only the glass action buttons (no hidden focusable name); round, 46 px menu and 44 px buttons', async ({ page }) => {
+test('phones, Liquid: the top bar holds only the glass action buttons and Add (no hidden focusable name); round, 46 px menu and 44 px buttons', async ({ page }) => {
   await sample(page, 390);
-  // Phase 19d (Liquid): the name is not in the top bar at all (Classic shows it; e2e/phase19d.spec.ts)
-  await expect(page.locator('.appbar .wordmark')).toHaveCount(0);
-  await expect(page.locator('.appbar a:not(.ibtn), .appbar button:not(.ibtn)')).toHaveCount(0);
+  await useLiquid(page);
+  // Phase 19d (Liquid): no name in the top bar (Classic shows the screen's title; e2e/phase19d.spec.ts)
+  await expect(page.locator('.appbar .appbar-title')).toHaveCount(0);
+  await expect(page.locator('.appbar a:not(.ibtn), .appbar button:not(.ibtn, .appbar-add)')).toHaveCount(0);
   // Phase 19d (Liquid): the menu circle is 46 px; the two buttons in the pill are 44 px; all round
   const sizes: number[][] = [];
-  for (const b of await page.locator('.appbar .ibtn').all()) {
+  for (const b of await page.locator('.appbar .ibtn, .appbar .appbar-add').all()) {
     const r = (await b.boundingBox())!;
     sizes.push([Math.round(r.width), Math.round(r.height)]);
     expect(await b.evaluate((e) => getComputedStyle(e).borderRadius)).toBe('50%');
   }
-  expect(sizes).toEqual([[46, 46], [44, 44], [44, 44]]);
+  expect(sizes).toEqual([[46, 46], [44, 44], [44, 44], [44, 44]]);
 });
 
-test('panels are white with no visible border and a faint two-step shadow on the #F3F5F9 ground, no wash (Phase 17); Dim is #141922 on #0C0F15 with a border', async ({ page }) => {
+test('sections sit on a white ground with hairlines between rows and no box or shadow (Phase 23); Dim is #0C0F15 with a #222A36 hairline', async ({ page }) => {
   await sample(page, 390);
-  const SHADOW = 'rgba(16, 24, 40, 0.04) 0px 1px 2px 0px, rgba(16, 24, 40, 0.06) 0px 2px 8px -2px';
-  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(243, 245, 249)'); // Phase 17 ground #F3F5F9
-  expect(await page.locator('body').evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('none'); // no wash
-  expect(await page.locator('.h11-accounts .g11').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow, getComputedStyle(e).borderTopColor])).toEqual(['rgb(255, 255, 255)', SHADOW, 'rgba(0, 0, 0, 0)']); // the shadow separates; the border is transparent
+  const group = () => page.locator('.h11-accounts .g11').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.boxShadow, c.borderLeftWidth, c.borderBottomWidth, c.borderTopWidth]; });
+  const between = () => page.locator('.bal-details').evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor]);
+  const ground = () => page.locator('body').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]);
+  expect(await ground()).toEqual(['rgb(255, 255, 255)', 'none']);
+  expect(await group()).toEqual(['rgba(0, 0, 0, 0)', 'none', '0px', '0px', '0px']);
+  expect(await between()).toEqual(['1px', 'rgb(230, 234, 240)']); // #E6EAF0
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(12, 15, 21)'); // Phase 17 Dim #0C0F15
-  expect(await page.locator('.h11-accounts .g11').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopColor])).toEqual(['rgb(20, 25, 34)', 'rgb(34, 42, 54)']); // Phase 17: #141922, border #222A36
+  await expect.poll(ground).toEqual(['rgb(12, 15, 21)', 'none']); // Dim #0C0F15
+  await expect.poll(group).toEqual(['rgba(0, 0, 0, 0)', 'none', '0px', '0px', '0px']);
+  await expect.poll(between).toEqual(['1px', 'rgb(34, 42, 54)']); // #222A36
 });
 
 test('no sideways scroll on Home at 320–1440 px in both themes', async ({ page }) => {

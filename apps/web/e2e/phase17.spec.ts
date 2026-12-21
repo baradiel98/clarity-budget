@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { useLiquid } from './helpers';
 
 /**
  * Phase 17 ("Statement" direction): the blue Safe to Spend hero, the Liquid Glass menu tier on More, quiet Budget
@@ -27,7 +28,7 @@ function contrast(fg: string, bg: [number, number, number]): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-test('the Safe to Spend hero: every line of text on the blue stays ≥ 4.5:1 at the lighter end of the gradient', async ({ page }) => {
+test('the Safe to Spend hero: every line of text on the blue stays ≥ 4.5:1 of the card', async ({ page }) => {
   await sample(page);
   const hero = page.getByTestId('sts-group');
   const colours = await hero.evaluate((e) => [...e.querySelectorAll('*')]
@@ -49,7 +50,7 @@ test('More is the Liquid Glass menu tier (heavy blur, 55 % wash) and turns solid
   // form dialogs stay solid (readability first)
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'no-preference' });
-  await page.getByRole('navigation', { name: 'Main (compact)' }).getByRole('button', { name: 'Add Transaction' }).click();
+  await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
   const add = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(add).toBeVisible();
   expect(await add.evaluate((e) => getComputedStyle(e.closest('.dialog') ?? e).backdropFilter)).toBe('none');
@@ -57,6 +58,7 @@ test('More is the Liquid Glass menu tier (heavy blur, 55 % wash) and turns solid
 
 test('phone top bar (Phase 19d Liquid): the round menu button and the Ask/Capture pill are glass with refraction attached (Chromium)', async ({ page }) => {
   await sample(page);
+  await useLiquid(page);
   await expect(page.locator('.appbar .ibtn')).toHaveCount(3);
   const surfaces = page.locator('.appbar .lg-surface');
   await expect(surfaces).toHaveCount(2);

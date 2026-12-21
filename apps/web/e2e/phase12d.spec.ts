@@ -36,7 +36,8 @@ test('Reports › this month by week: the total, the started weeks with October,
 
 test('Edit transaction › the merchant’s recorded history by month; three months, then the rest', async ({ page }) => {
   await sample(page, 1280);
-  await page.getByTestId('recent').getByRole('button', { name: 'Edit Whole Foods' }).click();
+  await page.evaluate(() => { history.pushState({}, '', '/transactions'); dispatchEvent(new PopStateEvent('popstate')); });
+  await page.locator('table.data').getByRole('button', { name: 'Whole Foods', exact: true }).first().click();
   const dlg = page.getByRole('dialog', { name: 'Edit transaction' });
   const h = dlg.getByTestId('merchant-history');
   await expect(h.getByRole('heading')).toHaveText('Whole Foods, recorded · by month');

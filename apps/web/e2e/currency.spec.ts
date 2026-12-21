@@ -102,23 +102,25 @@ test.describe('USD and EUR accounts in one workspace', () => {
     await expect(page.locator('table.data')).not.toContainText('$200.00'); // the EUR purchase is never shown in dollars
     // USD totals: income 2,000.00; spending 235.00; net +1,765.00; planned −70.00
     const totals = page.getByTestId('tx-totals');
-    await expect(totals).toContainText('Income$2,000.00');
-    await expect(totals).toContainText('Spending$235.00');
-    await expect(totals).toContainText('Net+$1,765.00');
+    await expect(totals).toContainText('$2,000.00 income');
+    await expect(totals).toContainText('$235.00 spending');
+    await expect(totals.getByTestId('tx-net')).toHaveText('+$1,765.00');
     await expect(page.getByTestId('tx-planned')).toContainText('−$70.00');
     await expect(page.getByTestId('tx-currency-note')).toHaveText(NOTE);
     // the November group header: USD net through today and the planned Nov 25 (1,765.00 − 70.00 = +1,695.00)
+    await page.getByLabel('Period').selectOption({ label: 'All time' }); // months have their own row when several are shown
     await expect(page.locator('tr.group').first()).toContainText('+$1,695.00');
+    await page.getByLabel('Period').selectOption({ label: 'This month' });
     // choose the EUR account: totals in EUR, nothing left out
     await page.getByLabel('Account').selectOption({ label: 'EUR Girokonto' });
     await expect(page.getByTestId('tx-scope')).toContainText('in EUR');
-    await expect(totals).toContainText('Income€3,000.00');
-    await expect(totals).toContainText('Spending€275.00');
-    await expect(totals).toContainText('Net+€2,725.00');
+    await expect(totals).toContainText('€3,000.00 income');
+    await expect(totals).toContainText('€275.00 spending');
+    await expect(totals.getByTestId('tx-net')).toHaveText('+€2,725.00');
     await expect(page.getByTestId('tx-currency-note')).toHaveCount(0);
     // a USD account: USD totals, no note
     await page.getByLabel('Account').selectOption({ label: 'USD Everyday' });
-    await expect(totals).toContainText('Spending$235.00');
+    await expect(totals).toContainText('$235.00 spending');
     await expect(page.getByTestId('tx-currency-note')).toHaveCount(0);
   });
 
@@ -127,7 +129,7 @@ test.describe('USD and EUR accounts in one workspace', () => {
     await restoreMixed(page, file);
     await go(page, '/transactions');
     await expect(page.getByTestId('tx-list')).toContainText('−€200.00');
-    await expect(page.getByTestId('tx-totals')).toContainText('Spending$235.00');
+    await expect(page.getByTestId('tx-totals')).toContainText('$235.00 spending');
     await expect(page.getByTestId('tx-currency-note')).toHaveText(NOTE);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });

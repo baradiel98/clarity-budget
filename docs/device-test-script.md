@@ -273,12 +273,12 @@ be locked). Do it on one phone and one computer.
 | P4 | Settings → **Turn off**, lock | No passkey button; passphrase works. (Optionally delete "Clarity unlock" in the device's passwords) | NOT RUN |
 | P5 | iPhone only: with iCloud Keychain on, open the app on a second Apple device | No passkey button there (the protected key stays on the first browser) | NOT RUN |
 
-## 2h. "Your bank should show today" on Home (about 3 minutes; NOT RUN)
+## 2h. "Your bank should show" on Home (about 3 minutes; NOT RUN)
 | # | Steps | Expected | Status |
 |---|---|---|---|
-| B1 | Open Home on the phone app and the web app | Under Safe to Spend: each bank and cash account with the amount your bank app shows as posted today; no credit cards | NOT RUN |
+| B1 | Open Home on the phone app and the web app | Below the budgets: each bank and cash account with the amount your bank app shows as posted today, then credit cards marked "owed" | NOT RUN |
 | B2 | Compare with your real bank app | Each amount matches; if not, record which account and both amounts (a missing or pending transaction is the usual cause) | NOT RUN |
-| B3 | Tap **Check against my bank** | Balance by day opens for today | NOT RUN |
+| B3 | Tap **Check** beside the title | Balance by day opens for today | NOT RUN |
 
 ## 2i. Household owners (about 5 minutes; NOT RUN)
 | # | Steps | Expected | Status |
@@ -292,14 +292,14 @@ be locked). Do it on one phone and one computer.
 ## 2j. Bar style (about 5 minutes; NOT RUN)
 | # | Steps | Expected | Status |
 |---|---|---|---|
-| L1 | Settings → Bar style → Liquid (Clear is the default since Phase 19g) | Liquid: a round menu button top left, Ask and Capture in one glass pill top right, the tabs in a floating glass capsule; the page shows through, blurred | NOT RUN |
+| L1 | Settings → Bar style → Liquid (Classic is the default since Phase 23) | Liquid: a round menu button top left, Ask and Capture in one glass pill top right, the tabs in a floating glass capsule; the page shows through, blurred | NOT RUN |
 | L2 | Native app on iOS 26 (development build) | The bars are Apple's own Liquid Glass (they bend what is behind them at the edges) | NOT RUN |
 | L3 | Scroll over the blue Safe to Spend card and over photos or dark content | Tab names stay easy to read | NOT RUN |
-| L4 | Settings → Preferences → Bar style → Classic | Solid bars: "Clarity" at the top left; the tabs across the bottom edge; nothing see-through | NOT RUN |
+| L4 | Settings → Preferences → Bar style → Classic | Solid bars: the screen's title at the top left; the tabs across the bottom edge; nothing see-through | NOT RUN |
 | L5 | Switch back to Liquid; turn on Reduce Transparency (iOS Settings → Accessibility) | Liquid returns; with Reduce Transparency the bars are solid | NOT RUN |
 | L6 | Bar style → Clear (Phase 19f); scroll so text and the blue card pass under the bars | The bars are almost fully see-through (the page clearly visible, only slightly softened); on iOS 26 Apple's clear glass; names still readable over busy content | NOT RUN |
 | L7 | Clear in dark mode | Slightly darkened see-through bars, white names | NOT RUN |
-| L8 | New budget: check the bars, then drag a finger slowly along the tab bar and let go over Budget (Phase 19i) | Clear from the start; while dragging the pill follows the finger smoothly, grows slightly, keeps its normal (not glossy) look; letting go opens Budget | NOT RUN |
+| L8 | Bar style → Clear, then drag a finger slowly along the tab bar and let go over Budget (Phase 19i) | While dragging the pill follows the finger smoothly, grows slightly, keeps its normal (not glossy) look; letting go opens Budget | NOT RUN |
 | L9 | Phase 19h: Settings → Preferences (Theme, Bar style) and Reports → Period, in Clear then Liquid; delete a transaction to see the Undo toast | The option pills look like the tab bar (same glass) and the chosen option sits on the same pill as the current tab; the toast is the same glass | NOT RUN |
 
 ## 2k. Language (about 5 minutes; NOT RUN)
@@ -313,11 +313,11 @@ be locked). Do it on one phone and one computer.
 8. Unlock prompt in Español: the biometric prompt reads "Desbloquear Clarity"; with fingerprint the Settings label says "huella digital".
 
 ## 2l. References refresh (about 4 minutes; NOT RUN)
-1. Budget tab: the headline is a dark card with a white "Left to spend" figure, a bright bar with a Today mark, spent and budgeted on the left and "N% of the budget spent" on the right. Check it in light, Dim and OLED; note any text that is hard to read.
+1. Budget tab (changed in Phase 23): the headline is "Left to spend" on the plain ground, "$X spent of $Y" and a bar with a Today mark. Check it in light, Dim and OLED; note any text that is hard to read.
 2. Budget rows read "$X of $Y" with the amount left on the right; the budget amount is still editable with one tap.
 3. Reports tab: tap different months in "Income and spending": the tapped month lights up, a dashed line with its spending amount moves to its height, and the three rings (Income, Spending, Net) under it change.
 4. Where it went (Budget): the ring has rounded segment ends with small gaps; no segment overlaps another.
-5. Native (Phase 21b/c): open Home, Budget and Reports fresh, then scroll down slowly. Each chart starts only when it comes into view (not before: the Reports rings and Where it went should still be undrawn until you reach them), and plays once. The Home budget rings, the Where it went ring and the Reports rings sweep in; the budget bar grows from the left; This week's columns and the month bars rise one after another; tapping another month glides the dashed line and fades the bars. Note any stutter, flicker or a chart that stays empty.
+5. Native (Phase 21b/c): open Home, Budget and Reports fresh, then scroll down slowly. Each chart starts only when it comes into view (not before: the Reports rings and Where it went should still be undrawn until you reach them), and plays once. The Where it went ring and the Reports rings sweep in; the budget bar grows from the left; This week's columns and the month bars rise one after another; tapping another month glides the dashed line and fades the bars. Note any stutter, flicker or a chart that stays empty.
 6. Turn on Reduce Motion (iOS: Accessibility → Motion; Android: Remove animations), reopen the app: every chart appears complete at once, on web and native.
 
 ## 2m. To review (about 5 minutes; NOT RUN)
@@ -329,6 +329,15 @@ Use a test workspace with a small CSV statement (fictional payees).
 5. When the list is empty, the line on Home and the banner on Transactions are gone.
 6. VoiceOver / TalkBack: the category button reads the payee, category and reason, and says it is expanded or collapsed.
 7. Switch to Español and repeat steps 2 and 3: no English words except your payees.
+
+## 2n. Timeline design (about 8 minutes; NOT RUN)
+1. Home: one blue card with the figure, "$X a day", and a line from Today to the last day. The ring sits at the lowest point and its label can be read; no two labels touch. Check light, Dim and OLED, in English and Español.
+2. Next up shows three items with what each leaves. Tap a row: Mark paid or Record opens for that item. Tap "N more this month": the rest appear.
+3. Your bank should show: compare each amount with your bank's app. Open **Balance details**: recorded, month-end and lowest balances are there.
+4. The top bar keeps the screen's title, Ask, More and Add on every tab, clear of the notch or Dynamic Island. Add is easy to reach with one hand; note it if not.
+5. Settings → Bar style: Classic first. A phone that already used Clear or Liquid still has it after the update.
+6. Set the largest text size in the phone's settings: the figure, the line's labels and the rows are not cut off.
+7. VoiceOver / TalkBack on Home: the line is read as one sentence (today, paydays, lowest point); each Next up row says its name, date, amount and what it leaves.
 
 ## 3. Desktop web only
 | # | Step | Expected |
