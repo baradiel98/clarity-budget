@@ -1410,8 +1410,8 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   colour too, with a test that fails without the fix. Screenshot the native preview after colour changes.
 - **[Open]** Not checked on a device: SF Pro Rounded rendering and weights, the pace chart and rings on iPhone,
   Nunito on Safari.
-- **[Open]** "Without bills" for spending by week (the rent dominates week 1); a "to review" queue for imported or
-  captured transactions; Transactions desktop list with a detail panel (11C idea). All are proposals, not requirements.
+- **[Open]** "Without bills" for spending by week (the rent dominates week 1); ~~a "to review" queue for imported
+  transactions~~ (done in Phase 22; captured ones are not included); Transactions desktop list with a detail panel (11C idea). All are proposals, not requirements.
 
 ## Phase 13 (2026-12-02): Budget and Transactions in the combined design (owner: "Push and do the budget and transactions")
 - **[Verified implementation]**
@@ -1421,7 +1421,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
     the shared `src/ui/CatPill.tsx`.
   - Tests: mobile `phase13.test.tsx`, web `phase13.spec.ts`.
 - **[Confirmed]** The five Phase 12 commits were pushed with the owner's OK (`phase-1` at 0a14d27).
-- **[Open]** Transactions desktop list with a detail panel, and a "to review" queue: proposals only.
+- **[Open]** Transactions desktop list with a detail panel: a proposal only. ("To review" was built in Phase 22.)
 
 ## Phase 14 (2026-12-03): Planning in the combined design (owner: "Now do Planning in the same style")
 - **[Verified implementation]** Web and iPhone Planning: category-coloured tiles on scheduled items and timeline
@@ -1991,6 +1991,34 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   `4461ccb` ~1.5 min later, and on it the Reports gauges waited with no animation below the fold and ran `g-sweep` once
   scrolled to (phone width, sample data, no page errors).
 - **[Needs verification]** Real devices (measureInWindow timing during fast flings on iOS/Android); Safari.
+
+## Phase 22 (2026-12-21): "To review" (web + native)
+- **Owner request:** "Start on to review" (accepting the proposal: imported transactions wait until you confirm their category).
+- **[Decision] Storage:** one optional word on the imported transaction, `provenance.categoryReview` (`memory` | `rule` |
+  `none`: where the category came from). Present = waiting; removed once settled. Additive: no `SCHEMA_VERSION` bump, no
+  backup format change, no new table. **Nothing calculates from it:** a waiting transaction counts in balances, Safe to
+  Spend, budgets and reports exactly as before (tested by hand-worked figures before and after confirming).
+- **[Decision] Existing data:** imports made before Phase 22 have no mark and never appear, so nobody's list starts full.
+- **[Verified implementation] What settles a row:** picking its category in the import review (it never waits), Confirm /
+  Leave uncategorized / Confirm all in To review, saving the edit form with a category, or Transactions' bulk change (now
+  the shared `recategorize`). Undoing the import removes the rows. Transfers, adjustments, splits and hand-entered or
+  captured transactions never wait. Logic and words: `packages/data/src/toReview.ts` (`TO_REVIEW_UI`).
+- **[Decision] Choosing is not saving:** changing the drop-down only prepares the choice, Confirm saves it, because arrow keys
+  in a closed drop-down change it at every press. "Confirm all" covers only the suggested rows on screen (50 at a time),
+  never one without a category.
+- **Screens:** web `/transactions/review` (`features/ToReview.tsx`), native `/to-review`. Ways in, shown only while something
+  waits: a line on Home above Budgets, a banner on Transactions, "Review categories" when an import finishes.
+- **Fixed on the way:** the native import review showed row types as raw English words in Spanish (`expense` → "gasto", …).
+- **Terminology:** "To review" = "Por revisar". Insights keeps its own "Reviewed" / "Revisado"; the two are unrelated.
+- **Proposal, not a requirement:** "apply to the others from this payee" when changing one row.
+- **[Verified] Checks (2026-12-21):** typechecks (root, web, mobile), eslint; vitest 1,468 (9 new, hand-worked); mobile jest 68
+  suites / 378 (6 new); full web Playwright 562 passed, 10 skipped, 1 failed: the known phase3c test 9 (it read 1.01 in
+  dark), which passed when its file was run alone. New `phase22.spec.ts` (5: whole journey, reload and unlock, 1280 / 390 /
+  320 px in both languages). iOS and Android bundles export; native import → review → confirm driven in the Expo web preview.
+- **[Tip]** The full Playwright run takes 7.5 min with `--workers=3` (4 CPUs) instead of 20+; re-run any failing file alone.
+- **[Tip]** The Expo web preview can't read a picked file (`expo-file-system` `File` is native only); patch the exported
+  bundle's copy, never the source, to test imports there.
+- **[Needs verification]** Real iPhone and Android, Safari, screen readers: docs/device-test-script.md §2m (NOT RUN).
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).

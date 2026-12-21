@@ -121,3 +121,39 @@ html body .home11 .g11.h12-hero::before { content: ''; position: absolute; inset
 @media (prefers-reduced-motion: no-preference) {
   html body [data-reveal="wait"], html body [data-reveal="wait"] * { animation: none !important; }
 }
+
+/* ───────── Phase 22: To review (imported transactions whose category waits for the user) ───────── */
+html body .rv-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; min-height: 32px; }
+html body .to-review h1:focus { outline: none; }
+html body .rv-intro { max-width: 68ch; margin: 0 0 20px; }
+html body .rv-sec { margin-bottom: 24px; }
+html body .rv-list { list-style: none; margin: 0; padding: 0; }
+html body .rv-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 230px 172px; align-items: center; gap: 4px 16px; padding: 12px 18px; border-top: 1px solid var(--c-border); }
+html body .rv-row:first-child { border-top: 0; }
+html body .rv-what { min-width: 0; }
+html body .rv-name { text-align: left; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
+html body .rv-meta, html body .rv-raw, html body .rv-why { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+html body .rv-raw { overflow-wrap: anywhere; }
+html body .rv-amt { font-weight: 600; white-space: nowrap; text-align: right; }
+html body .rv-act { display: contents; }
+html body .rv-pick { display: grid; gap: 2px; min-width: 0; }
+html body .rv-sec .g11-title { align-items: center; }
+html body .rv-pick .select { width: 100%; }
+html body .rv-why { padding-left: 4px; }
+html body .rv-ok { width: 100%; justify-content: center; white-space: nowrap; }
+@media (max-width: 1080px) {
+  html body .rv-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  html body .rv-act { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; grid-column: 1 / -1; margin-top: 6px; }
+  html body .rv-pick { flex: 1 1 150px; }
+  html body .rv-ok { width: auto; min-height: 44px; }
+  html body .rv-sec .g11-title .btn { min-height: 44px; }
+  html body .rv-pick .select { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  html body .rv-row { padding: 12px 14px; gap: 4px 10px; }
+}
+/* the way in, above the ledger */
+html body .rv-banner { width: 100%; text-align: left; font: inherit; color: var(--c-text); cursor: pointer; }
+html body .rv-banner b { display: block; font-weight: 600; }
+html body .rv-banner .d { display: block; font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+html body .rv-banner svg { flex: none; color: var(--c-accent); }

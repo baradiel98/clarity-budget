@@ -1036,3 +1036,11 @@ Safe to Spend stays the blue card (Phase 17), Clear bars by default, outlined ta
   `data-reveal="wait"` and has no animation (it is complete, so printing, tests and "wait for animations" are unaffected);
   it is unmarked, and its animations run from the start, as it comes within 10 % of the viewport below the bottom edge.
   Charts on screen at load, hidden ones, and reduced motion are never marked.
+
+## Phase 22 (2026-12-21): To review (web + native)
+- Two groups: "Choose a category" (none suggested) first, then "Check the category", whose title row holds "Confirm all N".
+- A row: category circle, payee, date and account, the bank's own words when they differ, amount; then the category, why it was
+  chosen ("Same as last time", "Suggested by Clarity", "No suggestion", "Your choice") and Confirm. Row buttons are quiet
+  (secondary; "Leave uncategorized" is ghost) because a statement repeats them many times.
+- Below 1080 px the category and its button go on their own line under the payee; at 320 px a long button wraps under it.
+- After Confirm the keyboard moves to the next row's button, or to the page title when the list is empty.

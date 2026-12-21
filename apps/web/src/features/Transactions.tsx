@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { deleteTransactions, queryTransactions, transferSettlement, type Op } from '@clarity/data';
+import { deleteTransactions, queryTransactions, recategorize as recategorizeOps, TO_REVIEW_UI, toReviewCount, transferSettlement } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatCents, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction, tr } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
@@ -87,6 +87,7 @@ export function Transactions() {
   const filtered = !!q.trim() || !!accountId || !!categoryId || type !== 'all';
   const periodLabel = period === 'this' ? formatMonthYear(today) : period === 'last' ? formatMonthYear(startOfMonth(addDays(startOfMonth(today), -1))) : period === '90' ? tr('last 90 days', 'últimos 90 días') : period === 'year' ? today.slice(0, 4) : period === 'all' ? tr('all time', 'todo el tiempo') : tr(`${range[0] === '0000-01-01' ? 'start' : formatShortDate(range[0])} to ${range[1] === '9999-12-31' ? 'end' : formatShortDate(range[1])}`, `${range[0] === '0000-01-01' ? 'el inicio' : formatShortDate(range[0])} a ${range[1] === '9999-12-31' ? 'el final' : formatShortDate(range[1])}`);
   const visible = rows.slice(0, limit);
+  const waiting = useMemo(() => toReviewCount(data), [data]); // Phase 22: imported, category not confirmed yet (all dates)
 
   const remove = async (ids: string[]) => {
     // Phase 4A.7: a card payment with recorded returns can't be deleted on its own; nothing is deleted and the reason is shown
@@ -99,15 +100,7 @@ export function Transactions() {
 
   const recategorize = async (cat: string | null) => {
     const ids = [...selected];
-    const r = await run((ctx) => {
-      const ops: Op[] = [];
-      for (const id of ids) {
-        const t = ctx.data.transactions.find((x) => x.id === id);
-        if (!t || t.kind === 'transfer' || t.kind === 'adjustment' || t.splits?.length) continue;
-        ops.push({ t: 'put', table: 'transactions', value: { ...t, categoryId: cat, updatedAt: ctx.now } });
-      }
-      return ops;
-    }, { undoLabel: tr('Recategorize', 'Cambiar categoría') });
+    const r = await run((ctx) => recategorizeOps(ctx, ids, cat), { undoLabel: tr('Recategorize', 'Cambiar categoría') });
     if (r.ok) toast({ message: tr(`Category updated for ${ids.length}`, `Categoría actualizada en ${ids.length}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
   };
 
@@ -219,6 +212,14 @@ export function Transactions() {
           {currencyNote && <p className="hero-sub" role="note" data-testid="tx-currency-note">{currencyNote}</p>}
         </div>
       </PageHero>
+
+      {waiting > 0 && (
+        <button className="banner rv-banner" onClick={() => navigate('/transactions/review')} data-testid="tx-to-review">
+          <ListChecks size={18} aria-hidden />
+          <span className="grow"><b>{TO_REVIEW_UI.line(waiting)}</b><span className="d">{TO_REVIEW_UI.sub}</span></span>
+          <ChevronRight size={18} aria-hidden />
+        </button>
+      )}
 
       <div className="toolbar" role="search">
         <div className="search">

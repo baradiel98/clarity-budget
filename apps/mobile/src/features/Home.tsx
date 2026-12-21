@@ -1,8 +1,8 @@
-import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, Scale } from 'lucide-react-native';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks, Scale } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
-import { BANK_TODAY_UI, balanceRows, BUDGET_UI, buildBalanceDay, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { BANK_TODAY_UI, balanceRows, BUDGET_UI, buildBalanceDay, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { formatCents, formatMonthYear, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, tr, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
 import type { AddPrefill } from '../state/nav';
@@ -21,7 +21,7 @@ import { rgba, useTheme } from '../ui/theme';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
-  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning' | '/insights' | '/ask' | '/budget' | '/manage/accounts' | '/balance') => void;
+  open: (path: '/capture' | '/afford' | '/manage/backup' | '/transactions' | '/planning' | '/insights' | '/ask' | '/budget' | '/manage/accounts' | '/balance' | '/to-review') => void;
   /** Open Add: record an upcoming occurrence, or edit a recorded transaction. */
   add: (prefill: AddPrefill) => void;
 }
@@ -44,6 +44,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const sts = d.safeToSpend;
   const cats = useMemo(() => new Map(data.categories.map((x) => [x.id, x])), [data.categories]);
   const lb = d.lowestBeforeNextIncome;
+  const waiting = useMemo(() => toReviewCount(data), [data]);
   const delta = view.monthEndDeltaCents;
   const later = upcomingLaterPreview(d);
   const pastDue = useMemo(() => catchUp(d), [d]);
@@ -170,6 +171,13 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           ))}
           {warnings.length > WARNINGS_ON_HOME && <LinkButton title={tr(`${warnings.length - WARNINGS_ON_HOME} more in Planning`, `${warnings.length - WARNINGS_ON_HOME} más en Planificación`)} onPress={() => actions.open('/planning')} />}
         </View>
+      )}
+
+      {/* 2b. Phase 22: imported categories to confirm, right before the budgets that depend on them */}
+      {waiting > 0 && (
+        <Group testID="home-to-review">
+          <LinkRow first icon={<ListChecks size={18} color={c.accent} />} title={TO_REVIEW_UI.line(waiting)} onPress={() => actions.open('/to-review')} />
+        </Group>
       )}
 
       {/* 3. Budgets */}

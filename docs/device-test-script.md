@@ -320,6 +320,16 @@ be locked). Do it on one phone and one computer.
 5. Native (Phase 21b/c): open Home, Budget and Reports fresh, then scroll down slowly. Each chart starts only when it comes into view (not before: the Reports rings and Where it went should still be undrawn until you reach them), and plays once. The Home budget rings, the Where it went ring and the Reports rings sweep in; the budget bar grows from the left; This week's columns and the month bars rise one after another; tapping another month glides the dashed line and fades the bars. Note any stutter, flicker or a chart that stays empty.
 6. Turn on Reduce Motion (iOS: Accessibility → Motion; Android: Remove animations), reopen the app: every chart appears complete at once, on web and native.
 
+## 2m. To review (about 5 minutes; NOT RUN)
+Use a test workspace with a small CSV statement (fictional payees).
+1. Import the statement and leave the suggested categories alone. On "Import complete", tap **Review categories**.
+2. Each row shows the payee, date, account, amount, category and why it was suggested. Rows with no category come first.
+3. Tap a category, pick another, then **Confirm**. The row leaves the list; **Undo** in the message brings it back.
+4. Tap **Confirm all**. Rows with no category stay. Tap **Leave uncategorized** on one.
+5. When the list is empty, the line on Home and the banner on Transactions are gone.
+6. VoiceOver / TalkBack: the category button reads the payee, category and reason, and says it is expanded or collapsed.
+7. Switch to Español and repeat steps 2 and 3: no English words except your payees.
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|

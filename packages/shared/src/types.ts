@@ -97,6 +97,9 @@ export interface Split {
   amountCents: Cents;
 }
 
+/** Phase 22: where an unconfirmed category came from: the payee's last category, a keyword rule, or nowhere (none set). */
+export type CategoryReview = 'memory' | 'rule' | 'none';
+
 export interface Provenance {
   source: 'manual' | 'import' | 'onboarding' | 'recurring' | 'capture';
   importBatchId?: ID;
@@ -115,6 +118,11 @@ export interface Provenance {
    */
   rowDate?: ISODate;
   rowAmountCents?: Cents;
+  /**
+   * Phase 22 ("To review"): this imported transaction's category still waits for the user, and where the category came
+   * from. Removed once confirmed; missing on everything else, including imports made before Phase 22.
+   */
+  categoryReview?: CategoryReview;
 }
 
 /**

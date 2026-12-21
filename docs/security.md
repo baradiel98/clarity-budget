@@ -40,6 +40,8 @@ Someone who forgot the passphrase unlocks with the recovery key, then sets a new
 ### Saved Safe to Spend figures (Phase 8E)
 A daily Safe to Spend figure with its inputs (table `stsSnapshots`) is stored like every other record: encrypted under the workspace master key, included in backups and restored with them, removed by a wipe. It holds ids, dates and integer cents only (no payee, description or account name). Added without a schema-version or backup-format change: an older app skips the table on load and keeps its rows, as with `insightStates`. Nothing is sent anywhere.
 
+Phase 22 ("To review") adds one word (`memory`, `rule` or `none`) to an imported transaction's own record while its category waits for the user. It is encrypted, backed up and wiped with that record, and it holds nothing about the payee.
+
 ## KDF choice and benchmark
 WebCrypto has no Argon2, and React Native has no WebCrypto. Implementations:
 - **Web:** `hash-wasm` (WASM).

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { Search, Sparkles, Upload } from 'lucide-react-native';
+import { ChevronRight, ListChecks, Search, Sparkles, Upload } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deleteProblem, deleteTransaction, queryTransactions, transferSettlement } from '@clarity/data';
+import { deleteProblem, deleteTransaction, queryTransactions, TO_REVIEW_UI, toReviewCount, transferSettlement } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, TX_PLANNED_NOT_INCLUDED, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, tr } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
@@ -52,6 +52,7 @@ export default function Transactions() {
   // after today stay listed and are named under the totals, never added as income or spending
   const plannedCount = rows.filter((t) => t.date > today).length; // as the web's "N planned not included"
   const totals = periodTotals(rows.filter((t) => t.date <= today), '0000-01-01', '9999-12-31', baseIds);
+  const waiting = useMemo(() => toReviewCount(data), [data]); // Phase 22: imported, category not confirmed yet (all dates)
   const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, rows, cur, '0000-01-01', '9999-12-31', 'income_spending'), cur), [data.accounts, rows, cur]);
 
   return (
@@ -92,6 +93,17 @@ export default function Transactions() {
               )}
               <T variant="callout" color="textTertiary" testID="tx-net">{tr('Net', 'Neto')} <Money cents={totals.netCents} currency={cur} sign="always" variant="callout" color={totals.netCents < 0 ? 'negative' : 'positive'} style={{ fontFamily: 'Inter_700Bold' }} /></T>
             </View>
+            {waiting > 0 && (
+              <Pressable testID="tx-to-review" accessibilityRole="button" accessibilityLabel={`${TO_REVIEW_UI.line(waiting)}. ${TO_REVIEW_UI.sub}`} onPress={() => router.push('/to-review')}
+                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.surface, borderRadius: radius.card, padding: 16, opacity: pressed ? 0.7 : 1 }, cardShadow(scheme, oled, c.border)]}>
+                <ListChecks size={20} color={c.accent} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontFamily: 'Inter_600SemiBold' }}>{TO_REVIEW_UI.line(waiting)}</T>
+                  <T variant="footnote" color="textSecondary">{TO_REVIEW_UI.sub}</T>
+                </View>
+                <ChevronRight size={18} color={c.iconMuted} />
+              </Pressable>
+            )}
             {plannedCount > 0 ? <T variant="footnote" color="textSecondary" testID="tx-planned-note">{TX_PLANNED_NOT_INCLUDED(plannedCount)}</T> : null}
             {currencyNote ? <T variant="footnote" color="textSecondary" testID="tx-currency-note">{currencyNote}</T> : null}
           </View>

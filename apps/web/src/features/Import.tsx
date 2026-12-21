@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, CopyCheck, FileUp, Link2, ListChecks, ShieldCheck, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, undoImportBatch as undoImport, type ImportDecision } from '@clarity/data';
+import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch as undoImport, type ImportDecision } from '@clarity/data';
 import {
   checkImportFile, dataRowCount, DATE_FORMATS, findMatchCandidates, headerSignature, MATCH_WINDOWS, NO_DATA_ROWS_MESSAGE, reconcilePreview, type ImportCandidate, type ImportPreview, type ImportSettings,
 } from '@clarity/import';
@@ -496,7 +496,9 @@ export function ImportPage() {
           <div className="t-callout">{tr('Your balances and forecast are updated. The statement file was not kept.', 'Tus saldos y tu pronóstico están actualizados. El archivo del estado de cuenta no se guardó.')}</div>
           <div className="row" style={{ marginTop: 8 }}>
             <button className="btn btn-secondary" onClick={async () => { const msg = describeImportUndo(data, result.batchId); const r = await run((ctx) => undoImport(ctx, result.batchId)); if (r.ok) { toast({ message: msg }); setStage('choose'); } else toast({ message: r.errors.map((e) => e.message).join(' ') }); }}>{tr('Undo import', 'Deshacer importación')}</button>
-            <button className="btn btn-primary" onClick={() => navigate('/transactions')}>{tr('View transactions', 'Ver movimientos')}</button>
+            {/* Phase 22: the next step is the suggested categories, when this import left any to confirm */}
+            <button className={`btn ${toReviewCount(data, result.batchId) ? 'btn-secondary' : 'btn-primary'}`} onClick={() => navigate('/transactions')}>{tr('View transactions', 'Ver movimientos')}</button>
+            {toReviewCount(data, result.batchId) > 0 && <button className="btn btn-primary" onClick={() => navigate('/transactions/review')} data-testid="import-review-categories">{TO_REVIEW_UI.openCategories}</button>}
           </div>
         </div>
       )}

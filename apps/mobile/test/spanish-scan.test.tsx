@@ -57,6 +57,7 @@ import ImportScreen from '../app/import';
 import Insights from '../app/insights';
 import NetWorth from '../app/net-worth';
 import Recurring from '../app/recurring';
+import ToReview from '../app/to-review';
 import WhatIf from '../app/what-if';
 import Accounts from '../app/manage/accounts';
 import Archive from '../app/manage/archive';
@@ -118,7 +119,7 @@ const SCREENS: [string, ComponentType, Record<string, string>?][] = [
   ['Home', Home], ['Transactions', Transactions], ['Budget', BudgetScreen], ['Planning', Planning], ['Reports', Reports],
   ['Settings', Settings], ['Tab bar', TabsLayout], ['Add', Add], ['Afford', Afford], ['Ask', Ask], ['Balance by day', Balance],
   ['Capture', CaptureScreen], ['Import', ImportScreen], ['Insights', Insights], ['Net worth', NetWorth],
-  ['Recurring', Recurring], ['What-if', WhatIf], ['Accounts', Accounts], ['Backup', Backup], ['Categories', Categories],
+  ['Recurring', Recurring], ['What-if', WhatIf], ['To review', ToReview], ['Accounts', Accounts], ['Backup', Backup], ['Categories', Categories],
   ['Household', Household], ['Import history', Imports], ['Preferences', Preferences], ['Privacy', Privacy], ['Security', Security],
   ['Welcome', Welcome], ['Onboarding', Onboarding], ['Lock', LockScreen],
   ['Holding (new asset)', Holding, { kind: 'asset' }],
@@ -133,6 +134,22 @@ describe('every mobile screen in Spanish', () => {
     await act(async () => { await Promise.resolve(); });
     expect(englishIn(ui)).toEqual([]);
     expect(texts(ui.toJSON()).join(' ').length).toBeGreaterThan(20); // the screen really rendered
+  });
+
+  it('To review with rows waiting (a category open), and its line on Home and Transactions, have no English words', async () => {
+    const mark = (id: string, categoryReview: 'memory' | 'rule' | 'none') => (t: WorkspaceData['transactions'][number]) => (t.id === id ? { ...t, ...(categoryReview === 'none' ? { categoryId: null } : {}), provenance: { source: 'import' as const, categoryReview } } : t);
+    const [a, b, z] = mockData.transactions.filter((t) => t.kind === 'expense' && !t.splits?.length);
+    mockData = { ...mockData, transactions: mockData.transactions.map(mark(a!.id, 'rule')).map(mark(b!.id, 'memory')).map(mark(z!.id, 'none')) };
+    for (const Screen of [ToReview, Home, Transactions]) {
+      const ui = await render(<Wrap><Screen /></Wrap>);
+      expect(texts(ui.toJSON()).join(' ')).toMatch(/3 movimientos importados por revisar|Por revisar/);
+      if (Screen === ToReview) {
+        expect(ui.getAllByTestId('review-row')).toHaveLength(3);
+        await act(async () => { await fireEvent.press(ui.getAllByTestId('review-category')[0]!); });
+      }
+      expect(englishIn(ui)).toEqual([]);
+      await ui.unmount();
+    }
   });
 
   it('the archive review and the recovery key screen have no English words', async () => {

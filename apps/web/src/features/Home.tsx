@@ -1,7 +1,7 @@
 import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
-import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, MessageSquareText, Scale, Sparkles } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks, MessageSquareText, Scale, Sparkles } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, BANK_TODAY_UI, balanceRows, buildBalanceDay, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { backupDue, BANK_TODAY_UI, balanceRows, buildBalanceDay, BUDGET_UI, budgetPace, buildBudgetView, buildHomeView, buildMonthChecklist, catchUp, paceWords, recentRow, recentRowCurrency, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { DESTINATIONS, formatCents, formatMonthYear, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, LOWEST_THROUGH, monthNameLong, OCCURRENCE_STATUS_LABEL, relativeDay, STATUS_HELP, TERMS, tr, UPCOMING_LATER_TITLE, UPCOMING_NOTE } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -54,6 +54,7 @@ export function Home() {
   const pastDue = useMemo(() => catchUp(d), [d]);
   const warnings = useMemo(() => warningsBesideCatchUp(d.warnings), [d]);
   const { monthEndDeltaCents: delta, show, recent } = view;
+  const waiting = useMemo(() => toReviewCount(data), [data]);
   const accounts = useMemo(() => balanceRows(d.balances), [d.balances]);
   const currencyNotice = useMemo(() => d.warnings.find((w) => w.id === 'currency'), [d.warnings]);
   const cats = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
@@ -151,6 +152,13 @@ export function Home() {
                 </div>
               ))}
               {warnings.length > WARNINGS_ON_HOME && <button className="btn-link" data-testid="more-warnings" onClick={() => navigate('/planning#warnings')}>{tr(`${warnings.length - WARNINGS_ON_HOME} more in Planning`, `${warnings.length - WARNINGS_ON_HOME} más en Planificación`)}</button>}
+            </section>
+          )}
+
+          {/* 2b. Phase 22: imported categories to confirm, right before the budgets that depend on them */}
+          {waiting > 0 && (
+            <section className="g11" aria-label={TO_REVIEW_UI.title} data-testid="home-to-review">
+              <button className="g11-row g11-link" onClick={() => navigate('/transactions/review')}><ListChecks size={18} aria-hidden /><span className="grow">{TO_REVIEW_UI.line(waiting)}</span><ChevronRight size={18} className="chev" aria-hidden /></button>
             </section>
           )}
 

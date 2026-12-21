@@ -33,6 +33,7 @@ import { Reports } from './features/Reports';
 import { SelfTest } from './features/SelfTest';
 import { Settings } from './features/Settings';
 import { Transactions } from './features/Transactions';
+import { ToReview } from './features/ToReview';
 import { Welcome } from './features/Welcome';
 import { WhatIf } from './features/WhatIf';
 
@@ -182,6 +183,7 @@ function Shell() {
 
   let page: ReactNode;
   if (path === '/transactions') page = <Transactions key={search} />;
+  else if (path === '/transactions/review') page = <ToReview />;
   else if (path === '/budget') page = <Budget />;
   else if (path === '/capture') page = <CapturePage />;
   else if (path === '/planning') page = <Planning />;

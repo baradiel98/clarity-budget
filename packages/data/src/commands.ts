@@ -6,6 +6,7 @@ import { accountBalance, balanceAsOfDate, expandOccurrences, inclusionProblem, o
 import { candidateLabel, feeOfLeg, findExactDuplicate, findMatchCandidates, findReturnCandidates, returnedBlocksFee, sameSnapshot, snapshotOf, statementReturnOptions, type CandidateSnapshot, type ImportCandidate, type ImportSettings, type MatchCandidate, type ReconciliationPreview, type StatementReturnOption } from '@clarity/import';
 import { applyOps as applyLocal, type Op } from './ops';
 import { checkOwner } from './household';
+import { afterEditReviewed } from './toReview';
 
 /**
  * Pure commands: given the current data, return the ops to persist. Every command validates
@@ -752,6 +753,7 @@ export function updateTransaction(ctx: Ctx, id: ID, input: TxInput): { ops: Op[]
     if (prev?.statementMatch) t.statementMatch = prev.statementMatch; // Phase 4A.5.10: the link survives edits
     if (prev?.returnOf) t.returnOf = prev.returnOf; // Phase 4A.7: an edited return is still that payment's return
   }
+  for (const [i, t] of txs.entries()) txs[i] = afterEditReviewed(t); // Phase 22: saving the form with a category settles To review
   // put after del for the same ids → final state is the put
   return { ops: [...ops.filter((o) => o.t === 'del' && !txs.some((t) => t.id === o.id)), ...txs.map((value): Op => ({ t: 'put', table: 'transactions', value }))], txs };
 }
@@ -1282,7 +1284,8 @@ export function commitImport(ctx: Ctx, input: CommitImportInput): { ops: Op[]; b
     const tx: Transaction = {
       id: ctx.newId('tx'), accountId: account.id, date: c.date, amountCents: amount, kind: d.kind, status: 'confirmed',
       merchant: d.merchant.trim() || c.merchant || c.rawDescription || tr('Imported transaction', 'Movimiento importado'), categoryId: d.categoryId, notes: '',
-      provenance: { ...provenance, ...(separateFrom.length ? { separateFrom } : {}) },
+      // Phase 22: a category the user picked in the import review is settled; a suggestion they left alone, or none, waits in To review
+      provenance: { ...provenance, ...(separateFrom.length ? { separateFrom } : {}), ...(d.categoryId === null ? { categoryReview: 'none' as const } : d.categoryId === c.categoryId ? { categoryReview: c.categorySource ?? 'rule' as const } : {}) },
       createdAt: ctx.now, updatedAt: ctx.now, ...occurrenceRef,
       // Phase 4A.5.8 (D6): a row dated before the account's confirmed balance date is already in that balance
       ...inclusionFor(ctx, account.id, c.date, 'confirmed', undefined, undefined),

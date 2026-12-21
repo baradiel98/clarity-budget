@@ -21,7 +21,7 @@ const KINDS = (): { value: Kind; label: string }[] => [
   { value: 'refund', label: tr('Refund', 'Reembolso') },
 ];
 
-export function CategorySelect({ id, value, onChange, kind, allowNone = true }: { id?: string; value: string | null; onChange: (v: string | null) => void; kind: 'expense' | 'income'; allowNone?: boolean }) {
+export function CategorySelect({ id, value, onChange, kind, allowNone = true, label }: { id?: string; /** Its name when no <label> points at it. */ label?: string; value: string | null; onChange: (v: string | null) => void; kind: 'expense' | 'income'; allowNone?: boolean }) {
   const data = useData();
   const groups = useMemo(() => {
     const m = new Map<string, typeof data.categories>();
@@ -33,7 +33,7 @@ export function CategorySelect({ id, value, onChange, kind, allowNone = true }: 
     return [...m];
   }, [data.categories, kind, value]);
   return (
-    <select id={id} className="select" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+    <select id={id} aria-label={label} className="select" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
       {allowNone && <option value="">{tr('Uncategorized', 'Sin categoría')}</option>}
       {groups.map(([g, cs]) => (
         <optgroup key={g} label={g}>

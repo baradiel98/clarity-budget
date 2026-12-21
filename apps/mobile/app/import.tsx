@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import * as ExpoCrypto from 'expo-crypto';
-import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, undoImportBatch, type ImportDecision } from '@clarity/data';
+import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch, type ImportDecision } from '@clarity/data';
 import {
   buildPreview, checkImportFile, findMatchCandidates, csvParser, MATCH_WINDOWS, dataRowCount, guessMapping, headerSignature, NO_DATA_ROWS_MESSAGE, nonBlankRowCount, reconcilePreview, suggestSignConvention, type ImportCandidate, type ImportPreview,
   type MappingGuess, type RawTable,
@@ -31,6 +31,9 @@ interface Row extends ImportCandidate {
   /** Phase 4A.5.12: for a row that could be an existing transaction: the id the user picked, 'none', or undecided. */
   matchChoice: string | null;
 }
+
+/** Phase 22 fix: the row's type was shown as its stored English word in Spanish too. */
+const kindWord = (k: ImportDecision['kind']): string => ({ expense: tr('expense', 'gasto'), income: tr('income', 'ingreso'), refund: tr('refund', 'reembolso'), transfer: tr('transfer', 'transferencia') })[k];
 
 export default function ImportScreen() {
   const data = useData();
@@ -217,7 +220,7 @@ export default function ImportScreen() {
                   <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: r.include ? c.accent : c.borderStrong, backgroundColor: r.include ? c.accent : 'transparent' }} />
                   <View style={{ flex: 1 }}>
                     <T numberOfLines={1} style={{ fontFamily: 'Inter_500Medium' }}>{r.merchant || r.rawDescription || tr('No description', 'Sin descripción')}</T>
-                    <T variant="caption" color="textTertiary">{formatShortDate(r.date)} · {r.editKind}{r.editCategory ? ` · ${data.categories.find((x) => x.id === r.editCategory)?.name ?? ''}` : ''}</T>
+                    <T variant="caption" color="textTertiary">{formatShortDate(r.date)} · {kindWord(r.editKind)}{r.editCategory ? ` · ${data.categories.find((x) => x.id === r.editCategory)?.name ?? ''}` : ''}</T>
                   </View>
                   <Money cents={r.amountCents} currency={cur} sign="always" color={r.amountCents > 0 ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
                 </Pressable>
@@ -264,7 +267,7 @@ export default function ImportScreen() {
                 {r.expanded && !returnOf(r) && (
                   <View style={{ marginLeft: 32, marginTop: 8, gap: 8 }}>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                      {(r.amountCents < 0 ? (['expense', 'transfer'] as const) : (['income', 'refund', 'transfer'] as const)).map((k) => <Chip key={k} label={k} on={r.editKind === k} onPress={() => setRow(i, { editKind: k })} />)}
+                      {(r.amountCents < 0 ? (['expense', 'transfer'] as const) : (['income', 'refund', 'transfer'] as const)).map((k) => <Chip key={k} label={kindWord(k)} on={r.editKind === k} onPress={() => setRow(i, { editKind: k })} />)}
                     </ScrollView>
                     {r.editKind === 'transfer' ? (
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
@@ -319,9 +322,10 @@ export default function ImportScreen() {
           <T variant="title2" color="positive">{tr('Import complete', 'Importación completa')}</T>
           {(() => { const b = data.importBatches.find((x) => x.id === batchId); return b ? <T testID="import-result">{describeImportResult(b)}</T> : null; })()}
           <T color="textSecondary">{tr('Balances and forecast are updated. The statement file was not kept.', 'Los saldos y el pronóstico están actualizados. No se guardó el archivo del estado de cuenta.')}</T>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
             <Button title={tr('Undo import', 'Deshacer importación')} kind="secondary" small onPress={async () => { if (!batchId) return; const msg = describeImportUndo(data, batchId); const r = await run((ctx) => undoImportBatch(ctx, batchId)); if (r.ok) { toast({ message: msg }); setStage('choose'); } else toast({ message: r.errors.map((e) => e.message).join(' ') }); }} />
-            <Button title={tr('Done', 'Listo')} small onPress={() => router.back()} />
+            <Button title={tr('Done', 'Listo')} small kind={batchId && toReviewCount(data, batchId) ? 'secondary' : 'primary'} onPress={() => router.back()} />
+            {!!batchId && toReviewCount(data, batchId) > 0 && <Button title={TO_REVIEW_UI.openCategories} small testID="import-review-categories" onPress={() => router.replace('/to-review')} />}
           </View>
         </Card>
       )}
