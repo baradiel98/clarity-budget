@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ChevronRight, ListChecks, ReceiptText, Search, Slid
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { deleteTransactions, queryTransactions, recategorize as recategorizeOps, TO_REVIEW_UI, toReviewCount, transferSettlement } from '@clarity/data';
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
-import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction, tr, weekdayShort } from '@clarity/shared';
+import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction, tr } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
 import { NARROW, useMedia } from '../lib/media';
 import { useRouter } from '../lib/router';
@@ -376,7 +376,7 @@ export function Transactions() {
   }
 
   function item(t: Transaction) {
-    const { acct, name, catName, inflow } = describe(t);
+    const { acct, name, catName, inflow, icon } = describe(t);
     const amount = <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />;
     return (
       <li key={t.id} data-row={t.id} className={['tx-item', selecting ? 'selecting' : '', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
@@ -386,13 +386,13 @@ export function Transactions() {
           </label>
         )}
         <button className="tx-main" onClick={() => ui.openAdd({ editId: t.id })} aria-describedby={`acct-${t.id}`}>
-          <span className="nx-day" aria-hidden><small>{weekdayShort(t.date)}</small><b>{Number(t.date.slice(8))}</b></span>
+          <span className={`cat-icon cc ${inflow ? 'inflow' : ''}`} style={ccStyle(t, inflow)} aria-hidden><CategoryIcon name={icon} size={19} /></span>
           <span className="tx-l1">
             <span className="tx-n">{name}</span>
             <span className={`tx-amt num ${inflow ? 'pos' : ''}`}>{amount}</span>
           </span>
           <span className="tx-l2">
-            <span><span className="sr-only">{formatShortDate(t.date)} · </span><span className={`h12-pill ${dotStyle(t, inflow) ? '' : 'plain'}`} style={dotStyle(t, inflow)}>{catName}</span></span>
+            <span><span className="tx-when">{formatShortDate(t.date)} · </span><span className={`h12-pill ${dotStyle(t, inflow) ? '' : 'plain'}`} style={dotStyle(t, inflow)}>{catName}</span></span>
             {badges(t)}
           </span>
           <span className="sr-only" id={`acct-${t.id}`}>{tr(`Account: ${acct?.name ?? 'unknown'}. Opens details to view or edit.`, `Cuenta: ${acct?.name ?? 'desconocida'}. Abre los detalles para ver o editar.`)}</span>

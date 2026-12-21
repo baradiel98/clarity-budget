@@ -10,6 +10,7 @@ import { useMedia } from '../lib/media';
 import { useRouter } from '../lib/router';
 import { useData, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
+import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
 import { Timeline } from '../ui/Timeline';
@@ -223,13 +224,13 @@ export function Home() {
                 <h2 id="h-budget"><span data-testid="home-budget-left">{budget.summary.remainingCents < 0 ? HOME_UI.overInBudgets(formatCents(-budget.summary.remainingCents, cur)) : HOME_UI.leftInBudgets(formatCents(budget.summary.remainingCents, cur))}</span></h2>
                 <span className="faint num">{HOME_UI.ofTotal(formatCents(budget.summary.budgetedCents, cur))}</span>
               </div>
-              <div className="g11">
+              <div className="g11 bud-rings">
                 {budgeted.map((r) => {
                   const pct = r.over ? 100 : r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
                   return (
                     <button key={r.categoryId} className={`tl-bud ${r.over ? 'over' : ''}`} data-testid="home-budget-row" onClick={() => navigate('/budget')} aria-label={tr(`${r.name}: ${formatCents(Math.abs(r.remainingCents ?? 0), cur)} ${r.over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`, `${r.name}: ${formatCents(Math.abs(r.remainingCents ?? 0), cur)} ${r.over ? 'de más' : 'restantes'}, ${formatCents(r.spentCents, cur)} gastados de ${formatCents(r.budgetCents ?? 0, cur)}`)} style={catStyle(r.categoryId)}>
+                      <BudgetRing pct={pct} icon={r.icon} />
                       <span className="n">{r.name}</span>
-                      <span className="b" aria-hidden><i style={{ width: `${pct}%` }} /></span>
                       <b className="num"><Money cents={Math.abs(r.remainingCents ?? 0)} currency={cur} />{r.over && <small> {tr('over', 'de más')}</small>}</b>
                     </button>
                   );
