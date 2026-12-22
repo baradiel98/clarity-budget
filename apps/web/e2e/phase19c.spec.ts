@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 19c (owner: "a way for the app to tell me how much money I am supposed to have the day I login"). Home shows
@@ -31,7 +32,7 @@ test('Home: what the bank should show, per account; a card is listed after them 
 
 test('a pending $40.00 expense: the posted balance stays $2,871.23 and the pending amount is noted under it', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('40');
   await d.getByTestId('merchant').fill('Corner cafe');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.10 through the real UI: a statement row with the same amount as a pending transaction needs an explicit
@@ -15,7 +16,7 @@ async function sample(page: Page) {
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function pendingRefund(page: Page) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Refund', exact: true }).click();
   await d.getByTestId('amount').fill('300');

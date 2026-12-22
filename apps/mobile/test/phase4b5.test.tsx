@@ -18,6 +18,7 @@ jest.mock('../src/state/session', () => ({
 }));
 
 import AddScreen from '../app/add';
+import { setAddPrefill } from '../src/state/nav';
 import { Segmented } from '../src/ui/Segmented';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
@@ -39,6 +40,7 @@ describe('Phase 4B.5 mobile fixes', () => {
     jest.useFakeTimers();
     mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
     const spy = jest.spyOn(ScrollView.prototype as unknown as { scrollToEnd: () => void }, 'scrollToEnd').mockImplementation(() => {});
+    setAddPrefill({ kind: 'expense' }); // Phase 30: the full form; a plain Add opens Quick add
     const ui = await render(<AddScreen />);
     expect(ui.queryByText('Pending (not yet cleared)')).toBeNull();
     await act(async () => { fireEvent.press(ui.getByText('Notes or pending')); });

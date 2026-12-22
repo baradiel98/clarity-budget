@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, openDetails } from './helpers';
+import { fresh, onboard, toDashboard, openDetails, openFullForm } from './helpers';
 
 /** Phase 2: dashboard reconciliation and explanations, chart, transactions totals, responsive layout. */
 async function sampleOn(page: Page, date: string, width = 1440) {
@@ -81,13 +81,13 @@ test('transactions: totals say what they cover; planned items are listed but not
   await fresh(page); // Sep 3, 2026
   await onboard(page);
   await toDashboard(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill('100');
   await page.getByTestId('merchant').fill('Concert tickets');
   await page.getByLabel('Date', { exact: true }).fill('2026-09-20');
   await page.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill('25');
   await page.getByTestId('merchant').fill('Bakery');
   await page.getByTestId('save-tx').click();

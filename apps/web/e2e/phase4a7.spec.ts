@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, onboard, toDashboard, openFullForm } from './helpers';
 
 /**
  * Phase 4A.7 through the real UI in Chromium (production build). Capture saves nothing in sample-data (demo) mode, so
@@ -27,7 +27,7 @@ async function setUp(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$950.00');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
   await d.getByTestId('amount').fill('100');

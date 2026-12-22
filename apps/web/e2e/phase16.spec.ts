@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useLiquid, DAY } from './helpers';
+import { useLiquid, DAY, openFullForm } from './helpers';
 
 /**
  * Phase 16 (owner-approved): BoardUI's look (src/styles/boardui.css) and Animate UI motion pieces.
@@ -18,7 +18,7 @@ async function go(page: Page, path: string) {
   await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 }
 async function addExpense(page: Page, amount: string, merchant: string) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByLabel('Amount').fill(amount);
   await page.getByPlaceholder('Where did you spend?').fill(merchant);
   await page.getByRole('button', { name: /^Save/ }).click();
@@ -59,7 +59,7 @@ test('no console errors (CSP) and no nested buttons from the Animate UI pieces',
   await go(page, '/budget');
   await expect(page.getByTestId('ring-tab-spent')).toHaveCount(1);
   expect(await page.locator('button button').count()).toBe(0);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await expect(page.locator('[role=dialog]')).toBeVisible();
   await page.keyboard.press('Escape');
   expect(errors).toEqual([]);
@@ -96,7 +96,7 @@ test('segmented control: one moving thumb behind the pressed option', async ({ p
 
 test('dialog: focus moves in, Escape closes; folds report their state', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await expect(page.locator('[role=dialog]')).toBeVisible();
   expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true);
   await page.keyboard.press('Escape');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 10G in Chromium (production build, sample data, Fri, Nov 13, 2026): the owner's Moonsight look with iOS
@@ -30,7 +31,7 @@ test('fonts (Phase 16, owner: BoardUI restyle; was Phase 12B Nunito): Inter for 
 
 test('Add Transaction: Today is chosen; Tomorrow fills in the next day; the date field still takes any date', async ({ page }) => {
   await sample(page, 390);
-  await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
+  await openFullForm(page, () => page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click());
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   const date = dlg.getByLabel('Date');
   await expect(date).toHaveValue('2026-11-13');
@@ -92,7 +93,7 @@ test('headlines fit narrow phones (13.5 vw, at most 52 px) with no sideways scro
 
 test('a seven-figure amount (Spending $1,236,291.62) is shown whole at 320 px (the lines wrap when they must)', async ({ page }) => {
   await sample(page, 1280);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await dlg.getByTestId('amount').fill('1234567.89');
   await dlg.getByTestId('merchant').fill('Big purchase');

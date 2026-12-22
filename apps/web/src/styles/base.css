@@ -2414,3 +2414,38 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .auth-primary.auth-primary-quiet:hover:not(:disabled) { background: rgba(121, 166, 255, 0.09); box-shadow: inset 0 0 0 1px var(--auth-line); }
 .auth-primary.auth-primary-quiet:active:not(:disabled) { background: rgba(121, 166, 255, 0.14); }
 .auth-primary.auth-primary-quiet:disabled { background: transparent; box-shadow: inset 0 0 0 1px var(--auth-line); }
+
+/* Phase 30: Quick add and the pace line */
+.qa { display: grid; gap: 16px; }
+.qa-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 2px; }
+@media (max-width: 479px) { .qa-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.qa-cat { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 84px; padding: 10px 0 8px; border: 1px solid transparent; border-radius: var(--radius-card); background: none; color: var(--c-text-secondary); font: inherit; font-size: 13px; line-height: 16px; cursor: pointer; }
+.qa-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--cc, var(--c-text-tertiary)) 16%, transparent); color: var(--cc, var(--c-text-secondary)); transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease); }
+.qa-n { max-width: 100%; text-align: center; overflow-wrap: break-word; }
+.qa-cat:hover { background: var(--c-surface-muted); }
+.qa-cat[aria-pressed='true'] { border-color: var(--c-text); color: var(--c-text); font-weight: 600; }
+.qa-cat[aria-pressed='true'] .qa-ic { background: var(--cc); color: var(--c-surface); transform: scale(1.08); }
+.qa-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.qa-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 0 14px; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-surface); color: var(--c-text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.qa-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.qa-pill.on { border-color: var(--c-text); }
+.qa-link { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.pl { margin-bottom: 12px; }
+.pl-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 8px; width: 100%; padding: 14px 18px 16px; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; }
+.pl-text { font-size: var(--fs-md); line-height: 22px; }
+.pl-text b, .pl-text .num { display: block; }
+.pl-text .num { white-space: normal; color: var(--c-text-secondary); }
+.pl.fast .pl-text b, .pl.over .pl-text b { color: var(--c-warning); }
+.pl-chev { color: var(--c-text-tertiary); transition: transform var(--motion-fast) var(--ease); }
+.pl-head[aria-expanded='true'] .pl-chev { transform: rotate(180deg); }
+.pl-track { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 3px; background: var(--c-surface-pressed); }
+.pl-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--c-positive); transform-origin: left; animation: pl-grow 700ms var(--ease) both; }
+.pl.fast .pl-track i, .pl.over .pl-track i { background: var(--c-warning); }
+.pl-track em { position: absolute; top: -4px; width: 2px; height: 14px; border-radius: 1px; background: var(--c-text); }
+.pl-body { display: grid; gap: 12px; padding: 0 18px 16px; }
+.pl-against, .pl-cash { margin: 0; font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.pl-cash { color: var(--c-warning); }
+.pl-body .wkb-bars i { transform-origin: left; animation: pl-grow 500ms var(--ease) both; }
+.pl-body li:nth-child(2) i { animation-delay: 70ms; } .pl-body li:nth-child(3) i { animation-delay: 140ms; } .pl-body li:nth-child(4) i { animation-delay: 210ms; } .pl-body li:nth-child(5) i { animation-delay: 280ms; }
+@keyframes pl-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .pl-track i, .pl-body .wkb-bars i { animation: none; } .qa-ic, .pl-chev { transition: none; } }

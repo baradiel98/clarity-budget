@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, PASS, TODAY, tabLabelContrast, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, PASS, TODAY, tabLabelContrast, toDashboard, openFullForm } from './helpers';
 
 /** Phase 11C. Automated Chromium only: nothing here says anything about Safari or a real phone. */
 const go = (p: Page, path: string) => p.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
@@ -142,7 +142,7 @@ test.describe('4. the out-of-date message has its own room on phones', () => {
   for (const width of [390, 320]) {
     test(`in an open form (${width} px): it covers nothing, the typing and the cursor stay, and the outdated save is refused`, async ({ page }) => {
       const b = await two(page, width);
-      await b.getByRole('button', { name: 'Add Transaction' }).last().click();
+      await openFullForm(b, () => b.getByRole('button', { name: 'Add Transaction' }).last().click());
       await b.getByTestId('merchant').fill('Half typed');
       await b.getByTestId('amount').fill('77.77');
       await addExpense(page, '45.10', 'Corner Shop');

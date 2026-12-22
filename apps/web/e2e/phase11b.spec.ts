@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, PASS, TODAY, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, PASS, TODAY, toDashboard, openFullForm } from './helpers';
 
 /**
  * Phase 11B: the four defects verified in the Phase 11A audit, and the iPhone guidance. Chromium only: nothing here says
@@ -155,7 +155,7 @@ test.describe('2. another tab’s change is never shown as current', () => {
     await start(page);
     const b = await tab(context);
     await unlock(b);
-    await b.keyboard.press('n');
+    await openFullForm(b);
     await b.getByTestId('amount').fill('77.77');
     await b.getByTestId('merchant').fill('Half typed');
     await page.bringToFront();
@@ -176,14 +176,14 @@ test.describe('2. another tab’s change is never shown as current', () => {
     await start(page);
     const b = await tab(context);
     await unlock(b);
-    await b.keyboard.press('n');
+    await openFullForm(b);
     await b.getByTestId('amount').fill('77.77');
     await addExpense(page, '45.10', 'Corner Shop');
     await b.getByTestId('behind-banner').getByRole('button', { name: 'Show latest' }).click();
     await expect(b.getByRole('dialog')).toHaveCount(0);
     await expect(sts(b)).toHaveText('$1,154.90');
     await expect(b.getByTestId('behind-banner')).toHaveCount(0);
-    await b.keyboard.press('n');
+    await openFullForm(b);
     await b.getByTestId('amount').fill('88.88');
     await addExpense(page, '100.00', 'Hardware store');
     await expect(b.getByTestId('behind-banner')).toBeVisible();

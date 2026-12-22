@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 7B: Ask Clarity on the web (production build, sample data, Fri Nov 13, 2026, Chromium). Every figure checked
@@ -130,7 +131,7 @@ test('out of date after the data changes or the day rolls over: marked, never re
   // change the data: add a $25.00 purchase
   await page.keyboard.press('Escape');
   await page.locator('body').click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill('25');
   await page.getByTestId('merchant').fill('Bakery');
   await page.getByTestId('save-tx').click();

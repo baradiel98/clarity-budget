@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { STS_CHANGE } from '@clarity/ask';
-import { addExpense, fresh, onboard, PASS, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, PASS, toDashboard, openFullForm } from './helpers';
 
 /**
  * Phase 8E in Chromium (production build, real encrypted vault): the day's Safe to Spend is saved when the app opens;
@@ -26,7 +26,7 @@ test('the next day: what changed since the figure saved yesterday (a purchase re
   // a purchase recorded after the day's figure was saved; a second one typed but cancelled (never saved)
   await go(page, '/');
   await addExpense(page, '55.00', 'Hardware store');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill('99');
   await page.getByTestId('merchant').fill('Not saved');
   await page.keyboard.press('Escape');

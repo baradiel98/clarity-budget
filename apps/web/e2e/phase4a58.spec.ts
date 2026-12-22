@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, PASS, toDashboard } from './helpers';
+import { fresh, PASS, toDashboard, openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.8 through the real UI: signed balances, card credit, the "Already included" rules, the pending-match
@@ -26,7 +26,7 @@ async function addAccount(page: Page, name: string, type: string, amount: string
   return a;
 }
 async function addPendingRefund(page: Page, cents: string, merchant: string) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Refund', exact: true }).click();
   await d.getByTestId('amount').fill(cents);
@@ -144,7 +144,7 @@ test('D3/D5: "Already included" is never offered for pending items; a transfer d
   await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   const cash0 = await page.getByTestId('available-cash').textContent();
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Income', exact: true }).click();
   await d.getByTestId('amount').fill('300');
@@ -178,7 +178,7 @@ test('D6/D7: a backdated purchase after a confirmed balance is history, labelled
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm balance' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('25');
   await d.getByTestId('merchant').fill('Late receipt');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 12D (owner-approved combined design) in Chromium. Hand-checked (sample data, Fri, Nov 13, 2026):
@@ -54,6 +55,6 @@ test('Edit transaction › the merchant’s recorded history by month; three mon
   await expect(months).toHaveCount(6);
   await expect(h.getByTestId('merchant-more')).toHaveText('Show fewer');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Add Transaction' }).first().click();
+  await openFullForm(page, () => page.getByRole('button', { name: 'Add Transaction' }).first().click());
   await expect(page.getByRole('dialog').getByTestId('merchant-history')).toHaveCount(0); // not when adding
 });

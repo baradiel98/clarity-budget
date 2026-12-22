@@ -10,6 +10,7 @@ import { Button, LinkButton } from '../ui/Button';
 import { useCategoryColors } from '../ui/CatCircle';
 import { Group, GroupRow } from '../ui/Group';
 import { DayBlock } from '../ui/DayBlock';
+import { PaceLine } from './PaceLine';
 import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { StatusBadge } from '../ui/status';
@@ -237,6 +238,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       {/* 4. Budgets: what is left of each. The pace chart and categories without a budget are on Budget */}
       <Group testID="home-budget" title={!budget.anyBudget ? tr('Budgets', 'Presupuestos') : budget.summary.remainingCents < 0 ? HOME_UI.overInBudgets(formatCents(-budget.summary.remainingCents, cur)) : HOME_UI.leftInBudgets(formatCents(budget.summary.remainingCents, cur))}
         right={budget.anyBudget ? <T variant="footnote" color="textSecondary" num>{HOME_UI.ofTotal(formatCents(budget.summary.budgetedCents, cur))}</T> : <LinkButton title={tr('Set budgets', 'Definir presupuestos')} onPress={() => actions.open('/budget')} />}>
+        <PaceLine data={data} today={today} sts={sts} />
         {budget.anyBudget ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, paddingVertical: 18, marginHorizontal: -8 }}>{budgeted.map((r) => {
           const pct = r.over ? 100 : r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
           const left = Math.abs(r.remainingCents ?? 0);

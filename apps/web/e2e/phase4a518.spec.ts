@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.18 through the real UI (production build, sample data; today Fri, Nov 13, 2026). A Store card owing $250
@@ -27,7 +28,7 @@ async function addAccount(page: Page, name: string, type: 'Credit card' | 'Check
 }
 async function cardPayment(page: Page) {
   await addAccount(page, 'Store card', 'Credit card', '250');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
   await d.getByTestId('amount').fill('100');
@@ -46,7 +47,7 @@ async function cardPayment(page: Page) {
 test('manual entry: $100 income offered as the return of the card payment; a decision is required; recording it keeps $2,171.42', async ({ page }) => {
   await sample(page);
   await cardPayment(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Income', exact: true }).click();
   await d.getByTestId('amount').fill('100');
@@ -65,7 +66,7 @@ test('manual entry: $100 income offered as the return of the card payment; a dec
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   // nothing left to return: a second $100 deposit isn't offered as a return
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Income', exact: true }).click();
   await page.getByRole('dialog').getByTestId('amount').fill('100');
   await page.getByRole('dialog').getByLabel('Account', { exact: true }).selectOption({ label: 'Everyday Checking' });
@@ -98,7 +99,7 @@ test('opening balance: a pending $50 from before "New checking" was added counts
   await addAccount(page, 'New checking', 'Checking', '500');
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,921.42');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('50');
   await d.getByTestId('merchant').fill('Old hold');

@@ -6,9 +6,9 @@ import { T } from './Text';
 import { radius, useTheme } from './theme';
 
 /** Native date picker. Converts to/from ISO calendar dates without time-zone math. */
-export function DateField({ value, onChange, minimum, maximum, label, testID }: { value: ISODate; onChange: (d: ISODate) => void; minimum?: ISODate; maximum?: ISODate; label: string; testID?: string }) {
+export function DateField({ value, onChange, minimum, maximum, label, testID, startOpen = false }: { startOpen?: boolean; value: ISODate; onChange: (d: ISODate) => void; minimum?: ISODate; maximum?: ISODate; label: string; testID?: string }) {
   const { c, scheme } = useTheme();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [y, m, d] = value.split('-').map(Number) as [number, number, number];
   const asDate = new Date(y, m - 1, d, 12);
   const at = (iso: ISODate) => { const [a, b, e] = iso.split('-').map(Number) as [number, number, number]; return new Date(a, b - 1, e, 12); };

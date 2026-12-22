@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /** Phase 4A.2 through the real UI. Today is Fri, Nov 13, 2026. */
 async function onboard(page: Page, o: { balance: string; bill?: { name: string; amount: string; date: string } }) {
@@ -114,7 +115,7 @@ test('entering the scheduled rent through Add Transaction links it to the bill: 
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill('1450');
   await page.getByTestId('merchant').fill('Rent');
   await page.getByRole('dialog').getByLabel('Date').fill('2026-12-01');

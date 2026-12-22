@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.9 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026; Safe to Spend
@@ -53,7 +54,7 @@ test('the bill\'s name in the description: ticked by default; imported and linke
 
 test('Add form: a $100 expense near the Electricity due date is offered but not ticked, with the reason', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('100');
   await d.getByTestId('merchant').fill('Hardware store');

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 6E: unusual activity on the Insights screen, through the real UI in Chromium (production build). Sample data,
@@ -17,7 +18,7 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 async function addCinema(page: Page, again = false) {
-  await page.getByRole('button', { name: 'Add Transaction' }).first().click();
+  await openFullForm(page, () => page.getByRole('button', { name: 'Add Transaction' }).first().click());
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('28');
   await d.getByTestId('merchant').fill('Cinema');

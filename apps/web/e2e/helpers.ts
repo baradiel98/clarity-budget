@@ -52,8 +52,17 @@ export async function toTransactions(page: Page) {
   await expect(page.getByTestId('tx-totals')).toBeVisible();
 }
 
+/** Phase 30: a plain Add opens Quick add; the full form is one step further ("More options"). On What-if, and without an account, N opens it directly. */
+export async function openFullForm(page: Page, press: () => Promise<void> = () => page.keyboard.press('n')) {
+  await press();
+  const more = page.getByTestId('qa-more');
+  await expect(more.or(page.getByTestId('save-tx')).first()).toBeVisible();
+  if (await more.isVisible()) await more.click();
+  await expect(page.getByTestId('save-tx')).toBeVisible();
+}
+
 export async function addExpense(page: Page, amount: string, merchant: string) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill(amount);
   await page.getByTestId('merchant').fill(merchant);
   await page.getByTestId('save-tx').click();

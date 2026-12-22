@@ -7,7 +7,8 @@ import { addTransaction, deleteProblem, editedRows, FORM_CHANGED, txFormValues, 
 import { ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, tr } from '@clarity/shared';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { Check } from '../src/features/Welcome';
-import { takeAddPrefill } from '../src/state/nav';
+import { QuickAdd } from '../src/features/QuickAdd';
+import { takeAddPrefill, type AddPrefill } from '../src/state/nav';
 import { useSave, useUndo } from '../src/state/changes';
 import { useFormSync } from '../src/state/formSync';
 import { useData, useRun, useSession } from '../src/state/session';
@@ -18,6 +19,7 @@ import { Field, Input } from '../src/ui/Field';
 import { FormChanges } from '../src/ui/FormChanges';
 import { Keypad } from '../src/ui/Keypad';
 import { Money } from '../src/ui/Money';
+import { KINDS } from '../src/ui/kinds';
 import { Segmented } from '../src/ui/Segmented';
 import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
@@ -29,8 +31,14 @@ type Kind = TxInput['kind'];
 import { Chip } from '../src/ui/Chip';
 export { Chip }; // Phase 10M: shared (also used by DayChips)
 
+/** Phase 30: a plain Add opens Quick add; anything prefilled, "More options", and a workspace without accounts open the full form. */
 export default function AddScreen() {
-  const [prefill] = useState(() => takeAddPrefill() ?? {});
+  const [prefill, setPrefill] = useState(takeAddPrefill);
+  const anyAccount = useData().accounts.some((a) => !a.archived);
+  return prefill || !anyAccount ? <AddForm prefill={prefill ?? {}} /> : <QuickAdd onMore={setPrefill} />;
+}
+
+function AddForm({ prefill }: { prefill: AddPrefill }) {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
@@ -55,14 +63,14 @@ export default function AddScreen() {
   const [accountId, setAccountId] = useState(src?.accountId ?? prefill.accountId ?? item?.accountId ?? defaultAccount);
   const [toAccountId, setToAccountId] = useState(existing?.find((t) => t.id !== src?.id)?.accountId ?? item?.toAccountId ?? '');
   const [date, setDate] = useState(src?.date ?? prefill.date ?? today);
-  const [notes, setNotes] = useState(src?.notes ?? '');
+  const [notes, setNotes] = useState(src?.notes ?? prefill.notes ?? '');
   const [pending, setPending] = useState(src?.status === 'pending');
   // Phase 4A.5.14: for a transfer, `pending` is the sending leg and `toPending` the receiving leg (one visible Status choice)
   const [toPending, setToPending] = useState((existing?.find((t) => t.id !== src?.id) ?? src)?.status === 'pending');
   // Phase 4A.5.8: null = not chosen yet → default rule (ticked when dated before the confirmed date, D6); edits start from the stored state
   const [included, setIncluded] = useState<boolean | null>(src ? !!src.includedInBalance : null);
   const [toIncluded, setToIncluded] = useState<boolean | null>(src ? !!existing?.find((t) => t.id !== src.id)?.includedInBalance : null);
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(!src && !!prefill.notes);
   // Phase 4B.5: the form scrolls above a fixed keypad; opening "Notes or pending" adds fields at its end, so bring them into view
   const form = useRef<ScrollViewInstance>(null);
   const openMore = () => { setMore(true); setTimeout(() => form.current?.scrollToEnd({ animated: true }), 50); };
@@ -270,7 +278,7 @@ export default function AddScreen() {
           );
         })()}
         {!linkingTx && <>
-        {!prefill.occurrenceRef && !isEdit && <Segmented label={tr('Type', 'Tipo')} value={kind} onChange={(k) => { changeKind(k); setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} options={[{ value: 'expense', label: tr('Expense', 'Gasto') }, { value: 'income', label: tr('Income', 'Ingreso') }, { value: 'transfer', label: tr('Transfer', 'Transferencia') }, { value: 'refund', label: tr('Refund', 'Reembolso') }]} />}
+        {!prefill.occurrenceRef && !isEdit && <Segmented label={tr('Type', 'Tipo')} value={kind} onChange={(k) => { changeKind(k); setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} options={KINDS()} />}
         <Money cents={cents} currency={cur} variant="hero" style={{ textAlign: 'center' }} accessibilityRole="text" />
         {kind !== 'transfer' && (
           <>

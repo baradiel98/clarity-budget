@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 5A.1 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026).
@@ -17,7 +18,7 @@ test('a payment Savings can only partly cover: its own balance, the part counted
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('6000');
   await d.getByTestId('merchant').fill('Roof repair');

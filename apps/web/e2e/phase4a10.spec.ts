@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.10 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026; Safe to Spend
@@ -20,7 +21,7 @@ async function sample(page: Page) {
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 async function verizon(page: Page) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('65');
   await d.getByTestId('merchant').fill('Verizon Wireless');

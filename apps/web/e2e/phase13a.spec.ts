@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { MemoryAdapter, onboard as firstData, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
-import { fresh, onboard, PASS, TODAY, toDashboard, toTransactions } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, toTransactions, openFullForm } from './helpers';
 
 /** Phase 13A: the four defects of the 12C audit. Two tabs editing one record; restore; and a saved unlock that can't be removed. */
 const go = (p: Page, path: string) => p.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
@@ -15,7 +15,7 @@ async function twoTabs(context: BrowserContext) {
   await onboard(a);
   await toDashboard(a);
   await toTransactions(a);
-  await a.keyboard.press('n');
+  await openFullForm(a);
   await a.getByTestId('amount').fill('6.50');
   await a.getByTestId('merchant').fill('Shop');
   await save(a);

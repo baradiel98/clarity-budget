@@ -19,6 +19,7 @@ import { NoticeSlot } from './ui/BehindBanner';
 import { AccountPreview } from './features/AccountPreview';
 import { Ask } from './features/Ask';
 import { AddTransactionDialog } from './features/AddTransaction';
+import { QuickAddDialog } from './features/QuickAdd';
 import { AffordDialog } from './features/Afford';
 import { Budget } from './features/Budget';
 import { CapturePage } from './features/Capture';
@@ -332,7 +333,10 @@ function Shell() {
         onPick={navigate}
       />
 
-      {add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
+      {/* Phase 30: a plain Add opens Quick add; anything prefilled, and an empty workspace, the full form */}
+      {add !== null && Object.keys(add).length === 0 && data.accounts.some((a) => !a.archived) && path !== '/what-if'
+        ? <QuickAddDialog onClose={() => setAdd(null)} onMore={setAdd} />
+        : add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
       {afford && <AffordDialog onClose={() => setAfford(false)} />}
       {explain && <ExplainDialog ex={explain} currency={explain.currency ?? data.settings.baseCurrency} onClose={() => setExplain(null)} />}
       {more && (

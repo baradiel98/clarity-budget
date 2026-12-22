@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExpense, TODAY, toTransactions } from './helpers';
+import { addExpense, TODAY, toTransactions, openFullForm } from './helpers';
 
 /**
  * Phase 5B.2: What-if with two tabs on the same stored workspace (the test-mode build, which keeps a real IndexedDB
@@ -19,7 +19,7 @@ test('two tabs: after the refresh, What-if is recalculated from the latest real 
   await b.getByTestId('whatif-save').click();
   const before = await b.getByTestId('whatif-row-sts').getByTestId('before').textContent();
   // tab B tries a real save, started before the other tab's change: refused as out of date, and refreshed
-  await b.keyboard.press('n');
+  await openFullForm(b);
   await b.getByTestId('amount').fill('1.00');
   await b.getByTestId('merchant').fill('Tab B Cafe');
   await addExpense(a, '12.34', 'Tab A Bakery'); // a real change in the other tab

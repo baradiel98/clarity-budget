@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /** Phase 4A.4.4 through the real UI, on sample data (Safe to Spend $2,421.42, lowest on Dec 1). Today is Fri, Nov 13, 2026. */
 async function sample(page: Page) {
@@ -26,7 +27,7 @@ test('archiving an overdrawn account: the review names the debt, and Safe to Spe
   await addAccount(page, 'Old wallet', 'Cash', '0');
   // a $300 expense today from the $0 wallet: it is overdrawn by $300
   await go(page, '/');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const add = page.getByRole('dialog');
   await add.getByTestId('amount').fill('300');
   await add.getByTestId('merchant').fill('Repair');

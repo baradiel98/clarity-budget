@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, openDetails, useBars } from './helpers';
+import { tabLabelWorstContrast, openDetails, useBars, openFullForm } from './helpers';
 
 async function sample(page: Page, width: number, height = 900, scheme: 'dark' | 'light' = 'dark') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -54,11 +54,12 @@ test.describe('2. dialogs return focus to the control that opened them', () => {
     await add.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Add Transaction' })).toBeVisible();
-    await expect(page.getByTestId('amount')).toBeFocused(); // the dialog still starts in its first field
+    await expect(page.getByTestId('qa-amount')).toBeFocused(); // the dialog still starts in its first field
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(add).toBeFocused();
-    await add.click();
+    await openFullForm(page, () => add.click()); // Phase 30: through Quick add; closing the second dialog still returns here
+    await expect(page.getByTestId('amount')).toBeFocused();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(add).toBeFocused();
@@ -119,7 +120,7 @@ test.describe('3. Planning actions menu works from the keyboard', () => {
 
 test('4. form errors and hints are linked to their fields', async ({ page }) => {
   await sample(page, 1280);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('save-tx').click();
   const amount = page.getByTestId('amount');
   await expect(amount).toHaveAttribute('aria-invalid', 'true');
@@ -164,6 +165,8 @@ test.describe('5. phone sheets keep their actions on screen', () => {
       expect(lb.y + lb.height).toBeLessThanOrEqual(fb.y + 1);
       await page.keyboard.press('Escape');
       await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
+      await inView('More options'); await inView('Save'); // Phase 30: Quick add, then the full form
+      await page.getByTestId('qa-more').click();
       await inView('Cancel'); await inView('Save');
       await page.keyboard.press('Escape');
     });
@@ -209,7 +212,7 @@ test('9. phone tab bar labels stay readable over anything that scrolls under the
 
 test('10. Capture box shows the same focus ring as other fields', async ({ page }) => {
   await sample(page, 1280);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const amount = page.getByTestId('amount');
   await page.waitForTimeout(250);
   const fieldRing = await amount.evaluate((e) => getComputedStyle(e).boxShadow.split(/,(?![^(]*\))/)[0]!.trim());

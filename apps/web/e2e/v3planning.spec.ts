@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openPlanning } from './helpers';
+import { openPlanning, openFullForm } from './helpers';
 
 /**
  * Visual V3: Planning reads as a ledger. Each day's date opens Day details (no separate link per day); the end-of-day
@@ -134,7 +134,7 @@ test('dense day with a long name, and a day that dips below zero: whole figures,
   await sample(page, 320);
   const long = 'Annual car insurance renewal for both vehicles including roadside assistance cover';
   for (const [amount, merchant, date] of [['1234.56', long, '2026-12-01'], ['3000', 'Laptop', '2026-12-03']] as const) {
-    await page.getByRole('button', { name: 'Add Transaction' }).first().click();
+    await openFullForm(page, () => page.getByRole('button', { name: 'Add Transaction' }).first().click());
     const dlg = page.getByRole('dialog');
     await dlg.getByTestId('amount').fill(amount);
     await dlg.getByTestId('merchant').fill(merchant);

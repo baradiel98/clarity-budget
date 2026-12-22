@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
 import { createAccount, MemoryAdapter, onboard as onboardOps, WorkspaceStore, addTransaction, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
-import { fresh, onboard, PASS, TODAY, toDashboard } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, openFullForm } from './helpers';
 
 /**
  * Phase 12B: overlapping changes and unsaved work on the website. An overlap is made by holding the page's own
@@ -163,7 +163,7 @@ test.describe('two changes close together', () => {
     const p = await open(c, { noMessages: true });
     await unlock(p);
     await go(other, '/transactions');
-    await p.keyboard.press('n');
+    await openFullForm(p);
     await p.getByTestId('amount').fill('6.50');
     await p.getByTestId('merchant').fill('Bakery');
     await p.getByTestId('save-tx').click();
@@ -336,11 +336,11 @@ test.describe('unsaved work', () => {
 
   test('a form with something typed asks; one only opened, a filter or a saved change does not', async ({ page }) => {
     await start(page);
-    await page.keyboard.press('n');
+    await openFullForm(page);
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await reload(page)).toBe('reloaded');
     await unlock(page);
-    await page.keyboard.press('n');
+    await openFullForm(page);
     await page.getByTestId('amount').fill('6.50');
     expect(await reload(page)).toBe('asked');
     await page.getByTestId('merchant').fill('Bakery');

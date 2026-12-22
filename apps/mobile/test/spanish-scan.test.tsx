@@ -47,6 +47,7 @@ import Reports from '../app/(tabs)/reports';
 import Settings from '../app/(tabs)/settings';
 import TabsLayout from '../app/(tabs)/_layout';
 import Add from '../app/add';
+import { setAddPrefill } from '../src/state/nav';
 import Afford from '../app/afford';
 import Ask from '../app/ask';
 import Balance from '../app/balance';
@@ -134,6 +135,22 @@ describe('every mobile screen in Spanish', () => {
     await act(async () => { await Promise.resolve(); });
     expect(englishIn(ui)).toEqual([]);
     expect(texts(ui.toJSON()).join(' ').length).toBeGreaterThan(20); // the screen really rendered
+  });
+
+  it('Phase 30: the full Add form, every Quick add option and the open pace line have no English words', async () => {
+    setAddPrefill({ kind: 'expense', notes: 'x' });
+    const full = await render(<Wrap><Add /></Wrap>);
+    expect(full.queryByTestId('quick-add')).toBeNull();
+    expect(englishIn(full)).toEqual([]);
+    await full.unmount();
+    const ui = await render(<Wrap><Add /></Wrap>);
+    expect(ui.getByTestId('quick-add')).toBeTruthy();
+    for (const id of ['qa-account', 'qa-date', 'qa-notes', 'qa-cat-all']) { await act(async () => { await fireEvent.press(ui.getByTestId(id)); }); expect(englishIn(ui)).toEqual([]); }
+    await ui.unmount();
+    const home = await render(<Wrap><Home /></Wrap>);
+    await act(async () => { await fireEvent.press(home.getByTestId('pace-head')); });
+    expect(home.getByTestId('pace-body')).toBeTruthy();
+    expect(englishIn(home)).toEqual([]);
   });
 
   it('To review with rows waiting (a category open), and its line on Home and Transactions, have no English words', async () => {

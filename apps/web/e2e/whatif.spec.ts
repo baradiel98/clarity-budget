@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { buildDemoWorkspace, simulate, whatIfRecordLabel, type ScenarioEdit } from '@clarity/data';
 import { formatCents } from '@clarity/shared';
-import { fresh, leaveAnyway, onboard, toDashboard } from './helpers';
+import { fresh, leaveAnyway, onboard, toDashboard, openFullForm } from './helpers';
 
 /**
  * Phase 5B.2: the What-if screen through the real UI (production build, Chromium). Expected figures come from the
@@ -162,7 +162,7 @@ test.describe('5B.2 What-if', () => {
     await addChange(page, 'purchase', async (p) => { await p.getByTestId('whatif-amount').fill('40'); });
     await expect(row(page, 'sts').getByTestId('before')).toHaveText('$2,421.42');
     // a real transaction recorded meanwhile (same tab, Add shortcut): baseline and result follow the real data
-    await page.keyboard.press('n');
+    await openFullForm(page);
     await page.getByTestId('amount').fill('10');
     await page.getByTestId('merchant').fill('Coffee');
     await page.getByTestId('save-tx').click();
@@ -347,7 +347,7 @@ test.describe('5B.2 review corrections', () => {
   test('F7: the real Add transaction opened on What-if (N or the Add button) says it records a real transaction', async ({ page }) => {
     await sample(page);
     await openWhatIf(page);
-    await page.keyboard.press('n');
+    await openFullForm(page);
     await expect(page.getByTestId('add-real-note')).toHaveText("This records a real transaction. It isn't part of the what-if.");
     await page.keyboard.press('Escape');
     await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name: 'Add Transaction' }).click();
@@ -355,7 +355,7 @@ test.describe('5B.2 review corrections', () => {
     await page.keyboard.press('Escape');
     await go(page, '/planning');
     await page.getByRole('heading', { name: 'Planning', exact: true }).click();
-    await page.keyboard.press('n');
+    await openFullForm(page);
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByTestId('add-real-note')).toHaveCount(0); // only on the What-if screen
   });

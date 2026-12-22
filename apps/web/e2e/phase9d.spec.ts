@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 9D (audit H3) in Chromium, sample data (Fri, Nov 13, 2026): amounts typed with a comma decimal are read
@@ -16,7 +17,7 @@ const go = (page: Page, path: string) => page.evaluate((p) => { history.pushStat
 
 test('Add Transaction: "12,50" is $12.50 and says so; "1,250" is refused with the reason; "12.50" needs no note', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('1,250');
   await expect(d.getByTestId('amount-note')).toHaveText('“1,250” is unclear: the comma could separate thousands or decimals. Type 1250 for $1,250.00, or use two decimals (like 12.50 or 12,50).');

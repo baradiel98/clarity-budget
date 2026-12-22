@@ -20,6 +20,7 @@ jest.mock('../src/state/session', () => ({
 }));
 
 import AddScreen from '../app/add';
+import { setAddPrefill } from '../src/state/nav';
 import ImportScreen from '../app/import';
 import Transactions from '../app/(tabs)/transactions';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
@@ -45,6 +46,7 @@ describe('D7: the Add form never keeps a hidden pending setting', () => {
   it('Expense with Pending ticked → Transfer: the transfer Status shows "Not posted by either bank yet" (no hidden checkbox); saved as pending on both legs', async () => {
     mockData = demo();
     const before = mockData.transactions.length;
+    setAddPrefill({ kind: 'expense' }); // Phase 30: the full form; a plain Add opens Quick add
     const ui = await render(<AddScreen />);
     await act(async () => { fireEvent.press(ui.getByText('Notes or pending')); });
     await act(async () => { fireEvent.press(ui.getByRole('checkbox', { name: 'Pending (not yet cleared)' })); });
@@ -61,6 +63,7 @@ describe('D7: the Add form never keeps a hidden pending setting', () => {
   it('Transfer "Sent · awaiting deposit" saves the sending leg posted and the receiving leg pending; back to Expense shows Pending ticked', async () => {
     mockData = demo();
     const before = mockData.transactions.length;
+    setAddPrefill({ kind: 'expense' }); // Phase 30: the full form; a plain Add opens Quick add
     const ui = await render(<AddScreen />);
     await act(async () => { fireEvent.press(ui.getByRole('radio', { name: 'Transfer' })); });
     expect(selected(ui, 'Posted by both banks')).toBe(true); // the default, as before

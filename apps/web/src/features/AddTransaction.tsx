@@ -17,7 +17,7 @@ import { Spinner } from '../ui/Spinner';
 import { MerchantHistory } from '../ui/MerchantHistory';
 
 type Kind = TxInput['kind'];
-const KINDS = (): { value: Kind; label: string }[] => [
+export const KINDS = (): { value: Kind; label: string }[] => [
   { value: 'expense', label: tr('Expense', 'Gasto') },
   { value: 'income', label: tr('Income', 'Ingreso') },
   { value: 'transfer', label: tr('Transfer', 'Transferencia') },
@@ -70,7 +70,7 @@ function initialFrom(prefill: AddPrefill | undefined, existing: Transaction[] | 
     accountId: prefill?.accountId ?? item?.accountId ?? defaults.accountId,
     toAccountId: prefill?.toAccountId ?? item?.toAccountId ?? '',
     date: prefill?.date ?? defaults.today,
-    notes: '',
+    notes: prefill?.notes ?? '',
     pending: false,
     toPending: false,
     // Phase 4A.5.8 (D6): null = not chosen yet, so the default rule applies (ticked when dated before the confirmed date)

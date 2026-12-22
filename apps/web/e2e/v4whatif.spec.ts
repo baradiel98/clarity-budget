@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, onboard, toDashboard, openFullForm } from './helpers';
 
 /**
  * Visual V4: the What-if screen's layout. Hypothetical things carry one quiet marker (an accent rule on change cards and
@@ -182,7 +182,7 @@ test('a real workspace: after adding, editing, removing and resetting what-if ch
   await onboard(page);
   await toDashboard(page);
   // one real purchase first: it must still be the action Undo reverses afterwards
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill('7.25');
   await page.getByTestId('merchant').fill('Real coffee');
   await page.getByTestId('save-tx').click();

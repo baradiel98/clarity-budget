@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.12 through the real UI: every candidate listed (closest first, none pre-selected), a non-closest choice,
@@ -16,7 +17,7 @@ async function sample(page: Page) {
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addTx(page: Page, o: { kind: 'Refund' | 'Transfer'; amount: string; merchant?: string; date: string; pending?: boolean; to?: string }) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: o.kind, exact: true }).click();
   await d.getByTestId('amount').fill(o.amount);

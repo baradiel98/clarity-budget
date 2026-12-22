@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.11 through the real UI in Chromium (production build, sample data; demo mode, so no idle lock).
@@ -20,7 +21,7 @@ async function sample(page: Page, iso = '2026-11-13T10:00:00') {
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 async function expense(page: Page, amount: string, merchant: string, date: string) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill(amount);
   await d.getByTestId('merchant').fill(merchant);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { PASS, addExpense, fresh, onboard, toDashboard } from './helpers';
+import { PASS, addExpense, fresh, onboard, toDashboard, openFullForm } from './helpers';
 
 const money = (page: Page, id: string) => page.getByTestId(id);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -66,7 +66,7 @@ test.describe('transactions', () => {
   test('duplicate warning requires confirmation', async ({ page }) => {
     await addExpense(page, '12.00', 'Corner Market');
     await expect(money(page, 'available-cash')).toHaveText('$1,188.00');
-    await page.keyboard.press('n');
+    await openFullForm(page);
     await page.getByTestId('amount').fill('12.00');
     await page.getByTestId('merchant').fill('Corner Market');
     await page.getByTestId('save-tx').click();
@@ -99,7 +99,7 @@ test.describe('transactions', () => {
     await page.getByRole('button', { name: 'Savings' }).click();
     await page.getByLabel('Balance today').fill('0');
     await page.getByRole('button', { name: 'Save' }).click();
-    await page.keyboard.press('n');
+    await openFullForm(page);
     await page.getByRole('button', { name: 'Transfer' }).click();
     await page.getByTestId('amount').fill('200');
     await page.getByLabel('To account').selectOption({ label: 'Savings' });

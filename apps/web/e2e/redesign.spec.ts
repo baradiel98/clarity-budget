@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, toTransactions } from './helpers';
+import { fresh, onboard, toDashboard, toTransactions, openFullForm } from './helpers';
 
 async function addGroceries(page: Page, amount: string) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill(amount);
   await page.getByTestId('merchant').fill('Corner Market');
   await page.getByLabel('Category').selectOption({ label: 'Groceries' });
@@ -129,7 +129,7 @@ test.describe('phone-width layout', () => {
     await expect(page.locator('.sidebar')).toBeHidden();
     const bar = page.getByRole('navigation', { name: 'Main (compact)' });
     await expect(bar).toBeVisible();
-    await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
+    await openFullForm(page, () => page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click());
     await page.getByTestId('amount').fill('12');
     await page.getByTestId('merchant').fill('Bakery');
     await page.getByTestId('save-tx').click();

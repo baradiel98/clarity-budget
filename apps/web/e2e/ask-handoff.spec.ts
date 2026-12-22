@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { leaveAnyway } from './helpers';
+import { leaveAnyway, openFullForm } from './helpers';
 
 /**
  * Phase 7D on the web (production build, sample data, Fri Nov 13, 2026, Chromium): Ask hands its resolved details to
@@ -132,7 +132,7 @@ test('an answer that is out of date offers no handoff (Ask again instead)', asyn
   await askQ(page, 'What if I skip Rent?');
   await page.keyboard.press('Escape');
   await page.locator('body').click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press('n');
+  await openFullForm(page);
   await page.getByTestId('amount').fill('25');
   await page.getByTestId('merchant').fill('Bakery');
   await page.getByTestId('save-tx').click();

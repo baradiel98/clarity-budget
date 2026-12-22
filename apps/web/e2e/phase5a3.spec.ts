@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 5A.3 through the real UI in Chromium (production build). F1: the keyboard row in Transactions takes real focus
@@ -119,7 +120,7 @@ test('F2: one account: no chooser, the account view is shown, today starts from 
   await d.getByRole('button', { name: 'Confirm balance' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.clock.setFixedTime(new Date('2026-11-16T10:05:00')); // the purchase is recorded after confirming
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const a = page.getByRole('dialog');
   await a.getByTestId('amount').fill('10'); await a.getByTestId('merchant').fill('QA coffee');
   await a.getByTestId('save-tx').click();

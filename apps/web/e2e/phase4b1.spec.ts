@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toDashboard } from './helpers';
+import { toDashboard, openFullForm } from './helpers';
 
 /**
  * Phase 4B.1 through the real UI in Chromium (production build). Wording, spacing and duplicate actions only: every
@@ -63,7 +63,8 @@ test('first run: short balance question with the full explanation on request; on
   await page.locator('.sidebar-add').click();
   await expect(page.getByRole('dialog', { name: 'Add Transaction' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.keyboard.press('n');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await openFullForm(page);
   await expect(page.getByRole('dialog', { name: 'Add Transaction' })).toBeVisible();
 });
 

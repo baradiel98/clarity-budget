@@ -2278,3 +2278,17 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Verified]** The phone's scheduled-item form no longer removes an end date set on the web (found while fixing M1).
 - **[Open]** Not checked on real devices: Keychain/Keystore refusal, Face ID, Safari. Low findings of 12C are not fixed: Ctrl+Z on Transactions can skip newer changes, Undo can leave a return or an owner without its record, an exception can outlive its deleted item, a change queued just before a lock is dropped.
 - **[Decision]** Before a Playwright run, ports 4173 and 4174 must be free: the config reuses a running server, which can hold an older build.
+
+## Phase 30 (2026-12-22): Quick add and the spending pace line (web + phone, owner-approved, local)
+- **[Decision]** A plain Add (the + button, N) opens Quick add: amount, category, Save. Anything prefilled (Edit, Mark paid, Can I afford this?), "More options", another type
+  (Income, Transfer, Refund), What-if (web) and a workspace without accounts open the full form, with everything typed carried over.
+- **[Implementation]** Every rule is in `packages/data/src/quickAdd.ts` (`quickAddView`, `quickToFull`, `quickCategories`, `paceHeadline`), used by both apps: remembered place, possible
+  duplicate, scheduled payment, history before the confirmed balance. Change it there, never in one app.
+- **[Business rule]** A blank "Where?" saves the category's name as the merchant. A known place brings its account unless one was chosen. Categories are ordered by use in the last 90 days.
+- **[Business rule]** Pace line on Home: "a day from here" = left in the budgets ÷ days left, today included, rounded down. Fast or Room to spare = more than 5% of the month's budgets
+  away from an even pace (working assumption, chosen by the assistant). It counts budgeted categories only and says so; it says when Safe to Spend allows less a day.
+- **[Implementation]** Web `Dialog`: when one dialog replaces another, closing the last returns focus to the first opener, and typed work carried over still counts as unsaved.
+- **Tests:** `packages/data/test/quick-add.test.ts`, `apps/mobile/test/quick-add.test.tsx`, `apps/web/e2e/quick-add.spec.ts`. Browser tests that need the full form use `openFullForm()` in
+  `e2e/helpers.ts`; phone tests call `setAddPrefill({ kind: 'expense' })`.
+- **[Open]** Not checked on a real phone: the keyboard over "Where?" and notes, the date picker opening by itself, VoiceOver and TalkBack.
+- **[Lesson]** The phone's web export (screenshots only) needs `validatePath` and `listAsRecords` stubbed in the exported copy since Phase 11D; expo-file-system has no web version.

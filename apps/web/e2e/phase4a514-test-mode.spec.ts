@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExpense, TODAY, toTransactions } from './helpers';
+import { addExpense, TODAY, toTransactions, openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.14: two tabs of the same browser on the same stored workspace (the test-mode build, which keeps a real
@@ -12,7 +12,7 @@ test('two tabs: a save from the out-of-date tab is refused and that tab is refre
   const b = await open();
   // tab A adds an expense while tab B has a form open, so tab B keeps the data from before (Phase 11B: without an open
   // form it would already show the latest)
-  await b.keyboard.press('n');
+  await openFullForm(b);
   await b.getByTestId('amount').fill('5.00');
   await b.getByTestId('merchant').fill('Tab B Cafe');
   await addExpense(a, '12.34', 'Tab A Bakery');

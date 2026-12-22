@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4B.4 through the real UI in Chromium (production build, sample data). Past-due items: one line on Home, the
@@ -57,7 +58,7 @@ test('returning weeks later (Jan 10, 2027): 16 items in one line on Home; Planni
   await expect(page.getByTestId('upcoming')).not.toContainText('Overdue');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4b4-01-home-past-due.png`, fullPage: false });
   // a $1,450 rent payment recorded on Jan 8, not linked to anything
-  await page.keyboard.press('n');
+  await openFullForm(page);
   let d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('1450');
   await d.getByTestId('merchant').fill('OAKWOOD RENT');

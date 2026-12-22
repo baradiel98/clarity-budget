@@ -10,6 +10,7 @@ import { useMedia } from '../lib/media';
 import { useRouter } from '../lib/router';
 import { useData, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
+import { PaceLine } from './PaceLine';
 import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
@@ -225,6 +226,7 @@ export function Home() {
                 <h2 id="h-budget"><span data-testid="home-budget-left">{budget.summary.remainingCents < 0 ? HOME_UI.overInBudgets(formatCents(-budget.summary.remainingCents, cur)) : HOME_UI.leftInBudgets(formatCents(budget.summary.remainingCents, cur))}</span></h2>
                 <span className="faint num">{HOME_UI.ofTotal(formatCents(budget.summary.budgetedCents, cur))}</span>
               </div>
+              <PaceLine sts={sts} />
               <div className="g11 bud-rings">
                 {budgeted.map((r) => {
                   const pct = r.over ? 100 : r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;

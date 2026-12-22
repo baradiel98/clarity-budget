@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.14 through the real UI (production build, sample data; Safe to Spend $2,421.42, Everyday Checking posted
@@ -18,7 +19,7 @@ async function sample(page: Page) {
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 /** A transfer recorded through the form; `status` is the visible Status choice. */
 async function transfer(page: Page, o: { amount: string; from: string; to: string; date: string; status: string }) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
   await d.getByTestId('amount').fill(o.amount);
@@ -41,7 +42,7 @@ async function importCsv(page: Page, account: string, csv: string) {
 
 test('D7: Pending ticked on an expense, then Transfer: the Status choice shows it (no hidden checkbox); back to Expense shows Pending ticked', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Notes, split or pending' }).click();
   await d.getByLabel(/Pending/).check();
@@ -114,7 +115,7 @@ test('D6: $100 sent, $95 arrived: linked only with the $5 fee confirmed; the fee
 
 test('D4: a check entered Oct 20 and cashed Nov 12 is listed as an older pending transaction; linked once ($2,221.42, not $2,021.42)', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('200');
   await d.getByTestId('merchant').fill('Check 12');

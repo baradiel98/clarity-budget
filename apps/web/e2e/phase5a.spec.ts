@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 5A through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026). Planning's
@@ -68,7 +69,7 @@ test('all spendable cash and one account: each day adds up, today starts from th
 
 test('groceries recorded today: counted once, $2,871.23 → $2,786.23; every later day moves by exactly $85.00', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('85');
   await d.getByTestId('merchant').fill('Groceries');

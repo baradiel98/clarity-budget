@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails } from './helpers';
+import { openDetails, openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.6 through the real UI: pending credits and the balance convention.
@@ -32,7 +32,7 @@ test('onboarding says what the balance should include', async ({ page }) => {
 
 test('a pending refund into checking is visible but not spendable; marking it posted adds it exactly once', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Refund', exact: true }).click();
   await d.getByTestId('amount').fill('300');
@@ -75,7 +75,7 @@ test('a pending refund into checking is visible but not spendable; marking it po
 
 test('Update balance asks for the posted balance, lists pending items, and doesn\'t absorb them', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Refund', exact: true }).click();
   await d.getByTestId('amount').fill('300');
@@ -111,7 +111,7 @@ test('a transaction dated on the day a balance was entered can be marked "Alread
   await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   const before = await page.getByTestId('available-cash').textContent();
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Income', exact: true }).click();
   await d.getByTestId('amount').fill('300');

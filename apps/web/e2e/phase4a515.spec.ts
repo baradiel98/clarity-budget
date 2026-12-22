@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.15 through the real UI (production build, sample data: Safe to Spend $2,421.42; today Fri, Nov 13, 2026).
@@ -29,7 +30,7 @@ test('a card payment pending at both banks is counted once; "Why this number?" n
   await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
   await d.getByTestId('amount').fill('100');

@@ -19,6 +19,10 @@ interface Props {
   nothingToLose?: boolean;
 }
 
+/** Phase 30: what opened each dialog. When one dialog replaces another (Quick add's "More options"), closing the last returns to the first opener. */
+const openers = new WeakMap<Element, HTMLElement>();
+const DIALOG = '[role="dialog"]';
+
 /**
  * Modal dialog / side drawer with focus trap, Escape to close and focus restore.
  * Closing by Escape, backdrop or the close button plays a short exit first. A dialog that the
@@ -45,6 +49,10 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
   useEffect(() => {
     const el = ref.current;
     const prev = opener && opener !== document.body && !el?.contains(opener) ? opener : null;
+    if (el && opener) openers.set(el, opener);
+    // what was entered in the dialog this one replaces came along, so it is still something to lose
+    const from = opener?.closest<HTMLElement>(DIALOG);
+    if (el && from && !from.isConnected && from.dataset.unsaved && !nothingToLose) el.dataset.unsaved = 'dialog';
     // Respect a field that already took focus (autoFocus); otherwise prefer the first form field.
     if (el && !el.contains(document.activeElement)) {
       const first = el.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select, textarea') ?? el.querySelector<HTMLElement>('button:not(.dlg-close)');
@@ -73,9 +81,14 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
     return () => {
       document.removeEventListener('keydown', onKey, true);
       // Back to the opener if it is still on the page (it may have been removed, e.g. a deleted row).
-      if (prev?.isConnected) prev.focus();
+      let back = prev;
+      while (back && !back.isConnected) {
+        const gone = back.closest(DIALOG);
+        back = (gone && openers.get(gone)) || null;
+      }
+      back?.focus();
     };
-  }, [requestClose, opener]);
+  }, [requestClose, opener, nothingToLose]);
   /** Phase 12B: something was entered here, so a reload or Back would lose it (lib/unsaved). */
   const onInput = () => { if (!nothingToLose && ref.current && !ref.current.dataset.unsaved) ref.current.dataset.unsaved = 'dialog'; };
   return (

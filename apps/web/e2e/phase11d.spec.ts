@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, PASS, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, PASS, toDashboard, openFullForm } from './helpers';
 
 /** Phase 11D. Automated Chromium only: nothing here says anything about Safari or a real phone. */
 type Marks = Window & { same?: boolean; failed?: boolean };
@@ -25,7 +25,7 @@ test.describe('1. a new version never throws away unsaved work without asking', 
     test(`a half-filled form (${width} px): Reload warns first, Later keeps the typing, and the form still saves`, async ({ page }) => {
       await start(page);
       await page.setViewportSize({ width, height: 800 });
-      await page.locator(width < 900 ? '.appbar-add' : '.sidebar-add').click();
+      await openFullForm(page, () => page.locator(width < 900 ? '.appbar-add' : '.sidebar-add').click());
       await page.getByTestId('amount').fill('45.10');
       await page.getByTestId('merchant').fill('Half typed');
       await newVersion(page);

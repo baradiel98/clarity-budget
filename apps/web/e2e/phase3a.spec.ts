@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails, openPlanning } from './helpers';
+import { openDetails, openPlanning, openFullForm } from './helpers';
 import { NO_DATA_ROWS_MESSAGE } from '@clarity/import';
 
 const PHONES = [320, 360, 390, 430];
@@ -32,7 +32,7 @@ async function hitArea(page: Page, sel: string, nth = 0) {
 }
 
 async function addTx(page: Page, o: { kind?: 'Expense' | 'Income' | 'Transfer' | 'Refund'; amount: string; merchant?: string; to?: string }) {
-  await page.keyboard.press('n');
+  await openFullForm(page);
   if (o.kind && o.kind !== 'Expense') await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: o.kind }).click();
   await page.getByTestId('amount').fill(o.amount);
   if (o.merchant) await page.getByTestId('merchant').fill(o.merchant);

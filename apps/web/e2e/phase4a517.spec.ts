@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFullForm } from './helpers';
 
 /**
  * Phase 4A.5.17 through the real UI (production build, sample data; today Fri, Nov 13, 2026). A Store card owing $250
@@ -22,7 +23,7 @@ async function setup(page: Page) {
   await a.getByRole('group', { name: 'Account type' }).getByRole('button', { name: 'Credit card' }).click();
   await a.getByLabel('Amount owed today').fill('250');
   await a.getByRole('button', { name: /^(Add account|Save)$/ }).click();
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
   await d.getByTestId('amount').fill('100');

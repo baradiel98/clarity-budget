@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { leaveAnyway } from './helpers';
+import { leaveAnyway, openFullForm } from './helpers';
 
 /**
  * Phase 4A.8 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026). A Store card owing
@@ -83,7 +83,7 @@ test('the user says the return is a separate transaction: imported as new (their
 test('a fully returned $100 payment: the card statement\'s $80 can\'t be linked as the payment with a fee', async ({ page }) => {
   await sample(page);
   // the payment, then its return entered by hand
-  await page.keyboard.press('n');
+  await openFullForm(page);
   let d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
   await d.getByTestId('amount').fill('100');
@@ -95,7 +95,7 @@ test('a fully returned $100 payment: the card statement\'s $80 can\'t be linked 
   if (await occ.count()) await occ.uncheck();
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Income', exact: true }).click();
   await d.getByTestId('amount').fill('100');
@@ -123,7 +123,7 @@ test('a fully returned $100 payment: the card statement\'s $80 can\'t be linked 
 
 test('Capture: once "It\'s the return of this card payment" is chosen, Category is hidden (as in the Add form)', async ({ page }) => {
   await sample(page);
-  await page.keyboard.press('n');
+  await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Transfer', exact: true }).click();
   await d.getByTestId('amount').fill('100');
