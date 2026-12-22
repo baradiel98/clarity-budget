@@ -1229,7 +1229,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified, Chromium, isolated scratch profiles]** a0f115a → a3c9272 → a0f115a on the same origin and the same real IndexedDB: the candidate opens a production vault with every record byte-identical and the same figures; adds the `generation` meta key, one `stsSnapshots` row per day and `insightStates` rows; production keeps those byte-identical, includes them in its backups, and the candidate reopens without locking out. A candidate backup restores in a separate profile. IndexedDB schema `version(1)` unchanged; SCHEMA_VERSION 1 on both.
 - **[Verified] Service worker (production config, vite-plugin-pwa `autoUpdate` + `injectRegister: 'script'`)**: the generated worker calls `skipWaiting()` only on a `SKIP_WAITING` message, which the app never sends. A deployed version waits until EVERY tab/window of the origin is closed; reloading the only tab keeps the old version; the "A new version is ready" banner never appears in practice (`update.spec.ts` only simulates `controllerchange`). Consequence: within one profile, tabs are all-old or all-new (mixed only for tabs not controlled by the worker, e.g. a hard reload).
 - **[Verified] Old-tab hazard (pre-existing in a0f115a, identical with two production tabs)**: an a0f115a tab saves the vault record without any check (`saveVaultMeta`); after another tab replaces the workspace (restore, or delete + create), a passphrase change in the stale tab overwrites the new workspace's key slots and makes it unrecoverable. a3c9272 tabs are protected (9I) and lock themselves; no candidate-side change can fence a0f115a tabs short of an IndexedDB version bump (breaks rollback). Mitigation was operational: close every Clarity tab before and after the deploy.
-- **[Proposed, paused by the owner]** Make updates activate (send `SKIP_WAITING` on Reload) with a test of a real version switch.
+- **[Superseded 2026-12-22: approved and built, see "Web updates switch on"]** ~~Make updates activate (send `SKIP_WAITING` on Reload) with a test of a real version switch.~~
 
 ## Controlled production deployment (2026-11-27)
 - **[Verified]** Authorized fast-forward push a0f115a..a3c9272 to remote `phase-1` (no force, branch only, no tags pushed). Render (via GitHub deployments) 8111909784 `clarity-budget` and 8111909800 `clarity-budget-test`: success. Production serves build a3c9272 with CSP (incl. `frame-ancestors 'none'`), Permissions-Policy, nosniff, X-Frame-Options DENY, Referrer-Policy, COOP and Render's HSTS. Live checks: same-origin requests only, no financial text in requests, no CSP violations, cannot be framed. 97/102 repository specs passed against production; the 5 failures were environmental (a localhost-only host assertion; Node-side fetches blocked by the session proxy). Rollback reference a0f115a (deployments 7814503352/7814503357).
@@ -2168,3 +2168,17 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   The welcome buttons now read as on the website ("Explore sample data", "Restore a backup"). Not run on a device.
 - **Known limitation:** a category under about 1% is a hairline in the ring.
 - **Lesson:** after a window resize the Budget pace chart is too wide for under 0.1 s until it measures itself; poll in tests.
+
+## Web updates switch on (2026-12-22)
+- **[Verified] Cause:** the new service worker waited until every Clarity tab was closed; the app never sent `SKIP_WAITING`, so the
+  "A new version of Clarity is ready." banner never appeared and Check for updates kept saying "downloading". Reproduced with real
+  builds: b881702 and 24cd3f5 stayed old through 4 reloads, then opened 27bdff7 once all tabs were closed, vault intact.
+- **[Confirmed decision]** The person decides: Reload sends `SKIP_WAITING`, waits for the switch, then reloads that tab only. Other tabs
+  are offered the same button. "Later" hides it until the next visit or Check for updates. `platform/update.ts`, `ui/UpdateBanner.tsx`.
+- **[Rejected]** Taking over automatically (`skipWaiting` + `clientsClaim`): it deletes files an open old tab still loads later (the
+  statement import worker) and mixes versions without anyone choosing it.
+- **[Lesson]** `update.spec.ts` only simulated the event. `e2e/update-switch.spec.ts` serves two versions on one address with the real
+  worker; it fails 4/4 on 27bdff7.
+- **[Known limitation]** Versions up to 27bdff7 can't be fixed from the server: each device must close every Clarity tab (and the
+  installed app) once more to get this fix. Later updates use the button.
+- **[Needs verification]** Safari and the installed iPhone app (tests use Chromium only).

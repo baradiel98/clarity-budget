@@ -80,8 +80,8 @@ export default defineConfig(({ command }) => {
     csp(),
     stamp(),
     VitePWA({
-      // New versions take over as soon as they are downloaded, so fixes reach people without closing every tab.
-      registerType: 'autoUpdate',
+      // A new version downloads in the background, then waits until the person presses Reload (platform/update.ts).
+      registerType: 'prompt',
       injectRegister: 'script',
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'],
       manifest: {
