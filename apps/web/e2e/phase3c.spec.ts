@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, openDetails } from './helpers';
+import { tabLabelWorstContrast, openDetails, useBars } from './helpers';
 
 async function sample(page: Page, width: number, height = 900, scheme: 'dark' | 'light' = 'dark') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -106,7 +106,7 @@ test.describe('3. Planning actions menu works from the keyboard', () => {
       await page.keyboard.press('Enter'); await expect(menu).toBeVisible();
       await page.keyboard.press('Tab'); await expect(menu).toHaveCount(0);
       await trigger.click(); await expect(menu).toBeVisible();
-      await page.locator(w < 768 ? '.appbar-title' : 'h1').click(); await expect(menu).toHaveCount(0);
+      await page.locator('h1').click(); await expect(menu).toHaveCount(0);
       // choosing an item opens its dialog; closing that dialog returns to the ··· button
       await trigger.focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
       await expect(page.getByRole('dialog', { name: 'Record Electricity' })).toBeVisible();
@@ -202,7 +202,8 @@ test('9. phone tab bar labels stay readable over anything that scrolls under the
   // every label against the fill composited over the background, a card, the accent and body text is at least 4.5:1.
   for (const scheme of ['dark', 'light'] as const) {
     await sample(page, 390, 844, scheme);
-    expect(await tabLabelWorstContrast(page), scheme).toBeGreaterThanOrEqual(4.5);
+    // Clear has almost no fill by the owner's choice: its names carry a halo instead, checked in phase19f.spec.ts
+    for (const bars of ['Liquid', 'Classic'] as const) { await useBars(page, bars); expect(await tabLabelWorstContrast(page), `${scheme} ${bars}`).toBeGreaterThanOrEqual(4.5); }
   }
 });
 

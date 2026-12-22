@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails } from './helpers';
+import { openDetails, useBars } from './helpers';
 
 /**
  * Phase 23 (owner: "Build A Timeline"): white ground, one blue card with the days ahead as a line, sections without boxes.
@@ -68,11 +68,13 @@ test('no figure was lost: Balance details opens from the keyboard and holds the 
   await expect(page.getByTestId('lowest-month')).toContainText('$2,779.83');
 });
 
-test('phone top bar: each screen’s title and Add; the page keeps one heading for screen readers', async ({ page }) => {
+for (const bars of ['Clear', 'Classic'] as const) test(`phone top bar, ${bars}: each screen’s title and Add; the page keeps one heading for screen readers`, async ({ page }) => {
   await sample(page);
+  await useBars(page, bars);
   for (const [path, title] of [['/', 'Friday, Nov 13'], ['/transactions', 'Transactions'], ['/budget', 'Budget'], ['/planning', 'Planning'], ['/reports', 'Reports'], ['/settings', 'Settings']] as const) {
     await go(page, path);
-    await expect(page.locator('.appbar-title')).toHaveText(title);
+    if (bars === 'Classic') await expect(page.locator('.appbar-title')).toHaveText(title);
+    else { await expect(page.getByRole('heading', { level: 1 })).toHaveText(title); await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 }); }
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.locator('.appbar').getByRole('button', { name: 'Add Transaction' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Add Transaction' })).toHaveCount(1);

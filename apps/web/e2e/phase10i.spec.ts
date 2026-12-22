@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, useLiquid } from './helpers';
+import { tabLabelWorstContrast, useBars, useLiquid } from './helpers';
 
 /**
  * Phase 10I in Chromium (production build, sample data, Fri, Nov 13, 2026): the owner-approved "runway" direction and
@@ -55,7 +55,10 @@ test('Home on phones (Phase 24): Safe to Spend, Next up, Budgets, Your bank shou
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
   expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).color, getComputedStyle(e).paddingLeft])).toEqual(['rgb(255, 255, 255)', '24px', 'rgb(11, 18, 32)', '18px']); // #0B1220 on white 18.7:1
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friday, Nov 13');
-  await expect(page.locator('.appbar-title')).toHaveText('Friday, Nov 13'); // what is seen on phones
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 }); // Clear: the title is on the page
+  await expect(page.locator('.appbar-title')).toHaveCount(0);
+  await useBars(page, 'Classic');
+  await expect(page.locator('.appbar-title')).toHaveText('Friday, Nov 13'); // Classic: in the top bar
 });
 
 test('recent transactions are on Transactions, one tap away, not repeated on Home (Phase 23)', async ({ page }) => {
@@ -103,6 +106,8 @@ test('tab bar: drag the lens from Home to Budget and let go opens Budget; tappin
 
 test('tab bar: Classic stays put; Liquid hides on scroll down and returns on scroll up or keyboard focus; Add stays visible throughout', async ({ page }) => {
   await sample(page);
+  await useBars(page, 'Classic');
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
   const n = nav(page);
   const add = page.locator('.appbar').getByRole('button', { name: 'Add Transaction' });
   await page.mouse.move(195, 400);
