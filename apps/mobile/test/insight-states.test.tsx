@@ -56,12 +56,17 @@ beforeAll(async () => {
   mockStore = store;
 }, 120_000);
 
+/** Phase 28: Dismiss and Mark as reviewed are under a finding's More. */
+const more = (ui: Awaited<ReturnType<typeof show>>, payee: string) => act(async () => { fireEvent.press(within(card(ui, payee)!).getByTestId('insight-why-toggle')); });
+
 describe('Insights · saved dismissal and acknowledgement (mobile)', () => {
   it('dismiss and mark as reviewed are saved; both survive lock → unlock; Home counts only unreviewed, listed findings', async () => {
     const ui = await show('1');
     expect(ui.getByTestId('home-count')).toHaveTextContent('4'); // the four repeated payments (Likely and Possible)
     expect(ui.getByTestId('insights-dismiss-note')).toHaveTextContent('until its evidence changes', { exact: false });
+    await more(ui, 'City Gym');
     await act(async () => { fireEvent.press(ui.getByLabelText('Dismiss insight: City Gym')); });
+    await more(ui, 'Musikdienst');
     await act(async () => { fireEvent.press(ui.getByLabelText('Mark as reviewed: Musikdienst')); });
     expect(card(ui, 'City Gym')).toBeUndefined();
     expect(within(card(ui, 'Musikdienst')!).getByTestId('insight-reviewed')).toHaveTextContent('Reviewed');
@@ -89,6 +94,7 @@ describe('Insights · saved dismissal and acknowledgement (mobile)', () => {
     const before = JSON.stringify(mockStore.data.insightStates);
     const rows = adapter.rows.size;
     const ui = await show('demo');
+    await more(ui, 'Lunch Club');
     await act(async () => { fireEvent.press(ui.getByLabelText('Dismiss insight: Lunch Club')); });
     expect(card(ui, 'Lunch Club')).toBeUndefined();
     expect(JSON.stringify(mockStore.data.insightStates)).toBe(before);

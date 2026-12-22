@@ -42,9 +42,9 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
   );
 }
 
-export function LinkButton({ title, onPress, color = 'accent', accessibilityLabel, testID }: { title: string; onPress: () => void; color?: 'accent' | 'textSecondary' | 'negative'; accessibilityLabel?: string; testID?: string }) {
+export function LinkButton({ title, onPress, color = 'accent', accessibilityLabel, testID, expanded }: { title: string; expanded?: boolean; onPress: () => void; color?: 'accent' | 'textSecondary' | 'negative'; accessibilityLabel?: string; testID?: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} {...(accessibilityLabel ? { accessibilityLabel } : {})} {...(testID ? { testID } : {})} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 4 })}>
+    <Pressable accessibilityRole="button" onPress={onPress} {...(expanded === undefined ? {} : { accessibilityState: { expanded } })} {...(accessibilityLabel ? { accessibilityLabel } : {})} {...(testID ? { testID } : {})} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 4 })}>
       <T variant="callout" color={color} style={{ fontFamily: 'Inter_600SemiBold', fontSize: 15 }}>{title}</T>
     </Pressable>
   );

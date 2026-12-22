@@ -32,6 +32,10 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 5)
 const show = async () => { const ui = await render(<InsightsProvider><Insights /></InsightsProvider>); await settle(); return ui; };
 const finding = (ui: Awaited<ReturnType<typeof show>>, title: string) => ui.getAllByTestId('unusual-insight').find((r) => within(r).queryByText(title))!;
 
+/** Phase 28: a finding's figures, reasons and other choices are under its More. */
+const more = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
+const moreOf = (ui: Awaited<ReturnType<typeof show>>, title: string) => more(within(finding(ui, title)).getByTestId('unusual-toggle'));
+
 describe('Insights · unusual activity (mobile)', () => {
   beforeEach(() => { mockData = unusualWorkspace(sample()); (router.push as jest.Mock).mockClear(); });
 
@@ -43,6 +47,9 @@ describe('Insights · unusual activity (mobile)', () => {
     expect(within(dup).getByText('Possible duplicate')).toBeTruthy();
     const large = finding(ui, 'Corner Grocery');
     expect(within(large).getByText('Unusually large')).toBeTruthy();
+    expect(within(large).getByTestId('unusual-insight-line')).toHaveTextContent('$190.00 on Sun, Nov 8, more than you usually spend here.');
+    expect(within(large).queryByTestId('unusual-reason')).toBeNull();
+    for (const t of ['Cinema', 'Corner Grocery', 'Furniture Hub', 'Dining', 'Daily Lunch', 'Café Paris']) await moreOf(ui, t);
     expect(within(large).getByTestId('unusual-date')).toHaveTextContent('Sun, Nov 8');
     expect(within(large).getByTestId('unusual-amount')).toHaveTextContent('$190.00');
     expect(within(large).getByTestId('unusual-reason')).toHaveTextContent('Unusually large compared with your recorded history', { exact: false });
@@ -68,6 +75,7 @@ describe('Insights · unusual activity (mobile)', () => {
     const ui = await show();
     const eur = finding(ui, 'Café Paris');
     expect(within(eur).getByText('Amounts in EUR')).toBeTruthy();
+    await moreOf(ui, 'Café Paris');
     expect(within(eur).getByTestId('unusual-amount')).toHaveTextContent('€150.00');
   });
 
@@ -77,6 +85,7 @@ describe('Insights · unusual activity (mobile)', () => {
     const sts = computeSafeToSpend(i).cents;
     const dash = JSON.stringify(buildDashboard(i));
     const ui = await show();
+    await moreOf(ui, 'Cinema');
     await act(async () => { fireEvent.press(ui.getByLabelText('Dismiss: Possible duplicate, Cinema, Tue, Nov 10')); });
     expect(ui.getAllByTestId('unusual-insight')).toHaveLength(5);
     await act(async () => { fireEvent.press(ui.getByTestId('unusual-restore')); });
@@ -89,10 +98,13 @@ describe('Insights · unusual activity (mobile)', () => {
   it('states: sample data has nothing unusual; too little history says so', async () => {
     mockData = sample();
     const ui = await show();
-    expect(ui.getByTestId('unusual-none')).toHaveTextContent('Nothing unusual in your recent records', { exact: false });
+    expect(ui.getByTestId('unusual-none')).toHaveTextContent('Nothing unusual in your recent records');
     mockData = { ...mockData, transactions: mockData.transactions.filter((t) => t.date >= '2026-11-01') };
     await ui.rerender(<InsightsProvider key="2"><Insights /></InsightsProvider>);
     await settle();
-    expect(ui.getByTestId('unusual-insufficient')).toHaveTextContent('Not enough recorded history yet', { exact: false });
+    expect(ui.getByTestId('unusual-insufficient')).toHaveTextContent('Not enough recorded history yet');
+    await more(ui.getByTestId('unusual-how'));
+    expect(ui.getByTestId('unusual')).toHaveTextContent('Possible duplicates are still checked.', { exact: false });
+    expect(ui.getByTestId('unusual-intro')).toHaveTextContent('This doesn’t mean anything is wrong', { exact: false });
   });
 });

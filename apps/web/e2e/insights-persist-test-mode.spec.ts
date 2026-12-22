@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * Phase 6F through the real web app with a saved workspace (the test-mode build: a real encrypted IndexedDB vault filled
@@ -28,6 +28,9 @@ async function importPatterns(page: Page) {
 }
 const insight = (page: Page, payee: RegExp) => page.getByTestId('insight').filter({ has: page.getByRole('heading', { name: payee }) });
 
+/** Phase 28: Dismiss and Mark as reviewed are under a finding's More (opened if it is closed). */
+const openMore = async (card: Locator) => { if (!(await card.locator('.insight-more').evaluate((d) => (d as HTMLDetailsElement).open))) await card.locator('.insight-more > summary').click(); };
+
 test('dismiss and mark as reviewed are saved: they survive reload and lock → unlock; Home counts only unreviewed findings', async ({ page }) => {
   await open(page);
   await importPatterns(page);
@@ -35,8 +38,10 @@ test('dismiss and mark as reviewed are saved: they survive reload and lock → u
   await expect(page.getByTestId('home-insights').locator('.grow')).toHaveText('2 repeated payments found in your records'); // Phase 11B: a link row
   await go(page, '/insights');
   await expect(page.getByTestId('insights-dismiss-note')).toHaveText('Dismissing hides a finding until its evidence changes; marking it as reviewed keeps it listed. Neither deletes a transaction or changes any figure.');
+  await openMore(insight(page, /City Gym/i));
   await insight(page, /City Gym/i).getByTestId('insight-dismiss').click();
   await expect(page.getByText(/dismissed until its evidence changes\. Nothing was deleted or changed\./)).toBeVisible();
+  await openMore(insight(page, /Lunch Club/i));
   await insight(page, /Lunch Club/i).getByTestId('insight-acknowledge').click();
   await expect(insight(page, /City Gym/i)).toHaveCount(0);
   await expect(insight(page, /Lunch Club/i).getByTestId('insight-reviewed')).toHaveText('Reviewed');
@@ -63,6 +68,7 @@ test('dismiss and mark as reviewed are saved: they survive reload and lock → u
   // Show dismissed removes the saved dismissal; Undo puts it back
   await page.getByTestId('insights-restore').click();
   await expect(insight(page, /City Gym/i)).toHaveCount(1);
+  await openMore(insight(page, /City Gym/i));
   await insight(page, /City Gym/i).getByTestId('insight-dismiss').click();
   await page.getByRole('button', { name: 'Undo' }).last().click();
   await expect(insight(page, /City Gym/i)).toHaveCount(1);
@@ -77,13 +83,16 @@ test('two tabs: a dismissal decided in an out-of-date tab is refused, that tab s
   await go(a, '/insights');
   await go(b, '/insights');
   await expect(insight(b, /City Gym/i)).toHaveCount(1);
+  await openMore(insight(a, /City Gym/i));
   await insight(a, /City Gym/i).getByTestId('insight-dismiss').click();
   await expect(insight(a, /City Gym/i)).toHaveCount(0);
   // tab B still shows City Gym (its data is out of date); its change is refused and B reloads the latest data
+  await openMore(insight(b, /Lunch Club/i));
   await insight(b, /Lunch Club/i).getByTestId('insight-acknowledge').click();
   await expect(insight(b, /City Gym/i)).toHaveCount(0);
   await expect(insight(b, /Lunch Club/i).getByTestId('insight-reviewed')).toHaveCount(0);
   // trying again on the latest data works; A's dismissal is still there
+  await openMore(insight(b, /Lunch Club/i));
   await insight(b, /Lunch Club/i).getByTestId('insight-acknowledge').click();
   await expect(insight(b, /Lunch Club/i).getByTestId('insight-reviewed')).toBeVisible();
   await a.reload();

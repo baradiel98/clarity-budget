@@ -32,6 +32,10 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 5)
 const show = async () => { const ui = await render(<InsightsProvider><Insights /></InsightsProvider>); await settle(); return ui; };
 const change = (ui: Awaited<ReturnType<typeof show>>, title: string) => ui.getAllByTestId('spending-insight').find((r) => within(r).queryByText(title))!;
 
+/** Phase 28: a finding's figures, reasons and other choices are under its More. */
+const more = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
+const moreOf = (ui: Awaited<ReturnType<typeof show>>, title: string) => more(within(change(ui, title)).getByTestId('spending-toggle'));
+
 describe('Insights · spending changes (mobile)', () => {
   beforeEach(() => { mockData = spendingWorkspace(sample()); (router.push as jest.Mock).mockClear(); });
 
@@ -41,6 +45,10 @@ describe('Insights · spending changes (mobile)', () => {
     const cards = ui.getAllByTestId('spending-insight');
     expect(cards).toHaveLength(6);
     const all = change(ui, 'All recorded spending');
+    expect(within(all).getByTestId('spending-insight-line')).toHaveTextContent('$730.00 in October 2026, $230.00 more than your usual $500.00.');
+    expect(within(all).queryByTestId('spending-median')).toBeNull();
+    await moreOf(ui, 'All recorded spending');
+    await moreOf(ui, 'Groceries');
     expect(within(all).getByTestId('spending-period')).toHaveTextContent('October 2026');
     expect(within(all).getByTestId('spending-amount')).toHaveTextContent('$730.00');
     expect(within(all).getByTestId('spending-median')).toHaveTextContent('$500.00');
@@ -55,6 +63,7 @@ describe('Insights · spending changes (mobile)', () => {
     const ui = await show();
     const eur = change(ui, 'All recorded spending in EUR');
     expect(within(eur).getByText('Amounts in EUR')).toBeTruthy();
+    await moreOf(ui, 'All recorded spending in EUR');
     expect(within(eur).getByTestId('spending-change')).toHaveTextContent('+€200.00 (+200%)');
     expect(within(eur).queryByText(/\$/)).toBeNull();
   });
@@ -82,6 +91,7 @@ describe('Insights · spending changes (mobile)', () => {
     const dash = JSON.stringify(buildDashboard(i));
     const budget = JSON.stringify(budgetSummary(mockData.categories, mockData.transactions, '2026-10-01', '2026-10-31'));
     const ui = await show();
+    await moreOf(ui, 'Costco');
     await act(async () => { fireEvent.press(ui.getByLabelText('Dismiss spending change: Costco, October 2026')); });
     expect(ui.getAllByTestId('spending-insight')).toHaveLength(5);
     expect(ui.getByTestId('spending-restore')).toHaveTextContent('Show 1 dismissed');
@@ -96,15 +106,18 @@ describe('Insights · spending changes (mobile)', () => {
   it('sample data: compared, no large change (what was compared is listed)', async () => {
     mockData = sample();
     const ui = await show();
-    expect(ui.getByTestId('spending-none')).toHaveTextContent('No large changes in recorded spending', { exact: false });
-    expect(ui.getByTestId('spending-none')).toHaveTextContent('October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Everyday Checking.', { exact: false });
-    expect(ui.getByTestId('spending-none')).toHaveTextContent('Only increases are reported: Visa Card also has recorded spending in October 2026', { exact: false });
+    expect(ui.getByTestId('spending-none')).toHaveTextContent('No large changes in recorded spending');
+    await more(ui.getByTestId('spending-how'));
+    expect(ui.getByTestId('spending-checked')).toHaveTextContent('October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Everyday Checking.', { exact: false });
+    expect(ui.getByTestId('spending-checked')).toHaveTextContent('Only increases are reported: Visa Card also has recorded spending in October 2026', { exact: false });
   });
 
   it('too little history: says so, and doesn\'t claim anything', async () => {
     mockData = { ...mockData, transactions: mockData.transactions.filter((t) => t.date >= '2026-09-02') };
     const ui = await show();
-    expect(ui.getByTestId('spending-insufficient')).toHaveTextContent('The account with the most has 1 so far. A month with no records is skipped, never counted as $0.', { exact: false });
+    expect(ui.getByTestId('spending-insufficient')).toBeTruthy();
+    await more(ui.getByTestId('spending-how'));
+    expect(ui.getByTestId('spending-checked')).toHaveTextContent('The account with the most has 1 so far. A month with no records is skipped, never counted as $0.', { exact: false });
     expect(ui.queryAllByTestId('spending-insight')).toHaveLength(0);
   });
 });

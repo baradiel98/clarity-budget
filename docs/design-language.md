@@ -1108,3 +1108,9 @@ Preferences → Bar style. This replaces "Classic is the default" from Phase 23.
 - **Contrast.** Text ≥ 4.5:1 on every sky colour, greys ≥ 5.5:1 on panels, icons ≥ 3:1.
 - **Motion.** The sky drifts, digits roll, liquid rises once then sways, the sun nudges twice as a hint. Reduce Motion stops all of it.
 - **Narrow phones.** Under 360 px tiles drop their icon first. Words are not broken and amounts are never cut.
+
+## Phase 28: Insights findings
+
+- **One shape.** Icon, name with one or two tags, one plain sentence, at most one button, then "More". Figures, reasons, payments
+  and Mark as reviewed / Dismiss are under "More". A caution about the finding itself is never hidden.
+- **Nothing found is one line.** No illustration or large "None"; "How this is compared" holds the explanation.

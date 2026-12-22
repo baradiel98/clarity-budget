@@ -139,3 +139,18 @@ html:root body .bars.r21 { --bar-on: linear-gradient(180deg, color-mix(in srgb, 
 html:root body .main .chart-box text { stroke: none; }
 @media (min-width: 761px) { html:root body .home11 .bud-rings { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } }
 :root { --soft-tint: calc(10% + 12% * var(--night, 0)) !important; }
+
+/* ── Insights (Phase 28): a name, one plain sentence, one button; the rest under More ── */
+.insights { display: grid; gap: 16px; } .insights > * { margin: 0 !important; min-width: 0; }
+.insights .card { display: grid; gap: 10px; align-content: start; } .insights .card > * { margin: 0; min-width: 0; } .insights .card > .btn { justify-self: start; }
+.insight { gap: 10px; } .insight-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.insight-line { margin: 0; font-size: 16px; line-height: 23px; color: var(--c-text); max-width: 62ch; text-wrap: pretty; }
+.insight-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-left: 48px; }
+.insight-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; } .insight-more > summary::-webkit-details-marker { display: none; }
+.insight-more > summary::after { content: ''; width: 7px; height: 7px; margin-top: -3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 200ms ease, margin 200ms ease; } .insight-more[open] > summary::after { rotate: 225deg; margin-top: 4px; }
+.insight-more[open] { flex-basis: 100%; min-width: 0; } .insight-body { display: grid; gap: 12px; padding: 4px 0 6px; } .insight-body > * { min-width: 0; margin: 0 !important; } .insight-body h4 { font-size: 15px; line-height: 20px; font-weight: 600; }
+.insight-empty { margin: 0; display: grid; gap: 8px; font-size: 16px; line-height: 23px; } .insight-empty p { margin: 0; }
+.insight-list + .insight-list .insight:first-child { border-top: 1px solid var(--c-border); padding-top: 16px; }
+@media (max-width: 560px) { .insight-foot { padding-left: 0; }
+  .insights .statement .hero-figures { display: grid; gap: 2px; margin-top: 12px; } .insights .statement .hero-figures > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .insights .statement .hero-figures .v { font-size: 17px; line-height: 26px; } }
+@media (prefers-reduced-motion: reduce) { .insight-more > summary::after { transition: none; } }

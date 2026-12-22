@@ -2136,6 +2136,15 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Needs verification]** Real phones, Safari, screen readers, speed on an older phone. At 320 pt in Spanish the phone app's last
   tab name reaches the bar's edge.
 
+## Phase 28 (2026-12-22): Insights made easier to read (web + native)
+- **[Confirmed decision]** Owner approved: one plain sentence per finding, one main button with the rest under "More", what it
+  was compared with a tap away, empty sections as one line. Findings, thresholds and calculations unchanged.
+- **[Implementation]** `packages/insights/src/plain.ts` (`repeatedLine`, `spendingLine`, `unusualLine`, `INSIGHTS_PAGE`): words made
+  only from a card's existing fields. `Finding` in each app's `features/InsightControls.tsx` lays out every kind of finding.
+- **[Business rule]** Cautions stay in view (possibly already scheduled, may have stopped, changed since reviewed, "doesn't mean
+  anything is wrong"). Only background goes under "More" or "How this is compared".
+- **[Known difference]** A spending change on the phone app has no main button: its Transactions screen has no filter to open.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**

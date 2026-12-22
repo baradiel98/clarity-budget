@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * Phase 6E: unusual activity on the Insights screen, through the real UI in Chromium (production build). Sample data,
@@ -40,6 +40,8 @@ async function setUp(page: Page) {
   await addCinema(page);
   await addCinema(page, true);
 }
+/** Phase 28: the figures, reasons and other choices of a finding are under its More. */
+const more = (card: Locator) => card.locator('.insight-more > summary').click();
 const finding = (page: Page, kind: string) => page.getByTestId('unusual-insight').filter({ has: page.getByTestId('unusual-kind').filter({ hasText: kind }) });
 
 test('sample data: nothing unusual; the other Insights sections are unchanged', async ({ page }) => {
@@ -47,7 +49,11 @@ test('sample data: nothing unusual; the other Insights sections are unchanged', 
   await go(page, '/insights');
   const u = page.getByTestId('unusual');
   await expect(u.getByRole('heading', { name: 'Unusual activity' })).toBeVisible();
-  await expect(u.getByTestId('unusual-none')).toContainText('Nothing unusual in your recent records');
+  await expect(u.getByTestId('unusual-none')).toHaveText('Nothing unusual in your recent records'); // one line; what was checked is a tap away
+  await expect(u.getByTestId('unusual-intro')).toBeHidden();
+  await u.getByText('How this is compared').click();
+  await expect(u.getByTestId('unusual-intro')).toBeVisible();
+  await expect(u).toContainText('Nothing recorded in the last 60 days stands out from your recorded history, and no possible duplicates were found.');
   await expect(u.getByTestId('unusual-intro')).toContainText('This doesn’t mean anything is wrong');
   await expect(page.getByTestId('insights-none')).toBeVisible(); // repeated payments (6B)
   await expect(page.getByTestId('spending-none')).toBeVisible(); // spending changes (6D)
@@ -60,17 +66,23 @@ test('an unusually large purchase and a possible duplicate: reason, baseline, hi
   await go(page, '/insights');
   const dup = finding(page, 'Possible duplicate');
   await expect(dup).toHaveCount(1);
+  await expect(dup.getByTestId('unusual-insight-line')).toHaveText('Recorded 2 times on Fri, Nov 13, $28.00 each. They may be separate purchases.');
+  await expect(dup.getByRole('button')).toHaveText(['Open transaction']);
+  await more(dup);
+  await expect(dup.getByTestId('unusual-reason')).toBeVisible();
   await expect(dup.getByTestId('unusual-amount')).toHaveText('$28.00');
   await expect(dup.getByTestId('unusual-reason')).toContainText('only you can tell');
   const large = finding(page, 'Unusually large');
   await expect(large).toHaveCount(1);
-  await expect(large.getByRole('heading')).toHaveText(/whole foods/i);
+  await expect(large.getByRole('heading', { level: 3 })).toHaveText(/whole foods/i);
+  await expect(large.getByTestId('unusual-insight-line')).toHaveText('$250.00 on Thu, Nov 12, more than you usually spend here.');
   await expect(large.getByTestId('unusual-amount')).toHaveText('$250.00');
   await expect(large.getByTestId('unusual-date')).toHaveText('Thu, Nov 12');
   await expect(large.getByTestId('unusual-reason')).toContainText('Unusually large compared with your recorded history: $250.00 is');
   await expect(page.locator('[data-testid="unusual"]')).not.toContainText(/fraud|unauthori|suspicious/i);
   await expect(finding(page, 'Large first purchase')).toHaveCount(0); // a store number doesn't make a new payee
-  await large.getByText('What it was compared with').click();
+  await more(large);
+  await expect(large.getByRole('heading', { name: 'How this was compared' })).toBeVisible();
   await expect(large.getByTestId('unusual-baseline')).toContainText(/^Median of \d+ earlier purchases: \$/);
   await expect(large.getByTestId('unusual-evidence').locator('li').first()).toContainText('This purchase');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6e-1440-light-unusual.png`, fullPage: true });
@@ -92,8 +104,8 @@ for (const [w, scheme] of [[320, 'light'], [390, 'dark'], [834, 'light'], [1440,
     await sample(page, w, scheme);
     await setUp(page);
     await go(page, '/insights');
-    const card = finding(page, 'Unusually large');
-    await card.getByText('What it was compared with').click();
+    await expect(finding(page, 'Unusually large')).toHaveCount(1);
+    for (const c of await page.getByTestId('unusual-insight').all()) await more(c);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     for (const c of await page.getByTestId('unusual-insight').all()) {
       const box = (await c.boundingBox())!;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * Phase 6D: spending changes on the Insights screen, through the real UI in Chromium (production build). Sample data,
@@ -24,6 +24,8 @@ async function importPurchase(page: Page) {
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-result')).toHaveText('1 new transaction imported');
 }
+/** Phase 28: the figures, reasons and other choices of a finding are under its More. */
+const more = (card: Locator) => card.locator('.insight-more > summary').click();
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test('sample data: compared, no large change; what was compared is stated; repeated payments unchanged', async ({ page }) => {
@@ -31,10 +33,13 @@ test('sample data: compared, no large change; what was compared is stated; repea
   await go(page, '/insights');
   const s = page.getByTestId('spending');
   await expect(s.getByRole('heading', { name: 'Spending changes' })).toBeVisible();
-  await expect(s.getByTestId('spending-none')).toContainText('No large changes in recorded spending');
-  await expect(s.getByTestId('spending-none')).toContainText('Nothing in your recorded transactions changed by both 25% and $50.00 or more from its usual (median) level.');
-  await expect(s.getByTestId('spending-none')).toContainText('October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Everyday Checking.');
-  await expect(s.getByTestId('spending-none')).toContainText('Nov 1-13, 2026 compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only.');
+  await expect(s.getByTestId('spending-none')).toHaveText('No large changes in recorded spending'); // one line; what was compared is a tap away
+  await expect(s.getByTestId('spending-checked')).toBeHidden();
+  await s.getByText('How this is compared').click();
+  await expect(s.getByTestId('spending-checked')).toBeVisible();
+  await expect(s.getByTestId('spending-how')).toContainText('Nothing in your recorded transactions changed by both 25% and $50.00 or more from its usual (median) level.');
+  await expect(s.getByTestId('spending-checked')).toContainText('October 2026 compared with 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026). Accounts compared: Everyday Checking.');
+  await expect(s.getByTestId('spending-checked')).toContainText('Nov 1-13, 2026 compared with the same days in 4 earlier months with recorded transactions (Jul 2026, Aug 2026, Sep 2026 and Oct 2026). A month in progress is checked for increases only.');
   await expect(s.getByTestId('spending-intro')).toContainText('it can’t tell a quiet month from one that wasn’t recorded');
   await expect(page.getByTestId('insights-none')).toContainText('No repeated payments found'); // Phase 6B section intact
   await expect(s.getByTestId('spending-intro')).toContainText('transfers and card payments are never spending');
@@ -48,12 +53,15 @@ test('a change: period, recorded amount, median, change; the transactions behind
   const cards = page.getByTestId('spending-insight');
   await expect(cards.first()).toBeVisible();
   const card = cards.filter({ has: page.getByTestId('spending-amount').filter({ hasText: '$300.00' }) }).first();
+  await expect(card.getByTestId('spending-insight-line')).toHaveText('$300.00 in October 2026. Your usual is $0.00.');
+  await expect(card.getByRole('button')).toHaveText(['View in Transactions']);
+  await more(card);
+  await expect(card.getByTestId('spending-sentence')).toBeVisible();
   await expect(card.getByTestId('spending-period')).toHaveText('October 2026');
   await expect(card.getByTestId('spending-median')).toHaveText('$0.00');
   await expect(card.getByTestId('spending-change')).toHaveText('+$300.00');
   await expect(card.getByTestId('spending-direction')).toHaveText('More than usual');
   await expect(card.getByTestId('spending-sentence')).toContainText('in October 2026 was $300.00, $300.00 more than the median of 3 earlier months with recorded transactions (Jul 2026, Aug 2026 and Sep 2026): $0.00.');
-  await card.getByText('Months compared and transactions').click();
   await expect(card.getByTestId('spending-history').locator('li')).toHaveCount(3);
   await expect(card.getByTestId('spending-accounts')).toContainText('Accounts compared: Everyday Checking.');
   await expect(card.getByTestId('spending-accounts')).toContainText('Not included: Visa Card');
@@ -85,7 +93,7 @@ for (const [w, scheme] of [[320, 'dark'], [390, 'light'], [834, 'dark'], [1440, 
     await go(page, '/insights');
     const card = page.getByTestId('spending-insight').first();
     await expect(card).toBeVisible();
-    await card.getByText('Months compared and transactions').click();
+    await more(card);
     expect(await noSideScroll(page)).toBe(true);
     const spills = await page.locator('[data-testid="spending"] .insight-facts dd').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
     expect(spills).toEqual([]);

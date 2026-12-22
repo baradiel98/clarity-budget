@@ -75,13 +75,13 @@ test.describe('Planning', () => {
 });
 
 test.describe('Insights', () => {
-  test('sample data: the statement says None with its qualification; the explanations are in disclosures', async ({ page }) => {
+  test('sample data: the statement says nothing was found, with its qualification; the explanations are in disclosures', async ({ page }) => {
     await sample(page);
     await go(page, '/insights');
     await expect(page.locator('.page-head h1')).toHaveText('Insights');
     const s = page.getByRole('region', { name: 'Insights summary' });
     expect(await bg(page, '.statement')).toEqual(PANEL);
-    await expect(s.getByTestId('insights-total')).toHaveText('None');
+    await expect(s.getByTestId('insights-total')).toHaveText('No findings right now'); // Phase 28: one quiet line instead of a large "None"
     await expect(s).toContainText('Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.');
     await expect(s.getByTestId('insights-count-repeated')).toHaveCount(0); // no breakdown of zeros
     await expect(page.getByTestId('insights-intro')).toBeHidden();

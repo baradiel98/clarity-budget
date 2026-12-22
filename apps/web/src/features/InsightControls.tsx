@@ -1,5 +1,6 @@
 import { tr } from '@clarity/shared';
-import { INSIGHT_ACKNOWLEDGE, INSIGHT_CHANGED, INSIGHT_DISMISS_NOTE_SAVED, INSIGHT_REVIEWED, INSIGHT_TOAST, INSIGHTS_DISMISS_NOTE, type InsightMark } from '@clarity/insights';
+import type { ReactNode } from 'react';
+import { INSIGHTS_PAGE, INSIGHT_ACKNOWLEDGE, INSIGHT_CHANGED, INSIGHT_DISMISS_NOTE_SAVED, INSIGHT_REVIEWED, INSIGHT_TOAST, INSIGHTS_DISMISS_NOTE, type InsightMark } from '@clarity/insights';
 import { useInsightStates } from '../state/insights';
 import { useToast } from '../ui/Toast';
 
@@ -18,6 +19,36 @@ export function ChangedNote({ c }: { c: InsightMark }) {
 export function DismissNote({ testId }: { testId?: string }) {
   const { saved } = useInsightStates();
   return <p className="hint" data-testid={testId}>{saved ? INSIGHT_DISMISS_NOTE_SAVED : INSIGHTS_DISMISS_NOTE}</p>;
+}
+
+/**
+ * Phase 28: every finding reads the same way: a name, one plain sentence, one main button. What it was compared with, the
+ * payments behind it and the other choices are under More. Cautions stay in view.
+ */
+export function Finding({ id, testId, className = '', icon, title, badges, line, notes, main, children, actions, c }: {
+  id: string; testId: string; className?: string; icon: ReactNode; title: string; badges?: ReactNode; line: string; notes?: ReactNode; main?: ReactNode; children: ReactNode; actions: ReactNode; c: InsightMark;
+}) {
+  const hid = id.replace(/[^a-z0-9]/gi, '-');
+  return (
+    <article className={`insight ${className}`} aria-labelledby={hid} data-testid={testId}>
+      <div className="insight-head">
+        <span className="cat-icon" aria-hidden>{icon}</span>
+        <div className="insight-title">
+          <div className="insight-name"><h3 id={hid} className="t-headline">{title}</h3><span className="insight-badges">{badges}<ReviewedBadge c={c} /></span></div>
+          <p className="insight-line" data-testid={`${testId}-line`}>{line}</p>
+          <ChangedNote c={c} />
+          {notes}
+        </div>
+      </div>
+      <div className="insight-foot">
+        {main}
+        <details className="insight-why insight-more">
+          <summary aria-label={INSIGHTS_PAGE.moreAbout(title)}>{INSIGHTS_PAGE.more}</summary>
+          <div className="insight-body">{children}<div className="insight-actions">{actions}</div></div>
+        </details>
+      </div>
+    </article>
+  );
 }
 
 /** Dismiss and Mark as reviewed for one finding; `label` names it in the buttons and toasts. */

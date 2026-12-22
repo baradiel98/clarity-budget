@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * Phase 6B: the Insights screen through the real UI in Chromium (production build). Sample data (Fri, Nov 13, 2026) has
@@ -33,6 +33,8 @@ async function importPatterns(page: Page) {
   await go(page, '/');
 }
 const insight = (page: Page, payee: RegExp) => page.getByTestId('insight').filter({ has: page.getByRole('heading', { name: payee }) });
+/** Phase 28: the figures, reasons and other choices of a finding are under its More. */
+const more = (card: Locator) => card.locator('.insight-more > summary').click();
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test('sample data alone: Insights is in the sidebar; nothing new is found, the scheduled payees are not listed; Home has no Insights line', async ({ page }) => {
@@ -41,7 +43,10 @@ test('sample data alone: Insights is in the sidebar; nothing new is found, the s
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Insights' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Insights' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByTestId('insights-none')).toContainText('No repeated payments found');
+  await expect(page.getByTestId('insights-none')).toHaveText('No repeated payments found, apart from 4 already in your schedule');
+  await expect(page.getByTestId('insights-already-scheduled')).toBeHidden();
+  await page.getByTestId('insights-how').locator('summary').click();
+  await expect(page.getByTestId('insights-already-scheduled')).toBeVisible();
   await expect(page.getByTestId('insights-already-scheduled')).toHaveText('4 other repeated payees are not listed: their payments are already linked to, or named like, an item in your schedule.');
   await expect(page.getByTestId('insights-intro')).toContainText('Clarity looks only at what you have recorded or imported');
   await expect(page.getByTestId('insights-boundary')).toHaveText('Insights never change your balances, Safe to Spend, Planning or What-if on their own. Nothing is added to your schedule unless you choose Add to Planning and save it.'); // Phase 8D: Add to Planning
@@ -62,18 +67,27 @@ test('Likely and Possible, the facts, why and the supporting payments; open one;
   await expect(page.getByTestId('insights-likely').getByTestId('insight')).toHaveCount(1);
   await expect(page.getByTestId('insights-possible').getByTestId('insight')).toHaveCount(1);
   await expect(gym.getByTestId('insight-confidence')).toHaveText('Likely');
-  await expect(gym).toContainText('Repeated payment');
+  await expect(page.getByTestId('repeated').getByRole('heading', { level: 2 })).toHaveText('Repeated payments · 2');
+  // closed: the plain sentence and one button; the rest is under More
+  await expect(gym.getByTestId('insight-line')).toHaveText('$45.00 every month. Last paid Nov 3.');
+  await expect(gym.getByRole('button')).toHaveText(['Add to Planning']);
+  await expect(gym.getByTestId('insight-amount')).toBeHidden();
+  await more(gym);
+  await expect(gym.getByTestId('insight-amount')).toBeVisible();
   await expect(gym.getByTestId('insight-amount')).toHaveText('$45.00');
   await expect(gym.getByTestId('insight-frequency')).toHaveText('Every month');
   await expect(gym.getByTestId('insight-last')).toHaveText('Tue, Nov 3');
   await expect(gym.getByTestId('insight-count')).toHaveText('4');
   const lunch = insight(page, /Lunch Club/i);
+  await expect(lunch.getByTestId('insight-line')).toHaveText('Every week, $12.00 to $15.50, typically $13.00. Last paid Nov 6.');
+  await more(lunch);
+  await expect(lunch.getByTestId('insight-amount')).toBeVisible();
   await expect(lunch.getByTestId('insight-confidence')).toHaveText('Possible');
   await expect(lunch.getByTestId('insight-amount')).toHaveText('$12.00 to $15.50, typically $13.00');
   await expect(lunch.getByTestId('insight-frequency')).toHaveText('Every week');
   await expect(page.locator('main')).not.toContainText(/subscription|\bbills?\b/i);
 
-  await gym.getByText('Why Clarity found this').click();
+  await expect(gym.getByRole('heading', { name: 'Why Clarity found this' })).toBeVisible();
   await expect(gym.getByTestId('insight-why')).toContainText('about a month apart (31, 30, 31 days between them), for about the same amount each time. It is listed as Likely: 4 payments in a row at the same rhythm.');
   const rows = gym.getByTestId('insight-evidence').locator('li');
   await expect(rows).toHaveCount(4);
@@ -88,6 +102,7 @@ test('Likely and Possible, the facts, why and the supporting payments; open one;
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6b-1440-light-insights.png`, fullPage: true });
 
   // View in Transactions: the existing filter (payee text and the run's dates)
+  await expect(gym.getByTestId('insight-transactions')).toBeVisible();
   await gym.getByTestId('insight-transactions').click();
   await expect(page).toHaveURL(/\/transactions\?q=CITY\+GYM|\/transactions\?q=City\+Gym/i);
   await expect(page.locator('#tx-search')).toHaveValue(/city gym/i);
@@ -103,6 +118,7 @@ test('dismiss for this session only: hidden, counted, restorable; figures and re
   expect(month).toMatch(/^\$[\d,]+\.\d\d$/);
   await go(page, '/insights');
   await expect(page.getByTestId('insights-dismiss-note')).toHaveText('Dismissing only hides this insight until Clarity is closed or locked. It doesn’t delete any transaction or change any figure.');
+  await more(insight(page, /City Gym/i));
   await page.getByRole('button', { name: /^Dismiss insight: City Gym$/i }).click();
   await expect(page.getByText(/City Gym dismissed for this session\. Nothing was deleted or changed\./i)).toBeVisible();
   await expect(insight(page, /City Gym/i)).toHaveCount(0);
@@ -116,6 +132,7 @@ test('dismiss for this session only: hidden, counted, restorable; figures and re
   await expect(page.locator('main')).toContainText(/City Gym/i);
   // all dismissed → its own state; restore brings both back
   await go(page, '/insights');
+  await more(insight(page, /Lunch Club/i));
   await page.getByRole('button', { name: /^Dismiss insight: Lunch Club$/i }).click();
   await expect(page.getByTestId('insights-all-dismissed')).toContainText('All insights dismissed');
   await page.getByTestId('insights-restore').click();
@@ -133,7 +150,7 @@ for (const [w, scheme] of [[390, 'light'], [834, 'dark'], [1440, 'dark'], [320, 
       await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Insights' }).click();
     }
     await expect(page.getByTestId('insight')).toHaveCount(2);
-    await insight(page, /City Gym/i).getByText('Why Clarity found this').click();
+    for (const card of await page.getByTestId('insight').all()) await more(card);
     expect(await noSideScroll(page)).toBe(true);
     for (const card of await page.getByTestId('insight').all()) {
       const c = (await card.boundingBox())!;

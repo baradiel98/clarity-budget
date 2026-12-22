@@ -38,6 +38,10 @@ const show = async () => {
 };
 const card = (ui: Awaited<ReturnType<typeof show>>, payee: string) => ui.getAllByTestId('insight').find((r) => within(r).queryByText(payee))!;
 
+/** Phase 28: a finding's figures, reasons and other choices are under its More. */
+const more = (el: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(el); });
+const moreOf = (ui: Awaited<ReturnType<typeof show>>, payee: string) => more(within(card(ui, payee)).getByTestId('insight-why-toggle'));
+
 describe('Insights (mobile)', () => {
   beforeEach(() => { mockData = insightsWorkspace(); (router.push as jest.Mock).mockClear(); });
 
@@ -55,16 +59,28 @@ describe('Insights (mobile)', () => {
     expect(within(ui.getByTestId('insights-likely')).getAllByTestId('insight')).toHaveLength(2);
     expect(within(ui.getByTestId('insights-possible')).getAllByTestId('insight')).toHaveLength(2);
     const gym = card(ui, 'City Gym');
-    expect(within(gym).getByText('Repeated payment')).toBeTruthy();
+    expect(within(ui.getByTestId('repeated')).getAllByTestId('insight')).toHaveLength(4);
+    expect(ui.getByText('Repeated payments · 4')).toBeTruthy();
+    // closed: the plain sentence and one button; the rest is under More
+    expect(within(gym).getByTestId('insight-line')).toHaveTextContent('$45.00 every month. Last paid Nov 3.');
+    expect(within(gym).queryByTestId('insight-amount')).toBeNull();
+    expect(within(gym).queryByTestId('insight-dismiss')).toBeNull();
+    await moreOf(ui, 'City Gym');
+    await moreOf(ui, 'Lunch Club');
     expect(within(gym).getByText('Likely')).toBeTruthy();
     expect(within(gym).getByTestId('insight-amount')).toHaveTextContent('$45.00', { exact: false });
     expect(within(gym).getByTestId('insight-frequency')).toHaveTextContent('Every month', { exact: false });
     expect(within(gym).getByTestId('insight-last')).toHaveTextContent('Tue, Nov 3', { exact: false });
     expect(within(gym).getByTestId('insight-count')).toHaveTextContent('4', { exact: false });
     const lunch = card(ui, 'Lunch Club');
+    expect(within(lunch).getByTestId('insight-line')).toHaveTextContent('Every week, $12.00 to $15.50, typically $13.00. Last paid Nov 6.');
     expect(within(lunch).getByText('Possible')).toBeTruthy();
     expect(within(lunch).getByTestId('insight-amount')).toHaveTextContent('$12.00 to $15.50, typically $13.00', { exact: false });
     expect(within(card(ui, 'Mobile Carrier')).getByTestId('insight-scheduled')).toHaveTextContent('May already be in your schedule as “Phone”. Check Planning before adding anything.', { exact: false });
+    expect(ui.getByTestId('insights-basis')).toHaveTextContent('Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.');
+    await more(ui.getByTestId('insights-how'));
+    await more(ui.getByTestId('insights-about'));
+    expect(ui.getByTestId('insights-boundary')).toHaveTextContent('Insights never change your balances', { exact: false });
     expect(ui.getByTestId('insights-already-scheduled')).toHaveTextContent('4 other repeated payees are not listed', { exact: false });
     expect(ui.getByTestId('insights-intro')).toHaveTextContent('Clarity looks only at what you have recorded or imported', { exact: false });
     expect(JSON.stringify(ui.toJSON())).not.toMatch(/subscription|\bbills?\b/i);
@@ -75,6 +91,7 @@ describe('Insights (mobile)', () => {
     const eur = card(ui, 'Musikdienst');
     expect(within(eur).getByTestId('insight-currency')).toBeTruthy();
     expect(within(eur).getByText('Amounts in EUR')).toBeTruthy();
+    await moreOf(ui, 'Musikdienst');
     expect(within(eur).getByTestId('insight-amount')).toHaveTextContent('€10.99', { exact: false });
     expect(within(card(ui, 'City Gym')).queryByTestId('insight-currency')).toBeNull();
   });
@@ -100,10 +117,11 @@ describe('Insights (mobile)', () => {
     const dash = JSON.stringify(buildDashboard(e));
     const ui = await show();
     expect(ui.getByTestId('insights-dismiss-note')).toHaveTextContent('doesn’t delete any transaction or change any figure', { exact: false });
+    await moreOf(ui, 'City Gym');
     await act(async () => { fireEvent.press(ui.getByLabelText('Dismiss insight: City Gym')); });
     expect(ui.queryByText('City Gym')).toBeNull();
     expect(ui.getByTestId('insights-restore')).toHaveTextContent('Show 1 dismissed', { exact: false });
-    for (const p of ['Musikdienst', 'Lunch Club', 'Mobile Carrier']) await act(async () => { fireEvent.press(ui.getByLabelText(`Dismiss insight: ${p}`)); });
+    for (const p of ['Musikdienst', 'Lunch Club', 'Mobile Carrier']) { await moreOf(ui, p); await act(async () => { fireEvent.press(ui.getByLabelText(`Dismiss insight: ${p}`)); }); }
     expect(ui.getByTestId('insights-all-dismissed')).toBeTruthy();
     await act(async () => { fireEvent.press(ui.getByTestId('insights-restore')); });
     expect(ui.getAllByTestId('insight')).toHaveLength(4);
@@ -114,6 +132,7 @@ describe('Insights (mobile)', () => {
 
   it('a new session starts with nothing dismissed', async () => {
     const ui = await show();
+    await moreOf(ui, 'City Gym');
     await act(async () => { fireEvent.press(ui.getByLabelText('Dismiss insight: City Gym')); });
     expect(ui.queryByText('City Gym')).toBeNull();
     // e.g. Clarity locks and unlocks: the provider (and its in-memory set) is replaced
@@ -125,7 +144,7 @@ describe('Insights (mobile)', () => {
   it('empty states: sample data alone (nothing new) and no history', async () => {
     mockData = buildDemoWorkspace(INSIGHTS_TODAY, INSIGHTS_NOW);
     const ui = await show();
-    expect(ui.getByTestId('insights-none')).toHaveTextContent('No repeated payments found', { exact: false });
+    expect(ui.getByTestId('insights-none')).toHaveTextContent('No repeated payments found, apart from 4 already in your schedule');
     mockData = { ...mockData, transactions: [] };
     await ui.rerender(<InsightsProvider key="2"><Insights /></InsightsProvider>);
     await settle();

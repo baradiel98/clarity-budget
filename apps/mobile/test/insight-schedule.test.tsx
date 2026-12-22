@@ -110,6 +110,7 @@ describe('Insights › Add to Planning (mobile)', () => {
   it('every field editable; the user chooses the account when payments came from two; Save adds exactly one item, transactions untouched; the payee is then counted as scheduled', async () => {
     const tx = JSON.stringify(mockStore.data.transactions);
     const ui = await app();
+    await press(ui, ui.getByTestId('insights-how'));
     expect(ui.queryByTestId('insights-already-scheduled')).toBeNull(); // no payee is scheduled yet
     await addToPlanning(ui, 'Cleaner');
     // no account guessed: saving without one is refused, nothing saved
@@ -130,6 +131,7 @@ describe('Insights › Add to Planning (mobile)', () => {
     expect(ui.getByText(SCHEDULE_PROPOSAL_UI.saved('Cleaner'))).toBeTruthy();
     await shown(ui);
     expect(card(ui, 'Cleaner')).toBeUndefined();
+    await press(ui, ui.getByTestId('insights-how'));
     expect(ui.getByTestId('insights-already-scheduled')).toBeTruthy(); // now counted as scheduled
     ui.unmount();
   });

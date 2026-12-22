@@ -385,3 +385,9 @@ This replaces every earlier step that expects a blue top, a blue or white Safe t
 6. VoiceOver or TalkBack: the sun is "Projected balance by day", adjustable; swiping up or down moves one day and reads its balance.
 7. Largest text size, and Spanish: no amount is cut on Home or Budget.
 8. An older phone: scrolling and swiping the sun stay smooth; note the model if not.
+
+## Phase 28: Insights (NOT RUN on a device)
+
+1. More › Insights with sample data: each empty section is one line; "How this is compared" opens and closes.
+2. With findings: each shows one sentence; "More" opens the figures and payments and becomes "Less".
+3. With VoiceOver or TalkBack: "More about [name]" is read, with expanded or collapsed. Dismiss, then Undo.
