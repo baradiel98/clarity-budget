@@ -109,7 +109,7 @@ test.describe('Phase 10A type foundation', () => {
   test('Reports: the six-month total row reads as a total (16 px), not as a small group label', async ({ page }) => {
     await sample(page, 1440);
     await go(page, '/reports');
-    const total = page.locator('tr.group.total td').first();
+    const total = page.getByTestId('report-total').locator('b').first(); // Phase 26: rows instead of a table
     await expect(total).toHaveText('Total, 6 months');
     expect(await total.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(16);
   });

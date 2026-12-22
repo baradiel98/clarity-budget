@@ -133,27 +133,28 @@ Gastos ${formatCents(p.spendingCents, cur)}`)}>
             </section>
 
             <section className="card flush" aria-labelledby="r-tbl">
-              <div style={{ padding: '22px 0 8px' }}><h2 className="card-title" id="r-tbl">{tr('Month by month', 'Mes a mes')}</h2></div>
-              <div className="table-wrap">
-                <table className="data" data-testid="report-table">
-                  <thead><tr><th>{tr('Month', 'Mes')}</th><th className="right">{tr('Income', 'Ingresos')}</th><th className="right">{tr('Spending', 'Gastos')}</th><th className="right">{tr('Net', 'Neto')}</th></tr></thead>
-                  <tbody>
-                    {[...series].reverse().map((p) => (
-                      <tr key={p.month} aria-selected={p.month === sel} onClick={() => setPicked(p.month)} style={{ cursor: 'pointer' }}>
-                        <td>{formatMonthYear(`${p.month}-01`)}{p.month === today.slice(0, 7) ? <span className="faint"> {tr('· so far', '· hasta ahora')}</span> : ''}</td>
-                        <td className="right num">{p.count ? <Money cents={p.incomeCents} currency={cur} /> : <span className="faint">{tr('None', 'Ninguno')}</span>}</td>
-                        <td className="right num">{p.count ? <Money cents={p.spendingCents} currency={cur} /> : <span className="faint">{tr('None', 'Ninguno')}</span>}</td>
-                        <td className={`right num ${p.netCents < 0 ? 'neg' : ''}`} style={{ fontWeight: 600 }}>{p.count ? <Money cents={p.netCents} currency={cur} sign="always" /> : <span className="faint">{tr('None', 'Ninguno')}</span>}</td>
-                      </tr>
-                    ))}
-                    <tr className="group total">
-                      <td>{tr(`Total, ${span} months`, `Total, ${span} meses`)}</td>
-                      <td className="right num"><Money cents={totals.incomeCents} currency={cur} /></td>
-                      <td className="right num"><Money cents={totals.spendingCents} currency={cur} /></td>
-                      <td className="right num"><Money cents={totals.netCents} currency={cur} sign="always" /></td>
-                    </tr>
-                  </tbody>
-                </table>
+              <h2 className="card-title mbm-title" id="r-tbl">{tr('Month by month', 'Mes a mes')}</h2>
+              {/* each month's net, its income and spending under it, as in the phone app: four columns did not fit this card */}
+              <div className="mbm" data-testid="report-table">
+                {[...series].reverse().map((p) => {
+                  const name = formatMonthYear(`${p.month}-01`);
+                  const so = p.month === today.slice(0, 7) ? tr(' · so far', ' · hasta ahora') : '';
+                  return (
+                    <button key={p.month} className="mbm-row" aria-pressed={p.month === sel} onClick={() => setPicked(p.month)} data-testid={`report-row-${p.month}`}
+                      aria-label={p.count
+                        ? tr(`${name}${so}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}, net ${formatCents(p.netCents, cur, { sign: 'always' })}`, `${name}${so}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}, neto ${formatCents(p.netCents, cur, { sign: 'always' })}`)
+                        : tr(`${name}${so}: nothing recorded`, `${name}${so}: nada registrado`)}>
+                      <span>{name}<span className="faint">{so}</span></span>
+                      {p.count ? <b className={`num ${p.netCents < 0 ? 'neg' : ''}`}><Money cents={p.netCents} currency={cur} sign="always" /></b> : <span className="faint">{tr('None', 'Ninguno')}</span>}
+                      {p.count > 0 && <small><InOut income={p.incomeCents} spending={p.spendingCents} currency={cur} /></small>}
+                    </button>
+                  );
+                })}
+                <div className="mbm-row mbm-total" data-testid="report-total">
+                  <b>{tr(`Total, ${span} months`, `Total, ${span} meses`)}</b>
+                  <b className={`num ${totals.netCents < 0 ? 'neg' : ''}`}><Money cents={totals.netCents} currency={cur} sign="always" /></b>
+                  <small><InOut income={totals.incomeCents} spending={totals.spendingCents} currency={cur} /></small>
+                </div>
               </div>
             </section>
           </div>
@@ -184,4 +185,9 @@ function Gauge({ kind, label, cents, base, currency, testId }: { kind: 'in' | 'o
       <b className={`num g-amt ${kind === 'neg' ? 'neg' : ''}`} data-testid={testId}><Money cents={cents} currency={currency} sign={kind === 'net' || kind === 'neg' ? 'always' : 'auto'} /></b>
     </div>
   );
+}
+
+/** "Income $1,860.00 · Spending $1,723.73", breaking only between the two. */
+function InOut({ income, spending, currency }: { income: number; spending: number; currency: string }) {
+  return <><span className="nowrap">{tr('Income', 'Ingresos')} <Money cents={income} currency={currency} /> ·</span> <span className="nowrap">{tr('Spending', 'Gastos')} <Money cents={spending} currency={currency} /></span></>;
 }

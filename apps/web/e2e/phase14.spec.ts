@@ -36,7 +36,7 @@ for (const width of [390, 1280]) {
   });
 }
 
-test('Transactions and Reports › month and total rows are real table rows on desktop (not squeezed into the first column)', async ({ page }) => {
+test('Transactions and Reports › month and total rows span their list on desktop (not squeezed into the first column)', async ({ page }) => {
   await sample(page, 1440);
   await go(page, '/transactions');
   // Phase 23: months have their own row only when the period spans several (this month is named above the list)
@@ -50,7 +50,11 @@ test('Transactions and Reports › month and total rows are real table rows on d
   expect(Math.abs(label.x - dateHead.x)).toBeLessThanOrEqual(2);
   expect((await month.boundingBox())!.height).toBeLessThan(48);
   await go(page, '/reports');
-  const total = page.locator('table.data tr.group.total').first();
+  // Phase 26: Reports' months are rows, not a table; the total still spans the same full width as the months, on two lines
+  const total = page.getByTestId('report-total');
   await expect(total).toContainText('Total,');
-  expect(await total.evaluate((e) => getComputedStyle(e).display)).toBe('table-row');
+  const [t, m] = [(await total.boundingBox())!, (await page.getByTestId('report-row-2026-10').boundingBox())!];
+  expect(Math.abs(t.x - m.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(t.width - m.width)).toBeLessThanOrEqual(1);
+  expect(t.height).toBeLessThan(72);
 });

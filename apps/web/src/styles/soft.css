@@ -93,3 +93,20 @@ html:root body .main .plan-more { display: flex; align-items: center; width: 100
   html:root body .main .plan-grid .card, html:root body .main .plan-grid .stack { margin-bottom: 0; }
   html:root body .main .card:has(> .plan-more:last-child):not(:is(.card, .tile) *) { padding-bottom: 6px !important; }
 }
+
+/* ── tables inside an unpadded card: timeline.css drops the outer columns' side padding, so the card gives the inset ── */
+html:root body .main .card.flush > .table-wrap { padding: 0 18px; }
+.nowrap { white-space: nowrap; }
+/* Reports: month by month */
+html:root body .main .mbm-title { margin: 0; padding: 18px 18px 6px; }
+.mbm { padding: 0 18px 8px; }
+.mbm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; box-sizing: border-box; width: calc(100% + 20px); min-height: 60px; margin: 0 -10px; padding: 10px; border: 0; border-top: 1px solid var(--c-border); background: none; color: var(--c-text); font: inherit; font-size: 16px; line-height: 22px; text-align: left; }
+button.mbm-row { cursor: pointer; }
+.mbm-row:first-child { border-top-color: transparent; }
+.mbm-row > small { grid-column: 1 / -1; font-size: 14px; line-height: 20px; color: var(--c-text-secondary); }
+.mbm-row > .num { font-weight: 600; }
+.mbm-row[aria-pressed='true'] { background: var(--c-surface-muted); border-radius: 12px; font-weight: 600; }
+.mbm-row[aria-pressed='true'] > small { font-weight: 400; }
+.mbm-row:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; border-radius: 12px; }
+.mbm-total { border-top-color: var(--c-border-strong); }
+@media (max-width: 760px) { html:root body .main .mbm-title { padding: 14px 14px 4px; } .mbm { padding: 0 14px 6px; } html:root body .main .card.flush > .table-wrap { padding: 0 14px; } }

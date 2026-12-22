@@ -78,10 +78,10 @@ test.describe('USD and EUR accounts in one workspace', () => {
     await expect(cats.getByTestId('report-category').first()).toHaveAttribute('aria-label', 'Groceries: $160.00 (purchases $180.00, refunds $20.00), 71% of purchases. View transactions.');
     await expect(page.getByTestId('report-reconcile')).toHaveText('Purchases $255.00 − refunds $20.00 = spending $235.00');
     // 6 months: income 1,000 + 2,000 = 3,000.00; spending 80 + 235 = 315.00; net +2,685.00
-    const table = page.getByTestId('report-table');
-    await expect(table.locator('tfoot, tr').last()).toContainText('$3,000.00');
-    await expect(table.locator('tfoot, tr').last()).toContainText('$315.00');
-    await expect(table.locator('tfoot, tr').last()).toContainText('+$2,685.00');
+    const total = page.getByTestId('report-table').getByTestId('report-total');
+    await expect(total).toContainText('$3,000.00');
+    await expect(total).toContainText('$315.00');
+    await expect(total).toContainText('+$2,685.00');
     await page.getByTestId('bar-2026-10').click();
     await expect(page.getByTestId('report-net')).toHaveText('+$920.00');
   });

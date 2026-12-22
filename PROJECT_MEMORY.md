@@ -2098,6 +2098,16 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Open question]** Permanent app ID before any store upload (now `app.clarity.budget.dev`). Apple's encryption answer is the
   owner's to give.
 
+## Phase 26 (2026-12-22): Reports › Month by month (web)
+- **Owner report:** "The month to month area in reports look off." Confirmed on the live site: Net cut off on phones and at
+  1280 px, text on the card's edge, months wrapping. Figures were right; no calculation changed.
+- **[Implementation]** The web now uses the phone app's rows at every width (net on the right, income and spending under the
+  month); each month is a real button. The table is gone. Import's two tables, which had the same edge problem, are inset.
+- **[Mistake, fixed]** Phase 23's rule dropping the outer columns' side padding also hit tables inside unpadded cards
+  (`.card.flush`), and Phase 24 made those cards visible boxes. After a global table or card rule, look at every table, and
+  test that content stays inside its card (page-level sideways-scroll checks miss a table that scrolls inside its card).
+- **[Owner preference]** Wants a notification when longer work finishes.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**
