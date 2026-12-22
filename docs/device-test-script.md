@@ -401,3 +401,15 @@ This replaces every earlier step that expects a blue top, a blue or white Safe t
 | 29c | Reports, first chart, at the usual and the largest text size | Two bars per started week, amounts beside them, nothing cut; VoiceOver reads a week as one sentence |
 | 29d | Budget, Where it went: Planned, Spent, Left; open "more categories" | A category keeps its colour; amounts line up; the ring sweeps in once |
 | 29e | Reduce Motion on, repeat 29c and 29d | Both charts are drawn at once |
+
+## Phase 11B: backups, two tabs, import and Home Screen (NOT RUN on a device)
+Use a test vault only. Run in Safari, then again from the Home Screen icon.
+1. Settings → Backup & export → Download backup. "Check that you have the file" appears and Last backup does not change yet.
+2. Look for the `.claritybackup` file in the Files app. Found: I have the file, and Last backup shows the time. Not found: It didn’t save,
+   and nothing is recorded.
+3. Restore a backup → Choose backup file: can the file be picked (not greyed out)? Restore it and compare Safe to Spend.
+4. Safari, two tabs, both unlocked: add an expense in one. The other shows the new Safe to Spend when you return to it.
+5. The same with Add Transaction half filled in the second tab: the out-of-date message shows and the typing stays.
+6. Import Statement with a CSV file: it reads, reviews and imports.
+7. Privacy Center → On iPhone: follow the three steps. Does the Home Screen app open empty, or with the Safari data? Write down which.
+8. Leave the app in the background for an hour, return, add a transaction, close the app fully and reopen: is it still there?

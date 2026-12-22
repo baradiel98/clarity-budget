@@ -27,3 +27,4 @@ self.onmessage = (e: MessageEvent<Msg & { locale?: Locale }>) => {
     self.postMessage({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr('Could not read this file.', 'No se pudo leer este archivo.') });
   }
 };
+self.postMessage({ id: 0, ok: true }); // Phase 11B: loaded (see ImportClient)

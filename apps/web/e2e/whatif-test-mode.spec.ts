@@ -3,7 +3,8 @@ import { addExpense, TODAY, toTransactions } from './helpers';
 
 /**
  * Phase 5B.2: What-if with two tabs on the same stored workspace (the test-mode build, which keeps a real IndexedDB
- * vault). A tab learns of another tab's change when it next tries to save (Phase 4A.5.14: refused, then refreshed).
+ * vault). A tab with a form open learns of another tab's change when it tries to save (Phase 4A.5.14: refused, then
+ * refreshed); without one it is refreshed at once (Phase 11B, phase11b.spec.ts).
  * When that refresh happens, What-if recalculates from the refreshed real data; its own changes were never saved.
  */
 test('two tabs: after the refresh, What-if is recalculated from the latest real data; nothing hypothetical is stored', async ({ context }) => {
@@ -17,11 +18,11 @@ test('two tabs: after the refresh, What-if is recalculated from the latest real 
   await b.getByTestId('whatif-label').fill('Tab B what-if');
   await b.getByTestId('whatif-save').click();
   const before = await b.getByTestId('whatif-row-sts').getByTestId('before').textContent();
-  await addExpense(a, '12.34', 'Tab A Bakery'); // a real change in the other tab
-  // tab B tries a real save: refused as out of date, and refreshed with the latest data
+  // tab B tries a real save, started before the other tab's change: refused as out of date, and refreshed
   await b.keyboard.press('n');
   await b.getByTestId('amount').fill('1.00');
   await b.getByTestId('merchant').fill('Tab B Cafe');
+  await addExpense(a, '12.34', 'Tab A Bakery'); // a real change in the other tab
   await b.getByTestId('save-tx').click();
   await expect(b.getByTestId('form-error')).toContainText('changed in another tab or window');
   await b.keyboard.press('Escape');

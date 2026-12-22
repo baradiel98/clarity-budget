@@ -31,6 +31,11 @@ interface Session {
   phase: Phase;
   /** Phase 9G: a lock is waiting for a save or key operation in progress; the workspace is not shown meanwhile. */
   locking: boolean;
+  /** Phase 11B: another tab saved something this tab is not showing yet, because a form here is still open. */
+  behind: boolean;
+  /** Phase 11B: show it now. Bumps `shown`, which closes every form filled in from the older data. */
+  showLatest(): Promise<void>;
+  shown: number;
   /** Phase 9I: shown on the welcome screen after the workspace was deleted or replaced in another tab. */
   notice: string | null;
   /** "Remember this device" status for this browser (no key material). */
@@ -86,7 +91,7 @@ export const ERASE_ALREADY_DELETED = () => tr('Nothing was erased here: the data
  * name the workspace (vault id, generation, a non-secret fingerprint of the key slots); never keys, secrets or data.
  * The storage checks are what protect the data; a message only lets another tab leave the screen sooner.
  */
-type WorkspaceMessage = { v: 1; kind: 'key-slots' | 'replaced' | 'deleted' } & WorkspaceRef;
+type WorkspaceMessage = { v: 1; kind: 'key-slots' | 'replaced' | 'deleted' | 'saved' } & WorkspaceRef; // 'saved': Phase 11B, ignored by older versions
 const CHANNEL = `clarity-workspace:${TEST_MODE ? TEST_DB : 'clarity'}`;
 function openChannel(): BroadcastChannel | null {
   try {
@@ -97,7 +102,7 @@ function openChannel(): BroadcastChannel | null {
 }
 function isWorkspaceMessage(m: unknown): m is WorkspaceMessage {
   const x = m as Partial<WorkspaceMessage> | null;
-  return !!x && x.v === 1 && (x.kind === 'key-slots' || x.kind === 'replaced' || x.kind === 'deleted') && typeof x.vaultId === 'string' && typeof x.generation === 'string' && typeof x.slots === 'string';
+  return !!x && x.v === 1 && (x.kind === 'key-slots' || x.kind === 'replaced' || x.kind === 'deleted' || x.kind === 'saved') && typeof x.vaultId === 'string' && typeof x.generation === 'string' && typeof x.slots === 'string';
 }
 /** Does a message describe the workspace (and, for key slots, the exact slots) this store holds? */
 function messageMatches(m: WorkspaceMessage, ref: WorkspaceRef): boolean {
@@ -113,6 +118,17 @@ async function storedRef(adapter: DexieAdapter): Promise<WorkspaceRef | null> {
     return null;
   }
 }
+
+/**
+ * Phase 11B: is something on screen that was filled in from the data this tab holds? A dialog, a page that says so
+ * (`data-draft`), or a field being typed in. Its save must be judged against that data, so the data stays until it is done.
+ */
+function workInProgress(): boolean {
+  return !!document.querySelector('[role="dialog"], [data-draft]') || !!document.activeElement?.matches('input, textarea, select');
+}
+/** Phase 11B: how often a visible tab looks for another tab's changes itself (messages and focus are the fast paths). */
+const RECHECK_MS = 15_000;
+const RECHECK_BEHIND_MS = 500;
 
 /** Tells the startup safety net (public/boot.js) that the app started. */
 function markReady() {
@@ -147,6 +163,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [lockingFor, setLockingFor] = useState<WorkspaceStore | null>(null);
   const locking = phase.kind === 'ready' && lockingFor === phase.store;
   const [notice, setNotice] = useState<string | null>(null);
+  const [behind, setBehind] = useState(false);
+  const [shown, setShown] = useState(0);
   const today = useToday();
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -276,9 +294,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (phase.kind !== 'ready' || phase.demo) return;
     return phase.store.onWorkspaceEvent((e) => {
       if (e.type === 'invalidated') lock('elsewhere');
+      else if (e.type === 'saved') post('saved', phase.store.workspaceRef);
       else post('key-slots', e.before);
     });
   }, [phase, lock, post]);
+
+  /**
+   * Phase 11B: is this still the same workspace (Phase 9I: if not, the store locks itself), and is it the newest data? If
+   * another tab saved, load it, or say so while a form is open. Storage decides; a message only makes the check sooner.
+   */
+  const recheck = useCallback(async (mayReplace: () => boolean = () => !workInProgress()) => {
+    const p = phaseRef.current;
+    if (p.kind !== 'ready' || p.demo || (await p.store.revalidate())) return;
+    try {
+      const r = await p.store.refreshIfChanged(mayReplace);
+      if (phaseRef.current.kind === 'ready' && phaseRef.current.store === p.store) setBehind(r === 'held');
+    } catch {
+      /* locked meanwhile, or storage can't be read right now: checked again on the next message, focus or interval */
+    }
+  }, []);
+  useEffect(() => {
+    if (phase.kind !== 'ready' || phase.demo) return setBehind(false);
+    const id = setInterval(() => { if (document.visibilityState !== 'hidden') void recheck(); }, behind ? RECHECK_BEHIND_MS : RECHECK_MS);
+    return () => clearInterval(id);
+  }, [phase, behind, recheck]);
 
   // Phase 9I: messages from other tabs (early warning only), and a fresh check whenever this tab is shown or resumed, so a
   // tab that was frozen or missed a message still finds out before showing anything for long.
@@ -289,26 +328,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       ch.onmessage = (ev: MessageEvent) => {
         const p = phaseRef.current;
         if (!isWorkspaceMessage(ev.data) || p.kind !== 'ready' || p.demo) return;
-        if (messageMatches(ev.data, p.store.workspaceRef)) lock('elsewhere');
+        if (!messageMatches(ev.data, p.store.workspaceRef)) return;
+        if (ev.data.kind === 'saved') void recheck();
+        else lock('elsewhere');
       };
     }
-    const recheck = () => {
-      const p = phaseRef.current;
-      if (p.kind === 'ready' && !p.demo && document.visibilityState !== 'hidden') void p.store.revalidate();
-    };
-    document.addEventListener('visibilitychange', recheck);
-    document.addEventListener('resume', recheck);
-    window.addEventListener('focus', recheck);
-    window.addEventListener('pageshow', recheck);
+    const onShown = () => { if (document.visibilityState !== 'hidden') void recheck(); };
+    document.addEventListener('visibilitychange', onShown);
+    document.addEventListener('resume', onShown);
+    window.addEventListener('focus', onShown);
+    window.addEventListener('pageshow', onShown);
     return () => {
       ch?.close();
       channel.current = null;
-      document.removeEventListener('visibilitychange', recheck);
-      document.removeEventListener('resume', recheck);
-      window.removeEventListener('focus', recheck);
-      window.removeEventListener('pageshow', recheck);
+      document.removeEventListener('visibilitychange', onShown);
+      document.removeEventListener('resume', onShown);
+      window.removeEventListener('focus', onShown);
+      window.removeEventListener('pageshow', onShown);
     };
-  }, [lock]);
+  }, [lock, recheck]);
 
   // Auto-lock after inactivity, including while the tab is hidden.
   const lastActive = useRef(Date.now());
@@ -334,6 +372,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       phase,
       locking,
+      behind,
+      shown,
+      async showLatest() {
+        setShown((n) => n + 1); // the open forms go first: none may be saved on top of data it was not filled in from
+        await recheck(() => true);
+      },
       notice,
       trust,
       async forgetDevice() {
@@ -496,7 +540,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return 'deleted';
       },
     }),
-    [phase, locking, notice, trust, passkey, today, lock, startup, pendingRecoveryKey, introActive, post],
+    [phase, locking, behind, shown, recheck, notice, trust, passkey, today, lock, startup, pendingRecoveryKey, introActive, post],
   );
 
   return (

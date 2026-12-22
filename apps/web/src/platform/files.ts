@@ -1,5 +1,8 @@
-/** Save a file locally (no network). */
-export function downloadText(fileName: string, text: string, mime: string) {
+/**
+ * Ask the browser to save a file locally (no network). A page is never told whether the file was saved, blocked or
+ * cancelled, so returning normally means "asked", not "saved". `keepMs`: how long the browser may take to pick it up.
+ */
+export function downloadText(fileName: string, text: string, mime: string, keepMs = 1000) {
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -9,8 +12,11 @@ export function downloadText(fileName: string, text: string, mime: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), keepMs);
 }
+
+/** Phase 11B: false = this browser would open the file in place of Clarity instead of downloading it. */
+export const canDownload = () => 'download' in HTMLAnchorElement.prototype;
 
 export function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {

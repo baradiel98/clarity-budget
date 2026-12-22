@@ -77,6 +77,17 @@ export function PrivacyCenter() {
                 )}
               </div>
             )}
+            {!isStandalone() && (
+              <div className="callout" style={{ marginTop: 8 }} data-testid="iphone-install">
+                <strong>{tr('On iPhone', 'En iPhone')}</strong>
+                <ol style={{ margin: '4px 0 8px', paddingLeft: 20 }}>
+                  <li>{tr('Open Clarity in Safari.', 'Abre Clarity en Safari.')}</li>
+                  <li>{tr('Tap Share, then Add to Home Screen.', 'Toca Compartir y luego Agregar a inicio.')}</li>
+                  <li>{tr('Open Clarity from its new icon.', 'Abre Clarity desde su nuevo ícono.')}</li>
+                </ol>
+                {tr('Safari and the Home Screen app may keep separate data. Adding the app doesn’t move your data. Before you switch, check that Clarity opens here and that you have your backup file; then restore it in the app.', 'Safari y la app de la pantalla de inicio pueden guardar datos por separado. Agregar la app no traslada tus datos. Antes de cambiar, comprueba que Clarity se abre aquí y que tienes el archivo de tu copia de seguridad; luego restáuralo en la app.')}
+              </div>
+            )}
             <div className="kv"><span>{tr('Last encrypted backup', 'Última copia de seguridad cifrada')}</span><span className="t-footnote">{data.settings.lastBackupAt ? new Date(data.settings.lastBackupAt).toLocaleDateString() : tr('Never', 'Nunca')}</span></div>
           </div>
           <div className="card">

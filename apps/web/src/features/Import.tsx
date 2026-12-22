@@ -7,13 +7,14 @@ import {
 import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCCURRENCE_WEAK_HINT, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type ColumnMapping, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { sha256Hex } from '../platform/files';
+import { reloadIntoUpdate } from '../platform/update';
 import { useData, useRun, useSession } from '../state/session';
 import { Field } from '../ui/Field';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 import { AccountSelect, CategorySelect } from './AddTransaction';
-import { ImportClient, type Analysis } from './importClient';
+import { ImportClient, ReaderUnavailableError, type Analysis } from './importClient';
 import { Spinner } from '../ui/Spinner';
 
 type Stage = 'choose' | 'map' | 'review' | 'done';
@@ -53,6 +54,9 @@ export function ImportPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [applyAdj, setApplyAdj] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Phase 11B: the file being read when the statement reader turned out to be unavailable, for Try again. */
+  const [unread, setUnread] = useState<File | null>(null);
+  const picked = useRef<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [result, setResult] = useState<{ batchId: string; count: number } | null>(null);
@@ -60,8 +64,20 @@ export function ImportPage() {
 
   const account = data.accounts.find((a) => a.id === accountId);
 
+  const onFailure = (e: unknown) => {
+    if (!(e instanceof ReaderUnavailableError)) return setError((e as Error).message);
+    // the reader held the statement, so reading starts over; nothing has been saved at this point
+    setStage('choose');
+    setPreview(null);
+    setAnalysis(null);
+    setUnread(picked.current);
+  };
+
   const onFile = async (f: File) => {
     setError(null);
+    setUnread(null);
+    picked.current = f;
+    if (client.current!.unavailable) client.current = new ImportClient();
     const head = await f.slice(0, 4096).text();
     const check = checkImportFile(f.name, f.size, head);
     if (!check.ok) return setError(check.reason);
@@ -97,7 +113,7 @@ export function ImportPage() {
       }
       setStage('map');
     } catch (e) {
-      setError((e as Error).message);
+      onFailure(e);
     } finally {
       setBusy(false);
     }
@@ -117,7 +133,7 @@ export function ImportPage() {
       setRows(p.candidates.map((c) => ({ ...c, editKind: c.looksLikeTransfer ? 'transfer' : c.kind, editCategory: c.categoryId, otherAccountId: c.suggestedOtherAccountId ?? '', linkOccurrence: !!c.occurrenceMatch?.strong, matchChoice: null })));
       setStage('review');
     } catch (e) {
-      setError((e as Error).message);
+      onFailure(e);
     } finally {
       setBusy(false);
     }
@@ -197,7 +213,7 @@ export function ImportPage() {
   );
 
   return (
-    <div>
+    <div data-draft={busy || stage === 'map' || stage === 'review' || undefined}>
       <div className="page-head">
         <div>
           <h1>{TERMS.importStatement}</h1>
@@ -214,6 +230,16 @@ export function ImportPage() {
       </ol>
 
       {error && <div className="callout neg" role="alert" style={{ marginBottom: 16 }}>{error}</div>}
+      {unread && (
+        <div className="callout warn" role="alert" style={{ marginBottom: 16 }} data-testid="import-reader-problem">
+          <strong>{tr('Clarity couldn’t open its statement reader. Nothing was imported.', 'Clarity no pudo abrir su lector de estados de cuenta. No se importó nada.')}</strong>
+          <p style={{ margin: '4px 0 10px' }}>{tr('This can happen after Clarity is updated in another tab, or without a connection. Reload Clarity, unlock it, then choose the file again. Transactions you already saved are not affected.', 'Puede pasar después de actualizar Clarity en otra pestaña, o sin conexión. Recarga Clarity, desbloquéalo y vuelve a elegir el archivo. Los movimientos que ya guardaste no se ven afectados.')}</p>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <button className="btn btn-primary btn-sm" onClick={() => void reloadIntoUpdate()}>{tr('Reload Clarity', 'Recargar Clarity')}</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => void onFile(unread)}>{tr('Try again', 'Intentar de nuevo')}</button>
+          </div>
+        </div>
+      )}
 
       {stage === 'choose' && (
         <div className="card stack">

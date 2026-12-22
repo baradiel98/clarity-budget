@@ -107,7 +107,7 @@ export function CapturePage() {
   };
 
   return (
-    <div className="capture">
+    <div data-draft={st.drafts.length > 0 || undefined} className="capture">
       <div className="page-head">
         <div>
           <h1>{tr('Clarity Capture', 'Clarity Capture')}</h1>

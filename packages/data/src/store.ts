@@ -16,7 +16,14 @@ const SCHEMA_ID = 'schema';
 export type Unlock = { passphrase: string } | { recoveryKey: string } | { masterKey: Uint8Array };
 
 /** Phase 9I: told to the session: this store no longer matches storage and is locking itself (save-safe). */
-export type WorkspaceEvent = { type: 'invalidated'; change: WorkspaceChange } | { type: 'key-slots-changed'; before: WorkspaceRef };
+export type WorkspaceEvent = { type: 'invalidated'; change: WorkspaceChange } | { type: 'key-slots-changed'; before: WorkspaceRef } | { type: 'saved' };
+
+/** Phase 11B: a backup that was made but not yet known to be kept (see `makeBackupFile`). No secrets. */
+export interface BackupReceipt {
+  madeAt: number;
+  /** `txSinceBackup` in the backed-up data: changes counted after it stay counted. */
+  changes: number;
+}
 
 /** Phase 9I: which workspace and key slots a store holds, for matching cross-tab messages. No secrets. */
 export interface WorkspaceRef {
@@ -310,6 +317,7 @@ export class WorkspaceStore {
     }
     this.revision = next;
     this._data = after;
+    for (const fn of this.workspaceListeners) fn({ type: 'saved' }); // Phase 11B: the session tells other tabs
     if (opts.undoLabel) {
       this.undoStack.push({ label: opts.undoLabel, ops: inverseOps(before, ops) });
       if (this.undoStack.length > 20) this.undoStack.shift();
@@ -441,6 +449,36 @@ export class WorkspaceStore {
   }
 
   /**
+   * Phase 11B: makes an encrypted backup of what storage holds now (also when another tab saved last) and records
+   * nothing: a web page can't see whether the file was kept. `confirmBackup` records it once the person has the file.
+   * Every record is opened first, so an unreadable or newer-format workspace is an error here, not at restore.
+   */
+  makeBackupFile(platform: BackupFile['appPlatform'], now = Date.now()): Promise<{ text: string; receipt: BackupReceipt }> {
+    return this.serialize(async () => {
+      await this.assertSameWorkspace(); // these key slots with another workspace's rows could never be restored
+      const rows = await this.adapter.loadRows();
+      await this.assertSameWorkspace();
+      const { settings } = await decryptAll(this.provider, this.mk, this.meta.vaultId, rows);
+      return { text: serializeBackup(makeBackup(this.meta, rows, SCHEMA_VERSION, now, platform)), receipt: { madeAt: now, changes: settings.txSinceBackup } };
+    });
+  }
+
+  /** Phase 11B: the person has the file: record its date. Never replaces a newer backup's date. */
+  confirmBackup(receipt: BackupReceipt, now = Date.now()): Promise<void> {
+    return this.serialize(async () => {
+      for (let tries = 1; ; tries++) {
+        const s = this._data.settings;
+        if (s.lastBackupAt !== null && s.lastBackupAt >= receipt.madeAt && s.lastBackupAt <= now) return; // a date in the future (clock set back) is not a newer backup
+        try {
+          return await this.applyNow([{ t: 'put', table: 'settings', value: { ...s, lastBackupAt: receipt.madeAt, txSinceBackup: Math.max(0, s.txSinceBackup - receipt.changes), updatedAt: now } }], { now });
+        } catch (e) {
+          if (!(e instanceof StaleDataError) || tries === 3) throw e; // another tab saved: decided again on the data just loaded
+        }
+      }
+    });
+  }
+
+  /**
    * Phase 9F: waits for a write already running (none may start once the wipe begins), then deletes and locks.
    * Phase 9K: the delete is conditional, in one storage transaction: only if storage still holds this store's workspace
    * (vault id and generation). Otherwise nothing is changed, WorkspaceChangedError is thrown and the store invalidates
@@ -468,21 +506,37 @@ export class WorkspaceStore {
 
   /** Phase 4A.5.14: load the latest data from storage (e.g. after another tab changed it). Clears the undo history. */
   reload(): Promise<void> {
-    return this.serialize(() => this.reloadNow());
+    return this.serialize(async () => { await this.reloadNow(); });
+  }
+
+  /**
+   * Phase 11B: show what another tab saved. `mayReplace` is asked in the same step that would replace the data; when it
+   * says no (a form is open that was filled from the old data), the old copy and its revision stay, so a save from that
+   * form is still refused. Nothing is written and the write checks are unchanged. Clears the undo history if it loads.
+   */
+  refreshIfChanged(mayReplace: () => boolean): Promise<'current' | 'refreshed' | 'held'> {
+    return this.serialize(async () => {
+      if ((await this.adapter.loadRevision()) === this.revision) return 'current';
+      if (!mayReplace()) return 'held';
+      return (await this.reloadNow(mayReplace)) ? 'refreshed' : 'held';
+    });
   }
 
   // ─── internals ───
 
-  private async reloadNow() {
+  private async reloadNow(mayReplace: () => boolean = () => true): Promise<boolean> {
     this.assertUnlocked();
     await this.assertSameWorkspace(); // Phase 9I: never load another workspace's rows, or an empty one after a delete
     const revision = await this.adapter.loadRevision(); // before the rows (see loadRevision)
     const rows = await this.adapter.loadRows();
     await this.assertSameWorkspace(); // and still the same after reading them
-    this._data = await decryptAll(this.provider, this.mk, this.meta.vaultId, rows);
+    const data = await decryptAll(this.provider, this.mk, this.meta.vaultId, rows);
+    if (!mayReplace()) return false;
+    this._data = data;
     this.revision = revision;
     this.undoStack = [];
     this.emit();
+    return true;
   }
 
   // ─── Phase 9I: workspace identity ───

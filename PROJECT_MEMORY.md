@@ -2182,3 +2182,34 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Known limitation]** Versions up to 27bdff7 can't be fixed from the server: each device must close every Clarity tab (and the
   installed app) once more to get this fix. Later updates use the button.
 - **[Needs verification]** Safari and the installed iPhone app (tests use Chromium only).
+
+## Phase 11B (2026-12-22): four reliability defects and iPhone guidance (web)
+No change to calculations, encryption, vault/backup format, passphrase, recovery key or import rules.
+- **[Confirmed decision] A started download is not a backup.** A web page is never told whether a download was saved. `makeBackupFile`
+  records nothing; "I have the file" calls `confirmBackup`, which sets Last backup (the time the file was made) and lowers the change
+  count by what the file holds. "It didn’t save", or leaving Settings, records nothing and Home keeps reminding.
+- **Backups read storage, not the tab's copy:** the file includes other tabs' saves, every record is opened first, and a tab whose
+  workspace was replaced makes no file (its keys could not open those rows).
+- **Another tab's save is shown.** The saving tab sends a `saved` message (older versions ignore it); focus, visibility and a 15 s check
+  cover missed messages. `refreshIfChanged` loads the new data only if nothing is being filled in: no dialog, no `[data-draft]` page
+  (Import from reading to review, Capture with drafts), no focused field. Otherwise the numbers are marked out of date (`BehindBanner`).
+- **[Rule] Never load new data under an open form.** The revision would become current and the form's old values would pass the write
+  check. A new page that keeps its own copy of saved values needs `data-draft`, a dialog, or an effect that follows the saved value (as
+  Minimum cash reserve now does).
+- **Import reader:** `ImportClient` handles worker load failure and a 15 s load limit (the worker says when it has loaded; reading itself
+  has no limit). The page offers Reload Clarity or Try again. Nothing is saved before the review is committed.
+- **[Lesson] Faking a second version:** rename every script, not only the changed one. The service worker cache is keyed by name, so a
+  script that changes but keeps its name stays old. Real builds rename them (checked by changing only the worker).
+- **Tests:** `e2e/phase11b.spec.ts` (19; 18 fail on 9e06865), `packages/data/test/phase11b-backup-refresh.test.ts` (11).
+- **[Known limitation]** The phone app still records the backup before the share sheet opens (`exportBackup`), and `expo-sharing` does not
+  say whether the person cancelled. Not changed in 11B.
+- **[Needs verification]** All of it on a real iPhone (Safari and Home Screen): docs/device-test-script.md, "Phase 11B".
+- **Older two-tab tests:** `phase4a514` and `whatif` now fill tab B's form before tab A saves, and `insights-persist` turns off the message
+  and the 15 s check in tab B. Without that, tab B is already up to date and there is nothing to refuse. The refusal checks are the same.
+- **[Verified, open] Clear bar contrast, older than 11B:** `tabLabelWorstContrast` (e2e/helpers.ts) is meant to try four backdrops, but with
+  reduced motion its probe element is still in a 1 ms colour transition, so all four read as the first. A `body:has()` rule in the first
+  11B banner CSS changed that and three tests failed (4.31 light, 2.72 dark, 2.97 OLED); the rule was replaced by a class. By hand, light:
+  the current tab's name over text-coloured content is 4.31:1 (target 4.5); the other names are 5.34 or more. Dark and OLED need the same
+  calculation. Fix the helper and the bar together, with the owner's approval.
+- **[Verified, open] Late fade-in, older than 11B:** after unlocking in a freshly opened page, 9e06865 kept the page content transparent for
+  about 2.3 s before fading in (0.13 s with reduced motion). Seen in automated Chromium; cause unknown.

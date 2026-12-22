@@ -1,13 +1,13 @@
 import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, Fingerprint, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { passkeySupport } from '../platform/passkey';
-import { accountUsage, BAR_STYLE_UI, barStyleOf, LOOK_UI, lookOf, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
+import { accountUsage, BAR_STYLE_UI, barStyleOf, LOOK_UI, lookOf, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, SchemaTooNewError, WorkspaceChangedError, WorkspaceStore, type ArchivePlan, type BackupReceipt } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
 import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
 import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatShortDate, NO_SYNC_NOTICE, parseAmountInput, parseBalanceEntry, formatCents, LANGUAGE_UI, tr, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, TERMS, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type CardBalanceMode } from '@clarity/shared';
 import { useRouter } from '../lib/router';
-import { downloadText, pickFile, stamp } from '../platform/files';
+import { canDownload, downloadText, pickFile, stamp } from '../platform/files';
 import { buildId, checkForUpdate } from '../platform/update';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
@@ -48,6 +48,8 @@ export function Settings() {
   const cur = data.settings.baseCurrency;
   const [dialog, setDialog] = useState<null | { kind: 'account'; account?: Account } | { kind: 'balance'; account: Account } | { kind: 'category' } | { kind: 'passphrase' } | { kind: 'recovery'; key?: string } | { kind: 'restore' } | { kind: 'csv' } | { kind: 'delete' } | { kind: 'archive'; account: Account }>(null);
   const [reserve, setReserve] = useState(centsToDecimalString(data.settings.minReserveCents));
+  // Phase 11B: the field saves when you leave it, so it must follow the saved value (another tab may have changed it)
+  useEffect(() => setReserve(centsToDecimalString(data.settings.minReserveCents)), [data.settings.minReserveCents]);
   const language = useLanguage();
 
   useEffect(() => {
@@ -266,29 +268,74 @@ function RecoveryRow({ onShow, disabled }: { onShow: (key: string) => void; disa
   );
 }
 
+/**
+ * Phase 11B: the browser never tells a page whether a download was saved, so starting one is not a backup. The backup is
+ * recorded (date, reminder) only when the person says they have the file; otherwise nothing changes and Home keeps reminding.
+ */
 function BackupRow({ disabled }: { disabled: boolean }) {
   const data = useData();
   const { store } = useStore();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState<{ name: string; receipt: BackupReceipt } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const nothingRecorded = tr('Nothing was recorded.', 'No se registró nada.');
+  /** One step at a time; it always ends, with the result or a message. */
+  const step = async (fn: () => Promise<void>, failed: string) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await fn();
+    } catch (e) {
+      setProblem(`${failed} ${nothingRecorded} ${e instanceof WorkspaceChangedError || e instanceof SchemaTooNewError ? e.message : tr('Try again; if it keeps failing, reload Clarity.', 'Inténtalo de nuevo; si sigue fallando, recarga Clarity.')}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const make = () => step(async () => {
+    setAsked(null);
+    if (!canDownload()) return setProblem(`${tr('This browser can’t download files from Clarity.', 'Este navegador no puede descargar archivos de Clarity.')} ${nothingRecorded}`);
+    const { text, receipt } = await store.makeBackupFile('web');
+    const name = `clarity-${stamp()}${BACKUP_EXTENSION}`;
+    try {
+      downloadText(name, text, 'application/json', 60_000);
+    } catch {
+      return setProblem(`${tr('The download couldn’t start.', 'No se pudo iniciar la descarga.')} ${nothingRecorded} ${tr('Try again.', 'Inténtalo de nuevo.')}`);
+    }
+    setAsked({ name, receipt });
+  }, tr('The backup couldn’t be made.', 'No se pudo hacer la copia de seguridad.'));
+  const confirm = () => step(async () => {
+    await store.confirmBackup(asked!.receipt);
+    setAsked(null);
+    toast({ message: tr('Backup recorded', 'Copia de seguridad registrada') });
+  }, tr('The backup date couldn’t be saved.', 'No se pudo guardar la fecha de la copia.'));
   return (
-    <div className="kv">
-      <div>
-        <div style={{ fontWeight: 500 }}>{tr('Encrypted backup', 'Copia de seguridad cifrada')}</div>
-        <div className="hint">
-          {data.settings.lastBackupAt ? tr(`Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.`, `Última copia: ${new Date(data.settings.lastBackupAt).toLocaleString('es-419')}.`) : tr('No backup yet.', 'Todavía no hay copia.')} {tr('Restores on this browser, another computer, or the Clarity app on iPhone and Android, with your passphrase or recovery key.', 'Se puede restaurar en este navegador, en otra computadora o en la app Clarity para iPhone y Android, con tu frase de contraseña o tu clave de recuperación.')}
+    <>
+      <div className="kv">
+        <div>
+          <div style={{ fontWeight: 500 }}>{tr('Encrypted backup', 'Copia de seguridad cifrada')}</div>
+          <div className="hint">
+            {data.settings.lastBackupAt ? tr(`Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.`, `Última copia: ${new Date(data.settings.lastBackupAt).toLocaleString('es-419')}.`) : tr('No backup yet.', 'Todavía no hay copia.')} {tr('Restores on this browser, another computer, or the Clarity app on iPhone and Android, with your passphrase or recovery key.', 'Se puede restaurar en este navegador, en otra computadora o en la app Clarity para iPhone y Android, con tu frase de contraseña o tu clave de recuperación.')}
+          </div>
         </div>
+        <button className="btn btn-primary btn-sm" disabled={disabled || busy} data-testid="backup-btn" onClick={() => void make()} aria-busy={busy}>
+          {busy ? <Spinner /> : <Download size={14} />} {tr('Download backup', 'Descargar copia')}
+        </button>
       </div>
-      <button className="btn btn-primary btn-sm" disabled={disabled || busy} data-testid="backup-btn" onClick={async () => {
-        setBusy(true);
-        const text = await store.exportBackup('web');
-        downloadText(`clarity-${stamp()}${BACKUP_EXTENSION}`, text, 'application/json');
-        setBusy(false);
-        toast({ message: tr('Encrypted backup saved to your downloads', 'Copia de seguridad cifrada guardada en tus descargas') });
-      }} aria-busy={busy}>
-        {busy ? <Spinner /> : <Download size={14} />} {tr('Download backup', 'Descargar copia')}
-      </button>
-    </div>
+      <div role="status">
+        {asked && (
+          <div className="callout" style={{ marginBottom: 12 }} data-testid="backup-check">
+            <strong>{tr('Check that you have the file', 'Comprueba que tienes el archivo')}</strong>
+            <p style={{ margin: '4px 0 10px' }}>{tr(`Your browser was asked to download ${asked.name}. Clarity can’t see whether the file was saved, so look for it in your downloads (on iPhone, in the Files app).`, `Se pidió a tu navegador que descargara ${asked.name}. Clarity no puede ver si el archivo se guardó, así que búscalo en tus descargas (en iPhone, en la app Archivos).`)}</p>
+            <div className="row wrap" style={{ gap: 8 }}>
+              <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => void confirm()}>{tr('I have the file', 'Tengo el archivo')}</button>
+              <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { setAsked(null); setProblem(`${nothingRecorded} ${tr('Allow downloads for this site if your browser asks, then use Download backup again.', 'Permite las descargas de este sitio si tu navegador lo pide y vuelve a usar Descargar copia.')}`); }}>{tr('It didn’t save', 'No se guardó')}</button>
+            </div>
+          </div>
+        )}
+      </div>
+      {problem && <div className="callout warn" style={{ marginBottom: 12 }} role="alert" data-testid="backup-problem">{problem}</div>}
+    </>
   );
 }
 

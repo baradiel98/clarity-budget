@@ -79,6 +79,8 @@ test('two tabs: a dismissal decided in an out-of-date tab is refused, that tab s
   await open(a);
   await importPatterns(a);
   const b = await context.newPage();
+  // Phase 11B refreshes this tab by a message or its own 15 s check; without either, only the storage check protects the data
+  await b.addInitScript(() => { delete (window as unknown as { BroadcastChannel?: unknown }).BroadcastChannel; const every = window.setInterval.bind(window); window.setInterval = ((f: () => void, ms?: number) => (ms === 15_000 ? 0 : every(f, ms))) as typeof window.setInterval; });
   await open(b);
   await go(a, '/insights');
   await go(b, '/insights');

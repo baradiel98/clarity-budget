@@ -10,11 +10,12 @@ test('two tabs: a save from the out-of-date tab is refused and that tab is refre
   const open = async () => { const p = await context.newPage(); await p.clock.setFixedTime(TODAY); await p.goto('/'); await expect(p.getByTestId('safe-to-spend')).toBeVisible(); return p; };
   const a = await open();
   const b = await open();
-  // tab A adds an expense; tab B still has the data from before
-  await addExpense(a, '12.34', 'Tab A Bakery');
+  // tab A adds an expense while tab B has a form open, so tab B keeps the data from before (Phase 11B: without an open
+  // form it would already show the latest)
   await b.keyboard.press('n');
   await b.getByTestId('amount').fill('5.00');
   await b.getByTestId('merchant').fill('Tab B Cafe');
+  await addExpense(a, '12.34', 'Tab A Bakery');
   await b.getByTestId('save-tx').click();
   await expect(b.getByTestId('form-error')).toHaveText('Clarity was changed in another tab or window, so this change was not saved. The latest data is now shown; check it and try again.');
   await b.getByTestId('save-tx').click(); // trying again, now on the latest data

@@ -15,6 +15,7 @@ import './styles/daybreak.css'; // Phase 27: the sky, glass, sun and liquid tile
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
 import { UpdateBanner } from './ui/UpdateBanner';
+import { BehindBanner } from './ui/BehindBanner';
 import { initLanguage, LanguageRoot } from './state/language';
 import { installReveal } from './ui/reveal';
 
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
           <LanguageRoot>
             <App />
             <UpdateBanner />
+            <BehindBanner />
           </LanguageRoot>
         </ToastProvider>
       </SessionProvider>

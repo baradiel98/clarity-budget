@@ -111,7 +111,7 @@ function Unlocked() {
   }, [theme, darkStyle, look]);
   if (!data.settings.onboardingComplete || session.introActive || session.pendingRecoveryKey) return <Onboarding />;
   // Phase 7B: Ask Clarity's session history lives here, keyed to the open workspace: a lock, demo exit or restore unmounts it
-  return <InsightsProvider><AskProvider key={session.phase.kind === 'ready' ? workspaceKey(session.phase.store) : 'none'}><DailySnapshot /><Shell /></AskProvider></InsightsProvider>;
+  return <InsightsProvider><AskProvider key={session.phase.kind === 'ready' ? workspaceKey(session.phase.store) : 'none'}><DailySnapshot /><Shell key={session.shown} /></AskProvider></InsightsProvider>;
 }
 
 /**
