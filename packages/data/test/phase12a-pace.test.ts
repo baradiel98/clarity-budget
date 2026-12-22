@@ -1,3 +1,4 @@
+import { setLocale } from '@clarity/shared';
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '@clarity/engine';
 import { budgetPace, buildDemoWorkspace, engineInput, merchantHistory, paceWords, safeToSpendPerDay, weeklySpending, weeklyWords } from '../src';
@@ -136,5 +137,14 @@ describe('weekly words (Phase 12D)', () => {
     expect(weeklyWords({ ...w, soFarCents: 171874 - 1000 }, 'USD')).toBe('$10.00 less than October by the same day ($1,708.74 against $1,718.74).');
     expect(weeklyWords({ ...w, soFarCents: 171874 }, 'USD')).toBe('The same as October by the same day ($1,718.74).');
     expect(weeklyWords({ ...w, weeks: w.weeks.map((x) => ({ ...x, lastMonthCents: 0 })) }, 'USD')).toBeNull();
+  });
+  it('more refunds than purchases: the totals keep their minus sign, the difference has none', () => {
+    const w = weeklySpending(data, TODAY);
+    const below = { ...w, soFarCents: -5000, lastMonthSameDayCents: 100 };
+    expect(weeklyWords(below, 'USD')).toBe('$51.00 less than October by the same day (−$50.00 against $1.00).');
+    expect(weeklyWords({ ...below, soFarCents: 100, lastMonthSameDayCents: -5000 }, 'USD')).toBe('$51.00 more than October by the same day ($1.00 against −$50.00).');
+    expect(weeklyWords({ ...below, lastMonthSameDayCents: -5000 }, 'USD')).toBe('The same as October by the same day (−$50.00).');
+    setLocale('es');
+    try { expect(weeklyWords(below, 'USD')).toBe('$51.00 menos que en octubre al mismo día (−$50.00 contra $1.00).'); } finally { setLocale('en'); }
   });
 });

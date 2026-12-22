@@ -159,13 +159,14 @@ export function paceWords(p: BudgetPace, currency: string): { flag: string; unde
 export function weeklyWords(w: WeeklySpending, currency: string): string | null {
   const lastTotal = w.weeks.reduce((s, x) => s + x.lastMonthCents, 0);
   if (lastTotal === 0) return null;
-  const f = (c: number) => formatCents(Math.abs(c), currency);
+  const f = (c: number) => formatCents(c, currency); // totals keep their sign: more refunds than purchases is below zero
+  const by = formatCents(Math.abs(w.soFarCents - w.lastMonthSameDayCents), currency);
   const name = monthNameLong(w.lastMonthLabel.m);
   const diff = w.soFarCents - w.lastMonthSameDayCents;
   if (getLocale() === 'es') {
     const vsEs = `(${f(w.soFarCents)} contra ${f(w.lastMonthSameDayCents)})`;
-    return diff > 0 ? `${f(diff)} más que en ${name} al mismo día ${vsEs}.` : diff < 0 ? `${f(diff)} menos que en ${name} al mismo día ${vsEs}.` : `Lo mismo que en ${name} al mismo día (${f(w.soFarCents)}).`;
+    return diff > 0 ? `${by} más que en ${name} al mismo día ${vsEs}.` : diff < 0 ? `${by} menos que en ${name} al mismo día ${vsEs}.` : `Lo mismo que en ${name} al mismo día (${f(w.soFarCents)}).`;
   }
   const vs = `(${f(w.soFarCents)} against ${f(w.lastMonthSameDayCents)})`;
-  return diff > 0 ? `${f(diff)} more than ${name} by the same day ${vs}.` : diff < 0 ? `${f(diff)} less than ${name} by the same day ${vs}.` : `The same as ${name} by the same day (${f(w.soFarCents)}).`;
+  return diff > 0 ? `${by} more than ${name} by the same day ${vs}.` : diff < 0 ? `${by} less than ${name} by the same day ${vs}.` : `The same as ${name} by the same day (${f(w.soFarCents)}).`;
 }

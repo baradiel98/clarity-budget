@@ -2304,4 +2304,12 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
   Planning's paid list (web) and the Budget tiles (the phone refilled every tile at each tap). Call it as a plain function, with a key.
 - **[Lesson]** `overflow: hidden` keeps a child's margins inside and `visible` lets them out; the web Unfold is `flow-root` so its end is not a small jump.
 - **Tests:** `packages/data/test/{week-detail,fresh}.test.ts`, `apps/mobile/test/unfold.test.tsx` (fake clock), `apps/web/e2e/{week-card,phase31}.spec.ts` (heights read frame by frame).
-- **[Open]** Smoothness on a real phone is not checked. At 320 px in Spanish the phone's last tab name is slightly cut (was so before).
+- **[Open]** Smoothness on a real phone is not checked.
+
+## Phase 32 (2026-12-22): what the live check of 24ef17a found (web + phone, local)
+- **[Verified]** Live check: no lost, reverted or half-restored data. Four small faults, all fixed here.
+- **[Business rule]** A total in a sentence keeps its minus sign (more refunds than purchases); only a difference ("$51.00 less") is written without one (`weeklyWords`).
+- **[Implementation]** Never show the crypto layer's own words: `DecryptionError` has text in both languages, and a restore of a file with unreadable records says the backup is damaged and nothing was changed.
+- **[Lesson]** `{rows.length > 0 && <group with AnimatePresence inside>}` removes the last row without its movement. A group that can empty is itself a leaving thing: `LeavingPart` (web), `LeavingRows` of
+  groups with `gap` and `empty` (phone). "All caught up" comes after the last row has closed.
+- **[Implementation]** Under 360 pt the phone's floating tab bar is 4 pt from the screen edges with 6 pt inside its ends: its round corners cut "Reportes". Measured in the web preview only, not on a phone.

@@ -11,7 +11,7 @@ import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
-import { LeavingItem } from '../ui/Unfold';
+import { LeavingItem, LeavingPart } from '../ui/Unfold';
 import { CategorySelect } from './AddTransaction';
 
 /**
@@ -56,8 +56,8 @@ export function ToReview() {
     });
     // the row is gone: keep the keyboard where it was (the next row's Confirm), or on the title when none is left
     requestAnimationFrame(() => {
-      const btns = listRef.current?.querySelectorAll<HTMLElement>('.rv-row:not([inert]) [data-confirm]');
-      (btns?.length ? btns[Math.min(at, btns.length - 1)]! : headRef.current)?.focus();
+      const btns = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-confirm]') ?? [])].filter((b) => !b.closest('[inert]')); // not in a row or group that is closing
+      (btns.length ? btns[Math.min(at, btns.length - 1)]! : headRef.current)?.focus();
     });
   };
 
@@ -94,29 +94,30 @@ export function ToReview() {
       <div className="page-head">
         <h1 ref={headRef} tabIndex={-1}>{TO_REVIEW_UI.title}</h1>
       </div>
-      {v.count === 0 ? (
-        <div className="card empty" data-testid="review-empty">
+      {/* the last row closes up first, then "All caught up" takes its place */}
+      <AnimatePresence mode="wait" initial={false}>{v.count === 0 ? (
+        <div key="empty" className="card empty" data-testid="review-empty">
           <div className="ico"><ListChecks size={24} aria-hidden /></div>
           <div className="t-headline">{TO_REVIEW_UI.emptyTitle}</div>
           <div className="t-callout">{TO_REVIEW_UI.empty}</div>
           <div className="row" style={{ marginTop: 8 }}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button></div>
         </div>
       ) : (
-        <div ref={listRef}>
+        <LeavingPart key="list"><div ref={listRef}>
           <p className="rv-intro t-callout muted">{TO_REVIEW_UI.intro}</p>
-          {([['needs', TO_REVIEW_UI.needs, uncategorized, v.uncategorized.length], ['check', TO_REVIEW_UI.check, suggested, v.suggested.length]] as const).map(([key, title, items, total]) => items.length > 0 && (
-            <section key={key} aria-labelledby={`h-rv-${key}`} data-testid={`review-${key}`} className="rv-sec">
+          <AnimatePresence initial={false}>{([['needs', TO_REVIEW_UI.needs, uncategorized, v.uncategorized.length], ['check', TO_REVIEW_UI.check, suggested, v.suggested.length]] as const).map(([key, title, items, total]) => items.length > 0 && (
+            <LeavingPart key={key} labelledBy={`h-rv-${key}`} testId={`review-${key}`} className="rv-sec">
               <div className="g11-title"><h2 id={`h-rv-${key}`}>{title}</h2>
                 {key === 'check' && ready.length > 1
                   ? <button className="btn btn-secondary btn-sm" disabled={busy} data-testid="review-confirm-all" onClick={() => void confirm(ready)}><CheckCheck size={16} aria-hidden /> {ready.length === total ? TO_REVIEW_UI.confirmAll(total) : TO_REVIEW_UI.confirmShown(ready.length)}</button>
                   : <span className="faint num">{total}</span>}
               </div>
               <ul className="card flush rv-list"><AnimatePresence>{items.map(row)}</AnimatePresence></ul>
-            </section>
-          ))}
+            </LeavingPart>
+          ))}</AnimatePresence>
           {hidden > 0 && <div className="row" style={{ justifyContent: 'center' }}><button className="btn btn-secondary btn-sm" onClick={() => setLimit(limit + TO_REVIEW_PAGE)}>{TO_REVIEW_UI.more(Math.min(TO_REVIEW_PAGE, hidden))}</button></div>}
-        </div>
-      )}
+        </div></LeavingPart>
+      )}</AnimatePresence>
     </div>
   );
 }

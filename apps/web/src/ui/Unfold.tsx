@@ -22,6 +22,21 @@ export function Unfold({ open, children }: { open: boolean; children: ReactNode 
   );
 }
 
+/**
+ * A group that has nothing left closes up as a whole, with the row that was its last still in it (inside AnimatePresence).
+ * Without it the group would go in one frame and what is below would jump.
+ */
+export function LeavingPart({ children, ...rest }: { children: ReactNode; className?: string; testId?: string; labelledBy?: string }) {
+  const still = useReducedMotion();
+  const present = useIsPresent();
+  return (
+    <motion.div className={rest.className} data-testid={rest.testId} role={rest.labelledBy ? 'region' : undefined} aria-labelledby={rest.labelledBy} inert={!present} initial={false}
+      style={{ overflow: present ? 'visible' : 'hidden' }} exit={{ height: 0, opacity: 0, marginBottom: 0, transition: { duration: still ? 0 : 0.24, ease: EASE } }}>
+      {children}
+    </motion.div>
+  );
+}
+
 /** A list you work through (inside AnimatePresence): a row that is dealt with closes up; while it does, nothing in it can be reached. */
 export function LeavingItem({ children, className, testId }: { children: ReactNode; className: string; testId: string }) {
   const still = useReducedMotion();

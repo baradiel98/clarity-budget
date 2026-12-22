@@ -16,7 +16,7 @@ import { Group } from '../src/ui/Group';
 import { Money } from '../src/ui/Money';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
-import { useTheme } from '../src/ui/theme';
+import { space, useTheme } from '../src/ui/theme';
 import { FoldArrow, LeavingRows, Unfold } from '../src/ui/Unfold';
 import { useToast } from '../src/ui/Toast';
 
@@ -107,9 +107,18 @@ export default function ToReview() {
     );
   };
 
+  const parts = [
+    ...(v.count > 0 ? [{ key: 'intro', node: <T color="textSecondary">{TO_REVIEW_UI.intro}</T> }] : []),
+    ...(uncategorized.length > 0 ? [{ key: 'needs', node: <Group testID="review-needs" title={TO_REVIEW_UI.needs} right={<T variant="footnote" color="textSecondary">{v.uncategorized.length}</T>}><LeavingRows rows={uncategorized.map((x, i) => ({ key: x.tx.id, node: row(x, i) }))} /></Group> }] : []),
+    ...(suggested.length > 0 ? [{ key: 'check', node: <Group testID="review-check" title={TO_REVIEW_UI.check} right={ready.length > 1
+      ? <LinkButton testID="review-confirm-all" title={ready.length === v.suggested.length ? TO_REVIEW_UI.confirmAll(ready.length) : TO_REVIEW_UI.confirmShown(ready.length)} onPress={() => void confirm(ready)} />
+      : <T variant="footnote" color="textSecondary">{v.suggested.length}</T>}><LeavingRows rows={suggested.map((x, i) => ({ key: x.tx.id, node: row(x, i) }))} /></Group> }] : []),
+  ];
+
   return (
     <SubScreen title={TO_REVIEW_UI.title} backLabel={null}>
-      {v.count === 0 ? (
+      {/* a group closes with its last row in it; "All caught up" comes once the last one is shut */}
+      <LeavingRows gap={space.xl} rows={parts} empty={
         <Card>
           <View testID="review-empty" style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
             <ListChecks size={28} color={c.iconMuted} />
@@ -118,16 +127,8 @@ export default function ToReview() {
             <Button small kind="secondary" title={TERMS.importStatement} onPress={() => router.push('/import')} style={{ marginTop: 6 }} />
           </View>
         </Card>
-      ) : (
-        <>
-          <T color="textSecondary">{TO_REVIEW_UI.intro}</T>
-          {uncategorized.length > 0 && <Group testID="review-needs" title={TO_REVIEW_UI.needs} right={<T variant="footnote" color="textSecondary">{v.uncategorized.length}</T>}><LeavingRows rows={uncategorized.map((x, i) => ({ key: x.tx.id, node: row(x, i) }))} /></Group>}
-          {suggested.length > 0 && <Group testID="review-check" title={TO_REVIEW_UI.check} right={ready.length > 1
-            ? <LinkButton testID="review-confirm-all" title={ready.length === v.suggested.length ? TO_REVIEW_UI.confirmAll(ready.length) : TO_REVIEW_UI.confirmShown(ready.length)} onPress={() => void confirm(ready)} />
-            : <T variant="footnote" color="textSecondary">{v.suggested.length}</T>}><LeavingRows rows={suggested.map((x, i) => ({ key: x.tx.id, node: row(x, i) }))} /></Group>}
-          {hidden > 0 && <Button kind="secondary" small title={TO_REVIEW_UI.more(Math.min(TO_REVIEW_PAGE, hidden))} onPress={() => setLimit(limit + TO_REVIEW_PAGE)} />}
-        </>
-      )}
+      } />
+      {hidden > 0 && <Button kind="secondary" small title={TO_REVIEW_UI.more(Math.min(TO_REVIEW_PAGE, hidden))} onPress={() => setLimit(limit + TO_REVIEW_PAGE)} />}
     </SubScreen>
   );
 }

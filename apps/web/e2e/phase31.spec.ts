@@ -97,3 +97,47 @@ test('To review: a confirmed row closes up, out of reach, while the keyboard goe
   await expect(page.getByTestId('review-row')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => document.activeElement?.hasAttribute('data-confirm') && !document.activeElement.closest('[inert]'))).toBe(true);
 });
+
+test('To review: the last row of a group closes up with it, and the very last one before "All caught up"', async ({ page }) => {
+  await fresh(page);
+  await onboard(page);
+  await toDashboard(page);
+  await go(page, '/import');
+  // one row without a category, two with a suggestion
+  await page.getByTestId('import-file').setInputFiles({ name: 's.csv', mimeType: 'text/csv', buffer: Buffer.from("Date,Description,Amount\n09/03/2026,TRADER JOE'S #552,-64.12\n09/02/2026,BEST BUY 118,-20.00\n09/01/2026,ZZYX HOLDINGS,-15.00\n") });
+  await page.getByTestId('date-format').selectOption('MM/DD/YYYY');
+  await page.getByTestId('to-review').click();
+  await page.getByTestId('commit-import').click();
+  await page.getByTestId('import-review-categories').click();
+  await expect(page.getByTestId('review-row')).toHaveCount(3);
+  /** Handles the first row; the heights of what closes (its group, or the whole list with the very last row), the biggest single step of what is below it, and whether it could still be reached. */
+  const handle = () => page.evaluate(async () => {
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-testid=review-row]')], row = rows[0]!, below = rows[1];
+    const box = row.closest<HTMLElement>('.rv-sec')!, h: number[] = [], y = [below?.getBoundingClientRect().top ?? 0];
+    let reachable = false, emptyEarly = false;
+    row.querySelector<HTMLElement>('[data-confirm]')!.click();
+    for (const t0 = performance.now(); performance.now() - t0 < 1200;) {
+      await new Promise((r) => requestAnimationFrame(r));
+      if (below?.isConnected) y.push(below.getBoundingClientRect().top);
+      if (!row.isConnected) continue;
+      const closing = row.closest('[inert]');
+      if (closing) h.push(Math.round(closing.getBoundingClientRect().height));
+      else reachable ||= box.getBoundingClientRect().height < h[0]!;
+      emptyEarly ||= !!document.querySelector('[data-testid=review-empty]');
+    }
+    return { between: new Set(h).size, gone: !row.isConnected, reachable, emptyEarly, total: y[0]! - y.at(-1)!, step: Math.max(...y.slice(1).map((v, i) => Math.abs(v - y[i]!))) };
+  });
+  const only = await handle(); // "Needs a category" had only this one
+  expect(only).toMatchObject({ gone: true, reachable: false });
+  expect(only.between).toBeGreaterThan(2);
+  expect(only.step).toBeLessThan(only.total * 0.6); // what is below slides up instead of jumping
+  await expect(page.getByTestId('review-needs')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.hasAttribute('data-confirm') && !document.activeElement.closest('[inert]'))).toBe(true);
+  await handle();
+  const last = await handle();
+  expect(last).toMatchObject({ gone: true, reachable: false, emptyEarly: false });
+  expect(last.between).toBeGreaterThan(2);
+  await expect(page.getByTestId('review-empty')).toBeVisible();
+  await expect(page.locator('h1')).toBeFocused();
+  await expect(page.getByTestId('review-row')).toHaveCount(0);
+});

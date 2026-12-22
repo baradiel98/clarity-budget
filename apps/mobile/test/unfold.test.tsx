@@ -90,6 +90,25 @@ describe('motion on', () => {
     expect(ui.getAllByTestId('row')).toHaveLength(3);
   });
 
+  it('a group closes with its last row in it, and what comes after an emptied list waits until it is shut', async () => {
+    const list = (needs: string[], check: string[]) => {
+      const group = (key: string, rows: string[]) => (rows.length ? [{ key, node: <View testID={key}><LeavingRows rows={rows.map((k) => ({ key: k, node: <Text testID="row">{k}</Text> }))} /></View> }] : []);
+      return <LeavingRows gap={24} rows={[...group('needs', needs), ...group('check', check)]} empty={<Text>All caught up</Text>} />;
+    };
+    const ui = await render(list(['a'], ['b']));
+    await ui.rerender(list([], ['b']));
+    expect(ui.queryByTestId('needs')).toBeNull(); // out of reach at once
+    expect(ui.getByText('a', HIDDEN)).toBeTruthy(); // still seen while the group closes
+    await wait(800);
+    expect(ui.queryByTestId('needs', HIDDEN)).toBeNull();
+    await ui.rerender(list([], []));
+    expect(ui.getByText('b', HIDDEN)).toBeTruthy();
+    expect(ui.queryByText('All caught up')).toBeNull();
+    await wait(800);
+    expect(ui.queryByText('b', HIDDEN)).toBeNull();
+    expect(ui.getByText('All caught up')).toBeTruthy();
+  });
+
   it('the lit choice slides from one option to the other', async () => {
     const seg = (value: 'a' | 'b') => <Segmented label="Type" value={value} onChange={() => undefined} options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />;
     const ui = await render(seg('a'));

@@ -1,3 +1,5 @@
+import { st } from './language';
+
 /**
  * The cryptographic primitives the format needs. Each platform supplies an implementation:
  *  - web:    WebCrypto (AES-GCM, HKDF, SHA-256) + hash-wasm (Argon2id)
@@ -25,7 +27,7 @@ export const DEFAULT_PASSPHRASE_KDF: KdfParams = { id: 'argon2id', m: 19456, t: 
 export const RECOVERY_KDF: KdfParams = { id: 'hkdf-sha256', info: 'clarity/recovery-kek/v1' };
 
 export class DecryptionError extends Error {
-  constructor(message = 'Decryption failed') {
+  constructor(message = st('Some of this data is damaged and can’t be opened.', 'Algunos de estos datos están dañados y no se pueden abrir.')) {
     super(message);
     this.name = 'DecryptionError';
   }

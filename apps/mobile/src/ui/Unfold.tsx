@@ -68,11 +68,15 @@ export function withLeaving(before: readonly LeavingRow[], now: readonly Leaving
   });
   return out;
 }
-/** A list you work through: a row that is dealt with closes up instead of vanishing under the finger. */
-export function LeavingRows({ rows }: { rows: readonly LeavingRow[] }) {
+/**
+ * A list you work through: a row that is dealt with closes up instead of vanishing under the finger. Groups of rows can be
+ * its rows too (`gap`: the parent's), so a group closes with its last row in it; `empty` shows once nothing is left.
+ */
+export function LeavingRows({ rows, gap, empty }: { rows: readonly LeavingRow[]; gap?: number; empty?: ReactNode }) {
   const shown = useRef<readonly LeavingRow[]>(rows);
   const [, again] = useReducer((n: number) => n + 1, 0);
   const all = stillNow() ? rows.map((r) => ({ ...r, gone: false })) : withLeaving(shown.current, rows);
   useLayoutEffect(() => { shown.current = all; });
-  return all.map((r) => <Unfold key={r.key} open={!r.gone} onClosed={() => { shown.current = shown.current.filter((x) => x.key !== r.key); again(); }}>{r.node}</Unfold>);
+  if (all.length === 0) return empty;
+  return all.map((r) => <Unfold key={r.key} open={!r.gone} gap={gap} onClosed={() => { shown.current = shown.current.filter((x) => x.key !== r.key); again(); }}>{r.node}</Unfold>);
 }

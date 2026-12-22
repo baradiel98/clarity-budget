@@ -94,8 +94,10 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const [dragging, setDragging] = useState(false);
   const lensScale = useRef(new Animated.Value(1)).current;
   const grow = (to: number) => { setDragging(to !== 1); if (still) lensScale.setValue(to); else Animated.spring(lensScale, { toValue: to, useNativeDriver: true, speed: 20, bounciness: 0 }).start(); };
-  // the capsule starts 10 pt from the screen edge, inside a 1 pt glass border (Classic: at the edge); tab rectangles are measured in its row
-  const BAR_LEFT = classic ? 0 : 11;
+  // the capsule starts EDGE from the screen edge, inside a 1 pt glass border (Classic: at the edge); tab rectangles are measured in its row.
+  // On the smallest phones it is a little wider, and that room goes inside its ends: its round corners cut the last name ("Reportes").
+  const EDGE = tight ? 4 : 10;
+  const BAR_LEFT = classic ? 0 : EDGE + 1;
   const place = (r: Rect | undefined, animate: boolean) => {
     if (!r) return;
     setLensW(r.w);
@@ -136,7 +138,7 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   };
 
   return (
-    <View pointerEvents="box-none" style={classic ? { position: 'absolute', left: 0, right: 0, bottom: 0 } : { position: 'absolute', left: 10, right: 10, bottom: Math.max(insets.bottom, 10) }}>
+    <View pointerEvents="box-none" style={classic ? { position: 'absolute', left: 0, right: 0, bottom: 0 } : { position: 'absolute', left: EDGE, right: EDGE, bottom: Math.max(insets.bottom, 10) }}>
       <View style={{ alignItems: 'stretch' }} pointerEvents="box-none">
         <Animated.View
           testID="tab-capsule"
@@ -146,7 +148,7 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
           style={{ opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 110] }) }] }}
         >
           <Surface classic={classic} clear={bars === 'clear'} bottom={insets.bottom}>
-            <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', paddingVertical: 6, paddingHorizontal: tight ? 0 : 4 }} accessibilityRole="tablist">
+            <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', paddingVertical: 6, paddingHorizontal: tight ? (classic ? 0 : 6) : 4 }} accessibilityRole="tablist">
               {active >= 0 && lensW > 0 && (
                 <Animated.View pointerEvents="none" testID="tab-lens"
                   style={{ position: 'absolute', top: 6, bottom: 6, left: 0, width: lensW, borderRadius: 999,

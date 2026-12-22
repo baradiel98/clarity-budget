@@ -1,13 +1,13 @@
 import { TABLES, type ISODate, type TableName, type WorkspaceData, tr } from '@clarity/shared';
 import {
-  changePassphrase, checkPassphrase, createVault, decryptRecord, encryptRecord, hasRecoveryKey, makeBackup, parseBackup, regenerateRecoveryKey,
+  BackupFormatError, changePassphrase, checkPassphrase, createVault, decryptRecord, encryptRecord, hasRecoveryKey, makeBackup, parseBackup, regenerateRecoveryKey,
   removeRecoveryKey, serializeBackup, tombstone, unlockWithPassphrase, unlockWithRecoveryKey, type BackupFile, type CryptoProvider,
   type EncryptedRow, type VaultMeta,
 } from '@clarity/security';
 import { makeIdFactory } from '@clarity/shared';
 import { slotsFingerprint, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceChange, type WorkspaceIdentity } from './adapter';
 import { defaultSettings, type Ctx } from './commands';
-import { migrate, SCHEMA_VERSION } from './migrations';
+import { migrate, SCHEMA_VERSION, SchemaTooNewError } from './migrations';
 import { applyOps, emptyWorkspace, rowChanges, undoOps, type RowChange, type Op } from './ops';
 
 const META_TABLE = '_meta';
@@ -183,7 +183,11 @@ export class WorkspaceStore {
     const backup = parseBackup(fileText);
     const mk = 'passphrase' in secret ? await unlockWithPassphrase(provider, backup.vault, secret.passphrase) : await unlockWithRecoveryKey(provider, backup.vault, secret.recoveryKey);
     // Decrypt everything first: a damaged backup must never replace good data.
-    const data = await decryptAll(provider, mk, backup.vault.vaultId, backup.rows);
+    const data = await decryptAll(provider, mk, backup.vault.vaultId, backup.rows).catch((e: unknown): never => {
+      if (e instanceof SchemaTooNewError) throw e;
+      // the passphrase was right, so what can't be read is the file itself
+      throw new BackupFormatError(tr('Part of this backup is damaged, so it can’t be restored. Nothing was changed. Try another backup file.', 'Parte de esta copia de seguridad está dañada, así que no se puede restaurar. No se cambió nada. Prueba con otro archivo de copia de seguridad.'));
+    });
     // Phase 9I: a new generation even when restoring the same workspace, so every tab still holding the old one is refused
     const generation = newGeneration(provider);
     const store = new WorkspaceStore(adapter, provider, backup.vault, mk, await adapter.getDeviceId(), data);
