@@ -186,14 +186,20 @@ export class WorkspaceStore {
     const data = await decryptAll(provider, mk, backup.vault.vaultId, backup.rows);
     // Phase 9I: a new generation even when restoring the same workspace, so every tab still holding the old one is refused
     const generation = newGeneration(provider);
-    await adapter.replaceAll(backup.vault, backup.rows, generation);
     const store = new WorkspaceStore(adapter, provider, backup.vault, mk, await adapter.getDeviceId(), data);
     store.generation = generation;
     store.unlockMethod = 'passphrase' in secret ? 'passphrase' : 'recovery_key';
     // a restore replaces everything: give it a new revision, so other tabs holding the old data can't write over it
-    const fresh = store.newRevision();
-    if (await adapter.writeRowsIfRevision([], null, fresh, store.identity)) store.revision = fresh;
-    if (backup.schemaVersion < SCHEMA_VERSION) await store.rewriteAll(Date.now());
+    store.revision = store.newRevision();
+    let rows = backup.rows;
+    if (backup.schemaVersion < SCHEMA_VERSION) {
+      const byKey = new Map(rows.map((r) => [`${r.table}/${r.id}`, r]));
+      for (const r of await store.encryptAll(Date.now())) byKey.set(`${r.table}/${r.id}`, r);
+      rows = [...byKey.values()];
+    }
+    // Phase 13A: everything that can fail comes first, and this is the only step that changes stored data. (The device
+    // id, the revision and an older backup's upgrade used to follow it, so a restore could succeed and be reported as failed.)
+    await adapter.replaceAll(backup.vault, rows, generation, store.revision);
     return store;
   }
 
@@ -704,14 +710,14 @@ export class WorkspaceStore {
     return this.encrypt(META_TABLE, SCHEMA_ID, { schemaVersion: SCHEMA_VERSION }, now);
   }
 
-  /** Re-encrypt the whole (migrated) workspace, e.g. after a schema upgrade. */
-  private async rewriteAll(now: number) {
+  /** The whole (migrated) workspace encrypted again, e.g. after a schema upgrade. */
+  private async encryptAll(now: number): Promise<EncryptedRow[]> {
     const rows: EncryptedRow[] = [await this.encryptSchema(now)];
     for (const t of TABLES) {
       const list = t === 'settings' ? [this._data.settings] : (this._data[t] as { id: string }[]);
       for (const v of list) rows.push(await this.encrypt(t, v.id, v, now));
     }
-    await this.adapter.writeRows(rows);
+    return rows;
   }
 }
 

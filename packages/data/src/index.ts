@@ -1,4 +1,5 @@
 export * from './ops';
+export * from './formMerge';
 export * from './adapter';
 export * from './migrations';
 export * from './commands';

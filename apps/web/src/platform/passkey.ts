@@ -206,14 +206,16 @@ export async function unlockWithPasskey(vaultId: string): Promise<Uint8Array> {
 /** Passkey unlock for `vaultId` on this browser, if set up. */
 export async function passkeyInfo(vaultId: string): Promise<PasskeyInfo | null> {
   const r = await read();
+  if (r && r.vaultId !== vaultId) await forgetPasskey(); // Phase 13A: left from replaced data (its removal had failed)
   return r && r.vaultId === vaultId ? { vaultId: r.vaultId, createdAt: r.createdAt } : null;
 }
 
 /** Turn passkey unlock off on this browser (the passkey itself stays in the device's password manager). */
-export async function forgetPasskey(): Promise<void> {
+export async function forgetPasskey(): Promise<boolean> {
   try {
     await tx('readwrite', (s) => s.delete(ID));
+    return true;
   } catch {
-    /* nothing stored */
+    return false; // Phase 13A: the caller says so
   }
 }

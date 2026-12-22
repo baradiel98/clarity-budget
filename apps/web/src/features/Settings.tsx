@@ -10,10 +10,12 @@ import { useRouter } from '../lib/router';
 import { canDownload, downloadText, pickFile, stamp } from '../platform/files';
 import { buildId, checkForUpdate } from '../platform/update';
 import { useSave, useUndo } from '../state/changes';
-import { useData, useRun, useSession, useStore } from '../state/session';
+import { UNLOCK_LEFT_AFTER_RESTORE, UNLOCK_NOT_REMOVED, useData, useRun, useSession, useStore } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
+import { FormChanges } from '../ui/FormChanges';
+import { useFormSync } from '../state/formSync';
 import { CategoryIcon, CATEGORY_ICON_NAMES } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
@@ -354,7 +356,6 @@ function BackupRow({ disabled }: { disabled: boolean }) {
 
 function AccountDialog({ account, onClose }: { account?: Account; onClose: () => void }) {
   const data = useData();
-  const run = useRun();
   const cur = data.settings.baseCurrency;
   const [name, setName] = useState(account?.name ?? '');
   const [type, setType] = useState<AccountType>(account?.type ?? 'checking');
@@ -363,11 +364,20 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
   const [spendable, setSpendable] = useState(account?.spendable ?? true);
   const [owner, setOwner] = useState<string>(account?.ownerId && data.people.some((p) => p.id === account.ownerId) ? account.ownerId : '');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Phase 13A: another tab may change this account while it is open here
+  const sync = useFormSync<{ name: string; spendable: boolean; owner: string }>(account ? (d) => {
+    const a = d.accounts.find((x) => x.id === account.id);
+    return a ? { name: a.name, spendable: a.spendable, owner: a.ownerId && d.people.some((p) => p.id === a.ownerId) ? a.ownerId : '' } : null;
+  } : null, { name, spendable, owner }, (p) => {
+    if (p.name !== undefined) setName(p.name);
+    if (p.spendable !== undefined) setSpendable(p.spendable);
+    if (p.owner !== undefined) setOwner(p.owner);
+  });
   const save = async () => {
     // Phase 4A.5.8: signed balances (overdrawn accounts are negative); cards are entered as Owed / In credit.
     const parsed = parseBalanceEntry(balance, cur, type === 'credit_card' ? cardMode : undefined, true);
     if (!account && !parsed.ok) return setErrors({ balance: parsed.message });
-    const r = await run((ctx) => (account ? updateAccount(ctx, account.id, { name, ...(type !== 'credit_card' ? { spendable } : {}), ...(data.people.length ? { ownerId: owner || null } : {}) }) : createAccount(ctx, { name, type, currentBalanceCents: parsed.ok ? parsed.cents : 0, spendable: type === 'credit_card' ? false : spendable, ownerId: owner || null })));
+    const r = await sync.save((ctx) => (account ? updateAccount(ctx, account.id, { name, ...(type !== 'credit_card' ? { spendable } : {}), ...(data.people.length ? { ownerId: owner || null } : {}) }) : createAccount(ctx, { name, type, currentBalanceCents: parsed.ok ? parsed.cents : 0, spendable: type === 'credit_card' ? false : spendable, ownerId: owner || null })));
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((e) => [e.field, e.message])));
     else onClose();
   };
@@ -382,6 +392,7 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
           <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>{tr('Count toward available cash and Safe to Spend', 'Contar en el efectivo disponible y en Disponible para gastar')}<br /><span className="hint">{tr('Turn off for savings you don\'t want to spend from.', 'Desactívalo para ahorros que no quieras gastar.')}</span></span></label>
         )}
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
+        <FormChanges sync={sync} />
         {(errors.form ?? errors.stale) && <div className="error-text" role="alert">{errors.form ?? errors.stale}</div>}
         {type === 'credit_card' && <div className="callout">{tr('Card purchases are tracked as spending when they happen. Paying the card is a transfer, so it\'s never counted twice. Schedule a card payment in Planning so Safe to Spend accounts for it.', 'Las compras con tarjeta se registran como gasto cuando ocurren. Pagar la tarjeta es una transferencia, así que nunca se cuenta dos veces. Programa un pago de tarjeta en Planificación para que Disponible para gastar lo tenga en cuenta.')}</div>}
       </form>
@@ -656,13 +667,14 @@ function PassphraseDialog({ onClose }: { onClose: () => void }) {
 
 function RestoreDialog({ onClose }: { onClose: () => void }) {
   const session = useSession();
+  const toast = useToast();
   const [file, setFile] = useState<{ name: string; text: string; info: ReturnType<typeof WorkspaceStore.inspectBackup> } | null>(null);
   const [secret, setSecret] = useState('');
   const [useRecovery, setUseRecovery] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Dialog title={tr('Restore a backup', 'Restaurar una copia de seguridad')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-danger" disabled={!file || !secret || busy} aria-busy={busy} onClick={async () => { setBusy(true); setError(null); try { await session.restore(file!.text, useRecovery ? { recoveryKey: secret } : { passphrase: secret }); onClose(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Replace data on this device', 'Reemplazar los datos de este dispositivo')}</button></>}>
+    <Dialog title={tr('Restore a backup', 'Restaurar una copia de seguridad')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-danger" disabled={!file || !secret || busy} aria-busy={busy} onClick={async () => { setBusy(true); setError(null); try { const clean = await session.restore(file!.text, useRecovery ? { recoveryKey: secret } : { passphrase: secret }); onClose(); if (!clean) toast({ message: UNLOCK_LEFT_AFTER_RESTORE() }); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Replace data on this device', 'Reemplazar los datos de este dispositivo')}</button></>}>
       <div className="stack">
         <div className="callout warn">{tr('Everything currently on this device is replaced by the backup. Make a backup of the current data first if you might need it.', 'Todo lo que hay en este dispositivo se reemplaza con la copia de seguridad. Haz primero una copia de los datos actuales si podrías necesitarlos.')}</div>
         {file ? (
@@ -744,7 +756,7 @@ function PasskeyRow() {
         {error && <div className="hint neg" role="alert" data-testid="passkey-error">{error}</div>}
       </div>
       {on
-        ? <button className="btn btn-secondary btn-sm" onClick={async () => { await session.turnOffPasskey(); toast({ message: tr('Passkey unlock is off. You can also delete the passkey in your device’s password settings.', 'El desbloqueo con llave de acceso está desactivado. También puedes borrar la llave de acceso en los ajustes de contraseñas de tu dispositivo.') }); }} data-testid="passkey-off">{tr('Turn off', 'Desactivar')}</button>
+        ? <button className="btn btn-secondary btn-sm" onClick={async () => { if (!(await session.turnOffPasskey())) return toast({ message: UNLOCK_NOT_REMOVED() }); toast({ message: tr('Passkey unlock is off. You can also delete the passkey in your device’s password settings.', 'El desbloqueo con llave de acceso está desactivado. También puedes borrar la llave de acceso en los ajustes de contraseñas de tu dispositivo.') }); }} data-testid="passkey-off">{tr('Turn off', 'Desactivar')}</button>
         : support !== 'no' && <button className="btn btn-secondary btn-sm" disabled={busy || support === null} onClick={() => void setUp()} data-testid="passkey-setup"><Fingerprint size={14} /> {busy ? tr('Waiting…', 'Esperando…') : tr('Set up', 'Configurar')}</button>}
     </div>
   );
@@ -767,7 +779,7 @@ function DeviceRow() {
             : tr('Not remembered. Choose “Remember this device” when you unlock to skip the passphrase on this browser for 7 or 30 days.', 'No recordado. Elige “Recordar este dispositivo” al desbloquear para no escribir la frase de contraseña en este navegador durante 7 o 30 días.')}
         </div>
       </div>
-      {t && <button className="btn btn-secondary btn-sm" onClick={async () => { await session.forgetDevice(); toast({ message: tr('This device is no longer remembered', 'Este dispositivo ya no se recuerda') }); }}>{tr('Forget this device', 'Olvidar este dispositivo')}</button>}
+      {t && <button className="btn btn-secondary btn-sm" onClick={async () => { if (!(await session.forgetDevice())) return toast({ message: UNLOCK_NOT_REMOVED() }); toast({ message: tr('This device is no longer remembered', 'Este dispositivo ya no se recuerda') }); }}>{tr('Forget this device', 'Olvidar este dispositivo')}</button>}
     </div>
   );
 }

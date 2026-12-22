@@ -8,11 +8,13 @@ import { addDays, centsToDecimalString, formatWeekdayDate, parseAmountInput, par
 import { Check } from '../src/features/Welcome';
 import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
 import { DayChips } from '../src/ui/DayChips';
-import { useData, useRun, useSession, useStore } from '../src/state/session';
+import { useFormSync } from '../src/state/formSync';
+import { useData, useSession, useStore } from '../src/state/session';
 import { useToast } from '../src/ui/Toast';
 import { Button, LinkButton } from '../src/ui/Button';
 import { DateField } from '../src/ui/DateField';
 import { Field, Input } from '../src/ui/Field';
+import { FormChanges } from '../src/ui/FormChanges';
 import { Segmented } from '../src/ui/Segmented';
 import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
@@ -27,18 +29,19 @@ const takeRecurringEdit = () => { const p = pending; pending = { kind: 'bill' };
 
 type Freq = 'once' | 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'quarterly' | 'yearly';
 
+const freqOf = (s?: Schedule): Freq => (!s ? 'monthly' : s.freq === 'once' ? 'once' : s.freq === 'weekly' ? (s.interval === 2 ? 'biweekly' : 'weekly') : s.freq === 'twice_monthly' ? 'twice' : s.freq === 'monthly' ? (s.interval === 3 ? 'quarterly' : s.interval === 12 ? 'yearly' : 'monthly') : 'weekly');
+
 export default function RecurringForm() {
   const [{ item, kind: initialKind, proposal }] = useState(takeRecurringEdit);
   const data = useData();
   const { store } = useStore();
   const toast = useToast();
   const { today } = useSession();
-  const run = useRun();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const cur = proposal?.currency ?? data.settings.baseCurrency;
   const s = item?.schedule;
-  const initFreq: Freq = proposal ? proposal.freq : !s ? 'monthly' : s.freq === 'once' ? 'once' : s.freq === 'weekly' ? (s.interval === 2 ? 'biweekly' : 'weekly') : s.freq === 'twice_monthly' ? 'twice' : s.freq === 'monthly' ? (s.interval === 3 ? 'quarterly' : s.interval === 12 ? 'yearly' : 'monthly') : 'weekly';
+  const initFreq: Freq = proposal ? proposal.freq : freqOf(s);
   const [kind, setKind] = useState<RecurringKind>(item?.kind ?? proposal?.kind ?? initialKind);
   const [name, setName] = useState(item?.name ?? proposal?.name ?? '');
   const [accountId, setAccountId] = useState(item?.accountId ?? (proposal ? proposal.accountId ?? '' : data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? ''));
@@ -56,6 +59,31 @@ export default function RecurringForm() {
   const [confirmed, setConfirmed] = useState(false);
   const [weekendRule, setWeekendRule] = useState<WeekendRule>(item?.weekendRule ?? 'none');
   const [error, setError] = useState<string | null>(null);
+  // Phase 13A: newer data may be loaded while this item is open here (the same rules as the web form)
+  const saved = (r: RecurringItem) => {
+    const twice = r.schedule.freq === 'twice_monthly' ? r.schedule : null;
+    return {
+      kind: r.kind, name: r.name, accountId: r.accountId, toAccountId: r.toAccountId ?? '', categoryId: r.categoryId, amountType: r.amount.type, amount: 'cents' in r.amount ? centsToDecimalString(r.amount.cents) : '',
+      freq: freqOf(r.schedule), date: nextScheduleDate(r.schedule, today) ?? addDays(today, 7), lastDay: r.schedule.freq === 'monthly' && r.schedule.day === 'last', d1: twice ? String(twice.day1) : '1', d2: twice ? String(twice.day2) : '15', weekendRule: r.weekendRule,
+    };
+  };
+  const sync = useFormSync<ReturnType<typeof saved>>(item ? (d) => { const r = d.recurring.find((x) => x.id === item.id); return r ? saved(r) : null; } : null,
+    { kind, name, accountId, toAccountId, categoryId, amountType, amount, freq, date, lastDay, d1, d2, weekendRule },
+    (p) => {
+      if (p.kind !== undefined) setKind(p.kind);
+      if (p.name !== undefined) setName(p.name);
+      if (p.accountId !== undefined) setAccountId(p.accountId);
+      if (p.toAccountId !== undefined) setToAccountId(p.toAccountId);
+      if (p.categoryId !== undefined) setCategoryId(p.categoryId);
+      if (p.amountType !== undefined) setAmountType(p.amountType);
+      if (p.amount !== undefined) setAmount(p.amount);
+      if (p.freq !== undefined) setFreq(p.freq);
+      if (p.date !== undefined) setDate(p.date);
+      if (p.lastDay !== undefined) setLastDay(p.lastDay);
+      if (p.d1 !== undefined) setD1(p.d1);
+      if (p.d2 !== undefined) setD2(p.d2);
+      if (p.weekendRule !== undefined) setWeekendRule(p.weekendRule);
+    });
   const isTransfer = kind === 'transfer' || kind === 'savings';
   const toCard = data.accounts.find((a) => a.id === toAccountId)?.type === 'credit_card';
   const accounts = data.accounts.filter((a) => !a.archived);
@@ -81,7 +109,9 @@ export default function RecurringForm() {
       if (!ck.ok) return setError(ck.message);
       if (ck.needsConfirmation && !confirmed) return setConfirmNeeded(ck.needsConfirmation.message);
     }
-    const r = await run((ctx) => (item ? updateRecurring(ctx, item.id, input) : createRecurring(ctx, input)));
+    // Phase 13A: this form has no end date field, so it keeps one set on the web (it used to be removed)
+    const keepEnd = (r?: RecurringItem): RecurringInput => (r?.endDate ? { ...input, endDate: r.endDate } : input);
+    const r = await sync.save((ctx) => (item ? updateRecurring(ctx, item.id, keepEnd(ctx.data.recurring.find((x) => x.id === item.id))) : createRecurring(ctx, input)));
     if (!r.ok) setError(r.errors.map((e) => e.message).join(' '));
     else {
       if (proposal) toast({ message: SCHEDULE_PROPOSAL_UI.saved(input.name) });
@@ -153,6 +183,7 @@ export default function RecurringForm() {
             <Check label={SCHEDULE_PROPOSAL_UI.confirm} value={confirmed} onChange={setConfirmed} />
           </View>
         )}
+        <FormChanges sync={sync} />
         {error && <T color="negative" accessibilityRole="alert" testID="recurring-error">{error}</T>}
       </ScrollView>
       <View style={{ padding: 16, paddingBottom: insets.bottom + 12 }}><Button title={tr('Save', 'Guardar')} onPress={() => void save()} testID="recurring-save" /></View>

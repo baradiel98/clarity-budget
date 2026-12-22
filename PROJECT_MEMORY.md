@@ -2269,3 +2269,12 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
   The reload question needs the person to have touched the page first. `disableBiometric` ignores a keychain failure.
 - **Tests:** `packages/data/test/phase12b-stale-writes.test.ts` (17), `apps/mobile/test/phase12b.test.tsx` (17, the phone's SQLiteAdapter on a real SQLite engine, `test/realSqlite.ts`),
   `apps/web/e2e/phase12b.spec.ts` (16). Overlaps are made by holding storage or encryption, never by waiting.
+
+## Phase 13A (2026-12-22): the four defects of the 12C audit (web + phone, local)
+- **[Verified]** An open edit form follows its saved record (`packages/data/src/formMerge.ts`, `state/formSync.ts` in both apps, `ui/FormChanges`). Newer data loaded under it: untouched fields take the new value, a field changed on both sides must be decided before Save, and a record deleted elsewhere closes the form instead of being added again. Used by the transaction and scheduled-item forms (both apps) and the web account form. New edit forms that send several fields at once must use `useFormSync`; dialogs that save only the one value being set need not.
+- **[Decision]** Before this, a second Save after "The latest data is now shown" silently put the form's old values back. A refusal is not enough: the form has to change too.
+- **[Verified]** Restore is one storage step: `replaceAll` also stores the revision, an older backup's upgraded rows are prepared first, and the device id is read first. Nothing after it can make a finished restore look failed. Don't add a step that can throw after `replaceAll`.
+- **[Verified]** `disableBiometric`, `forgetDevice` and `forgetPasskey` return false when the device refuses. Delete all data, restore and the switches say so, and startup tries again (phone: no data here, or the flag marked `remove`; web: no data here, or a record of another workspace). On iOS, deleting the app does not remove its Keychain items, so never advise that for a leftover key.
+- **[Verified]** The phone's scheduled-item form no longer removes an end date set on the web (found while fixing M1).
+- **[Open]** Not checked on real devices: Keychain/Keystore refusal, Face ID, Safari. Low findings of 12C are not fixed: Ctrl+Z on Transactions can skip newer changes, Undo can leave a return or an owner without its record, an exception can outlive its deleted item, a change queued just before a lock is dropped.
+- **[Decision]** Before a Playwright run, ports 4173 and 4174 must be free: the config reuses a running server, which can hold an older build.

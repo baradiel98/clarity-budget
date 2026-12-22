@@ -146,10 +146,10 @@ export class DexieAdapter implements StorageAdapter {
     });
   }
 
-  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string): Promise<void> {
+  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string, revision: string): Promise<void> {
     this.check();
     await this.db.transaction('rw', this.db.rows, this.db.meta, async () => {
-      await this.db.meta.delete('revision');
+      await this.db.meta.put({ key: 'revision', value: revision });
       await this.db.meta.put({ key: 'generation', value: generation });
       await this.db.rows.clear();
       await this.db.rows.bulkPut(rows);

@@ -135,7 +135,8 @@ export interface StorageAdapter {
    */
   writeRowsIfRevision(rows: EncryptedRow[], expected: string | null, next: string, workspace: WorkspaceIdentity): Promise<boolean>;
   /** Atomically replace vault metadata and all rows (backup restore), with a new workspace `generation` (Phase 9I). */
-  replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string): Promise<void>;
+  /** Phase 13A: the new revision is stored in the same step, so nothing after it can make a finished restore look failed. */
+  replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string, revision: string): Promise<void>;
   /**
    * Phase 9K: delete the workspace only if it is still `expected`. In ONE transaction: if the stored vault id and
    * generation match, destroy the key slots and remove the vault record, generation, revision and every encrypted record;
@@ -202,8 +203,8 @@ export class MemoryAdapter implements StorageAdapter {
     this.revision = next;
     return true;
   }
-  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string) {
-    this.revision = null;
+  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string, revision: string) {
+    this.revision = revision;
     this.generation = generation;
     this.meta = structuredCloneJSON(meta);
     this.rows = new Map(rows.map((r) => [`${r.table}/${r.id}`, structuredCloneJSON(r)]));

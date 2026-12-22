@@ -1,14 +1,16 @@
 import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { addTransaction, deleteTransaction, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
+import { useMemo, useRef, useState } from 'react';
+import { addTransaction, deleteTransaction, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
 import { useSave, useUndo } from '../state/changes';
+import { useFormSync } from '../state/formSync';
 import { useData, useRun, useSession } from '../state/session';
 import type { AddPrefill } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
+import { FormChanges } from '../ui/FormChanges';
 import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 import { Spinner } from '../ui/Spinner';
@@ -56,28 +58,8 @@ export function AccountSelect({ id, value, onChange, exclude }: { id?: string; v
   );
 }
 
-function initialFrom(prefill: AddPrefill | undefined, existing: Transaction[] | null, defaults: { accountId: string; today: string }, recurring: ReturnType<typeof useData>['recurring']) {
-  if (existing && existing.length) {
-    const src = existing.find((t) => t.amountCents < 0) ?? existing[0]!;
-    const other = existing.find((t) => t.id !== src.id);
-    const kind: Kind = src.kind === 'adjustment' ? 'expense' : (src.kind as Kind);
-    return {
-      kind,
-      amount: centsToDecimalString(Math.abs(src.amountCents)),
-      merchant: src.merchant,
-      categoryId: src.categoryId,
-      accountId: src.accountId,
-      toAccountId: other?.accountId ?? '',
-      date: src.date,
-      notes: src.notes,
-      pending: src.status === 'pending',
-      // Phase 4A.5.14: the receiving leg's own status
-      toPending: (other ?? src).status === 'pending',
-      included: !!src.includedInBalance as boolean | null,
-      toIncluded: !!other?.includedInBalance as boolean | null,
-      splits: src.splits?.map((s) => ({ categoryId: s.categoryId, amount: centsToDecimalString(Math.abs(s.amountCents)) })) ?? [],
-    };
-  }
+function initialFrom(prefill: AddPrefill | undefined, existing: Transaction[] | null, defaults: { accountId: string; today: string }, recurring: ReturnType<typeof useData>['recurring']): TxFormValues {
+  if (existing?.length) return txFormValues(existing);
   const item = prefill?.occurrenceRef ? recurring.find((r) => r.id === prefill.occurrenceRef!.recurringId) : undefined;
   const kind: Kind = prefill?.kind ?? (item ? (item.kind === 'income' ? 'income' : item.kind === 'transfer' || item.kind === 'savings' ? 'transfer' : 'expense') : 'expense');
   return {
@@ -107,11 +89,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
   const toast = useToast();
   const cur = data.settings.baseCurrency;
   const existing = prefill?.editId
-    ? (() => {
-        const t = data.transactions.find((x) => x.id === prefill.editId);
-        if (!t) return null;
-        return t.transferGroupId ? data.transactions.filter((x) => x.transferGroupId === t.transferGroupId) : [t];
-      })()
+    ? editedRows(data, prefill.editId)
     : null;
   const defaultAccount = data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable && !a.archived)?.id ?? data.accounts[0]?.id ?? '';
   const init = useMemo(() => initialFrom(prefill, existing, { accountId: defaultAccount, today }, data.recurring), []);
@@ -140,6 +118,26 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
   const [busy, setBusy] = useState(false);
 
   const isEdit = !!existing;
+  // Phase 13A: another tab may change (or delete) this transaction while it is open here
+  const editId = prefill?.editId;
+  const sync = useFormSync<TxFormValues>(editId ? (d) => { const rows = editedRows(d, editId); return rows && txFormValues(rows); } : null,
+    { kind, amount, merchant, categoryId, accountId, toAccountId, date, notes, pending, toPending, included, toIncluded, splits },
+    (p) => {
+      if (p.kind !== undefined) setKind(p.kind);
+      if (p.amount !== undefined) setAmount(p.amount);
+      if (p.merchant !== undefined) setMerchant(p.merchant);
+      if (p.categoryId !== undefined) setCategoryId(p.categoryId);
+      if (p.accountId !== undefined) setAccountId(p.accountId);
+      if (p.toAccountId !== undefined) setToAccountId(p.toAccountId);
+      if (p.date !== undefined) setDate(p.date);
+      if (p.notes !== undefined) { setNotes(p.notes); if (p.notes) setMore(true); }
+      if (p.pending !== undefined) { setPending(p.pending); if (p.pending) setMore(true); }
+      if (p.toPending !== undefined) setToPending(p.toPending);
+      if (p.included !== undefined) setIncluded(p.included);
+      if (p.toIncluded !== undefined) setToIncluded(p.toIncluded);
+      if (p.splits !== undefined) { setSplits(p.splits); if (p.splits.length) setMore(true); }
+    });
+  const removedHere = useRef(false); // deleted or replaced by this form itself
   // Phase 4A.5.14 (D7): switching the type never keeps a hidden pending setting. To a transfer: a pending item becomes
   // "Not posted by either bank yet", shown in the transfer's Status choice. From a transfer: if either side was
   // pending, the item is pending and the Pending checkbox is shown (the notes/pending section opens).
@@ -237,9 +235,10 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
     if (needsReturnDecision) { setErrors({ form: RETURN_NEEDS_DECISION }); return; }
     if (chosenReturn) {
       setBusy(true);
-      const r = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents!, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: existing![0]!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
+      removedHere.current = isEdit;
+      const r = await sync.save((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents!, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: existing![0]!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
       setBusy(false);
-      if (!r.ok) { setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message]))); return; }
+      if (!r.ok) { removedHere.current = false; setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message]))); return; }
       toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents!, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents!, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       onClose();
       return;
@@ -268,7 +267,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
     };
     setBusy(true);
     const label = `${merchant.trim() || (kind === 'transfer' ? tr('Transfer', 'Transferencia') : tr('Income', 'Ingreso'))} ${formatCents(signed!, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
-    const r = await run((ctx) => (isEdit ? updateTransaction(ctx, existing![0]!.id, input) : addTransaction(ctx, input)), { undoLabel: isEdit ? tr(`Edited ${label}`, `Se editó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`) });
+    const r = await sync.save((ctx) => (isEdit ? updateTransaction(ctx, existing![0]!.id, input) : addTransaction(ctx, input)), { undoLabel: isEdit ? tr(`Edited ${label}`, `Se editó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`) });
     setBusy(false);
     if (!r.ok) {
       setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message])));
@@ -280,12 +279,22 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
 
   const remove = async () => {
     if (!existing) return;
+    removedHere.current = true;
     const r = await run((ctx) => deleteTransaction(ctx, existing[0]!.id), { undoLabel: tr('Deleted transaction', 'Movimiento eliminado') });
     if (r.ok) {
       toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       onClose();
-    } else setErrors({ delete: r.errors.map((x) => x.message).join(' ') }); // Phase 4A.7: e.g. a payment with returns
+    } else { removedHere.current = false; setErrors({ delete: r.errors.map((x) => x.message).join(' ') }); } // Phase 4A.7: e.g. a payment with returns
   };
+
+  // Phase 13A: never an "add" form for a transaction that was deleted elsewhere: saving would bring it back
+  if (editId && !existing && !removedHere.current) {
+    return (
+      <Dialog title={tr('Edit transaction', 'Editar movimiento')} onClose={onClose} nothingToLose footer={<button type="button" className="btn btn-primary" onClick={onClose}>{tr('Close', 'Cerrar')}</button>}>
+        <p role="alert" data-testid="edit-gone">{FORM_CHANGED.gone}</p>
+      </Dialog>
+    );
+  }
 
   if (data.accounts.filter((a) => !a.archived).length === 0) {
     return (
@@ -486,6 +495,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
             )}
           </div>
         )}
+        <FormChanges sync={sync} />
         {/* Phase 4A.5.14: also changes refused because another tab changed the data (stale) or because a linked item can't be made pending (status) */}
         {(errors.form ?? errors.return ?? errors.delete ?? errors.includedInBalance ?? errors.stale ?? errors.status ?? errors.transfer) && <div className="error-text" role="alert" data-testid="form-error">{errors.form ?? errors.return ?? errors.delete ?? errors.includedInBalance ?? errors.stale ?? errors.status ?? errors.transfer}</div>}
         </>}

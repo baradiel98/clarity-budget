@@ -160,13 +160,18 @@ export async function suspendTrust(): Promise<void> {
   if (r && !r.suspended) await tx('readwrite', (s) => s.put({ ...r, suspended: true }));
 }
 
-/** Forget this device: deletes the device key and the wrapped master key. */
-export async function forgetDevice(): Promise<void> {
-  setLockFlag(false);
+/**
+ * Forget this device: deletes the device key and the wrapped master key. Phase 13A: false when the browser refused, so
+ * the caller can say so; what may be left stays locked (it can't open Clarity without the passphrase).
+ */
+export async function forgetDevice(): Promise<boolean> {
   try {
     await tx('readwrite', (s) => s.delete(ID));
+    setLockFlag(false);
+    return true;
   } catch {
-    /* nothing stored */
+    setLockFlag(true);
+    return false;
   }
 }
 

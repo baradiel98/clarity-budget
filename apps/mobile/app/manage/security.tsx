@@ -39,7 +39,7 @@ export default function Security() {
               accessibilityLabel={tr(`Unlock with ${s.biometric.label}`, `Desbloquear con ${s.biometric.label}`)}
               onValueChange={async (on) => {
                 try {
-                  await s.setBiometric(on);
+                  if ((await s.setBiometric(on)) === false && !on) toast({ message: tr(`Could not turn off ${s.biometric.label}: the phone kept the saved key, so it is still on. Try again.`, `No se pudo desactivar ${s.biometric.label}: el teléfono conservó la clave guardada, así que sigue activado. Inténtalo de nuevo.`) });
                 } catch (e) {
                   toast({ message: tr(`Could not turn on ${s.biometric.label}: ${(e as Error).message}`, `No se pudo activar ${s.biometric.label}: ${(e as Error).message}`) });
                 }

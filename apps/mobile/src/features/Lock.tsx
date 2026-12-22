@@ -82,6 +82,11 @@ async function runWipe(wipe: Session['wipe']) {
       tr('Deleted, except for a temporary file', 'Se eliminó, excepto un archivo temporal'),
       tr('Your data and its encryption keys were deleted from this phone. Clarity could not remove a temporary file it had made, such as an exported copy. It will try again each time it opens. To remove it now, delete the Clarity app from this phone.', 'Tus datos y sus claves de cifrado se eliminaron de este teléfono. Clarity no pudo quitar un archivo temporal que había creado, como una copia exportada. Lo intentará de nuevo cada vez que se abra. Para quitarlo ahora, elimina la app Clarity de este teléfono.'),
     );
+  } else if (r === 'key_left') {
+    Alert.alert(
+      tr('Deleted, except for the biometric key', 'Se eliminó, excepto la clave biométrica'),
+      tr('Your data was deleted from this phone, but the phone did not remove the key Clarity saved for biometric unlock. There is no data left on this phone for it to open. Clarity will try to remove it again each time it opens.', 'Tus datos se eliminaron de este teléfono, pero el teléfono no quitó la clave que Clarity guardó para el desbloqueo biométrico. Ya no quedan datos en este teléfono que pueda abrir. Clarity intentará quitarla de nuevo cada vez que se abra.'),
+    );
   } else if (r === 'failed') {
     Alert.alert(tr('Nothing was deleted', 'No se eliminó nada'), tr('Clarity could not delete the data on this phone. Try again.', 'Clarity no pudo eliminar los datos de este teléfono. Inténtalo de nuevo.'));
   } else if (r === 'changed') {
@@ -90,7 +95,7 @@ async function runWipe(wipe: Session['wipe']) {
 }
 
 export function confirmWipe(wipe: Session['wipe']) {
-  Alert.alert(tr('Delete all data on this phone?', '¿Eliminar todos los datos de este teléfono?'), tr('This destroys the encryption keys on this phone and then deletes the database. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.', 'Esto destruye las claves de cifrado de este teléfono y luego elimina la base de datos. Nadie podrá descifrar los datos restantes. Las copias de seguridad que guardaste en otro lugar no se ven afectadas.'), [
+  Alert.alert(tr('Delete all data on this phone?', '¿Eliminar todos los datos de este teléfono?'), tr('This destroys the encryption keys stored with your data, deletes the database, and then removes the key saved for biometric unlock. The remaining data cannot be decrypted by anyone. Backup files you saved elsewhere are not affected.', 'Esto destruye las claves de cifrado guardadas con tus datos, elimina la base de datos y luego quita la clave guardada para el desbloqueo biométrico. Nadie podrá descifrar los datos restantes. Las copias de seguridad que guardaste en otro lugar no se ven afectadas.'), [
     { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
     { text: tr('Delete permanently', 'Eliminar para siempre'), style: 'destructive', onPress: () => void runWipe(wipe) },
   ]);

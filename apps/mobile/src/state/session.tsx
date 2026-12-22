@@ -24,20 +24,23 @@ export interface Session {
   introActive: boolean;
   finishIntro(): void;
   biometric: BiometricSupport & { enabled: boolean };
-  setBiometric(on: boolean): Promise<void>;
+  /** Phase 13A: false when turning off did not work: the phone kept the key, so it is still on. */
+  setBiometric(on: boolean): Promise<boolean>;
   createVault(passphrase: string, withRecoveryKey: boolean): Promise<void>;
   unlock(how: { passphrase: string } | { recoveryKey: string }): Promise<void>;
   unlockWithBiometric(): Promise<'ok' | 'cancelled' | 'unavailable'>;
-  restore(fileText: string, secret: { passphrase: string } | { recoveryKey: string }): Promise<void>;
+  /** Throws only when nothing was restored. Phase 13A: false = restored, but the phone kept the old biometric key. */
+  restore(fileText: string, secret: { passphrase: string } | { recoveryKey: string }): Promise<boolean>;
   startDemo(): Promise<void>;
   exitDemo(): void;
   lock(): void;
   /** Phase 9K: 'changed' = refused, nothing erased: the data on this device was changed elsewhere (screen refreshed). */
   /**
    * 'incomplete': the data and its keys are gone, but a temporary copy or the emptied database file could not be removed.
+   * 'key_left' (Phase 13A): the data is gone, but the phone did not remove the key saved for biometric unlock.
    * 'failed': nothing was deleted.
    */
-  wipe(): Promise<'deleted' | 'changed' | 'incomplete' | 'failed'>;
+  wipe(): Promise<'deleted' | 'changed' | 'incomplete' | 'key_left' | 'failed'>;
 }
 
 const SessionCtx = createContext<Session | null>(null);
@@ -69,14 +72,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void (async () => {
+      let unread = false; // the database could not be read: that is not "no data here"
       const [workspace, support, enabled] = await Promise.all([
-        storedWipeExpectation(adapter).catch(() => null),
+        storedWipeExpectation(adapter).catch(() => { unread = true; return null; }),
         biometricSupport().catch(() => ({ available: false, label: 'biometrics' })),
         isBiometricEnabled().catch(() => false),
       ]);
       setBio({ ...support, enabled: enabled && support.available });
       // Phase 12B: no data here (deleted, or never made): no copy of it may stay either, whatever its age
       if (!workspace) removeAllCopies();
+      // Phase 13A: nor may the key saved for biometric unlock (a removal the phone refused is tried again)
+      if (!workspace && !unread) void disableBiometric({ discard: true });
       setPhase(workspace ? { kind: 'locked', workspace } : { kind: 'welcome' });
     })();
   }, []);
@@ -203,10 +209,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       biometric: bio,
       async setBiometric(on) {
         if (on) {
-          if (phase.kind !== 'ready') return;
+          if (phase.kind !== 'ready') return false;
           await enableBiometric(phase.store.exportMasterKey());
-        } else await disableBiometric();
+        } else if ((await disableBiometric()) === false) return false;
         setBio((b) => ({ ...b, enabled: on }));
+        return true;
       },
       async createVault(passphrase, withRecoveryKey) {
         const { store, recoveryKey } = await WorkspaceStore.create(adapter, provider, passphrase, { withRecoveryKey, now: Date.now() });
@@ -228,7 +235,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           return 'ok';
         } catch {
           // Stored key no longer matches this data (e.g. after a restore): fall back to the passphrase.
-          await disableBiometric();
+          await disableBiometric({ discard: true });
           setBio((b) => ({ ...b, enabled: false }));
           return 'unavailable';
         }
@@ -238,9 +245,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // Phase 12B: copies exported from the data that was replaced go at once; any that can't is tried again at each check
         removeAllCopies();
         // The restored data has a different key; any stored biometric key is now stale.
-        await disableBiometric();
+        const keyGone = (await disableBiometric({ discard: true })) !== false;
         setBio((b) => ({ ...b, enabled: false }));
         ready(store);
+        return keyGone;
       },
       async startDemo() {
         const now = Date.now();
@@ -285,10 +293,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           }
         }
         const copiesGone = removeAllCopies(); // exported copies are the person's data too
-        await disableBiometric();
+        const keyGone = (await disableBiometric({ discard: true })) !== false;
         setBio((b) => ({ ...b, enabled: false }));
         setPhase({ kind: 'welcome' });
-        return copiesGone && !fileLeft ? 'deleted' : 'incomplete';
+        return !keyGone ? 'key_left' : copiesGone && !fileLeft ? 'deleted' : 'incomplete';
       },
     }),
     [phase, today, appActive, locking, pendingRecoveryKey, introActive, bio, lock],

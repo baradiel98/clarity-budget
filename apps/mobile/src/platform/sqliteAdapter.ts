@@ -141,10 +141,10 @@ export class SQLiteAdapter implements StorageAdapter {
     return ok;
   }
 
-  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string): Promise<void> {
+  async replaceAll(meta: VaultMeta, rows: EncryptedRow[], generation: string, revision: string): Promise<void> {
     const db = await this.open();
     await db.withExclusiveTransactionAsync(async (txn) => {
-      await txn.runAsync("DELETE FROM meta WHERE key = 'revision'");
+      await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'revision', revision);
       await txn.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', 'generation', generation);
       await txn.runAsync('DELETE FROM rows');
       for (const r of rows) {

@@ -2,7 +2,8 @@ import { ChevronDown, LockKeyhole, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { WorkspaceStore } from '@clarity/data';
 import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
-import { useSession } from '../state/session';
+import { UNLOCK_LEFT_AFTER_RESTORE, useSession } from '../state/session';
+import { useToast } from '../ui/Toast';
 import { pickFile } from '../platform/files';
 import { Field } from '../ui/Field';
 import { PassphraseFields, passphraseValid } from './Passphrase';
@@ -105,6 +106,7 @@ export function Welcome() {
 
 function Restore({ onBack }: { onBack: () => void }) {
   const session = useSession();
+  const toast = useToast();
   const [file, setFile] = useState<{ name: string; text: string; info: ReturnType<typeof WorkspaceStore.inspectBackup> } | null>(null);
   const [mode, setMode] = useState<'passphrase' | 'recovery'>('passphrase');
   const [secret, setSecret] = useState('');
@@ -127,7 +129,7 @@ function Restore({ onBack }: { onBack: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await session.restore(file.text, mode === 'passphrase' ? { passphrase: secret } : { recoveryKey: secret });
+      if (!(await session.restore(file.text, mode === 'passphrase' ? { passphrase: secret } : { recoveryKey: secret }))) toast({ message: UNLOCK_LEFT_AFTER_RESTORE() });
     } catch (e) {
       setError((e as Error).message);
     } finally {

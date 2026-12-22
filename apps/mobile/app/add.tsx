@@ -3,17 +3,19 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { addTransaction, deleteProblem, occurrenceSuggestionFor, deleteTransaction, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
+import { addTransaction, deleteProblem, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, deleteTransaction, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, tr } from '@clarity/shared';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { Check } from '../src/features/Welcome';
 import { takeAddPrefill } from '../src/state/nav';
 import { useSave, useUndo } from '../src/state/changes';
+import { useFormSync } from '../src/state/formSync';
 import { useData, useRun, useSession } from '../src/state/session';
 import { MerchantHistory } from '../src/ui/MerchantHistory';
 import { Button, LinkButton } from '../src/ui/Button';
 import { DateField } from '../src/ui/DateField';
 import { Field, Input } from '../src/ui/Field';
+import { FormChanges } from '../src/ui/FormChanges';
 import { Keypad } from '../src/ui/Keypad';
 import { Money } from '../src/ui/Money';
 import { Segmented } from '../src/ui/Segmented';
@@ -40,11 +42,7 @@ export default function AddScreen() {
   const cur = data.settings.baseCurrency;
 
   const existing = prefill.editId
-    ? (() => {
-        const t = data.transactions.find((x) => x.id === prefill.editId);
-        if (!t) return null;
-        return t.transferGroupId ? data.transactions.filter((x) => x.transferGroupId === t.transferGroupId) : [t];
-      })()
+    ? editedRows(data, prefill.editId)
     : null;
   const src = existing ? existing.find((t) => t.amountCents < 0) ?? existing[0]! : null;
   const item = prefill.occurrenceRef ? data.recurring.find((r) => r.id === prefill.occurrenceRef!.recurringId) : undefined;
@@ -74,6 +72,26 @@ export default function AddScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isEdit = !!existing;
+  // Phase 13A: newer data may be loaded, or this transaction deleted, while it is open here (the same rules as the web form)
+  const editId = prefill.editId;
+  const removedHere = useRef(false); // deleted or replaced by this form itself
+  type Shown = Omit<TxFormValues, 'splits'>; // splits are edited on the web app; saving keeps the latest ones
+  const sync = useFormSync<Shown>(editId ? (d) => { const rows = editedRows(d, editId); if (!rows) return null; const { splits: _, ...v } = txFormValues(rows); return v; } : null,
+    { kind, amount, merchant, categoryId, accountId, toAccountId, date, notes, pending, toPending, included, toIncluded },
+    (p) => {
+      if (p.kind !== undefined) setKind(p.kind);
+      if (p.amount !== undefined) setAmount(p.amount);
+      if (p.merchant !== undefined) setMerchant(p.merchant);
+      if (p.categoryId !== undefined) setCategoryId(p.categoryId);
+      if (p.accountId !== undefined) setAccountId(p.accountId);
+      if (p.toAccountId !== undefined) setToAccountId(p.toAccountId);
+      if (p.date !== undefined) setDate(p.date);
+      if (p.notes !== undefined) { setNotes(p.notes); if (p.notes) setMore(true); }
+      if (p.pending !== undefined) { setPending(p.pending); if (p.pending) setMore(true); }
+      if (p.toPending !== undefined) setToPending(p.toPending);
+      if (p.included !== undefined) setIncluded(p.included);
+      if (p.toIncluded !== undefined) setToIncluded(p.toIncluded);
+    });
   // Phase 4A.5.8: a reconciliation record; the data layer refuses edits too
   const isAdjustment = !!existing?.some((t) => t.kind === 'adjustment');
   // Phase 4A.5.6/4A.5.8: only a posted transaction dated from the opening date through the account's confirmed balance
@@ -159,8 +177,10 @@ export default function AddScreen() {
     if (suggestedReturns.length && returnChoice === null) return fail(RETURN_NEEDS_DECISION);
     if (chosenReturn) {
       setBusy(true);
-      const rr = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: src!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
+      removedHere.current = isEdit;
+      const rr = await sync.save((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: src!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
       setBusy(false);
+      if (!rr.ok) removedHere.current = false;
       if (!rr.ok) return fail(rr.errors.map((e) => e.message).join(' '));
       toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       router.back();
@@ -186,7 +206,7 @@ export default function AddScreen() {
     };
     setBusy(true);
     const label = `${merchant.trim() || (kind === 'transfer' ? tr('Transfer', 'Transferencia') : tr('Income', 'Ingreso'))} ${formatCents(signed, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
-    const r = await run((ctx) => (isEdit ? updateTransaction(ctx, src!.id, input) : addTransaction(ctx, input)), { undoLabel: label });
+    const r = await sync.save((ctx) => (isEdit ? updateTransaction(ctx, src!.id, input) : addTransaction(ctx, input)), { undoLabel: label });
     setBusy(false);
     if (!r.ok) return fail(r.errors.map((e) => e.message).join(' '));
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -198,13 +218,26 @@ export default function AddScreen() {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   };
 
+  // Phase 13A: never an "add" form for a transaction that was deleted elsewhere: saving would bring it back
+  if (editId && !existing && !removedHere.current) {
+    return (
+      <Ground>
+        <View style={{ padding: 20, gap: 16 }}>
+          <T variant="title2" accessibilityRole="header">{tr('Edit transaction', 'Editar movimiento')}</T>
+          <T accessibilityRole="alert" testID="edit-gone">{FORM_CHANGED.gone}</T>
+          <Button title={tr('Close', 'Cerrar')} onPress={() => router.back()} />
+        </View>
+      </Ground>
+    );
+  }
+
   return (
     <Ground>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
         <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={() => router.back()} />
         <T variant="headline" accessibilityRole="header">{isEdit ? tr('Edit transaction', 'Editar movimiento') : prefill.occurrenceName ? tr(`Record ${prefill.occurrenceName}`, `Registrar ${prefill.occurrenceName}`) : TERMS.addTransaction}</T>
         {isEdit ? (
-          <LinkButton title={tr('Delete', 'Eliminar')} color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) { toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); } }]); }} />
+          <LinkButton title={tr('Delete', 'Eliminar')} color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { removedHere.current = true; const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) { toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } else { removedHere.current = false; fail(r.errors.map((e) => e.message).join(' ')); } } }]); }} />
         ) : <View style={{ width: 52 }} />}
       </View>
       <ScrollView ref={form} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 16 }}>
@@ -309,6 +342,7 @@ export default function AddScreen() {
           kind !== 'transfer' && <LinkButton title={tr('Notes or pending', 'Notas o pendiente')} onPress={openMore} />
         )}
         </>}
+        <FormChanges sync={sync} />
         {error && <T color="negative" accessibilityRole="alert">{error}</T>}
         {/* Phase 12D (owner-approved): this merchant's recorded history by month */}
         {isEdit && existing!.length === 1 && existing![0]!.kind !== 'transfer' && <MerchantHistory data={data} txId={existing![0]!.id} today={today} />}

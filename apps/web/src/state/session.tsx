@@ -41,14 +41,16 @@ interface Session {
   notice: string | null;
   /** "Remember this device" status for this browser (no key material). */
   trust: TrustInfo | null;
-  forgetDevice(): Promise<void>;
+  /** Phase 13A: false when the browser refused, so it is still remembered. */
+  forgetDevice(): Promise<boolean>;
   /** Passkey unlock for the data on this device (no key material). */
   passkey: PasskeyInfo | null;
   /** While unlocked: create a passkey and use it to protect a copy of the key. Throws PasskeyError. */
   setUpPasskey(): Promise<void>;
   /** From the lock screen: unlock with the passkey. Throws PasskeyError. */
   unlockWithPasskey(): Promise<void>;
-  turnOffPasskey(): Promise<void>;
+  /** Phase 13A: false when the browser refused, so it is still on. */
+  turnOffPasskey(): Promise<boolean>;
   /** Test mode only: delete the sample data and start again. */
   resetTestData(): Promise<void>;
   today: ISODate;
@@ -63,12 +65,14 @@ interface Session {
   unlock(how: { passphrase: string } | { recoveryKey: string }, remember?: TrustDays | null): Promise<void>;
   /** Whether a recovery key was set up for the data on this device. Reads only which key slots exist (no secrets). */
   recoveryKeyAvailable(): Promise<boolean>;
-  restore(fileText: string, secret: { passphrase: string } | { recoveryKey: string }): Promise<void>;
+  /** Throws only when nothing was restored. Phase 13A: false = restored, but an old saved unlock may be left (UNLOCK_LEFT_AFTER_RESTORE). */
+  restore(fileText: string, secret: { passphrase: string } | { recoveryKey: string }): Promise<boolean>;
   startDemo(): Promise<void>;
   exitDemo(): void;
   lock(reason?: 'manual' | 'idle' | 'elsewhere'): void;
   /** Phase 9K: 'changed' = refused, nothing erased: the data on this device was changed in another tab (screen refreshed). */
-  wipe(): Promise<'deleted' | 'changed'>;
+  /** Phase 13A: 'incomplete' = the data is gone, but a saved unlock may be left (the welcome screen says so). */
+  wipe(): Promise<'deleted' | 'incomplete' | 'changed'>;
 }
 
 const SessionCtx = createContext<Session | null>(null);
@@ -86,6 +90,11 @@ async function getAdapter(): Promise<DexieAdapter> {
 export const DELETED_ELSEWHERE = () => tr('Clarity was deleted or replaced in another tab or window, so this tab was closed.', 'Clarity se eliminó o reemplazó en otra pestaña o ventana, así que esta pestaña se cerró.');
 /** Phase 9K: an erase was refused because the data it was meant for had already been deleted in another tab. */
 export const ERASE_ALREADY_DELETED = () => tr('Nothing was erased here: the data on this device had already been deleted in another tab or window.', 'No se borró nada aquí: los datos de este dispositivo ya se habían eliminado en otra pestaña o ventana.');
+
+/** Phase 13A: the browser refused to remove "Remember this device" or the passkey's copy of the key. */
+export const UNLOCK_LEFT_AFTER_DELETE = () => tr('Your data was deleted from this browser, but Clarity could not confirm that a saved unlock (Remember this device or passkey) was removed. There is no data here for it to open. Clarity will try to remove it again each time it opens.', 'Tus datos se eliminaron de este navegador, pero Clarity no pudo confirmar que se haya quitado un desbloqueo guardado (Recordar este dispositivo o llave de acceso). Aquí no hay datos que pueda abrir. Clarity intentará quitarlo de nuevo cada vez que se abra.');
+export const UNLOCK_LEFT_AFTER_RESTORE = () => tr('Your backup was restored. Clarity could not confirm that an earlier saved unlock (Remember this device or passkey) was removed. Check Settings → Security.', 'Se restauró tu copia de seguridad. Clarity no pudo confirmar que se haya quitado un desbloqueo guardado anterior (Recordar este dispositivo o llave de acceso). Revisa Ajustes → Seguridad.');
+export const UNLOCK_NOT_REMOVED = () => tr('This browser did not allow the change, so it is still on. Try again.', 'Este navegador no permitió el cambio, así que sigue activado. Inténtalo de nuevo.');
 
 /**
  * Phase 9I: best-effort messages between tabs of this browser about key-slot changes, restore and Delete data. They only
@@ -210,6 +219,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const startup = useCallback(async (): Promise<Phase> => {
     const adapter = await getAdapter();
     const meta = await adapter.loadVaultMeta();
+    if (!meta) {
+      // Phase 13A: no data here, so no saved unlock may stay either (a removal that failed is tried again)
+      void forgetDevice();
+      void forgetPasskey();
+    }
     if (!meta) return TEST_MODE ? { kind: 'ready', store: await seedSampleVault(adapter), demo: false } : { kind: 'welcome' };
     // Phase 9K: the workspace this lock screen stands for (a consistent vault id + generation pair)
     const workspace: WipeExpectation = (await storedWipeExpectation(adapter)) ?? { vaultId: meta.vaultId, generation: null };
@@ -390,8 +404,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       notice,
       trust,
       async forgetDevice() {
-        await forgetDevice();
-        setTrust(null);
+        const gone = await forgetDevice();
+        setTrust(gone ? null : await trustInfo());
+        return gone;
       },
       passkey,
       async setUpPasskey() {
@@ -430,8 +445,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPhase({ kind: 'ready', store, demo: false });
       },
       async turnOffPasskey() {
-        await forgetPasskey();
-        setPasskey(null);
+        const gone = await forgetPasskey();
+        if (gone) setPasskey(null);
+        return gone;
       },
       async resetTestData() {
         if (!TEST_MODE) return;
@@ -472,10 +488,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           } finally {
             mk.fill(0);
           }
-        } else {
-          await forgetDevice();
-          setTrust(null);
-        }
+        } else setTrust((await forgetDevice()) ? null : await trustInfo());
         lastActive.current = Date.now();
         setNotice(null);
         void requestPersistence();
@@ -496,12 +509,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // refused by the storage revision check, Phase 4A.5.14). A failed restore leaves it open, as before.
         if (previous) void previous.lockWhenSettled();
         // A restored backup is a different vault: remembered access and passkey unlock for the old one no longer apply.
-        await forgetDevice();
-        setTrust(null);
-        await forgetPasskey();
-        setPasskey(null);
+        // Phase 13A: the data is restored whatever happens here; `false` says that an old saved unlock may be left
+        const deviceGone = await forgetDevice();
+        const passkeyGone = await forgetPasskey();
+        const left = deviceGone ? null : await trustInfo();
+        setTrust(left?.vaultId === store.vaultId ? left : null);
+        setPasskey(passkeyGone ? null : await passkeyInfo(store.vaultId));
         void requestPersistence();
         setPhase({ kind: 'ready', store, demo: false });
+        return deviceGone && passkeyGone;
       },
       async startDemo() {
         const now = Date.now();
@@ -541,12 +557,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           return 'changed';
         }
         post('deleted', deleted);
-        await forgetDevice();
+        const deviceGone = await forgetDevice();
         setTrust(null);
-        await forgetPasskey();
+        const passkeyGone = await forgetPasskey();
         setPasskey(null);
+        const gone = deviceGone && passkeyGone;
+        setNotice(gone ? null : UNLOCK_LEFT_AFTER_DELETE()); // Phase 13A: startup tries again while there is no data here
         setPhase({ kind: 'welcome' });
-        return 'deleted';
+        return gone ? 'deleted' : 'incomplete';
       },
     }),
     [phase, locking, behind, shown, recheck, notice, trust, passkey, today, lock, startup, pendingRecoveryKey, introActive, post],

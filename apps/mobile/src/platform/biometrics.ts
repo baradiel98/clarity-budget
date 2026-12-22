@@ -11,6 +11,8 @@ import { Platform } from 'react-native';
  */
 const KEY = 'clarity.masterkey.v1';
 const FLAG = 'clarity.biometric.enabled';
+/** Phase 13A: the flag's value while a key that must go could not be removed. */
+const REMOVE = 'remove';
 
 export interface BiometricSupport {
   available: boolean;
@@ -34,7 +36,9 @@ export async function biometricSupport(): Promise<BiometricSupport> {
 
 export async function isBiometricEnabled(): Promise<boolean> {
   try {
-    return (await SecureStore.getItemAsync(FLAG)) === '1';
+    const flag = await SecureStore.getItemAsync(FLAG);
+    if (flag === REMOVE) void disableBiometric({ discard: true }); // Phase 13A: a removal the phone refused is tried again
+    return flag === '1';
   } catch {
     // Secure storage unavailable or failing: fall back to passphrase unlock, never block startup.
     return false;
@@ -56,7 +60,7 @@ export async function readBiometricKey(): Promise<BiometricResult> {
   try {
     const v = await SecureStore.getItemAsync(KEY, { requireAuthentication: true, authenticationPrompt: tr('Unlock Clarity', 'Desbloquear Clarity') });
     if (!v) {
-      await disableBiometric();
+      await disableBiometric({ discard: true });
       return { ok: false, reason: 'unavailable' };
     }
     return { ok: true, masterKey: fromBase64(v) };
@@ -64,14 +68,25 @@ export async function readBiometricKey(): Promise<BiometricResult> {
     const msg = String((e as Error)?.message ?? e).toLowerCase();
     // Invalidated keys (biometrics changed) can never be read again: remove them.
     if (msg.includes('invalidat') || msg.includes('not found') || msg.includes('could not decrypt')) {
-      await disableBiometric();
+      await disableBiometric({ discard: true });
       return { ok: false, reason: 'unavailable' };
     }
     return { ok: false, reason: 'cancelled' };
   }
 }
 
-export async function disableBiometric(): Promise<void> {
-  await SecureStore.deleteItemAsync(KEY).catch(() => undefined);
-  await SecureStore.deleteItemAsync(FLAG).catch(() => undefined);
+/**
+ * Removes the saved key. Phase 13A: false when the phone refused, so the caller can say so (it used to look done). The
+ * key is then still there: with `discard` (its data was deleted or replaced) it is marked, never offered for unlocking,
+ * and removed at a later start; otherwise the setting stays on.
+ */
+export async function disableBiometric({ discard = false } = {}): Promise<boolean> {
+  try {
+    await SecureStore.deleteItemAsync(KEY);
+  } catch {
+    if (discard) await SecureStore.setItemAsync(FLAG, REMOVE).catch(() => undefined);
+    return false;
+  }
+  await SecureStore.deleteItemAsync(FLAG).catch(() => undefined); // only says "on"; without the key it turns itself off
+  return true;
 }

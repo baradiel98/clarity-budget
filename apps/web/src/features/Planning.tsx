@@ -27,6 +27,8 @@ import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
+import { FormChanges } from '../ui/FormChanges';
+import { useFormSync } from '../state/formSync';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
@@ -598,7 +600,6 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const data = useData();
   const { store } = useStore();
   const { today } = useSession();
-  const run = useRun();
   const cur = proposal?.currency ?? data.settings.baseCurrency;
   const ui0 = proposal ? { freq: proposal.freq as FreqUI, date: proposal.nextDate, lastDay: proposal.lastDay, d1: '1', d2: '15' } : scheduleToUi(item?.schedule, addDays(today, 7));
   const [kind, setKind] = useState<RecurringKind>(item?.kind ?? proposal?.kind ?? initialKind);
@@ -620,6 +621,30 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const [weekendRule, setWeekendRule] = useState<WeekendRule>(item?.weekendRule ?? 'none');
   const [endDate, setEndDate] = useState(item?.endDate ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Phase 13A: another tab may change this item while it is open here
+  const saved = (r: RecurringItem) => {
+    const ui = scheduleToUi(r.schedule, addDays(today, 7));
+    return { kind: r.kind, name: r.name, accountId: r.accountId, toAccountId: r.toAccountId ?? '', categoryId: r.categoryId, amountType: r.amount.type, amount: 'cents' in r.amount ? centsToDecimalString(r.amount.cents) : '', ...ui, weekendRule: r.weekendRule, endDate: r.endDate ?? '' };
+  };
+  const sync = useFormSync<ReturnType<typeof saved>>(item ? (d) => { const r = d.recurring.find((x) => x.id === item.id); return r ? saved(r) : null; } : null,
+    { kind, name, accountId, toAccountId, categoryId, amountType, amount, freq, date, lastDay, d1, d2, weekendRule, endDate },
+    (p) => {
+      if (p.kind !== undefined) setKind(p.kind);
+      if (p.name !== undefined) setName(p.name);
+      if (p.accountId !== undefined) setAccountId(p.accountId);
+      if (p.toAccountId !== undefined) setToAccountId(p.toAccountId);
+      if (p.categoryId !== undefined) setCategoryId(p.categoryId);
+      if (p.amountType !== undefined) setAmountType(p.amountType);
+      if (p.amount !== undefined) setAmount(p.amount);
+      if (p.freq !== undefined) setFreq(p.freq);
+      if (p.date !== undefined) setDate(p.date);
+      if (p.lastDay !== undefined) setLastDay(p.lastDay);
+      if (p.d1 !== undefined) setD1(p.d1);
+      if (p.d2 !== undefined) setD2(p.d2);
+      if (p.weekendRule !== undefined) setWeekendRule(p.weekendRule);
+      if (p.endDate !== undefined) setEndDate(p.endDate);
+    });
 
   const isTransfer = kind === 'transfer' || kind === 'savings';
   const toAccount = data.accounts.find((a) => a.id === toAccountId);
@@ -656,7 +681,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
       if (!c.ok) { setPlanned(c.reason === 'already_planned'); setErrors(c.reason === 'account' ? { accountId: c.message } : { form: c.message }); return; }
       if (c.needsConfirmation && !confirmed) { setConfirmNeeded(c.needsConfirmation.message); return; }
     }
-    const r = await run((ctx) => (item ? updateRecurring(ctx, item.id, input) : createRecurring(ctx, input)));
+    const r = await sync.save((ctx) => (item ? updateRecurring(ctx, item.id, input) : createRecurring(ctx, input)));
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((x) => [x.field, x.message])));
     else if (onSaved) onSaved(input.name);
     else onClose();
@@ -759,7 +784,8 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
             <label className="check"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> {SCHEDULE_PROPOSAL_UI.confirm}</label>
           </div>
         )}
-        {errors.form && <div className="error-text" role="alert" data-testid="recurring-form-error">{errors.form}</div>}
+        <FormChanges sync={sync} />
+        {(errors.form ?? errors.stale) && <div className="error-text" role="alert" data-testid="recurring-form-error">{errors.form ?? errors.stale}</div>}
         {planned && <button type="button" className="btn btn-secondary btn-sm" style={{ justifySelf: 'start' }} onClick={() => { onClose(); navigate('/planning'); }} data-testid="proposal-open-planning">{tr('Open Planning', 'Abrir Planificación')}</button>}
       </form>
     </Dialog>

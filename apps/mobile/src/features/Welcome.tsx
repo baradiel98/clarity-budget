@@ -1,6 +1,6 @@
 import { ChevronDown, LockKeyhole } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Alert, Image, Pressable, View } from 'react-native';
 import { WorkspaceStore } from '@clarity/data';
 import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
 import { pickTextFile } from '../platform/files';
@@ -127,7 +127,8 @@ export function Restore({ onBack, replacing }: { onBack: () => void; replacing?:
     setBusy(true);
     setError(null);
     try {
-      await session.restore(file.text, mode === 'passphrase' ? { passphrase: secret } : { recoveryKey: secret });
+      const keyGone = await session.restore(file.text, mode === 'passphrase' ? { passphrase: secret } : { recoveryKey: secret });
+      if (keyGone === false) Alert.alert(tr('Your backup was restored', 'Se restauró tu copia de seguridad'), tr('The phone did not remove the key saved for biometric unlock of the data that was replaced. Clarity will not use it, and will try to remove it again each time it opens.', 'El teléfono no quitó la clave guardada para el desbloqueo biométrico de los datos reemplazados. Clarity no la usará e intentará quitarla de nuevo cada vez que se abra.'));
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
