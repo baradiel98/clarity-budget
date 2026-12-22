@@ -52,7 +52,11 @@ export function SunArc({ line, days, end, today, currency, showLow }: { line: Ho
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
     const g = drag.current;
-    if (g && !g.moved && e.type === 'pointerup') go((e.clientX - g.left) / g.step);
+    if (g && e.type === 'pointerup') {
+      // a quick flick can send its whole movement with the release: it is still a swipe from where the sun was, not a tap
+      const dx = e.clientX - g.x;
+      go(g.moved || Math.abs(dx) > 4 ? g.from + dx / g.step : (e.clientX - g.left) / g.step);
+    }
     drag.current = null;
     setHeld(false);
   };
@@ -68,7 +72,7 @@ export function SunArc({ line, days, end, today, currency, showLow }: { line: Ho
           {line.bills.map((m) => <i key={m.id} className={`tl-bill ${isHit(m.date) ? 'hit' : ''}`} style={spot(m.pct)} />)}
           {line.paydays.map((m) => <i key={m.id} className={`tl-pay ${isHit(m.date) ? 'hit' : ''}`} style={spot(m.pct)} />)}
           <i className={`tl-low ${line.low.cents < 0 ? 'short' : ''}`} style={spot(line.low.pct)} data-testid="timeline-low" />
-          <span className="sun" style={spot(pct)} data-testid="sun" data-day={i}>
+          <span className="sun" style={{ '--sun-at': pct, '--x': `${pct}%`, '--y': `${y(pct)}px` } as CSSProperties} data-testid="sun" data-day={i}>
             <svg viewBox="-34 -34 68 68" width="68" height="68" aria-hidden>
               <circle className="sun-glow" r="31" />
               <g className="sun-rays">{RAYS.map((q) => <path key={q} d="M0 -25V-30" transform={`rotate(${q})`} />)}</g>

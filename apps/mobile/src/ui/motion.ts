@@ -112,7 +112,7 @@ export function useReveal(): { ref: RefObject<ViewInstance | null>; onLayout: ()
  * A value that follows `to` (the web's CSS transitions: the Reports guide and the lit month). It starts at `to` (no
  * motion on first show) and eases to each new value; under Reduce Motion it jumps.
  */
-export function useFollow(to: number, { duration = MOTION.slow, native }: { duration?: number; native: boolean }): Animated.Value {
+export function useFollow(to: number, { duration = MOTION.slow, easing = EASE_OUT, native }: { duration?: number; easing?: (t: number) => number; native: boolean }): Animated.Value {
   const v = useRef(new Animated.Value(to)).current;
   const first = useRef(true);
   useEffect(() => {
@@ -122,11 +122,11 @@ export function useFollow(to: number, { duration = MOTION.slow, native }: { dura
     void reduceMotion().then((still) => {
       if (!live) return;
       if (still) { v.setValue(to); return; }
-      run = Animated.timing(v, { toValue: to, duration, easing: EASE_OUT, useNativeDriver: native });
+      run = Animated.timing(v, { toValue: to, duration, easing, useNativeDriver: native });
       run.start();
     });
     return () => { live = false; run?.stop(); };
-  }, [to, duration, native, v]);
+  }, [to, duration, easing, native, v]);
   return v;
 }
 

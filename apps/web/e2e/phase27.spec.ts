@@ -43,6 +43,42 @@ test.describe('on a phone', () => {
     await expect(page.getByTestId('sun')).toHaveAttribute('data-day', '6');
   });
 
+  test('a fast swipe: the sun glides along its path to the day, never across the sky or backwards; a flick is not a tap', async ({ page }) => {
+    await start(page);
+    const pic = (await page.locator('.arc .tl-pic').boundingBox())!, step = pic.width / 48, y = pic.y + 60;
+    /** Sends the touches as fast as they can go and reads where the sun is, frame by frame. */
+    const swipe = (xs: number[], y: number) => page.evaluate(async ({ xs, y }) => {
+      const sky = document.querySelector<HTMLElement>('[data-testid=timeline]')!, sun = document.querySelector<HTMLElement>('.sun')!, w = sky.querySelector('.tl-pic')!.getBoundingClientRect().width;
+      sky.setPointerCapture = () => undefined; // these touches are made here, so there is no real pointer to hold
+      const send = (type: string, x: number) => sky.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, button: 0, pointerId: 1, pointerType: 'touch' }));
+      send('pointerdown', xs[0]!);
+      xs.slice(1, -1).forEach((x) => send('pointermove', x));
+      send('pointerup', xs.at(-1)!);
+      const at: number[] = [], off: number[] = [];
+      for (const t0 = performance.now(); performance.now() - t0 < 800;) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const s = getComputedStyle(sun), pct = (parseFloat(s.left) / w) * 100;
+        at.push(pct);
+        off.push(Math.abs(parseFloat(s.top) - (150 - Math.sin((Math.PI * pct) / 100) * 118)));
+      }
+      return { day: Number(sun.dataset.day), at, off: Math.max(...off) };
+    }, { xs, y });
+    // 40 days to the right in three touches
+    const far = await swipe([pic.x + 10, pic.x + 10 + step * 15, pic.x + 10 + step * 30, pic.x + 10 + step * 40, pic.x + 10 + step * 40], y);
+    expect(far.day).toBe(40);
+    expect(far.off).toBeLessThan(1.5);
+    expect(far.at.every((x, i) => i === 0 || x >= far.at[i - 1]! - 0.01)).toBe(true);
+    expect(new Set(far.at.map((x) => Math.round(x))).size).toBeGreaterThan(6); // seen on the way, not only at the end
+    expect(far.at.at(-1)).toBeCloseTo((40 / 48) * 100, 1);
+    // a flick to the right whose movement only comes with the release, far to the left of the sun: on, not back to the finger
+    const flick = await swipe([pic.x + 30, pic.x + 30 + step * 5], y);
+    expect(flick.day).toBe(45);
+    expect(flick.at.every((x, i) => i === 0 || x >= flick.at[i - 1]! - 0.01)).toBe(true);
+    const back = await swipe([pic.x + step * 40, pic.x + step * 20], y);
+    expect(back.day).toBe(25);
+    expect(back.off).toBeLessThan(1.5);
+  });
+
   test('budget tiles: what is left, what was spent, and a budget that can still be edited; the liquid is as high as the share spent', async ({ page }) => {
     await start(page);
     await go(page, '/budget');

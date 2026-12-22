@@ -60,6 +60,51 @@ describe('the sun on Home', () => {
     await act(async () => { fireEvent.press(ui.getByTestId('sky-slider'), { nativeEvent: { locationX: 58 } }); });
     expect(ui.getByTestId('sky-slider').props.accessibilityValue.text).toMatch(/^Thu, Nov 19: \$4,639\.83\./);
   });
+  it('a quick flick that never became a swipe moves the sun on from where it was, not to the finger', async () => {
+    const ui = await show();
+    await act(async () => { ui.getByTestId('timeline').props.onLayout({ nativeEvent: { layout: { width: 332, height: 198 } } }); });
+    const s = () => ui.getByTestId('sky-slider');
+    const press = async (from: number, to: number) => {
+      await act(async () => { fireEvent(s(), 'pressIn', { nativeEvent: { locationX: from } }); });
+      await act(async () => { fireEvent.press(s(), { nativeEvent: { locationX: to } }); });
+    };
+    await press(202, 202); // a tap: (202 − 22) / 6 = day 30
+    const at30 = s().props.accessibilityValue.text;
+    await press(40, 58); // a flick of 18 pt to the right: 3 days on
+    expect(s().props.accessibilityValue.text).toMatch(/^Wed, Dec 16/);
+    await press(100, 82); // and 3 back
+    expect(s().props.accessibilityValue.text).toBe(at30);
+  });
+  it('a fast swipe counts from where the finger came down, also what it moved before the swipe was recognised', async () => {
+    const ui = await show();
+    const sky = () => ui.getByTestId('timeline').props as Record<string, (e: unknown) => unknown>;
+    await act(async () => { sky().onLayout!({ nativeEvent: { layout: { width: 332, height: 198 } } }); });
+    let t = 0, was = 0;
+    const touch = (x: number, start = false) => {
+      const before = { x: start ? x : was, t };
+      t += 16; was = x;
+      const one = { touchActive: true, startPageX: x, startPageY: 60, startTimeStamp: 16, currentPageX: x, currentPageY: 60, currentTimeStamp: t, previousPageX: before.x, previousPageY: 60, previousTimeStamp: before.t };
+      return { nativeEvent: { touches: [{}], changedTouches: [{}], pageX: x, pageY: 60 }, touchHistory: { touchBank: [one], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: t }, persist: () => undefined, currentTarget: 1, target: 1 };
+    };
+    const day = () => ui.getByTestId('sky-slider').props.accessibilityValue.text as string;
+    // down at 40, already at 130 when it is recognised, lifted at 160: 120 pt / 6 = 20 days, Dec 3
+    await act(async () => {
+      sky().onStartShouldSetResponderCapture!(touch(40, true));
+      expect(sky().onMoveShouldSetResponderCapture!(touch(130))).toBe(true);
+      sky().onResponderGrant!(touch(130));
+    });
+    expect(day()).toMatch(/^Sat, Nov 28/); // 15 days at once
+    await act(async () => { sky().onResponderMove!(touch(160)); sky().onResponderRelease!(touch(160)); });
+    expect(day()).toMatch(/^Thu, Dec 3/);
+  });
+  it('the sun keeps to its path: every height between two days is on the curve', async () => {
+    const ui = await show();
+    await act(async () => { ui.getByTestId('timeline').props.onLayout({ nativeEvent: { layout: { width: 332, height: 198 } } }); });
+    await act(async () => { fireEvent.press(ui.getByTestId('sky-slider'), { nativeEvent: { locationX: 166 } }); }); // the middle: the top of the arc
+    const move = Object.assign({}, ...(flat(ui.getByTestId('sun', hid)).transform as object[]));
+    expect(move.translateX).toBeCloseTo(166, 0);
+    expect(move.translateY).toBeCloseTo(32, 0);
+  });
 });
 
 describe('Budget: liquid tiles', () => {

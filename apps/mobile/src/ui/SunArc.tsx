@@ -14,6 +14,11 @@ const EDGE = 22, TOP = 150, RISE = 118, SUN = 68;
 const y = (pct: number) => TOP - Math.sin((Math.PI * pct) / 100) * RISE;
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 
+/** The sun's height all along its path, for `interpolate`: it follows the curve instead of cutting across the sky. */
+const STOPS = Array.from({ length: 61 }, (_, k) => (k / 60) * 100);
+const HEIGHTS = STOPS.map(y);
+const GLIDE = Easing.bezier(0.3, 0.6, 0.4, 1); // as on the web (daybreak.css)
+
 /** The day under a swipe that started on `from` and moved `dx`, one step being the width of a day. */
 export const dayAt = (from: number, dx: number, step: number, last: number) => Math.max(0, Math.min(last, Math.round(from + dx / step)));
 
@@ -36,23 +41,33 @@ export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimel
   // what the finger needs, kept current for the one PanResponder
   const now = useRef({ i, last, step: 1 });
   now.current = { i, last, step: (w - 2 * EDGE) / Math.max(1, last) };
-  const from = useRef(0);
+  const from = useRef({ i: 0, dx: 0 });
+  const pressed = useRef<{ x: number; i: number } | null>(null);
   const go = (n: number) => { if (n !== now.current.i) { void Haptics.selectionAsync(); setPicked(n); } };
   const goRef = useRef(go);
   goRef.current = go;
   const pan = useMemo(() => {
-    const sideways = (g: { dx: number; dy: number }) => now.current.last > 0 && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy);
+    const sideways = (g: { dx: number; dy: number }) => {
+      const yes = now.current.last > 0 && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy);
+      if (yes) from.current = { i: now.current.i, dx: g.dx };
+      return yes;
+    };
+    // React Native counts `dx` anew once the swipe is ours. A fast finger is far along by then: what it had moved counts too
+    const follow = (dx: number) => goRef.current(dayAt(from.current.i, from.current.dx + dx, now.current.step, now.current.last));
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => sideways(g),
       onMoveShouldSetPanResponderCapture: (_e, g) => sideways(g),
-      onPanResponderGrant: () => { from.current = now.current.i; },
-      onPanResponderMove: (_e, g) => goRef.current(dayAt(from.current, g.dx, now.current.step, now.current.last)),
+      onPanResponderGrant: () => follow(0),
+      onPanResponderMove: (_e, g) => follow(g.dx),
+      onPanResponderRelease: (_e, g) => follow(g.dx),
       onPanResponderTerminationRequest: () => false, // once the sun is held, the page does not take the finger back
     });
   }, []);
 
-  const left = useFollow(x(pct), { native: true, duration: 140 });
-  const top = useFollow(y(pct), { native: true, duration: 140 });
+  // one value, its place along the path: however far a quick swipe sends it, it glides there on the curve
+  const along = useFollow(pct, { native: true, duration: 380, easing: GLIDE });
+  const left = along.interpolate({ inputRange: [0, 100], outputRange: [EDGE, w - EDGE] });
+  const top = along.interpolate({ inputRange: STOPS, outputRange: HEIGHTS });
   const spin = useRef(new Animated.Value(0)).current;
   const nudge = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -118,7 +133,13 @@ export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimel
             accessibilityValue={{ text: day ? `${title}: ${balance}. ${i === 0 ? '' : SKY_UI.day(day, currency)}`.trim() : '' }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             onAccessibilityAction={(e) => goRef.current(Math.max(0, Math.min(last, i + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
-            onPress={(e) => goRef.current(dayAt(0, e.nativeEvent.locationX - EDGE, now.current.step, last))}
+            onPressIn={(e) => { pressed.current = { x: e.nativeEvent.locationX, i }; }}
+            onPress={(e) => {
+              // a quick flick can end before it counts as a swipe: it still moves the sun from where it was, never to the finger
+              const at = e.nativeEvent.locationX, p0 = pressed.current, dx = p0 ? at - p0.x : 0;
+              pressed.current = null;
+              goRef.current(p0 && Math.abs(dx) > 6 ? dayAt(p0.i, dx, now.current.step, last) : dayAt(0, at - EDGE, now.current.step, last));
+            }}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 170 }} />
         )}
       </View>

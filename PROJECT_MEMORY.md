@@ -2313,3 +2313,9 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** `{rows.length > 0 && <group with AnimatePresence inside>}` removes the last row without its movement. A group that can empty is itself a leaving thing: `LeavingPart` (web), `LeavingRows` of
   groups with `gap` and `empty` (phone). "All caught up" comes after the last row has closed.
 - **[Implementation]** Under 360 pt the phone's floating tab bar is 4 pt from the screen edges with 6 pt inside its ends: its round corners cut "Reportes". Measured in the web preview only, not on a phone.
+
+## Phase 33 (2026-12-22): the sun on a fast swipe (web + phone, local)
+- **[Owner]** "When you move it too fast it jumps, I want it to still move in the same direction."
+- **[Verified] Causes:** left and top were animated separately, so a big change of day cut straight across the sky (up to 107 px off its path); and a flick whose movement came only with the release was read as a tap, which could send it backwards.
+- **[Lesson]** React Native's PanResponder starts `dx` at 0 when it takes the touch, so a fast swipe lost what the finger had already moved. SunArc.tsx keeps that part (`from.dx`).
+- **[Rule]** One value moves, its place along the path (web: the registered `--sun-at` in daybreak.css; phone: `along` in SunArc.tsx), and both coordinates come from it. The curve is written in SunArc.tsx and daybreak.css: change both. It stops at the finger's day; it does not coast on after the finger lifts.
