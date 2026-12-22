@@ -47,6 +47,17 @@ export function ThemeProvider({ preference, darkStyle, look = DEFAULT_LOOK, chil
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** Phase 29: before a colour is chosen, the first screens wear the brand's blue (the website's starter page, daybreak.css). */
+const BRAND = { sky: ['#CFE3FF', '#A9CDFF', '#93BDFF', '#BFE0FF', '#EAF3FF'], skyDark: ['#0D1030', '#1C3F9C', '#162C78', '#0D3B63', '#203A86'] } as const;
+export function BrandTheme({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const value = useMemo<Theme>(() => {
+    const dark = t.scheme === 'dark';
+    return { ...t, p: { ...t.p, ...BRAND }, c: { ...t.c, accent: dark ? '#8FB2FF' : '#2559DB', accentText: dark ? '#0D1030' : '#FFFFFF' }, cta: '#2559DB', ctaText: '#FFFFFF' };
+  }, [t]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 export const useTheme = () => useContext(Ctx);
 
 export const FONT = {

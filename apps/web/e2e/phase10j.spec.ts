@@ -63,7 +63,7 @@ test('Budget, Where it went: the month’s spending in the centre, the five larg
   const rows = ring.locator('.ring-list').first().locator('.ring-row');
   await expect(rows).toHaveText([/Rent & mortgage84% of purchases\$1,450\.00/, /Groceries7% of purchases\$116\.45/, /Dining out3% of purchases\$50\.10/, /Transport3% of purchases\$48\.20/, /Shopping1% of purchases\$24\.50/]);
   const more = ring.locator('details.ring-more');
-  await expect(more.locator('summary')).toHaveText('2 more categories');
+  await expect(more.locator('summary')).toHaveText(/^2 more categories2% of purchases\$34\.48$/); // Phase 29: with their sum, the ring's grey part
   await more.locator('summary').click();
   await expect(more.locator('.ring-row')).toHaveText([/Health1% of purchases\$18\.99/, /Subscriptions1% of purchases\$15\.49/]);
   await expect(ring).toContainText('Recorded spending only, budgeted or not. Shares are of purchases.');
@@ -120,10 +120,12 @@ test('no sideways scroll on Home, Transactions and Budget at 320–1440 px in bo
   }
 });
 
-test('fix: Rent is fuchsia (no grey ring)', async ({ page }) => {
+test('fix: Rent is a real colour, the ring’s blue (no grey ring)', async ({ page }) => {
   await sample(page);
   await go(page, '/budget');
-  expect(await page.getByTestId('ring-cat_housing').locator('.cat-icon').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(192, 38, 211)'); // #C026D3 (Phase 24: the icon has the colour, on a tint of it)
+  // Phase 29: the row's mark and its part of the ring are the same colour, #2559DB
+  expect(await page.getByTestId('ring-cat_housing').locator('.ring-dot').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(37, 89, 219)');
+  expect(await page.locator('.ring-seg').first().evaluate((e) => getComputedStyle(e).stroke)).toBe('rgb(37, 89, 219)');
 });
 
 test('the low point on the timeline: under its ring where it fits, never over Today or the last day, at every width', async ({ page }) => {

@@ -21,11 +21,15 @@ test('Reports › this month by week: the total, the started weeks with October,
   const s = page.getByTestId('report-by-week');
   await expect(s.getByRole('heading', { name: 'November 2026 so far' })).toBeVisible();
   await expect(s.getByTestId('report-by-week-spent')).toHaveText('$1,723.73');
-  await expect(s.getByTestId('weekly-list').locator('li')).toHaveText([/^Nov 1 to Nov 7\s*\$1,551\.57\s*October \$1,571\.60$/, /^Nov 8 to Nov 14, so far\s*\$172\.16\s*October \$147\.14$/]);
-  await expect(s.locator('.wk12-now')).toHaveCount(2); // weeks that have not started have no bar
-  await expect(s.locator('.wk12-last')).toHaveCount(5);
+  await expect(s.getByTestId('weekly-list').locator('li')).toHaveText([
+    /^Nov 1–7\s*November\s*\$1,551\.57\s*October\s*\$1,571\.60$/, /^Nov 8–14\s*so far\s*November\s*\$172\.16\s*October\s*\$147\.14$/, // Phase 29: every week is a row, its bars and its amounts together
+    /^Nov 15–21\s*not started\s*October\s*\$184\.25$/, /^Nov 22–28\s*not started\s*October\s*\$164\.20$/, /^Nov 29–30\s*not started\s*October\s*\$30\.00$/]);
+  await expect(s.locator('.wkb-now')).toHaveCount(2); // weeks that have not started have no bar
+  await expect(s.locator('.wkb-was')).toHaveCount(5);
   await expect(s.getByTestId('report-by-week-line')).toHaveText('$4.99 more than October by the same day ($1,723.73 against $1,718.74).');
-  await expect(s.getByTestId('weekly-bars')).toHaveAttribute('aria-label', /Nov 15 to Nov 21: not started \(October \$184\.25\)/);
+  // one true scale from zero: each bar's length over the longest (October's $1,571.60) is its amount over that amount
+  const bars = await s.locator('.wkb-bars i').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  [1551.57, 1571.6, 172.16, 147.14, 184.25, 164.2, 30].forEach((amount, i) => expect(bars[i]! / bars[1]!).toBeCloseTo(amount / 1571.6, 2));
   const [bw, wk] = [(await s.boundingBox())!, (await page.getByTestId('report-week').boundingBox())!];
   expect(bw.y).toBeLessThan(wk.y); // before This week
   for (const w of [320, 1440]) {

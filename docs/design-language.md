@@ -1114,3 +1114,14 @@ Preferences → Bar style. This replaces "Classic is the default" from Phase 23.
 - **One shape.** Icon, name with one or two tags, one plain sentence, at most one button, then "More". Figures, reasons, payments
   and Mark as reviewed / Dismiss are under "More". A caution about the finding itself is never hidden.
 - **Nothing found is one line.** No illustration or large "None"; "How this is compared" holds the explanation.
+
+## Phase 29: charts and the starter page (web + native)
+
+- **Two amounts compared.** One row per week: this month's bar solid blue and taller, last month's grey-blue and thinner, each
+  with its amount at its end. One scale from zero, no minimum length; an amount below zero has no bar. Never dashed: it read as "planned".
+- **Ring.** Square ends, equal gaps, at most five categories and one grey part for the rest (six categories are all drawn).
+  Colours `--ring-1` to `--ring-6`; a category keeps its colour on Planned, Spent and Left. One line per category: mark, name,
+  share, amount. Category icons keep their own colours elsewhere.
+- **Starter page.** Always the brand's blue (sky, main button #2559DB, focus), also on the passphrase and restore steps; the chosen
+  colour starts inside the app. One headline, one sentence, three actions of falling weight, one privacy line that opens. The
+  preview is Home's own Safe to Spend on the sample data, labelled "Sample data"; nothing is saved.

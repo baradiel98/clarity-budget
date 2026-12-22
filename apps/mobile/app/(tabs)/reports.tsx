@@ -81,8 +81,8 @@ export default function ReportsScreen() {
               <Money cents={weekly.soFarCents} currency={cur} variant="title1" testID="report-by-week-spent" style={{ fontFamily: 'Inter_700Bold' }} />
               <T color="textSecondary">{tr(`spent through ${formatShortDate(today)}`, `gastado hasta el ${formatShortDate(today)}`)}</T>
             </View>
+            {weeklyLine && <T variant="footnote" color="textSecondary" testID="report-by-week-line" style={{ marginBottom: 14 }}>{weeklyLine}</T>}
             <WeeklyBars w={weekly} currency={cur} today={today} />
-            {weeklyLine && <View style={{ marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: c.accentSoft }}><T variant="footnote" testID="report-by-week-line" style={{ fontFamily: 'Inter_500Medium' }}>{weeklyLine}</T></View>}
           </Card>
           <Card title={tr('This week', 'Esta semana')} testID="report-week">
             <WeekBars week={week} colors={weekColors} names={catNames} currency={cur} />

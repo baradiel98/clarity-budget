@@ -18,8 +18,6 @@ html body .main :is(.g11-title, .group-head) { padding-left: 0; padding-right: 0
 html body .main :is(.g11-title h2, .card-title, .group-title) { font-size: 18px !important; line-height: 24px !important; font-weight: 700 !important; letter-spacing: -0.01em !important; }
 html body .main .page-head h1 { letter-spacing: -0.02em !important; }
 html body .btn:not(.btn-link) { border-radius: 14px !important; }
-/* the two quieter welcome buttons share a line when both fit, else one under the other */
-.welcome-more { flex-wrap: wrap; } .welcome-more > .btn-block { flex: 1 1 auto; width: auto; max-width: 100%; height: auto; min-height: 44px; padding-block: 8px; white-space: normal; }
 html body .main .btn-secondary { background: var(--c-surface-muted) !important; border-color: transparent !important; box-shadow: none !important; }
 html body .sidebar .sidebar-add { border-radius: 14px !important; }
 

@@ -1,4 +1,4 @@
-import { HardDrive, KeyRound, ShieldCheck, Upload } from 'lucide-react-native';
+import { ChevronDown, LockKeyhole } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { WorkspaceStore } from '@clarity/data';
@@ -9,13 +9,20 @@ import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
 import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
-import { useTheme } from '../ui/theme';
+import { BrandTheme, useTheme } from '../ui/theme';
 import { Panel } from './Panel';
 import { PassphraseFields, passphraseValid } from './Passphrase';
+import { WelcomePreview } from './WelcomePreview';
 
+/** Phase 29 (as the website): the starter page and its passphrase and restore steps, in the brand's blue. */
 export function Welcome() {
+  return <BrandTheme><Steps /></BrandTheme>;
+}
+
+function Steps() {
   const session = useSession();
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
+  const [how, setHow] = useState(false);
   const [step, setStep] = useState<'welcome' | 'passphrase' | 'restore'>('welcome');
   const [pass, setPass] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -52,26 +59,35 @@ export function Welcome() {
   }
 
   return (
-    <Panel footer={<><Button title={tr('Get started', 'Comenzar')} onPress={() => setStep('passphrase')} /><View style={{ flexDirection: 'row', gap: 8 }}><Button title={tr('Restore backup', 'Restaurar copia de seguridad')} kind="secondary" style={{ flex: 1 }} onPress={() => setStep('restore')} icon={<Upload size={16} color={c.text} />} /><Button title={tr('Sample data', 'Datos de ejemplo')} kind="secondary" style={{ flex: 1 }} onPress={() => void session.startDemo()} /></View></>}>
-      <Image source={require('../../assets/splash-icon.png')} style={{ width: 52, height: 52, marginTop: 20 }} accessibilityIgnoresInvertColors />
-      <T variant="display" accessibilityRole="header">{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</T>
-      <T color="textSecondary">{tr('See what you can safely spend, what\'s coming up, and where you\'ll land at the end of the month.', 'Ve cuánto puedes gastar con seguridad, lo que viene y cómo terminarás el mes.')}</T>
-      <View style={{ gap: 14, marginTop: 8 }}>
-        <Point icon={<HardDrive size={18} color={c.accent} />} title={tr('Your data stays on this phone.', 'Tus datos se quedan en este teléfono.')} body={tr('No account and no server holding your finances.', 'Sin cuenta y sin servidor que guarde tus finanzas.')} />
-        <Point icon={<ShieldCheck size={18} color={c.accent} />} title={tr('No bank login, ever.', 'Nunca pide acceso a tu banco.')} body={tr('Add transactions yourself or import a statement file.', 'Agrega movimientos tú mismo o importa un archivo de estado de cuenta.')} />
-        <Point icon={<KeyRound size={18} color={c.accent} />} title={tr('Encrypted with your passphrase.', 'Cifrado con tu frase de contraseña.')} body={tr('Unlock with Face ID or fingerprint once set up.', 'Desbloquea con Face ID o huella digital una vez configurado.')} />
+    <Panel>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Image source={require('../../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 9 }} accessibilityIgnoresInvertColors accessibilityElementsHidden importantForAccessibility="no" />
+        <T style={{ fontSize: 19, lineHeight: 26, letterSpacing: -0.4, fontFamily: 'Inter_700Bold' }}>Clarity</T>
       </View>
-      <T variant="caption" color="textTertiary">{NO_SYNC_NOTICE}</T>
+      <View style={{ gap: 12, marginTop: 6 }}>
+        <T variant="display" accessibilityRole="header" maxFontSizeMultiplier={1.2} style={{ fontSize: 42, lineHeight: 46, letterSpacing: -1.6, fontFamily: 'Inter_700Bold' }}>{tr('Understand your money.\nPrivately.', 'Entiende tu dinero.\nEn privado.')}</T>
+        <T color="textSecondary" style={{ fontSize: 18, lineHeight: 26 }}>{tr('See what’s safe to spend and what’s coming next.', 'Ve cuánto puedes gastar y lo que viene.')}</T>
+      </View>
+      <View style={{ gap: 8, marginTop: 4 }}>
+        <Button title={tr('Get started', 'Comenzar')} onPress={() => setStep('passphrase')} style={{ minHeight: 56, borderRadius: 28 }} />
+        <Button title={tr('Explore sample data', 'Explorar datos de ejemplo')} kind="secondary" onPress={() => void session.startDemo()} style={{ borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.7)' }} />
+        <Button title={tr('Restore a backup', 'Restaurar una copia de seguridad')} kind="ghost" onPress={() => setStep('restore')} />
+      </View>
+      <View>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: how }} onPress={() => setHow((x) => !x)} testID="welcome-privacy" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+          <LockKeyhole size={18} color={c.text} />
+          <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{tr('Encrypted on this phone. No account, no bank login.', 'Cifrado en este teléfono. Sin cuenta ni acceso a tu banco.')}</T>
+          <ChevronDown size={18} color={c.text} style={{ transform: [{ rotate: how ? '180deg' : '0deg' }] }} />
+        </Pressable>
+        {how && (
+          <View style={{ gap: 8, paddingLeft: 28, paddingTop: 4 }}>
+            {[tr('No server holds your finances.', 'Ningún servidor guarda tus finanzas.'), tr('Add transactions yourself or import a statement file.', 'Agrega movimientos tú mismo o importa un archivo de estado de cuenta.'),
+              `${tr('Encrypted with your passphrase.', 'Cifrado con tu frase de contraseña.')} ${tr('Unlock with Face ID or fingerprint once set up.', 'Desbloquea con Face ID o huella digital una vez configurado.')}`, NO_SYNC_NOTICE].map((t) => <T key={t} color="textSecondary" style={{ fontSize: 15, lineHeight: 21 }}>{t}</T>)}
+          </View>
+        )}
+      </View>
+      <WelcomePreview />
     </Panel>
-  );
-}
-
-function Point({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 12 }}>
-      <View style={{ marginTop: 2 }}>{icon}</View>
-      <T color="textSecondary" style={{ flex: 1 }}><T style={{ fontFamily: 'Inter_600SemiBold' }}>{title} </T>{body}</T>
-    </View>
   );
 }
 

@@ -19,6 +19,7 @@ export * from './toReview';
 export * from './recoveryReset';
 export * from './stsHistory';
 export * from './reportsView';
+export * from './ringParts';
 export * from './balanceDay';
 export * from './paydays';
 export * from './netWorth';

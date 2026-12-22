@@ -154,3 +154,57 @@ html:root body .main .chart-box text { stroke: none; }
 @media (max-width: 560px) { .insight-foot { padding-left: 0; }
   .insights .statement .hero-figures { display: grid; gap: 2px; margin-top: 12px; } .insights .statement .hero-figures > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .insights .statement .hero-figures .v { font-size: 17px; line-height: 26px; } }
 @media (prefers-reduced-motion: reduce) { .insight-more > summary::after { transition: none; } }
+
+/* ── Charts (Phase 29). One blue for "this month"; a small set of colours for the ring, told apart by hue and depth ── */
+:root { --viz-now: light-dark(#2559DB, #7FA8FF); --viz-was: light-dark(#73809F, #93A0C4);
+  --ring-1: light-dark(#2559DB, #7FA8FF); --ring-2: light-dark(#0B8378, #3FD0BD); --ring-3: light-dark(#D6483A, #FF9C8C); --ring-4: light-dark(#1C86C7, #A9DBFF); --ring-5: light-dark(#1E3470, #D3D9F2); --ring-6: light-dark(#B23A78, #F5A3CF); --ring-rest: light-dark(#6F7690, #8C93AD); }
+
+/* Reports: this month by week. One scale from zero; the longest bar leaves room for its amount */
+.wkb-key { display: flex; gap: 18px; font-size: 14px; line-height: 20px; color: var(--c-text-secondary); } .wkb-key span { display: flex; align-items: center; gap: 7px; } .wkb-key i { width: 12px; height: 12px; border-radius: 4px; background: var(--viz-now); } .wkb-key .was { background: var(--viz-was); }
+.wkb ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 18px; }
+.wkb li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; }
+.wkb-day { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c-text); } .wkb-day small { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--c-text-secondary); } .wkb .next .wkb-day { font-weight: 500; color: var(--c-text-secondary); }
+.wkb-bars { display: grid; gap: 5px; } .wkb-now, .wkb-was { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.wkb-bars i { flex: none; width: calc((100% - var(--room)) * var(--w)); height: 16px; border-radius: 3px 6px 6px 3px; background: var(--viz-now); transform-origin: left; transition: width var(--motion-chart) var(--ease-out); animation: grow-x var(--motion-chart) var(--ease-out) both; } .wkb-was i { height: 8px; background: var(--viz-was); }
+.wkb-now b { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--c-text); } .wkb-was .num { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+@media (min-width: 900px) { .tile.r12 { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 48px; } .r12 .wkb { grid-column: 2; grid-row: 1 / span 2; max-width: 860px; } .r12-total { flex-direction: column; gap: 2px; } .r12-total b, .r12-total b .money { font-size: 34px !important; line-height: 42px; } }
+
+/* Budget: where it went. A ring you can read across the room, one line per category beside it */
+.ring-card { display: grid; justify-items: center; gap: 20px; padding-top: 18px; }
+.ring-wrap { position: relative; width: min(232px, 72vw); aspect-ratio: 1; } .ring-wrap > svg { display: block; width: 100%; height: 100%; }
+.ring-seg, .ring-row, .ring-more > summary { transition: opacity 160ms ease; } .ring-seg[data-dim] { opacity: 0.28; } .ring-row[data-dim], .ring-more > summary[data-dim] { opacity: 0.6; }
+.ring-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; } .ring-mid b, .ring-mid b .money { display: block; font-size: var(--mid, 22px); line-height: 28px; font-weight: 700; letter-spacing: -0.02em; } .ring-mid > span { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+.ring-side { width: 100%; min-width: 0; } .ring-list { list-style: none; margin: 0; padding: 0; }
+.ring-row, .ring-more > summary { display: grid; grid-template-columns: 12px minmax(0, 1fr) 42px max(72px, var(--amt)); align-items: center; column-gap: 12px; min-height: 44px; padding: 6px 0; font-size: 15px; line-height: 20px; }
+.ring-dot { width: 12px; height: 12px; border-radius: 4px; } .ring-name { overflow-wrap: anywhere; } .ring-pct { text-align: right; color: var(--c-text-secondary); } .ring-amt { text-align: right; font-weight: 600; white-space: nowrap; }
+.ring-more > summary { cursor: pointer; list-style: none; } .ring-more > summary::-webkit-details-marker { display: none; }
+.ring-more > summary .ring-name::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 9px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 200ms ease; } .ring-more[open] > summary .ring-name::after { rotate: 225deg; margin-bottom: 0; }
+.ring-more > summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 8px; } .ring-more .ring-list { padding-left: 24px; } .ring-more .ring-list .ring-dot { width: 8px; height: 8px; border-radius: 50%; }
+.ring-note { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+@media (min-width: 700px) { .ring-card { grid-template-columns: 260px minmax(0, 560px); justify-content: center; align-items: center; gap: 56px; padding: 26px 0 8px; } .ring-wrap { width: 260px; } }
+
+/* ── The starter page (Phase 29): the sky, a headline, one blue button, and a working piece of Home ── */
+:root:has(.wl, .wl-step) .sky { --sky-1: light-dark(#A9CDFF, #1C3F9C); --sky-2: light-dark(#93BDFF, #162C78); --sky-3: light-dark(#BFE0FF, #0D3B63); --sky-4: light-dark(#EAF3FF, #203A86); } /* before a colour is chosen, the brand's blue */
+.wl { --wl-blue: #2559DB; min-height: 100dvh; box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 24px 32px; display: flex; flex-direction: column; color: var(--c-text); }
+.wl-brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; } .wl-brand img { width: 34px; height: 34px; }
+.wl-grid { flex: 1; display: grid; gap: 36px; align-content: center; padding: 28px 0 0; }
+.wl h1 { margin: 0; font-size: clamp(38px, 11vw, 46px); line-height: 1.04; font-weight: 700; letter-spacing: -0.04em; text-wrap: balance; }
+.wl-sub { margin: 14px 0 0; font-size: 18px; line-height: 26px; color: var(--c-text-secondary); text-wrap: pretty; } .wl .callout { margin: 16px 0 0; }
+.wl-acts { display: grid; gap: 10px; margin-top: 26px; } .welcome-more { display: grid; gap: 2px; }
+.wl .btn { height: auto; min-height: 50px; padding: 10px 20px; border-radius: 27px; font-size: 17px; line-height: 22px; white-space: normal; font-weight: 600; transition: scale 160ms ease, background 160ms ease; } .wl .btn:active { scale: 0.98; }
+.wl .wl-start { min-height: 56px; background: var(--wl-blue); color: #fff; } .wl .wl-start:hover { background: #1D4BC2; }
+.wl .wl-demo { background: var(--glass); border: 1px solid var(--glass-line); color: var(--c-text); box-shadow: var(--glass-rim); } .wl .wl-demo:hover { background: var(--c-surface); }
+.wl .wl-restore { background: none; border: 0; color: var(--c-text-secondary); font-size: 16px; } .wl .wl-restore:hover { color: var(--c-text); text-decoration: underline; text-underline-offset: 4px; }
+.wl-private { margin-top: 10px; font-size: 15px; line-height: 21px; } .wl-private summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; border-radius: 10px; } .wl-private summary::-webkit-details-marker { display: none; }
+.wl-private summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; } .wl-private summary svg { flex: none; } .wl-private .chev { transition: rotate 200ms ease; } .wl-private[open] .chev { rotate: 180deg; }
+.wl-private ul { margin: 4px 0 0; padding: 0 0 0 46px; display: grid; gap: 6px; color: var(--c-text-secondary); }
+.wl-pre { min-height: 392px; box-sizing: border-box; min-width: 0; padding: 22px 20px 18px; border-radius: 32px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-rim); }
+.wl-pre-in { animation: wl-in 500ms var(--ease-out) both; } @keyframes wl-in { from { opacity: 0; transform: translateY(8px); } }
+.wl-pre-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .wl-pre-top h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; } .wl-tag { white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+.wl-pre-amt, .wl-pre-amt .money { font-size: 44px; line-height: 52px; font-weight: 700; letter-spacing: -0.04em; } .wl-pre-sub { margin: 0; font-size: 15px; line-height: 21px; color: var(--c-text-secondary); }
+@media (min-width: 900px) { .wl { padding: 32px 48px 48px; } .wl-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; padding: 0; } .wl h1 { font-size: clamp(50px, 5vw, 68px); } .wl-sub { font-size: 20px; line-height: 29px; } .wl-main { max-width: 500px; } .wl-pre { padding: 30px 30px 22px; } .wl-pre-amt, .wl-pre-amt .money { font-size: 56px; line-height: 66px; } }
+@media (min-width: 600px) and (max-width: 899px) { .wl { max-width: 568px; } }
+.wl, .wl-step { --c-accent: light-dark(#2559DB, #8FB2FF); --c-focus: light-dark(#1D4BC2, #A9C5FF); }
+.center-screen.wl-step { min-height: 100dvh; background: none; } .wl-step .panel { border-radius: 28px; }
+html:root body .wl-step .btn-primary:not(.btn-link) { background: #2559DB !important; color: #fff !important; } html:root body .wl-step .btn-primary:disabled { background: var(--c-surface-muted) !important; color: var(--c-text-secondary) !important; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .wl-pre-in, .wkb-bars i { animation: none; transition: none; } }

@@ -122,19 +122,18 @@ describe('Where it went ring: the same segments as before, each starting at its 
     setReducedMotionForTests(true);
     const { SpendingRing } = require('../src/ui/Charts');
     const share = { purchasesCents: 4000, refundsCents: 0, spendingCents: 4000, slices: [{ id: 'a', name: 'A', cents: 3000, pct: 75 }, { id: 'b', name: 'B', cents: 1000, pct: 25 }] };
-    const ui = await render(<SpendingRing share={share} colors={new Map()} icons={new Map()} currency="USD" monthName="November" />);
+    const ui = await render(<SpendingRing share={share} base={['a', 'b']} currency="USD" monthName="November" />);
     const segs = ui.getAllByTestId('ring-seg', { includeHiddenElements: true });
-    // circumference 2π·78 = 490.088; A = 0.75 of it = 367.566, B = 122.522. Round ends (width 18) and a 3 px gap take
-    // 21 from each dash and push its start on by 10.5. A starts at 10.5 → −90° + 10.5/490.088·360° = −82.287°;
-    // B starts at 367.566 + 10.5 = 378.066 → −90° + 277.713° = 187.713°, i.e. −172.287° (the angle the matrix gives).
+    // Phase 29: circumference 2π·80 = 502.655; A = 0.75 of it = 376.991, B = 125.664. Square ends, and a 3 px gap taken half
+    // from each end of a dash. A starts at 1.5 → −90° + 1.5/502.655·360° = −88.926°; B at 378.491 → −90° + 271.074° = 181.074°, i.e. −178.926°.
     const angle = (m: number[]) => (Math.atan2(m[1]!, m[0]!) * 180) / Math.PI;
     expect(segs).toHaveLength(2);
-    expect(num(segs[0]!.props.strokeDasharray)).toBeCloseTo(346.566, 2);
-    expect(num(segs[1]!.props.strokeDasharray)).toBeCloseTo(101.522, 2);
-    expect(angle(segs[0]!.props.matrix)).toBeCloseTo(-82.287, 2);
-    expect(angle(segs[1]!.props.matrix)).toBeCloseTo(-172.287, 2);
+    expect(num(segs[0]!.props.strokeDasharray)).toBeCloseTo(373.991, 2);
+    expect(num(segs[1]!.props.strokeDasharray)).toBeCloseTo(122.664, 2);
+    expect(angle(segs[0]!.props.matrix)).toBeCloseTo(-88.926, 2);
+    expect(angle(segs[1]!.props.matrix)).toBeCloseTo(-178.926, 2);
     expect(segs.map((x) => num(x.props.strokeDashoffset))).toEqual([0, 0]); // fully drawn under Reduce Motion
-    expect(segs.map((x) => x.props.strokeLinecap)).toEqual([1, 1]); // react-native-svg's code for 'round'
+    expect(segs.map((x) => x.props.strokeLinecap)).toEqual([0, 0]); // react-native-svg's code for 'butt'
   });
 });
 

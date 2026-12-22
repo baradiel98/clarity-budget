@@ -32,7 +32,6 @@ export function Budget() {
   const view = useMemo(() => buildBudgetView(data, today, month), [data, today, month]);
   const { from, to, summary: b, currencyNote, groups, isCurrent, monthPct, totalPct, anyBudget } = view;
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
-  const icons = useMemo(() => new Map(data.categories.map((c) => [c.id, c.icon])), [data.categories]);
   const share = useMemo(() => buildSpendingShare(data, today, month), [data, today, month]); // Phase 10J: Where it went
   const [ringTab, setRingTab] = useState<BudgetRingTab>('spent');
   const ring = useMemo(() => budgetRingSlices(view, share, ringTab), [view, share, ringTab]);
@@ -150,9 +149,9 @@ export function Budget() {
               </Highlight>
             </div>
             {ringTab === 'spent' ? (
-              share.slices.length > 0 ? <SpendingRing share={share} colors={colors} icons={icons} currency={cur} monthName={formatMonthYear(from).split(' ')[0]!} /> : <p className="t-callout muted">{REPORTS_UI.noSpending}</p>
+              share.slices.length > 0 ? <SpendingRing share={share} base={share.slices.map((s) => s.id)} currency={cur} monthName={formatMonthYear(from).split(' ')[0]!} /> : <p className="t-callout muted">{REPORTS_UI.noSpending}</p>
             ) : ring.slices.length > 0 ? (
-              <SpendingRing share={{ ...share, slices: ring.slices, purchasesCents: ring.totalCents, spendingCents: ring.totalCents, refundsCents: 0 }} colors={colors} icons={icons} currency={cur} monthName=""
+              <SpendingRing share={{ ...share, slices: ring.slices, purchasesCents: ring.totalCents, spendingCents: ring.totalCents, refundsCents: 0 }} base={share.slices.map((s) => s.id)} currency={cur} monthName=""
                 centre={ringTab === 'planned' ? tr('budgeted', 'presupuestado') : tr('left to spend', 'queda por gastar')} pctOf={ringTab === 'planned' ? tr('of the budget', 'del presupuesto') : tr('of what’s left', 'de lo que queda')}
                 note={ringTab === 'planned' ? tr('Your monthly budgets. Categories without a budget aren’t included.', 'Tus presupuestos mensuales. Las categorías sin presupuesto no se incluyen.') : tr('What is left of each budget this month; an overspent budget has nothing left.', 'Lo que queda de cada presupuesto este mes; un presupuesto excedido no tiene nada restante.')} />
             ) : <p className="t-callout muted">{ringTab === 'planned' ? tr('No budgets set yet.', 'Aún no hay presupuestos.') : tr('Nothing left in any budget this month.', 'No queda nada en ningún presupuesto este mes.')}</p>}

@@ -118,7 +118,7 @@ Status of every step M13–M25: **NOT RUN** on iPhone, Android, VoiceOver or Tal
 | M22 | Transactions on a 360dp-wide phone | "This month · Last month · 90 days · All" all readable (none cut short) |
 | M23 | VoiceOver / TalkBack: Home past-due line, Catch up buttons, Paid this month header | Reads "Past due… Review in Planning"; "Mark paid: Rent, due Jan 1"; the header announces collapsed/expanded |
 | M24 | Largest system text size: Home, Catch up, Add | Text scales (capped); buttons stay tappable; no overlapping text |
-| M25 | Welcome screen on a 375–390pt phone | "Restore backup" may wrap onto two lines inside its button (seen in the web rendering); note whether it does on the device |
+| M25 | Welcome screen on a 375–390pt phone | Since Phase 29 each action has its own full-width line; note any that wraps or is cut |
 
 ## 2c. Phase 5A: daily balance ledger on iPhone and Android (NOT RUN on any device)
 This is separate from Phase 4B.5 (§2b). None of these steps has been run on a real iPhone, a real Android phone, a simulator, Safari, VoiceOver or TalkBack. The Chromium and Node tests listed at the top cover the calculations and the web layout only.
@@ -391,3 +391,13 @@ This replaces every earlier step that expects a blue top, a blue or white Safe t
 1. More › Insights with sample data: each empty section is one line; "How this is compared" opens and closes.
 2. With findings: each shows one sentence; "More" opens the figures and payments and becomes "Less".
 3. With VoiceOver or TalkBack: "More about [name]" is read, with expanded or collapsed. Dismiss, then Undo.
+
+## Phase 29: charts and the starter page (NOT RUN on a device)
+
+| # | Do | Expect |
+|---|---|---|
+| 29a | Open the app with no data, light and dark | Blue sky, headline, one blue button; Get started, Explore sample data and Restore a backup all visible without scrolling |
+| 29b | Tap the "Encrypted on this phone" line; swipe the preview's sun | Four short facts open; the balance follows the sun; up and down still scrolls |
+| 29c | Reports, first chart, at the usual and the largest text size | Two bars per started week, amounts beside them, nothing cut; VoiceOver reads a week as one sentence |
+| 29d | Budget, Where it went: Planned, Spent, Left; open "more categories" | A category keeps its colour; amounts line up; the ring sweeps in once |
+| 29e | Reduce Motion on, repeat 29c and 29d | Both charts are drawn at once |

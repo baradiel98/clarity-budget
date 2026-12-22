@@ -2152,3 +2152,19 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   Working defaults (not yet confirmed): follow device language with an English/Español setting; "$" kept; Spanish dates;
   typed dictionaries (no new dependency) so missing Spanish fails the typecheck; native-speaker review before release.
 - **Order:** passkey commit → bank-today card → 19b household owners (done) → 19d bar style (done) → 19e net worth chip (done) → 19f Clear bar style (done) → 19g Clear default + drag bubble (done) → 19h bar glass on controls (done) → Spanish (infra + landing + shell/Home done in 20a; everything else in 20b).
+
+## Phase 29 (2026-12-22): Reports weeks, Budget ring, starter page (web + native)
+
+- **Confirmed request (owner):** fix three visual problems only; the current blue identity on the starter page; no change to
+  calculations, definitions, storage or the onboarding order.
+- **Verified:** `WeeklyBars` is one list (chart and figures together; `WeeklyList` removed). `packages/data/src/ringParts.ts`
+  groups and colours the ring; amounts and shares are still `buildSpendingShare` / `budgetRingSlices`. From seven categories the
+  smallest are one grey part: their sum, and that sum's own rounded share (so it can differ from adding the rounded shares).
+- **Verified:** `WelcomePreview` builds the sample workspace in memory after first paint; it writes nothing.
+- **Terminology:** Reports' first chart is "{Month Year} so far": this month against LAST MONTH by week. It is not planned against
+  actual; the owner called it "Planned so far" because last month was a dashed outline.
+- **Native (owner: "Add these to the mobile app too"):** `ui/WeeklyBars`, `SpendingRing` in `ui/Charts`, `features/Welcome` +
+  `WelcomePreview`, `BrandTheme` in `ui/theme`. Colours in `ui/viz.ts`; `test/phase29.test.tsx` fails if they differ from the website's.
+  The welcome buttons now read as on the website ("Explore sample data", "Restore a backup"). Not run on a device.
+- **Known limitation:** a category under about 1% is a hairline in the ring.
+- **Lesson:** after a window resize the Budget pace chart is too wide for under 0.1 s until it measures itself; poll in tests.

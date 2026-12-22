@@ -31,17 +31,19 @@ import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/h
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); });
 
 describe('Reports › this month by week', () => {
-  it('total, the started weeks with October beside them, and the comparison', async () => {
+  it('total, every week with October under it, and the comparison', async () => {
     const ui = await render(<ReportsScreen />);
     const card = ui.getByTestId('report-by-week');
     expect(within(card).getByTestId('report-by-week-spent')).toHaveTextContent('$1,723.73', { exact: true });
     const rows = within(card).getAllByTestId('weekly-row');
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent('Nov 1 to Nov 7$1,551.57October $1,571.60', { exact: true });
-    expect(rows[1]).toHaveTextContent('Nov 8 to Nov 14, so far$172.16October $147.14', { exact: true });
+    expect(rows.map((r) => r.props.accessibilityLabel)).toEqual([ // Phase 29: every week is a row, its bars and amounts together, read as one sentence
+      'Nov 1–7, November $1,551.57, October $1,571.60', 'Nov 8–14, so far, November $172.16, October $147.14',
+      'Nov 15–21, not started, October $184.25', 'Nov 22–28, not started, October $164.20', 'Nov 29–30, not started, October $30.00']);
+    expect(rows[0]).toHaveTextContent('Nov 1–7$1,551.57$1,571.60', { exact: true });
+    expect(rows[1]).toHaveTextContent('Nov 8–14so far$172.16$147.14', { exact: true });
     expect(within(card).getAllByTestId('weekly-now')).toHaveLength(2); // weeks that have not started draw no bar
+    expect(within(card).getAllByTestId('weekly-was')).toHaveLength(5);
     expect(within(card).getByTestId('report-by-week-line')).toHaveTextContent('$4.99 more than October by the same day ($1,723.73 against $1,718.74).', { exact: true });
-    expect(within(card).getByTestId('weekly-bars').props.accessibilityLabel).toContain('Nov 15 to Nov 21: not started (October $184.25)');
   });
 });
 

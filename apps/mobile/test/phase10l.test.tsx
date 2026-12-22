@@ -112,14 +112,19 @@ describe('Budget', () => {
     const ring = ui.getByTestId('spending-ring');
     expect(within(ring).getByTestId('ring-total')).toHaveTextContent('$1,723.73'); // read out (not hidden with the drawing)
     expect(within(ring).getByTestId('ring-centre')).toHaveTextContent('$1,723.73spent in November');
-    const expected = [['cat_housing', 'Rent & mortgage84% of purchases$1,450.00'], ['cat_groceries', 'Groceries7% of purchases$116.45'], ['cat_dining', 'Dining out3% of purchases$50.10'], ['cat_transport', 'Transport3% of purchases$48.20'], ['cat_shopping', 'Shopping1% of purchases$24.50']] as const;
-    for (const [id, t] of expected) expect(within(ring).getByTestId(`ring-${id}`)).toHaveTextContent(t);
+    // Phase 29: mark, name, share and amount on one line; "of purchases" is read out with each and written once in the note
+    const expected = [['cat_housing', 'Rent & mortgage', '84%', '$1,450.00'], ['cat_groceries', 'Groceries', '7%', '$116.45'], ['cat_dining', 'Dining out', '3%', '$50.10'], ['cat_transport', 'Transport', '3%', '$48.20'], ['cat_shopping', 'Shopping', '1%', '$24.50']] as const;
+    for (const [id, name, pct, amount] of expected) {
+      expect(within(ring).getByTestId(`ring-${id}`)).toHaveTextContent(`${name}${pct}${amount}`, { exact: true });
+      expect(within(ring).getByTestId(`ring-${id}`).props.accessibilityLabel).toBe(`${name}, ${pct} of purchases, ${amount}`);
+    }
+    expect(ring).toHaveTextContent('Shares are of purchases.', { exact: false });
     // in that order (largest first), and nothing else before "2 more"
     const rj = JSON.stringify(ring.props ? ui.toJSON() : null);
     const pos = expected.map(([id]) => rj.indexOf(`"testID":"ring-${id}"`));
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
-    expect(within(ring).getByTestId('ring-more')).toHaveTextContent('2 more categories');
-    expect(bg(within(within(ring).getByTestId('ring-cat_housing')).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#F3E7FB'); // Phase 27: 10 % of the category's #C026D3 on #F9FCFF
+    expect(within(ring).getByTestId('ring-more')).toHaveTextContent('2 more categories2%$34.48', { exact: true }); // with their sum: 18.99 + 15.49
+    expect(bg(within(within(ring).getByTestId('ring-cat_housing')).getByTestId('ring-mark', { includeHiddenElements: true }))).toBe('#2559DB'); // Phase 29: the colour of its part of the ring
     await act(async () => { fireEvent.press(within(ring).getByTestId('ring-more')); });
     expect(within(ring).getByTestId('ring-cat_health')).toBeTruthy();
     expect(within(ring).getByTestId('ring-cat_subscriptions')).toBeTruthy();

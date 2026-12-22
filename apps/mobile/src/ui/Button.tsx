@@ -37,7 +37,7 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
       ]}
       {...rest}
     >
-      {busy ? <ActivityIndicator color={kind === 'primary' ? ctaText : c.text} /> : <>{icon ? <View>{icon}</View> : null}<T variant={small ? 'footnote' : 'headline'} color={fg} style={{ fontFamily: 'Inter_600SemiBold', ...(kind === 'primary' ? { color: ctaText } : {}) }}>{title}</T></>}
+      {busy ? <ActivityIndicator color={kind === 'primary' ? ctaText : c.text} /> : <>{icon ? <View>{icon}</View> : null}<T variant={small ? 'footnote' : 'headline'} color={fg} style={{ fontFamily: 'Inter_600SemiBold', textAlign: 'center', ...(kind === 'primary' ? { color: ctaText } : {}) }}>{title}</T></>}
     </Pressable>
   );
 }

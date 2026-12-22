@@ -1,4 +1,4 @@
-import { HardDrive, KeyRound, ShieldCheck, Upload } from 'lucide-react';
+import { ChevronDown, LockKeyhole, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { WorkspaceStore } from '@clarity/data';
 import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
@@ -7,6 +7,7 @@ import { pickFile } from '../platform/files';
 import { Field } from '../ui/Field';
 import { PassphraseFields, passphraseValid } from './Passphrase';
 import { Spinner } from '../ui/Spinner';
+import { WelcomePreview } from './WelcomePreview';
 
 type Step = 'welcome' | 'passphrase' | 'restore';
 
@@ -39,7 +40,7 @@ export function Welcome() {
       }
     };
     return (
-      <div className="center-screen">
+      <div className="center-screen wl-step">
         <form className="panel" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <div className="steps" aria-hidden><span className="on" /><span /><span /><span /><span /></div>
           <h1 className="t-title1">{tr('Create your passphrase', 'Crea tu frase de contraseña')}</h1>
@@ -72,27 +73,33 @@ export function Welcome() {
   }
 
   return (
-    <div className="center-screen">
-      <div className="panel">
-        <img className="logo" src="/favicon.svg" alt="" />
-        <h1 className="t-display" style={{ margin: 0 }}>{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</h1>
-        <p className="muted" style={{ marginTop: 10 }}>{tr('See what you can safely spend, what\'s coming up, and where you\'ll land at the end of the month.', 'Ve cuánto puedes gastar con seguridad, lo que viene y cómo terminarás el mes.')}</p>
-        {session.notice && <p className="callout" role="status" data-testid="welcome-notice">{session.notice}</p>}
-        <div className="privacy-points">
-          <div><HardDrive size={18} /><span><strong>{tr('Your data stays on this device.', 'Tus datos se quedan en este dispositivo.')}</strong> {tr('There is no account and no server holding your finances.', 'No hay cuenta ni servidor con tus finanzas.')}</span></div>
-          <div><ShieldCheck size={18} /><span><strong>{tr('No bank login, ever.', 'Nunca pide acceso a tu banco.')}</strong> {tr('Add transactions yourself or import a statement file.', 'Agrega movimientos tú mismo o importa un archivo de estado de cuenta.')}</span></div>
-          <div><KeyRound size={18} /><span><strong>{tr('Encrypted with your passphrase.', 'Cifrado con tu frase de contraseña.')}</strong> {tr('Only you can unlock it.', 'Solo tú puedes desbloquearlo.')}</span></div>
-        </div>
-        <p className="hint">{NO_SYNC_NOTICE}</p>
-        <div className="stack" style={{ marginTop: 20 }}>
-          <button className="btn btn-primary btn-lg btn-block" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
-          <div className="row welcome-more">
-            <button className="btn btn-secondary btn-block" onClick={() => setStep('restore')}><Upload size={16} /> {tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
-            <button className="btn btn-secondary btn-block" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
+    <main className="wl">
+      <header className="wl-brand"><img src="/favicon.svg" alt="" /><span>Clarity</span></header>
+      <div className="wl-grid">
+        <div className="wl-main">
+          <h1>{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</h1>
+          <p className="wl-sub">{tr('See what’s safe to spend and what’s coming next.', 'Ve cuánto puedes gastar y lo que viene.')}</p>
+          {session.notice && <p className="callout" role="status" data-testid="welcome-notice">{session.notice}</p>}
+          <div className="wl-acts">
+            <button className="btn btn-lg btn-block wl-start" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
+            <div className="welcome-more">
+              <button className="btn btn-block wl-demo" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
+              <button className="btn btn-block wl-restore" onClick={() => setStep('restore')}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
+            </div>
           </div>
+          <details className="wl-private" data-testid="welcome-privacy">
+            <summary><LockKeyhole size={18} aria-hidden /><span>{tr('Encrypted on this device. No account, no bank login.', 'Cifrado en este dispositivo. Sin cuenta ni acceso a tu banco.')}</span><ChevronDown size={18} aria-hidden className="chev" /></summary>
+            <ul>
+              <li>{tr('There is no server holding your finances.', 'Ningún servidor guarda tus finanzas.')}</li>
+              <li>{tr('You add transactions yourself or import a statement file.', 'Tú agregas los movimientos o importas un archivo de estado de cuenta.')}</li>
+              <li>{tr('Encrypted with your passphrase. Only you can unlock it.', 'Cifrado con tu frase de contraseña. Solo tú puedes desbloquearlo.')}</li>
+              <li>{NO_SYNC_NOTICE}</li>
+            </ul>
+          </details>
         </div>
+        <WelcomePreview />
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -128,7 +135,7 @@ function Restore({ onBack }: { onBack: () => void }) {
     }
   };
   return (
-    <div className="center-screen">
+    <div className="center-screen wl-step">
       <form className="panel" onSubmit={(e) => { e.preventDefault(); void restore(); }}>
         <h1 className="t-title1">{tr('Restore a backup', 'Restaurar una copia de seguridad')}</h1>
         <p className="muted t-callout">{tr('Choose a', 'Elige un archivo')} <code>.claritybackup</code> {tr('file made on this or another device (web, iPhone or Android).', 'hecho en este u otro dispositivo (web, iPhone o Android).')}</p>

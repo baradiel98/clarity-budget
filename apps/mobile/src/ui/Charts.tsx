@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
+import { ChevronDown } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { REPORTS_UI, type SpendingShare, type WeekSpending } from '@clarity/data';
+import { REPORTS_UI, RING_SHOWN, ringNumbers, ringParts, type SpendingShare, type WeekSpending } from '@clarity/data';
 import { formatCents, formatShortDate, formatWeekdayDate, tr } from '@clarity/shared';
-import { CatCircle } from './CatCircle';
 import { Money } from './Money';
 import { T } from './Text';
 import { rgba, useTheme } from './theme';
+import { VIZ } from './viz';
 import { AnimatedCircle, MOTION, useDrawIn, useReveal } from './motion';
 
 /**
@@ -63,64 +64,72 @@ export function WeekBars({ week, colors, names, currency }: { week: WeekSpending
   );
 }
 
-const R = 78;
-const RW = 18; // Phase 21: a lighter ring (as the web)
+const R = 80;
+const RW = 26;
 const RC = 2 * Math.PI * R;
-const SHOWN = 5;
 
-/** "Where it went": the month's purchases by category as a ring, spending in the centre, the list in words below. */
-export function SpendingRing({ share, colors, icons, currency, monthName, centre, pctOf = tr('of purchases', 'de las compras'), note }: { share: SpendingShare; colors: ReadonlyMap<string, string>; icons: ReadonlyMap<string, string>; currency: string; monthName: string; /** Phase 10M: reused by the Planned and Left tabs */ centre?: string; pctOf?: string; note?: string }) {
-  const { c } = useTheme();
+/**
+ * "Where it went": the month's purchases by category as a ring, spending in the centre, the list in words below. Phase 29
+ * (the web's ui/SpendingRing.tsx): even segments with equal gaps, the five largest in a small set of colours, the rest as
+ * one grey part, one line per category. `base` is the Spent tab's categories: each keeps its colour on every tab.
+ */
+export function SpendingRing({ share, base, currency, monthName, centre, pctOf = tr('of purchases', 'de las compras'), note }: { share: SpendingShare; base: readonly (string | null)[]; currency: string; monthName: string; /** Phase 10M: reused by the Planned and Left tabs */ centre?: string; pctOf?: string; note?: string }) {
+  const { c, scheme } = useTheme();
+  const v = VIZ[scheme];
   const [more, setMore] = useState(false);
   const rv = useReveal();
   const draw = useDrawIn({ duration: MOTION.sweep, native: false, start: rv.seen }); // Phase 21b/c: the segments sweep in (web ring-sweep) once in view
+  const { parts, rest } = ringParts(share.slices, share.purchasesCents);
+  const numbers = ringNumbers(share.slices.map((s) => s.id), base);
+  const color = (id: string | null) => v.ring[numbers.get(id)! - 1]!;
+  const gap = parts.length > 1 ? 3 : 0;
+  const mid = Math.min(22, 250 / formatCents(share.spendingCents, currency).length);
   let offset = 0;
-  // Phase 21 (as the web): rounded segment ends with clear gaps; a sliver too short for round ends keeps square ends
-  const gap = share.slices.length > 1 ? 3 : 0;
-  const seg = (len: number) => (share.slices.length > 1 && len > RW + gap + 1 ? { dash: len - RW - gap, cap: 'round' as const, start: (RW + gap) / 2 } : { dash: Math.max(0.6, len - gap), cap: 'butt' as const, start: gap / 2 });
-  const color = (id: string | null) => (id && colors.get(id)) || c.textTertiary;
-  const row = (s: SpendingShare['slices'][number], i: number) => (
-    <View key={s.id ?? 'none'} testID={`ring-${s.id ?? 'none'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
-      <CatCircle icon={s.id ? icons.get(s.id) : 'tag'} color={color(s.id)} />
-      <View style={{ flex: 1 }}>
-        <T style={{ fontFamily: 'Inter_500Medium' }}>{s.name}</T>
-        <T variant="footnote" color="textTertiary">{s.pct}% {pctOf}</T>
-      </View>
-      <Money cents={s.cents} currency={currency} style={{ fontFamily: 'Inter_600SemiBold' }} />
-    </View>
+  const line = (name: ReactNode, pct: number, cents: number, mark: string, small = false) => (
+    <>
+      <View style={{ width: 12, alignItems: 'center' }}><View testID="ring-mark" style={{ width: small ? 8 : 12, height: small ? 8 : 12, borderRadius: 4, backgroundColor: mark }} /></View>
+      <View style={{ flex: 1, minWidth: 0 }}>{name}</View>
+      <T variant="callout" num color="textSecondary">{pct > 0 ? pct : '<1'}%</T>
+      <Money cents={cents} currency={currency} style={{ fontFamily: 'Inter_600SemiBold', fontSize: 15, lineHeight: 20, minWidth: tight ? 72 : 78, textAlign: 'right' }} />
+    </>
   );
+  const tight = useWindowDimensions().width < 360; // the smallest phones: keep words whole
+  const box = { flexDirection: 'row', alignItems: 'center', gap: tight ? 7 : 12, minHeight: 44, paddingVertical: 6 } as const;
+  const said = (name: string, pct: number, cents: number) => `${name}, ${pct > 0 ? pct : '<1'}% ${pctOf}, ${formatCents(cents, currency)}`;
+  const row = (s: SpendingShare['slices'][number], mark: string, small = false) => (
+    <View key={s.id ?? 'none'} testID={`ring-${s.id ?? 'none'}`} accessible accessibilityLabel={said(s.name, s.pct, s.cents)} style={[box, small && { paddingLeft: 24 }]}>{line(<T style={{ fontSize: 15, lineHeight: 20 }}>{s.name}</T>, s.pct, s.cents, mark, small)}</View>
+  );
+  const moreName = rest ? tr(`${rest.count} more categories`, `${rest.count} categorías más`) : '';
   return (
     <View testID="spending-ring">
-      <View ref={rv.ref} onLayout={rv.onLayout} style={{ alignItems: 'center', justifyContent: 'center', marginVertical: 6 }}>
+      <View ref={rv.ref} onLayout={rv.onLayout} style={{ alignItems: 'center', justifyContent: 'center', marginTop: 16, marginBottom: 14 }}>
         {/* only the drawing is hidden from screen readers; the total in its centre is read */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Svg width={200} height={200} viewBox="0 0 200 200">
-          <Circle cx={100} cy={100} r={R} fill="none" stroke={c.surfacePressed} strokeWidth={RW} />
-          {share.slices.map((s) => {
-            const len = (s.cents / share.purchasesCents) * RC;
-            const g = seg(len);
+        <Svg width={232} height={232} viewBox="0 0 200 200">
+          {parts.map((s) => {
+            const len = (s.cents / share.purchasesCents) * RC, dash = Math.max(0.8, len - gap);
             // each segment's path starts at its own angle, so its dash can grow from there (offset dash → 0)
-            const el = <AnimatedCircle key={s.id ?? 'none'} testID="ring-seg" cx={100} cy={100} r={R} fill="none" stroke={color(s.id)} strokeWidth={RW} strokeLinecap={g.cap} strokeDasharray={`${g.dash} ${RC}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [g.dash, 0] })} transform={`rotate(${-90 + ((offset + g.start) / RC) * 360} 100 100)`} />;
+            const el = <AnimatedCircle key={s.key} testID="ring-seg" cx={100} cy={100} r={R} fill="none" stroke={s.rest ? v.rest : color(s.id)} strokeWidth={RW} strokeLinecap="butt" strokeDasharray={`${dash} ${RC}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [dash, 0] })} transform={`rotate(${-90 + ((offset + gap / 2) / RC) * 360} 100 100)`} />;
             offset += len;
             return el;
           })}
         </Svg>
         </View>
         <View style={{ position: 'absolute', alignItems: 'center' }} accessible testID="ring-centre">
-          <Money cents={share.spendingCents} currency={currency} variant="title2" testID="ring-total" style={{ fontFamily: 'Inter_700Bold' }} />
-          <T variant="footnote" color="textTertiary">{centre ?? tr(`spent in ${monthName}`, `gastado en ${monthName}`)}</T>
+          <Money cents={share.spendingCents} currency={currency} variant="title2" testID="ring-total" maxFontSizeMultiplier={1.1} style={{ fontFamily: 'Inter_700Bold', fontSize: mid, lineHeight: 28 }} />
+          <T variant="footnote" maxFontSizeMultiplier={1.1} color="textSecondary">{centre ?? tr(`spent in ${monthName}`, `gastado en ${monthName}`)}</T>
         </View>
       </View>
-      {share.slices.slice(0, SHOWN).map(row)}
-      {share.slices.length > SHOWN && (
+      {share.slices.slice(0, parts.length - (rest ? 1 : 0)).map((s) => row(s, color(s.id)))}
+      {rest && (
         <>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore((v) => !v)} testID="ring-more" style={{ minHeight: 44, justifyContent: 'center' }}>
-            <T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{more ? tr('Show fewer', 'Mostrar menos') : tr(`${share.slices.length - SHOWN} more categor${share.slices.length - SHOWN === 1 ? 'y' : 'ies'}`, `${share.slices.length - SHOWN} ${share.slices.length - SHOWN === 1 ? 'categoría más' : 'categorías más'}`)}</T>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel={said(moreName, rest.pct, rest.cents)} onPress={() => setMore((x) => !x)} testID="ring-more" style={box}>
+            {line(<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T style={{ flexShrink: 1, fontSize: 15, lineHeight: 20 }}>{moreName}</T><ChevronDown size={18} color={c.textSecondary} style={{ transform: [{ rotate: more ? '180deg' : '0deg' }] }} /></View>, rest.pct, rest.cents, v.rest)}
           </Pressable>
-          {more && share.slices.slice(SHOWN).map((s, i) => row(s, i + 1))}
+          {more && share.slices.slice(RING_SHOWN).map((s) => row(s, v.rest, true))}
         </>
       )}
-      <T variant="footnote" color="textTertiary" style={{ marginTop: 6 }}>
+      <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>
         {note ?? `${share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}${tr('Recorded spending only, budgeted or not. Shares are of purchases.', 'Solo gastos registrados, con o sin presupuesto. Los porcentajes son de las compras.')}`}
       </T>
     </View>

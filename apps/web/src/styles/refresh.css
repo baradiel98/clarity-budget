@@ -63,7 +63,7 @@ html body .gauge .g-amt.neg { color: var(--c-negative); }
 @media (max-width: 380px) { html body .gauge .g-amt { font-size: 15px; } }
 @keyframes g-sweep { from { stroke-dasharray: 0 999; } }
 
-/* ── Where it went: a lighter ring whose segments sweep in once ── */
+/* ── Where it went: even segments that sweep in once ── */
 html body .ring-wrap .ring-seg { animation: ring-sweep 900ms var(--ease-out) both; }
 @keyframes ring-sweep { from { stroke-dasharray: 0 999; } }
 

@@ -1,43 +1,36 @@
 import type { WeeklySpending } from '@clarity/data';
 import { formatCents, formatShortDate, monthNameLong, tr } from '@clarity/shared';
+import type { CSSProperties } from 'react';
+
+/** "Nov 1–7": the week's days, the month once. */
+const days = (from: string, to: string) => tr(`${formatShortDate(from)}–${Number(to.slice(8))}`, `${Number(from.slice(8))}–${formatShortDate(to)}`);
 
 /**
- * Phase 12D (owner-approved combined design): this month's spending by week (days 1–7 … 29–end), last month's same
- * weeks as dashed outlines behind. Weeks that have not started are outlines only. One spoken label says it all.
+ * Phase 12D: this month's spending by week (days 1–7 … 29–end) against last month's same weeks. Phase 29 (owner: "the bars do
+ * not look right"): one row per week with two bars on one scale from zero, this month in blue over last month in grey,
+ * each with its amount beside it. A week that has not started has no bar of its own and says so.
  */
-export function WeeklyBars({ w, currency }: { w: WeeklySpending; currency: string }) {
+export function WeeklyBars({ w, currency, today }: { w: WeeklySpending; currency: string; today: string }) {
   const f = (c: number) => formatCents(c, currency);
+  const now = monthNameLong(Number(w.weeks[0]!.from.slice(5, 7)));
   const last = monthNameLong(w.lastMonthLabel.m);
   const max = Math.max(1, ...w.weeks.map((x) => Math.max(x.cents ?? 0, x.lastMonthCents)));
-  const label = tr(`Spending by week. ${w.weeks.map((x) => `${formatShortDate(x.from)} to ${formatShortDate(x.to)}: ${x.cents === null ? 'not started' : f(x.cents)} (${last} ${f(x.lastMonthCents)})`).join('; ')}.`, `Gasto por semana. ${w.weeks.map((x) => `${formatShortDate(x.from)} al ${formatShortDate(x.to)}: ${x.cents === null ? 'sin empezar' : f(x.cents)} (${last} ${f(x.lastMonthCents)})`).join('; ')}.`);
+  const longest = Math.max(...w.weeks.flatMap((x) => [f(x.cents ?? 0).length, f(x.lastMonthCents).length]));
+  const size = (c: number) => ({ '--w': Math.max(0, c) / max }) as CSSProperties;
   return (
-    <div className="wk12" role="img" aria-label={label} data-testid="weekly-bars">
-      {w.weeks.map((x) => (
-        <div key={x.from} className={`wk12-col ${x.cents === null ? 'future' : ''}`}>
-          <div className="wk12-stack">
-            <i className="wk12-last" style={{ height: `${(x.lastMonthCents / max) * 100}%` }} />
-            {x.cents !== null && <i className="wk12-now" style={{ height: `${(x.cents / max) * 100}%` }} />}
-          </div>
-          <span className="wk12-day">{Number(x.from.slice(8))}–{Number(x.to.slice(8))}</span>
-        </div>
-      ))}
+    <div className="wkb" data-testid="weekly-bars" style={{ '--room': `${12 + longest * 9}px` } as CSSProperties}>
+      <div className="wkb-key" aria-hidden><span><i className="now" />{now}</span><span><i className="was" />{last}</span></div>
+      <ul data-testid="weekly-list" aria-label={tr('Spending by week', 'Gasto por semana')}>
+        {w.weeks.map((x) => (
+          <li key={x.from} className={x.cents === null ? 'next' : undefined}>
+            <span className="wkb-day">{days(x.from, x.to)}{x.cents === null ? <small> {tr('not started', 'sin empezar')}</small> : x.to > today && <small> {tr('so far', 'hasta ahora')}</small>}</span>
+            <span className="wkb-bars">
+              {x.cents !== null && <span className="wkb-now" style={size(x.cents)}><i aria-hidden /><span className="sr-only"> {now} </span><b className="num">{f(x.cents)}</b></span>}
+              <span className="wkb-was" style={size(x.lastMonthCents)}><i aria-hidden /><span className="sr-only"> {last} </span><span className="num">{f(x.lastMonthCents)}</span></span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
-  );
-}
-
-/** Phase 12D: the weeks that have started, each with last month's same week (the figures behind the bars). */
-export function WeeklyList({ w, currency, today }: { w: WeeklySpending; currency: string; today: string }) {
-  const f = (c: number) => formatCents(c, currency);
-  const last = monthNameLong(w.lastMonthLabel.m);
-  return (
-    <ul className="wk12-list" data-testid="weekly-list">
-      {w.weeks.filter((x) => x.cents !== null).map((x) => (
-        <li key={x.from}>
-          <span className="grow">{tr(`${formatShortDate(x.from)} to ${formatShortDate(x.to)}${x.to > today ? ', so far' : ''}`, `${formatShortDate(x.from)} al ${formatShortDate(x.to)}${x.to > today ? ', hasta ahora' : ''}`)}</span>
-          <b className="num">{f(x.cents!)}</b>
-          <span className="wk12-was num">{last} {f(x.lastMonthCents)}</span>
-        </li>
-      ))}
-    </ul>
   );
 }

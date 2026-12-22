@@ -89,13 +89,16 @@ test('Reports gauges and bars fit a 320 px phone in Spanish, no sideways scroll'
   }
 });
 
-test('Where it went: rounded segments with gaps; reduced motion draws everything at once', async ({ page }) => {
+test('Where it went: even segments with equal gaps; reduced motion draws everything at once', async ({ page }) => {
   await sample(page);
   await go(page, '/budget');
   const segs = page.getByTestId('spending-ring').locator('.ring-seg');
   expect(await segs.count()).toBeGreaterThan(1);
-  const caps = await segs.evaluateAll((els) => els.map((e) => e.getAttribute('stroke-linecap')));
-  expect(caps).toContain('round');
+  // Phase 29: every end is square, and the space between neighbours is the same 3 units all the way round
+  const at = await segs.evaluateAll((els) => els.map((e) => ({ cap: getComputedStyle(e).strokeLinecap, from: -Number(e.getAttribute('stroke-dashoffset')), len: Number(e.getAttribute('stroke-dasharray')!.split(' ')[0]) })));
+  expect(at).toHaveLength(6); // five categories and the rest
+  expect(new Set(at.map((a) => a.cap))).toEqual(new Set(['butt']));
+  at.forEach((a, i) => expect((at[i + 1]?.from ?? at[0]!.from + 2 * Math.PI * 80) - a.from - a.len, `gap ${i}`).toBeCloseTo(3, 1));
   // reduced motion: the sweep is cut to the global 1 ms
   const dur = await segs.first().evaluate((e) => getComputedStyle(e).animationDuration);
   expect(dur).toBe('0.001s');

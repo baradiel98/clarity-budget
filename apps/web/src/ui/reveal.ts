@@ -8,7 +8,7 @@
  * shown), and everything under reduced motion. No paused animations are left behind, so "wait for animations to
  * finish" never waits for a chart nobody scrolled to.
  */
-export const REVEAL_SELECTOR = '.gauges, .ring-wrap, .wk-col, .bars, .h12-ring-pic, .meter, .hero-meter, .hbar';
+export const REVEAL_SELECTOR = '.gauges, .ring-wrap, .wk-col, .bars, .h12-ring-pic, .meter, .hero-meter, .hbar, .wkb';
 const AHEAD = 0.1; // start this far (share of the viewport height) below the bottom edge
 
 export function installReveal(root: HTMLElement = document.body): () => void {
