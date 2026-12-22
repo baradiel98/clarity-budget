@@ -25,7 +25,7 @@ The shortest set of steps that must pass before relying on Clarity. The numbered
 - Use only a **test vault** with made-up numbers. Never use your real vault, and never do these steps in a browser or app that holds your
   only copy of real data (R8 and H7 delete everything there). A Private tab is not a substitute: it forgets everything when closed.
 - Test vault: passphrase `river otter lantern`, one checking account with $1,200.00, next payday, one bill.
-- Note the version: website, Settings → Privacy & data → App version. Phases 11B to 11D are on the website only after they are pushed.
+- Note the version: website, Settings → Privacy & data → App version. Phases 11B to 12B are on the website only after they are pushed.
 - After each step write PASS or FAIL with the device, system version and date. **Any "Fail if" is a FAIL**, even if a retry works; write down what you saw.
 - **Stop and don't use real data** if S4, S6, S7, H4, H6, A4 or A6 fails: those protect your data.
 
@@ -47,6 +47,9 @@ The shortest set of steps that must pass before relying on Clarity. The numbered
 | S13 | Start Add Transaction, switch apps for 10 seconds, return | The form and typing are still there | The form is gone | NOT RUN |
 | S14 | Import Statement with a small CSV file: read, review, import | The rows appear once | "Reading…" never ends, or rows appear twice | NOT RUN |
 | S15 | When "A new version of Clarity is ready." appears: Later. Next time, with a half-filled Add Transaction open: Reload | Later hides it for this visit. Reload first warns that you would lose what you haven't saved | It reloads by itself, or the typing goes without a warning | NOT RUN |
+| S16 | Settings → Preferences: type 500 in Minimum cash reserve and, without closing the keyboard, tap Dark. Close the tab, reopen, unlock | Both are kept: reserve 500.00 and Dark | Either one is back to its old value | NOT RUN |
+| S17 | Two tabs, both unlocked, Settings open in both. Tab 1: change Minimum cash reserve. Go to tab 2 and at once tap Light | Tab 1's reserve is kept; Light is applied, or a message says it was not saved | Tab 1's reserve goes back with no message | NOT RUN |
+| S18 | Planning → What if: add a change, then tap Budget | A question before the change is discarded; staying keeps it | The change is gone without a question | NOT RUN |
 
 ### iPhone, Home Screen app
 | # | Do | Expected | Fail if | Status |
@@ -73,6 +76,8 @@ Needs an installed build: docs/phone-builds.md. (For the website in Chrome on An
 | A3 | Export CSV, then close the sheet without choosing. Then export again | "Clarity can’t see whether … was saved or sent"; the second export works | It says the file was saved, or the button stays disabled | NOT RUN |
 | A4 | Save encrypted backup → Drive. Find it, tap I have the file. Restore that file on this phone, then on the website | Last backup changes only after the answer; the same figures in both places | It changes earlier, the file doesn't restore, or a figure differs | NOT RUN |
 | A5 | Save encrypted backup, close the sheet, tap It didn’t save | "Nothing was recorded"; Last backup unchanged; Home still reminds | Last backup changes | NOT RUN |
+| A5b | Settings → Preferences: type 500 in Minimum cash reserve, then tap Dark at once. Close the app fully, reopen | Both are kept | Either one is back to its old value | NOT RUN |
+| A5c | Export CSV, close the sheet. Restore the A4 backup. App info: note Cache. Then Delete all data | No message after the deletion; the welcome screen | "Deleted, except for a temporary file" (write down when) | NOT RUN |
 | A6 | Open the share sheet for a backup, then swipe Clarity away. Reopen and unlock | All data is there; Last backup unchanged; a new backup works | Data missing, or a backup is recorded | NOT RUN |
 | A7 | Note the cache size in App info after A1 to A6. Leave Clarity closed for over an hour, open it (don't unlock), wait a minute, look again | The cache is smaller: the shared copies are gone. The files in Drive and Gmail still open | It grows with every export, or a file you sent stops opening | NOT RUN |
 | A8 | Lock automatically after: 1 min. Leave for 2 minutes, return; also look at the app switcher | Locked; the switcher shows the logo, not figures | Figures visible | NOT RUN |

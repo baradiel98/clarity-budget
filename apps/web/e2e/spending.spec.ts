@@ -95,8 +95,9 @@ for (const [w, scheme] of [[320, 'dark'], [390, 'light'], [834, 'dark'], [1440, 
     await expect(card).toBeVisible();
     await more(card);
     expect(await noSideScroll(page)).toBe(true);
-    const spills = await page.locator('[data-testid="spending"] .insight-facts dd').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
-    expect(spills).toEqual([]);
+    // Phase 12B: right after opening the card has no width yet (3 px, then 170); the settled layout is what counts
+    const spills = () => page.locator('[data-testid="spending"] .insight-facts dd').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    await expect.poll(spills).toEqual([]);
     if (SHOTS) await page.getByTestId('spending').screenshot({ path: `${SHOTS}/6d-${w}-${scheme}-spending.png` });
   });
 }

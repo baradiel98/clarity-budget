@@ -6,6 +6,7 @@ import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, forma
 import { isFresh } from '../state/fresh';
 import { NARROW, useMedia } from '../lib/media';
 import { useRouter } from '../lib/router';
+import { useSave, useUndo } from '../state/changes';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
 import { categoryColors } from '../ui/categoryColor';
@@ -25,6 +26,8 @@ export function Transactions() {
   const { today } = useSession();
   const { store } = useStore();
   const run = useRun();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const ui = useUi();
   const toast = useToast();
   const { navigate, search } = useRouter();
@@ -93,14 +96,14 @@ export function Transactions() {
     const r = await run((ctx) => deleteTransactions(ctx, ids.filter((id) => ctx.data.transactions.some((x) => x.id === id))), { undoLabel: tr('Delete', 'Eliminar') });
     if (r.ok) {
       setSelected(new Set());
-      toast({ message: ids.length === 1 ? tr('Transaction deleted', 'Movimiento eliminado') : tr(`${ids.length} transactions deleted`, `${ids.length} movimientos eliminados`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+      toast({ message: ids.length === 1 ? tr('Transaction deleted', 'Movimiento eliminado') : tr(`${ids.length} transactions deleted`, `${ids.length} movimientos eliminados`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     } else toast({ message: tr(`Nothing was deleted: ${r.errors.map((e) => e.message).join(' ')}`, `No se eliminó nada: ${r.errors.map((e) => e.message).join(' ')}`) });
   };
 
   const recategorize = async (cat: string | null) => {
     const ids = [...selected];
-    const r = await run((ctx) => recategorizeOps(ctx, ids, cat), { undoLabel: tr('Recategorize', 'Cambiar categoría') });
-    if (r.ok) toast({ message: tr(`Category updated for ${ids.length}`, `Categoría actualizada en ${ids.length}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+    const r = await saveNow((ctx) => recategorizeOps(ctx, ids, cat), { undoLabel: tr('Recategorize', 'Cambiar categoría') });
+    if (r.ok) toast({ message: tr(`Category updated for ${ids.length}`, `Categoría actualizada en ${ids.length}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
   };
 
   // Keyboard: ↑/↓ to move, Enter/E to edit, Delete to delete.
@@ -129,7 +132,7 @@ export function Transactions() {
         void remove([cursor]);
       } else if (e.key === 'z' && (e.metaKey || e.ctrlKey) && store.canUndo) {
         e.preventDefault();
-        void store.undo().then((l) => l && toast({ message: tr(`Undone: ${l}`, `Deshecho: ${l}`) }));
+        void store.undo().then((l) => l && toast({ message: tr(`Undone: ${l}`, `Deshecho: ${l}`) }), (err: Error) => toast({ message: err.message, tone: 'error' }));
       }
     };
     document.addEventListener('keydown', onKey);
@@ -227,7 +230,7 @@ export function Transactions() {
       )}
 
       {narrow && filtersOpen && (
-        <Dialog title={tr('Filters', 'Filtros')} onClose={() => setFiltersOpen(false)} footer={<button className="btn btn-primary" onClick={() => setFiltersOpen(false)}>{tr(`Show ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`, `Mostrar ${rows.length} movimiento${rows.length === 1 ? '' : 's'}`)}</button>}>
+        <Dialog nothingToLose title={tr('Filters', 'Filtros')} onClose={() => setFiltersOpen(false)} footer={<button className="btn btn-primary" onClick={() => setFiltersOpen(false)}>{tr(`Show ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`, `Mostrar ${rows.length} movimiento${rows.length === 1 ? '' : 's'}`)}</button>}>
           <div className="filter-sheet">{filterControls}</div>
         </Dialog>
       )}

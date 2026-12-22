@@ -2250,3 +2250,22 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Verified] Restore** is all or nothing in both apps, also when storage fails part way (tests stop it at several writes).
 - **Tests:** `e2e/phase11d.spec.ts` (6), `apps/mobile/test/phase11d-export.test.tsx` (11), one more in `sqlite-identity`.
 - **Device checklist:** docs/device-test-script.md, "Release check: start here". NOT RUN.
+
+## Phase 12B (2026-12-22): lost changes, unsaved-work warnings, temporary copies (web + phone)
+No change to calculations, encryption, vault, backup or CSV format. No new dependency. Local only until the owner says "Push".
+- **[Verified] Cause of lost changes:** `useRun` worked a change out from what was on screen, then waited for its turn to save. If an earlier change
+  or another tab's data finished in between, whole old records (often all of Settings) were written under the new revision, so the stale check passed.
+- **[Rule] A change is worked out at its turn:** `store.apply(() => ops)`. Never `store.apply(ops)` with ops made from `store.data` in an app. The store
+  refuses (StaleDataError) if newer data was loaded from storage since the person acted, and refuses ready-made ops if anything changed since.
+- **[Rule] Undo** (`ops.ts` `undoOps`) puts back only what its change set; newer values in the same record stay; if that is impossible it throws
+  UndoError and changes nothing. An Undo button belongs to its own change: `const undoLast = useUndo()`, `run: undoLast()`. Never `store.undo()` in a screen.
+- **[Rule] No ignored save results:** `useSave()` (`state/changes.ts`, both apps) shows a refusal; forms use `useRun` and show it themselves.
+- **[Rule] Unsaved work (web, `lib/unsaved.ts`):** `data-unsaved="page" | "dialog" | "reload"`, set only while something would be lost. `data-draft` is different: it
+  also holds back another tab's changes. Phone: `useLeaveGuard` (statement import, To review); What if has its own.
+- **[Rule] Temporary copies (phone):** `removeAllCopies()` covers `cache/shared`, `cache/expo-sharing-tmp` (expo-sharing's own iPhone copy of a backup) and
+  `cache/DocumentPicker`. Used by Delete all data, a successful restore, and a start with no data. The one-hour rule is unchanged.
+- **[Implementation] Delete all data** returns `deleted`, `incomplete`, `changed` or `failed`, and each but the first is said.
+- **[Known limitations]** The reload question is the browser's own and does not appear in Safari on iPhone. Locking (by hand or idle) still discards an open form or What if.
+  The reload question needs the person to have touched the page first. `disableBiometric` ignores a keychain failure.
+- **Tests:** `packages/data/test/phase12b-stale-writes.test.ts` (17), `apps/mobile/test/phase12b.test.tsx` (17, the phone's SQLiteAdapter on a real SQLite engine, `test/realSqlite.ts`),
+  `apps/web/e2e/phase12b.spec.ts` (16). Overlaps are made by holding storage or encryption, never by waiting.

@@ -14,6 +14,7 @@ import './styles/soft.css'; // Phase 24: soft cards and the blue top on Home, af
 import './styles/daybreak.css'; // Phase 27: the sky, glass, sun and liquid tiles, after soft.css
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
+import { watchUnload } from './lib/unsaved';
 import { UpdateBanner } from './ui/UpdateBanner';
 import { BehindBanner } from './ui/BehindBanner';
 import { initLanguage, LanguageRoot } from './state/language';
@@ -23,6 +24,7 @@ import { installReveal } from './ui/reveal';
 initLanguage(); // Phase 20: before the first render
 captureInstallPrompt();
 watchForUpdates();
+watchUnload(); // Phase 12B: asks before a reload that would lose something
 installReveal(); // Phase 21c: chart animations start as charts scroll into view
 
 /** Any unexpected error shows a message with a way out, never a blank page. */

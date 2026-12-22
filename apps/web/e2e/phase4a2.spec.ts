@@ -73,6 +73,7 @@ test('R2: a bill paid from an account that would run short is flagged; Safe to S
   await d.getByLabel('How often').selectOption('once');
   await d.getByLabel('Date', { exact: true }).fill('2026-11-20');
   await d.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$200.00');
   const w = page.getByTestId('warnings');

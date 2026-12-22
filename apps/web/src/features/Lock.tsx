@@ -282,6 +282,7 @@ export function DeleteEverything({ onClose, onDone, title = tr('Delete all data 
   };
   return (
     <Dialog
+      nothingToLose
       title={title}
       onClose={onClose}
       footer={

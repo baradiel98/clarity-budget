@@ -2,6 +2,7 @@ import { tr } from '@clarity/shared';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { createCategory, updateCategory } from '@clarity/data';
+import { useSave } from '../../src/state/changes';
 import { useData, useRun } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
@@ -16,6 +17,7 @@ import { useTheme } from '../../src/ui/theme';
 export default function Categories() {
   const data = useData();
   const run = useRun();
+  const saveNow = useSave();
   const { c } = useTheme();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
@@ -32,7 +34,7 @@ export default function Categories() {
       <Card>
         {data.categories.map((x, i) => (
           <ListRow key={x.id} last={i === data.categories.length - 1} icon={<IconBubble><CategoryIcon name={x.icon} color={c.textSecondary} /></IconBubble>} title={x.name} subtitle={`${x.group}${x.archived ? tr(' · archived', ' · archivada') : ''}`}
-            onPress={() => Alert.alert(x.name, undefined, [{ text: x.archived ? tr('Restore', 'Restaurar') : tr('Archive', 'Archivar'), onPress: () => void run((ctx) => updateCategory(ctx, x.id, { archived: !x.archived })) }, { text: tr('Cancel', 'Cancelar'), style: 'cancel' }])} />
+            onPress={() => Alert.alert(x.name, undefined, [{ text: x.archived ? tr('Restore', 'Restaurar') : tr('Archive', 'Archivar'), onPress: () => void saveNow((ctx) => updateCategory(ctx, x.id, { archived: !x.archived })) }, { text: tr('Cancel', 'Cancelar'), style: 'cancel' }])} />
         ))}
       </Card>
       <T variant="footnote" color="textSecondary">{tr('Archived categories stay on past transactions but are hidden when adding new ones.', 'Las categorías archivadas se mantienen en los movimientos anteriores, pero no aparecen al agregar movimientos nuevos.')}</T>

@@ -143,12 +143,12 @@ export function WhatIf() {
     calculate(next);
   };
   const startOver = () => { if (editsRef.current.length < 2 || window.confirm(WHATIF_START_OVER_CONFIRM)) { focusAfterRemove.current = 'add'; commit([]); calculate([]); } };
-  const close = () => { if (!edits.length || window.confirm(WHATIF_DISCARD_CONFIRM)) navigate('/planning'); };
+  const close = () => navigate('/planning'); // asks first when there are changes (data-unsaved)
   const submit = (kind: WhatIfKind, e: ScenarioEdit) => calculate(proposeEdits(editsRef.current, e, today), { kind, edit: e });
   const newId = () => `w${++nextId.current}`;
 
   return (
-    <div className="whatif" data-testid="whatif">
+    <div className="whatif" data-testid="whatif" data-unsaved={edits.length ? 'page' : undefined} data-leave={WHATIF_DISCARD_CONFIRM}>
       <div className="whatif-banner" role="note" data-testid="whatif-banner"><FlaskConical size={18} aria-hidden="true" /> <span>{WHATIF_BANNER}</span></div>
       <div className="page-head">
         <div>

@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { addTransaction, deleteTransaction, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
-import { useData, useRun, useSession, useStore } from '../state/session';
+import { useSave, useUndo } from '../state/changes';
+import { useData, useRun, useSession } from '../state/session';
 import type { AddPrefill } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
@@ -99,9 +100,10 @@ function initialFrom(prefill: AddPrefill | undefined, existing: Transaction[] | 
 
 export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill?: AddPrefill; onClose: () => void; fromWhatIf?: boolean }) {
   const data = useData();
-  const { store } = useStore();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const cur = data.settings.baseCurrency;
   const existing = prefill?.editId
@@ -220,7 +222,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
       const r = await run((ctx) => linkTransactionToOccurrence(ctx, linkingTx.id, prefill.occurrenceRef!, { older: showOlder }), { undoLabel: tr(`Linked to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Vinculado a ${prefill.occurrenceName ?? 'el pago programado'}`) });
       setBusy(false);
       if (!r.ok) { setErrors({ paid: r.errors.map((x) => x.message).join(' ') }); return; }
-      toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+      toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       onClose();
       return;
     }
@@ -238,7 +240,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
       const r = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents!, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: existing![0]!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
       setBusy(false);
       if (!r.ok) { setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message]))); return; }
-      toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents!, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents!, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+      toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents!, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents!, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       onClose();
       return;
     }
@@ -272,7 +274,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
       setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message])));
       return;
     }
-    toast({ message: isEdit ? tr(`Saved ${label}`, `Se guardó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+    toast({ message: isEdit ? tr(`Saved ${label}`, `Se guardó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     onClose();
   };
 
@@ -280,7 +282,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
     if (!existing) return;
     const r = await run((ctx) => deleteTransaction(ctx, existing[0]!.id), { undoLabel: tr('Deleted transaction', 'Movimiento eliminado') });
     if (r.ok) {
-      toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+      toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       onClose();
     } else setErrors({ delete: r.errors.map((x) => x.message).join(' ') }); // Phase 4A.7: e.g. a payment with returns
   };
@@ -341,7 +343,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
           return (
             <div className={`callout ${linkState.state === 'ok' ? '' : 'warn'}`} data-testid="linked-occurrence" data-state={linkState.state}>
               <span className="grow">{text}</span>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); onClose(); } else setErrors({ form: r.errors.map((x) => x.message).join(' ') }); }}>{tr('Unlink', 'Desvincular')}</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); onClose(); } else setErrors({ form: r.errors.map((x) => x.message).join(' ') }); }}>{tr('Unlink', 'Desvincular')}</button>
             </div>
           );
         })()}
@@ -417,7 +419,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
           {isPreOpeningPending && (() => { const a = data.accounts.find((x) => x.id === existing![0]!.accountId)!; return (
             <div className="callout full" data-testid="opening-posted">
               <div className="hint">{OPENING_POSTED_HINT(a.name, formatShortDate(a.openingDate))}</div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await run((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${a.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${a.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); onClose(); } }}>{OPENING_POSTED_LABEL(a.name)}</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { const r = await saveNow((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${a.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${a.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); onClose(); } }}>{OPENING_POSTED_LABEL(a.name)}</button>
             </div>
           ); })()}
           {kind === 'transfer' && (

@@ -8,7 +8,8 @@ import {
   DESTINATIONS, formatCents, formatShortDate, HOLDING_ASSET_KINDS, HOLDING_DEBT_KINDS, HOLDING_KIND_LABEL, isDebtKind, parseAmountDetailed,
   centsToDecimalString, type Holding, type HoldingKind, tr } from '@clarity/shared';
 import { Link } from '../lib/router';
-import { useData, useRun, useSession, useStore } from '../state/session';
+import { useSave, useUndo } from '../state/changes';
+import { useData, useRun, useSession } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
@@ -27,10 +28,10 @@ import { useToast } from '../ui/Toast';
 export function NetWorth() {
   const data = useData();
   const { today } = useSession();
-  const run = useRun();
-  const { store } = useStore();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
-  const undoable = (message: string) => toast({ message, action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+  const undoable = (message: string) => toast({ message, action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
   // Phase 19b: whose net worth (offered once someone is in the household)
   const filters = useMemo(() => ownerFilters(data), [data]);
   const [picked, setPicked] = useState<OwnerFilter>('all');
@@ -45,17 +46,17 @@ export function NetWorth() {
 
   const rename = (h: Holding) => {
     const n = window.prompt(tr('Rename', 'Cambiar nombre'), h.name);
-    if (n && n.trim() && n.trim() !== h.name) void run((ctx) => renameHolding(ctx, h.id, n), { undoLabel: tr('Rename', 'Cambiar nombre') });
+    if (n && n.trim() && n.trim() !== h.name) void saveNow((ctx) => renameHolding(ctx, h.id, n), { undoLabel: tr('Rename', 'Cambiar nombre') });
   };
   const close = (h: Holding) => {
     const debt = isDebtKind(h.kind);
     if (!window.confirm(UI.closeConfirm(h.name, debt))) return false;
-    void run((ctx) => closeHolding(ctx, h.id), { undoLabel: UI.closeAction(debt) }).then((r) => { if (r.ok) undoable(`${UI.closeAction(debt)}: ${h.name}`); });
+    void saveNow((ctx) => closeHolding(ctx, h.id), { undoLabel: UI.closeAction(debt) }).then((r) => { if (r.ok) undoable(`${UI.closeAction(debt)}: ${h.name}`); });
     return true;
   };
   const remove = (h: Holding) => {
     if (!window.confirm(UI.removeConfirm(h.name))) return false;
-    void run((ctx) => deleteHolding(ctx, h.id), { undoLabel: tr(`Removed ${h.name}`, `Se quitó ${h.name}`) }).then((r) => { if (r.ok) undoable(tr(`Removed ${h.name}`, `Se quitó ${h.name}`)); });
+    void saveNow((ctx) => deleteHolding(ctx, h.id), { undoLabel: tr(`Removed ${h.name}`, `Se quitó ${h.name}`) }).then((r) => { if (r.ok) undoable(tr(`Removed ${h.name}`, `Se quitó ${h.name}`)); });
     return true;
   };
 
@@ -119,7 +120,7 @@ export function NetWorth() {
                 <div key={h.id} className="kv nw-item">
                   <div><div style={{ fontWeight: 500 }}>{h.name}</div><div className="hint">{HOLDING_KIND_LABEL[h.kind]}</div></div>
                   <div className="row">
-                    <button className="icon-btn" aria-label={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} title={tr('Restore', 'Restaurar')} onClick={() => void run((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })}><ArchiveRestore size={15} /></button>
+                    <button className="icon-btn" aria-label={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} title={tr('Restore', 'Restaurar')} onClick={() => void saveNow((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })}><ArchiveRestore size={15} /></button>
                     <button className="icon-btn" aria-label={tr(`Remove ${h.name}`, `Quitar ${h.name}`)} title={tr('Remove', 'Quitar')} onClick={() => remove(h)}><Trash2 size={15} /></button>
                   </div>
                 </div>
@@ -204,6 +205,7 @@ function AddHoldingDialog({ onClose, defaultOwner }: { onClose: () => void; defa
         <Field label={UI.valueLabel(debt)} hint={UI.valueHint(debt)} error={errors.value}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} data-testid="nw-value" />}</Field>
         <Field label={tr('As of', 'Al')} hint={UI.dateHint} error={errors.date}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} data-testid="nw-date" />}</Field>
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
+        {(errors.form ?? errors.stale) && <div className="error-text" role="alert">{errors.form ?? errors.stale}</div>}
         <div className="callout">{UI.addCallout}</div>
       </form>
     </Dialog>
@@ -214,6 +216,7 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
   const data = useData();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
   const cur = holding.currency;
   const h = data.holdings.find((x) => x.id === holding.id) ?? holding; // live: history edits show at once
   const debt = isDebtKind(h.kind);
@@ -233,7 +236,7 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={UI.updateLabel(debt)} error={error}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} autoFocus data-testid="nw-update-value" />}</Field>
         <Field label={tr('As of', 'Al')}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
-        {data.people.length > 0 && <OwnerSelect value={h.ownerId && data.people.some((p) => p.id === h.ownerId) ? h.ownerId : ''} onChange={(o) => void run((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: tr('Change owner', 'Cambiar propietario') })} hint={tr('Saved as soon as you choose.', 'Se guarda en cuanto eliges.')} />}
+        {data.people.length > 0 && <OwnerSelect value={h.ownerId && data.people.some((p) => p.id === h.ownerId) ? h.ownerId : ''} onChange={(o) => void saveNow((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: tr('Change owner', 'Cambiar propietario') })} hint={tr('Saved as soon as you choose.', 'Se guarda en cuanto eliges.')} />}
         <div>
           <div className="t-subhead" style={{ marginBottom: 6 }}>{tr('History', 'Historial')}</div>
           <div className="list" data-testid="nw-history">
@@ -242,7 +245,7 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
                 <span>{formatShortDate(x.date)}{x.date.slice(0, 4) !== today.slice(0, 4) ? `, ${x.date.slice(0, 4)}` : ''}</span>
                 <div className="row">
                   <span className="num"><Money cents={x.cents} currency={cur} tone="none" /></span>
-                  {h.values.length > 1 && <button type="button" className="icon-btn" aria-label={tr(`Remove the value from ${formatShortDate(x.date)}`, `Quitar el valor del ${formatShortDate(x.date)}`)} onClick={() => void run((ctx) => removeHoldingValue(ctx, h.id, x.date), { undoLabel: tr('Remove value', 'Quitar valor') })}><Trash2 size={14} /></button>}
+                  {h.values.length > 1 && <button type="button" className="icon-btn" aria-label={tr(`Remove the value from ${formatShortDate(x.date)}`, `Quitar el valor del ${formatShortDate(x.date)}`)} onClick={() => void saveNow((ctx) => removeHoldingValue(ctx, h.id, x.date), { undoLabel: tr('Remove value', 'Quitar valor') })}><Trash2 size={14} /></button>}
                 </div>
               </div>
             ))}

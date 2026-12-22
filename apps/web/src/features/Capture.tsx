@@ -7,6 +7,7 @@ import { Link } from '../lib/router';
 import { captureStore } from '../state/capture';
 import { useHandoffOnce } from '../state/ask';
 import { captureTextWith } from '@clarity/ask';
+import { useUndo } from '../state/changes';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -39,8 +40,9 @@ export function captureContext(data: WorkspaceData, today: string): CaptureConte
 export function CapturePage() {
   const data = useData();
   const { today } = useSession();
-  const { store, demo } = useStore();
+  const { demo } = useStore();
   const run = useRun();
+  const undoLast = useUndo();
   const toast = useToast();
   const ui = useUi();
   const st = useSyncExternalStore(captureStore.subscribe, captureStore.get);
@@ -103,11 +105,11 @@ export function CapturePage() {
       return;
     }
     captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: s.saved + inputs.length }));
-    toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+    toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
   };
 
   return (
-    <div data-draft={st.drafts.length > 0 || undefined} className="capture">
+    <div data-draft={st.drafts.length > 0 || undefined} data-unsaved={st.text.trim() ? 'reload' : undefined} className="capture">
       <div className="page-head">
         <div>
           <h1>{tr('Clarity Capture', 'Clarity Capture')}</h1>

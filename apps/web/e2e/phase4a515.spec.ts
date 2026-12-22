@@ -26,6 +26,7 @@ test('a card payment pending at both banks is counted once; "Why this number?" n
   await a.getByRole('group', { name: 'Account type' }).getByRole('button', { name: 'Credit card' }).click();
   await a.getByLabel('Amount owed today').fill('250');
   await a.getByRole('button', { name: /^(Add account|Save)$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
   await page.keyboard.press('n');

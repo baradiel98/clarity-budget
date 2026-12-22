@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildToReview, confirmCategories, TO_REVIEW_PAGE, TO_REVIEW_UI, type ToReviewItem } from '@clarity/data';
 import { formatShortDate, TERMS, tr } from '@clarity/shared';
-import { useData, useRun, useStore } from '../src/state/session';
+import { useLeaveGuard } from '../src/ui/useLeaveGuard';
+import { useUndo } from '../src/state/changes';
+import { useData, useRun } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Card } from '../src/ui/Card';
 import { CatCircle, useCategoryColors } from '../src/ui/CatCircle';
@@ -23,8 +25,8 @@ import { useToast } from '../src/ui/Toast';
  */
 export default function ToReview() {
   const data = useData();
-  const { store } = useStore();
   const run = useRun();
+  const undoLast = useUndo();
   const toast = useToast();
   const { c } = useTheme();
   const colors = useCategoryColors(data.categories);
@@ -42,6 +44,7 @@ export default function ToReview() {
   const shown = [...uncategorized, ...suggested];
   const ready = suggested.filter((x) => chosen(x) !== null); // "Confirm all": the suggested rows on screen, never one without a category
   const hidden = v.count - shown.length;
+  useLeaveGuard(shown.some((x) => chosen(x) !== x.tx.categoryId));
 
   const confirm = async (items: ToReviewItem[]) => {
     if (busy) return;
@@ -53,7 +56,7 @@ export default function ToReview() {
     const one = items.length === 1 ? items[0]! : null;
     toast({
       message: one ? TO_REVIEW_UI.confirmedOne(one.tx.merchant, cats.get(chosen(one) ?? '')?.name ?? tr('Uncategorized', 'Sin categoría')) : TO_REVIEW_UI.confirmed(items.length),
-      action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() },
+      action: { label: tr('Undo', 'Deshacer'), run: undoLast() },
     });
   };
 

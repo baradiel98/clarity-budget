@@ -41,6 +41,7 @@ test('F1: a bill paid from an empty savings account is counted against spendable
   await d.getByLabel('How often').selectOption('once');
   await d.getByLabel('Date', { exact: true }).fill('2026-11-13');
   await d.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   // every day's low drops by $500: 2,421.42 − 500.00 (before Phase 4A.4 it stayed $2,421.42)
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,921.42');

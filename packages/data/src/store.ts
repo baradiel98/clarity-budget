@@ -8,7 +8,7 @@ import { makeIdFactory } from '@clarity/shared';
 import { slotsFingerprint, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceChange, type WorkspaceIdentity } from './adapter';
 import { defaultSettings, type Ctx } from './commands';
 import { migrate, SCHEMA_VERSION } from './migrations';
-import { applyOps, emptyWorkspace, inverseOps, type Op } from './ops';
+import { applyOps, emptyWorkspace, rowChanges, undoOps, type RowChange, type Op } from './ops';
 
 const META_TABLE = '_meta';
 const SCHEMA_ID = 'schema';
@@ -70,9 +70,21 @@ export class PassphrasePolicyError extends Error {
   }
 }
 
+/** Phase 12B: a change that can't be undone without losing something newer. Nothing was changed; the message says why. */
+export class UndoError extends Error {
+  constructor(why: 'gone' | 'newer' | 'edited') {
+    super(why === 'gone'
+      ? tr('This can’t be undone any more: Clarity has loaded newer data since. Nothing was changed.', 'Esto ya no se puede deshacer: Clarity cargó datos más recientes después. No se cambió nada.')
+      : why === 'newer'
+        ? tr('Something else was changed after this. Undo that first. Nothing was changed.', 'Después de esto se cambió otra cosa. Deshaz eso primero. No se cambió nada.')
+        : tr('This can’t be undone: the same details were changed again since. Nothing was changed.', 'Esto no se puede deshacer: los mismos datos se volvieron a cambiar después. No se cambió nada.'));
+    this.name = 'UndoError';
+  }
+}
+
 export interface UndoEntry {
   label: string;
-  ops: Op[];
+  changes: RowChange[];
 }
 
 /**
@@ -100,6 +112,8 @@ export class WorkspaceStore {
   private wiping: Promise<void> | null = null;
   /** Phase 4A.5.14: the storage revision this copy of the data corresponds to (see StorageAdapter.writeRowsIfRevision). */
   private revision: string | null = null;
+  /** Phase 12B: how many times this store has replaced its data with newer data from storage (see `apply`). */
+  private loads = 0;
   /** Phase 8B: set by the static constructors only (see UnlockMethod). */
   private unlockMethod: UnlockMethod = 'created';
 
@@ -288,9 +302,24 @@ export class WorkspaceStore {
 
   // ─── writing ───
 
-  /** Encrypt and persist ops atomically, then update memory. Serialized so writes never interleave. */
-  apply(ops: Op[], opts: { undoLabel?: string; now?: number } = {}): Promise<void> {
-    return this.serialize(() => this.applyNow(ops, opts));
+  /**
+   * Encrypt and persist a change atomically, then update memory. Serialized so writes never interleave.
+   *
+   * Phase 12B: a change waits for the ones before it, so data read when it was asked for can be old by its turn.
+   *  - A function is worked out at its turn, from the data as it is then: two quick changes both count. The apps use this.
+   *  - Ready-made ops were worked out before the wait: refused if anything at all changed meanwhile.
+   *  - Either way, refused if newer data was loaded from storage meanwhile: the person decided on what was shown before.
+   *    (Such a load also brings its revision, so the check in storage alone would let the change through.)
+   */
+  apply(change: Op[] | (() => Op[]), opts: { undoLabel?: string; now?: number } = {}): Promise<void> {
+    const loads = this.loads;
+    const data = this._data;
+    return this.write(async () => {
+      if (this.loads !== loads) throw new StaleDataError();
+      if (typeof change === 'function') return this.applyNow(change(), opts);
+      if (change.length && this._data !== data) throw new StaleDataError();
+      return this.applyNow(change, opts);
+    });
   }
 
   private async applyNow(ops: Op[], opts: { undoLabel?: string; now?: number }): Promise<void> {
@@ -319,7 +348,7 @@ export class WorkspaceStore {
     this._data = after;
     for (const fn of this.workspaceListeners) fn({ type: 'saved' }); // Phase 11B: the session tells other tabs
     if (opts.undoLabel) {
-      this.undoStack.push({ label: opts.undoLabel, ops: inverseOps(before, ops) });
+      this.undoStack.push({ label: opts.undoLabel, changes: rowChanges(before, after, ops) });
       if (this.undoStack.length > 20) this.undoStack.shift();
     }
     this.emit();
@@ -329,6 +358,20 @@ export class WorkspaceStore {
    * Phase 9F: run one write or key operation after those already queued, never two at once. It starts only if the store
    * is unlocked and no lock has been requested; while it runs it is counted, so a save-safe lock waits for it.
    */
+  /** Phase 12B: changes asked for and not yet saved or refused, so the page can ask before a reload that would stop them. */
+  get isSaving(): boolean {
+    return this.writes > 0;
+  }
+  private writes = 0;
+  private async write<T>(fn: () => Promise<T>): Promise<T> {
+    this.writes++;
+    try {
+      return await this.serialize(fn);
+    } finally {
+      this.writes--;
+    }
+  }
+
   private serialize<T>(fn: () => Promise<T>): Promise<T> {
     if (this.locked || this.closing) return Promise.reject(new Error('Locked')); // refused at once, not after the queue
     const run = async () => {
@@ -349,11 +392,23 @@ export class WorkspaceStore {
     return this.undoStack[this.undoStack.length - 1] ?? null;
   }
 
-  async undo(): Promise<string | null> {
-    const entry = this.undoStack.pop();
-    if (!entry) return null;
-    await this.apply(entry.ops);
-    return entry.label;
+  /**
+   * Undoes the newest change, or `entry` (what an Undo button was shown for) if that is still the newest; null
+   * is a button whose change was already out of reach when it was shown, never "the newest". Phase 12B: worked
+   * out at its turn, against the data as it is then. It puts back only what that change changed, so anything saved since
+   * stays (`undoOps`); if it can't do that, it throws UndoError and changes nothing. The entry is used up only once saved.
+   */
+  undo(entry?: UndoEntry | null): Promise<string | null> {
+    return this.write(async () => {
+      const last = this.canUndo;
+      if (entry !== undefined && (!entry || entry !== last)) throw new UndoError(entry && this.undoStack.includes(entry) ? 'newer' : 'gone');
+      if (!last) return null;
+      const ops = undoOps(this._data, last.changes);
+      if (!ops) throw new UndoError('edited');
+      await this.applyNow(ops, {});
+      this.undoStack = this.undoStack.filter((e) => e !== last);
+      return last.label;
+    });
   }
 
   // ─── keys ───
@@ -534,6 +589,7 @@ export class WorkspaceStore {
     const data = await decryptAll(this.provider, this.mk, this.meta.vaultId, rows);
     if (!mayReplace()) return false;
     this._data = data;
+    this.loads++;
     this.revision = revision;
     this.undoStack = [];
     this.emit();

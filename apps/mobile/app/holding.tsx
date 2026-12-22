@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { closeHolding, createHolding, deleteHolding, NET_WORTH_UI as UI, removeHoldingValue, renameHolding, setHoldingOwner, setHoldingValue } from '@clarity/data';
 import { OwnerChips, ownerValue } from '../src/ui/OwnerChips';
 import { centsToDecimalString, formatShortDate, HOLDING_ASSET_KINDS, HOLDING_DEBT_KINDS, HOLDING_KIND_LABEL, isDebtKind, parseAmountDetailed, type Holding, type HoldingKind, tr } from '@clarity/shared';
-import { useData, useRun, useSession, useStore } from '../src/state/session';
+import { useSave, useUndo } from '../src/state/changes';
+import { useData, useRun, useSession } from '../src/state/session';
 import { AmountNote } from '../src/ui/AmountNote';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Chip } from '../src/ui/Chip';
@@ -80,7 +81,7 @@ function Add({ defaultOwner }: { defaultOwner: string }) {
       <Field label={tr('As of', 'Al')} hint={UI.dateHint} error={errors.date}><DateField label={tr('As of', 'Al')} value={date} onChange={setDate} maximum={today} testID="nw-date" /></Field>
       <OwnerChips data={data} value={owner} onChange={setOwner} testID="nw-owner" />
       <T variant="footnote" color="textSecondary">{UI.addCallout}</T>
-      {errors.form && <T color="negative">{errors.form}</T>}
+      {(errors.form ?? errors.stale) && <T color="negative" accessibilityRole="alert">{errors.form ?? errors.stale}</T>}
       <Button title={tr('Add', 'Agregar')} onPress={() => void save()} testID="nw-save" />
     </>
   );
@@ -90,7 +91,8 @@ function Update({ h }: { h: Holding }) {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
-  const { store } = useStore();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const { c } = useTheme();
   const cur = h.currency;
@@ -114,11 +116,11 @@ function Update({ h }: { h: Holding }) {
   };
   const close = () => Alert.alert(UI.closeConfirm(h.name, debt), undefined, [
     { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
-    { text: UI.closeAction(debt), onPress: async () => { const r = await run((ctx) => closeHolding(ctx, h.id), { undoLabel: UI.closeAction(debt) }); if (r.ok) { toast({ message: `${UI.closeAction(debt)}: ${h.name}`, action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } else setError(r.errors[0]?.message ?? tr('Could not save', 'No se pudo guardar')); } },
+    { text: UI.closeAction(debt), onPress: async () => { const r = await run((ctx) => closeHolding(ctx, h.id), { undoLabel: UI.closeAction(debt) }); if (r.ok) { toast({ message: `${UI.closeAction(debt)}: ${h.name}`, action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } else setError(r.errors[0]?.message ?? tr('Could not save', 'No se pudo guardar')); } },
   ]);
   const remove = () => Alert.alert(UI.removeConfirm(h.name), undefined, [
     { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
-    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteHolding(ctx, h.id), { undoLabel: tr(`Removed ${h.name}`, `Se quitó ${h.name}`) }); if (r.ok) { toast({ message: tr(`Removed ${h.name}`, `Se quitó ${h.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } } },
+    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await saveNow((ctx) => deleteHolding(ctx, h.id), { undoLabel: tr(`Removed ${h.name}`, `Se quitó ${h.name}`) }); if (r.ok) { toast({ message: tr(`Removed ${h.name}`, `Se quitó ${h.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } } },
   ]);
   return (
     <>
@@ -129,14 +131,14 @@ function Update({ h }: { h: Holding }) {
       </Field>
       <Field label={tr('As of', 'Al')}><DateField label={tr('As of', 'Al')} value={date} onChange={setDate} maximum={today} /></Field>
       <Button title={tr('Save', 'Guardar')} onPress={() => void save()} testID="nw-value-save" />
-      <OwnerChips data={data} value={ownerValue(data, h.ownerId)} onChange={(o) => void run((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: tr('Change owner', 'Cambiar propietario') })} testID="nw-owner" />
+      <OwnerChips data={data} value={ownerValue(data, h.ownerId)} onChange={(o) => void saveNow((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: tr('Change owner', 'Cambiar propietario') })} testID="nw-owner" />
       <View testID="nw-history">
         <T variant="footnote" color="textSecondary" style={{ fontFamily: FONT.semibold, marginBottom: 4 }}>{tr('History', 'Historial')}</T>
         {[...h.values].reverse().map((x, i) => (
           <View key={x.date} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
             <T style={{ flex: 1 }}>{formatShortDate(x.date)}{x.date.slice(0, 4) !== today.slice(0, 4) ? `, ${x.date.slice(0, 4)}` : ''}</T>
             <Money cents={x.cents} currency={cur} />
-            {h.values.length > 1 && <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove the value from ${formatShortDate(x.date)}`, `Quitar el valor del ${formatShortDate(x.date)}`)} onPress={() => void run((ctx) => removeHoldingValue(ctx, h.id, x.date), { undoLabel: tr('Remove value', 'Quitar valor') })} />}
+            {h.values.length > 1 && <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove the value from ${formatShortDate(x.date)}`, `Quitar el valor del ${formatShortDate(x.date)}`)} onPress={() => void saveNow((ctx) => removeHoldingValue(ctx, h.id, x.date), { undoLabel: tr('Remove value', 'Quitar valor') })} />}
           </View>
         ))}
       </View>

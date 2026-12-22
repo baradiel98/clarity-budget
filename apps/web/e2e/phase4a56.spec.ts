@@ -67,6 +67,7 @@ test('a pending refund into checking is visible but not spendable; marking it po
   await page.keyboard.press('e');
   await page.getByRole('dialog').getByLabel(/Pending/).uncheck();
   await page.getByTestId('save-tx').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,721.42');
   await expect(page.getByTestId('available-cash')).toHaveText('$3,171.23');
@@ -82,6 +83,7 @@ test('Update balance asks for the posted balance, lists pending items, and doesn
   await d.getByRole('button', { name: 'Notes, split or pending' }).click();
   await d.getByLabel(/Pending/).check();
   await d.getByTestId('save-tx').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/settings');
   await page.getByRole('button', { name: 'Update balance of Everyday Checking' }).click();
   const u = page.getByRole('dialog');
@@ -106,6 +108,7 @@ test('a transaction dated on the day a balance was entered can be marked "Alread
   await a.getByRole('group', { name: 'Account type' }).getByRole('button', { name: 'Checking' }).click();
   await a.getByLabel('Balance today').fill('800');
   await a.getByRole('button', { name: /^(Add account|Save)$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   const before = await page.getByTestId('available-cash').textContent();
   await page.keyboard.press('n');

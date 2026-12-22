@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { mayLeave } from './unsaved';
 
 /** Minimal history router (no dependency). `search` carries filters, e.g. /transactions?category=cat_groceries. */
 interface Loc {
@@ -6,18 +7,42 @@ interface Loc {
   search: string;
 }
 const read = (): Loc => ({ path: window.location.pathname, search: window.location.search });
+/** Where this entry is in Clarity's own history, so a refused Back can return to it. Null: not numbered yet (a #section link made it). */
+const position = (): number | null => (window.history.state as { at?: number } | null)?.at ?? null;
+const number = (at: number) => { window.history.replaceState({ at }, '', window.location.href); return at; };
 const Ctx = createContext<Loc & { navigate: (to: string) => void }>({ path: '/', search: '', navigate: () => {} });
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [loc, setLoc] = useState(read);
+  const shown = useRef(window.location.pathname);
+  const moved = useRef(() => {});
   useEffect(() => {
-    const onPop = () => setLoc(read());
+    // Phase 12B: Back and Forward ask first when they would lose something; staying puts the address back
+    let at = position() ?? number(0);
+    let returning = false;
+    const onPop = () => {
+      if (returning) { returning = false; return; }
+      const to = position() ?? number(at + 1);
+      if (window.location.pathname !== shown.current && !mayLeave(true)) {
+        returning = true;
+        window.history.go(at - to);
+        return;
+      }
+      at = to;
+      shown.current = window.location.pathname;
+      setLoc(read());
+    };
+    moved.current = () => { at = position() ?? at; };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const navigate = useCallback((to: string) => {
     if (to === window.location.pathname + window.location.search) return;
-    window.history.pushState(null, '', to);
+    const path = new URL(to, window.location.href).pathname;
+    if (path !== window.location.pathname && !mayLeave(false)) return;
+    window.history.pushState({ at: (position() ?? 0) + 1 }, '', to);
+    shown.current = path;
+    moved.current();
     setLoc(read());
     window.scrollTo(0, 0);
   }, []);

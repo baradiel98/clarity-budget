@@ -9,6 +9,7 @@ import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimal
 import { useRouter } from '../lib/router';
 import { canDownload, downloadText, pickFile, stamp } from '../platform/files';
 import { buildId, checkForUpdate } from '../platform/update';
+import { useSave, useUndo } from '../state/changes';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
@@ -43,13 +44,25 @@ export function Settings() {
   const { today } = useSession();
   const { navigate } = useRouter();
   const { demo } = useStore();
-  const run = useRun();
+  const saveNow = useSave();
   const toast = useToast();
   const cur = data.settings.baseCurrency;
   const [dialog, setDialog] = useState<null | { kind: 'account'; account?: Account } | { kind: 'balance'; account: Account } | { kind: 'category' } | { kind: 'passphrase' } | { kind: 'recovery'; key?: string } | { kind: 'restore' } | { kind: 'csv' } | { kind: 'delete' } | { kind: 'archive'; account: Account }>(null);
-  const [reserve, setReserve] = useState(centsToDecimalString(data.settings.minReserveCents));
+  const run = useRun();
+  const savedReserve = centsToDecimalString(data.settings.minReserveCents);
+  const [reserve, setReserve] = useState(savedReserve);
+  const [reserveError, setReserveError] = useState<string | null>(null);
   // Phase 11B: the field saves when you leave it, so it must follow the saved value (another tab may have changed it)
-  useEffect(() => setReserve(centsToDecimalString(data.settings.minReserveCents)), [data.settings.minReserveCents]);
+  useEffect(() => { setReserve(savedReserve); setReserveError(null); }, [savedReserve]);
+  // Phase 12B: a change that couldn't be saved stays in the field, with the reason, instead of looking saved
+  const saveReserve = async () => {
+    const c = parseAmountInput(reserve, cur);
+    if (c === null || (reserve === savedReserve && !reserveError)) return;
+    const r = await run((ctx) => updateSettings(ctx, { minReserveCents: c }));
+    if (r.ok) { setReserve(centsToDecimalString(c)); setReserveError(null); return; }
+    setReserve(reserve); // refused: newer data was loaded, which may have put the other value in the field
+    setReserveError(r.errors.map((e) => e.message).join(' '));
+  };
   const language = useLanguage();
 
   useEffect(() => {
@@ -86,11 +99,11 @@ export function Settings() {
                       <button className="icon-btn" title={tr('Update balance', 'Actualizar saldo')} aria-label={tr(`Update balance of ${a.name}`, `Actualizar saldo de ${a.name}`)} onClick={() => setDialog({ kind: 'balance', account: a })}><Scale size={15} /></button>
                       <button className="icon-btn" aria-label={tr(`Edit ${a.name}`, `Editar ${a.name}`)} onClick={() => setDialog({ kind: 'account', account: a })}><Pencil size={15} /></button>
                       <button className="icon-btn" aria-label={a.archived ? tr(`Restore ${a.name}`, `Restaurar ${a.name}`) : tr(`Archive ${a.name}`, `Archivar ${a.name}`)} onClick={() => {
-                        if (a.archived) return void run((ctx) => updateAccount(ctx, a.id, { archived: false }));
+                        if (a.archived) return void saveNow((ctx) => updateAccount(ctx, a.id, { archived: false }));
                         // Phase 4A.4.2: review what still uses the account before archiving it
                         const u = accountUsage(data, a.id, today);
                         if (u.recurring.length || u.planned.length || archiveBalanceReview(data, a.id, today).note) setDialog({ kind: 'archive', account: a });
-                        else void run((ctx) => archiveAccount(ctx, a.id));
+                        else void saveNow((ctx) => archiveAccount(ctx, a.id));
                       }}>{a.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}</button>
                     </div>
                   </div>
@@ -107,8 +120,8 @@ export function Settings() {
               {data.categories.map((c) => (
                 <span key={c.id} className={`badge ${c.archived ? '' : 'accent'}`} style={{ height: 30, paddingRight: 4 }}>
                   <CategoryIcon name={c.icon} size={14} /> {c.name}
-                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={tr(`Rename ${c.name}`, `Cambiar nombre de ${c.name}`)} onClick={() => { const n = window.prompt(tr('Rename category', 'Cambiar nombre de la categoría'), c.name); if (n) void run((ctx) => updateCategory(ctx, c.id, { name: n })); }}><Pencil size={12} /></button>
-                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={c.archived ? tr(`Restore ${c.name}`, `Restaurar ${c.name}`) : tr(`Archive ${c.name}`, `Archivar ${c.name}`)} onClick={() => void run((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={12} /> : <Archive size={12} />}</button>
+                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={tr(`Rename ${c.name}`, `Cambiar nombre de ${c.name}`)} onClick={() => { const n = window.prompt(tr('Rename category', 'Cambiar nombre de la categoría'), c.name); if (n) void saveNow((ctx) => updateCategory(ctx, c.id, { name: n })); }}><Pencil size={12} /></button>
+                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={c.archived ? tr(`Restore ${c.name}`, `Restaurar ${c.name}`) : tr(`Archive ${c.name}`, `Archivar ${c.name}`)} onClick={() => void saveNow((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={12} /> : <Archive size={12} />}</button>
                 </span>
               ))}
             </div>
@@ -118,12 +131,12 @@ export function Settings() {
           <section className="card" id="preferences">
             <h2 className="t-title2" style={{ marginBottom: 12 }}>{sectionLabel('preferences')}</h2>
             <div className="form-grid">
-              <Field label={TERMS.minReserve} hint={tr("Safe to Spend keeps this much aside. It's never counted as spendable.", 'Disponible para gastar aparta esta cantidad. Nunca se cuenta como dinero para gastar.')}>
-                {(id) => <AmountInput id={id} value={reserve} onChange={setReserve} currency={cur} onBlur={() => { const c = parseAmountInput(reserve, cur); if (c !== null) void run((ctx) => updateSettings(ctx, { minReserveCents: c })); }} />}
+              <Field label={TERMS.minReserve} hint={tr("Safe to Spend keeps this much aside. It's never counted as spendable.", 'Disponible para gastar aparta esta cantidad. Nunca se cuenta como dinero para gastar.')} error={reserveError}>
+                {(id) => <AmountInput id={id} value={reserve} onChange={setReserve} currency={cur} onBlur={() => void saveReserve()} data-unsaved={reserve !== savedReserve ? 'page' : undefined} />}
               </Field>
               <Field label={tr('Default account for new transactions', 'Cuenta predeterminada para movimientos nuevos')}>
                 {(id) => (
-                  <select id={id} className="select" value={data.settings.defaultAccountId ?? ''} onChange={(e) => void run((ctx) => updateSettings(ctx, { defaultAccountId: e.target.value || null }))}>
+                  <select id={id} className="select" value={data.settings.defaultAccountId ?? ''} onChange={(e) => void saveNow((ctx) => updateSettings(ctx, { defaultAccountId: e.target.value || null }))}>
                     {data.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                 )}
@@ -131,14 +144,14 @@ export function Settings() {
               {/* Phase 20: the language is kept on this device (not in the budget), so it applies before unlocking too */}
               <Field label={LANGUAGE_UI.label()} hint={LANGUAGE_UI.hint()}>{() => <Segmented label={LANGUAGE_UI.label()} value={language.pref} onChange={language.setPref} options={LANGUAGE_UI.options()} />}</Field>
               {/* Phase 27: the app's colour; Daybreak unless another is chosen */}
-              <Field label={LOOK_UI.label} hint={LOOK_UI.hint}>{() => <LookPicker value={lookOf(data.settings)} onChange={(v) => void run((ctx) => updateSettings(ctx, { look: v }))} />}</Field>
-              <Field label={tr('Appearance', 'Apariencia')}>{() => <Segmented label={tr('Theme', 'Tema')} value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: tr('System', 'Sistema') }, { value: 'light', label: tr('Light', 'Claro') }, { value: 'dark', label: tr('Dark', 'Oscuro') }]} />}</Field>
+              <Field label={LOOK_UI.label} hint={LOOK_UI.hint}>{() => <LookPicker value={lookOf(data.settings)} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { look: v }))} />}</Field>
+              <Field label={tr('Appearance', 'Apariencia')}>{() => <Segmented label={tr('Theme', 'Tema')} value={data.settings.theme} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: tr('System', 'Sistema') }, { value: 'light', label: tr('Light', 'Claro') }, { value: 'dark', label: tr('Dark', 'Oscuro') }]} />}</Field>
               {/* Phase 11A: which dark palette applies whenever Clarity is dark (Dim unless OLED is chosen) */}
-              <Field label={tr('Dark style', 'Estilo oscuro')} hint={tr('Used whenever Clarity is dark. OLED is true black.', 'Se usa cuando Clarity está en modo oscuro. OLED es negro puro.')}>{() => <Segmented label={tr('Dark style', 'Estilo oscuro')} value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void run((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: tr('Dim', 'Atenuado') }, { value: 'oled', label: 'OLED' }]} />}</Field>
-              <Field label={BAR_STYLE_UI.label} hint={BAR_STYLE_UI.hint}>{() => <Segmented label={BAR_STYLE_UI.label} value={barStyleOf(data.settings)} onChange={(v) => void run((ctx) => updateSettings(ctx, { barStyle: v }))} options={BAR_STYLE_UI.options} />}</Field>
+              <Field label={tr('Dark style', 'Estilo oscuro')} hint={tr('Used whenever Clarity is dark. OLED is true black.', 'Se usa cuando Clarity está en modo oscuro. OLED es negro puro.')}>{() => <Segmented label={tr('Dark style', 'Estilo oscuro')} value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: tr('Dim', 'Atenuado') }, { value: 'oled', label: 'OLED' }]} />}</Field>
+              <Field label={BAR_STYLE_UI.label} hint={BAR_STYLE_UI.hint}>{() => <Segmented label={BAR_STYLE_UI.label} value={barStyleOf(data.settings)} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { barStyle: v }))} options={BAR_STYLE_UI.options} />}</Field>
               <Field label={tr('Lock automatically after', 'Bloquear automáticamente después de')}>
                 {(id) => (
-                  <select id={id} className="select" value={data.settings.autoLockMinutes} onChange={(e) => void run((ctx) => updateSettings(ctx, { autoLockMinutes: Number(e.target.value) }))}>
+                  <select id={id} className="select" value={data.settings.autoLockMinutes} onChange={(e) => void saveNow((ctx) => updateSettings(ctx, { autoLockMinutes: Number(e.target.value) }))}>
                     {[1, 5, 15, 30, 60, 120, 240].map((m) => <option key={m} value={m}>{tr(`${m >= 60 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minute${m > 1 ? 's' : ''}`} of inactivity`, `${m >= 60 ? `${m / 60} hora${m > 60 ? 's' : ''}` : `${m} minuto${m > 1 ? 's' : ''}`} de inactividad`)}</option>)}
                   </select>
                 )}
@@ -369,6 +382,7 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
           <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>{tr('Count toward available cash and Safe to Spend', 'Contar en el efectivo disponible y en Disponible para gastar')}<br /><span className="hint">{tr('Turn off for savings you don\'t want to spend from.', 'Desactívalo para ahorros que no quieras gastar.')}</span></span></label>
         )}
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
+        {(errors.form ?? errors.stale) && <div className="error-text" role="alert">{errors.form ?? errors.stale}</div>}
         {type === 'credit_card' && <div className="callout">{tr('Card purchases are tracked as spending when they happen. Paying the card is a transfer, so it\'s never counted twice. Schedule a card payment in Planning so Safe to Spend accounts for it.', 'Las compras con tarjeta se registran como gasto cuando ocurren. Pagar la tarjeta es una transferencia, así que nunca se cuenta dos veces. Programa un pago de tarjeta en Planificación para que Disponible para gastar lo tenga en cuenta.')}</div>}
       </form>
     </Dialog>
@@ -379,7 +393,8 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
 function HouseholdCard() {
   const data = useData();
   const run = useRun();
-  const { store } = useStore();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -412,7 +427,7 @@ function HouseholdCard() {
                 }}><Pencil size={15} /></button>
                 <button className="icon-btn" aria-label={tr(`Remove ${p.name}`, `Quitar a ${p.name}`)} onClick={() => {
                   if (!window.confirm(HOUSEHOLD_UI.removeConfirm(p.name))) return;
-                  void run((ctx) => removePerson(ctx, p.id), { undoLabel: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`) }).then((r) => { if (r.ok) toast({ message: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); });
+                  void saveNow((ctx) => removePerson(ctx, p.id), { undoLabel: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`) }).then((r) => { if (r.ok) toast({ message: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); });
                 }}><Trash2 size={15} /></button>
               </div>
             </div>
@@ -439,6 +454,7 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
   const data = useData();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
   const toast = useToast();
   const cur = data.settings.baseCurrency;
   // Phase 4A.5.6: compare with the bank's POSTED balance; pending items stay pending.
@@ -468,7 +484,7 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
     if (diff === 0) toast({ message: RECONCILED_MESSAGE(account.name, formatShortDate(today)) });
     onClose();
   };
-  const markPosted = (id: string) => void run((ctx) => markTransactionPosted(ctx, id), { undoLabel: tr('Marked posted', 'Marcado como procesado') });
+  const markPosted = (id: string) => void saveNow((ctx) => markTransactionPosted(ctx, id), { undoLabel: tr('Marked posted', 'Marcado como procesado') });
   return (
     <Dialog
       title={tr(`Update ${account.name} balance`, `Actualizar el saldo de ${account.name}`)}

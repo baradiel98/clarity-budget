@@ -5,7 +5,7 @@ import { buildDemoWorkspace, CommandError, localizeWorkspace, MemoryAdapter, Sta
 import { localISODate, TABLES, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 import { biometricSupport, disableBiometric, enableBiometric, isBiometricEnabled, readBiometricKey, type BiometricSupport } from '../platform/biometrics';
 import { provider } from '../platform/crypto';
-import { removeSharedFiles } from '../platform/sharedFiles';
+import { removeAllCopies, removeSharedFiles } from '../platform/sharedFiles';
 import { SQLiteAdapter } from '../platform/sqliteAdapter';
 import { userActivity, idleExpired, idleRemainingMs } from './activity';
 import { captureStore } from './capture';
@@ -13,7 +13,7 @@ import { captureStore } from './capture';
 /** Phase 9K: `locked` remembers which workspace the lock screen shows, so its erase only ever deletes that one. */
 type Phase = { kind: 'loading' } | { kind: 'welcome' } | { kind: 'locked'; workspace: WipeExpectation } | { kind: 'ready'; store: WorkspaceStore; demo: boolean };
 
-interface Session {
+export interface Session {
   phase: Phase;
   today: ISODate;
   appActive: boolean;
@@ -33,7 +33,11 @@ interface Session {
   exitDemo(): void;
   lock(): void;
   /** Phase 9K: 'changed' = refused, nothing erased: the data on this device was changed elsewhere (screen refreshed). */
-  wipe(): Promise<'deleted' | 'changed'>;
+  /**
+   * 'incomplete': the data and its keys are gone, but a temporary copy or the emptied database file could not be removed.
+   * 'failed': nothing was deleted.
+   */
+  wipe(): Promise<'deleted' | 'changed' | 'incomplete' | 'failed'>;
 }
 
 const SessionCtx = createContext<Session | null>(null);
@@ -71,6 +75,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         isBiometricEnabled().catch(() => false),
       ]);
       setBio({ ...support, enabled: enabled && support.available });
+      // Phase 12B: no data here (deleted, or never made): no copy of it may stay either, whatever its age
+      if (!workspace) removeAllCopies();
       setPhase(workspace ? { kind: 'locked', workspace } : { kind: 'welcome' });
     })();
   }, []);
@@ -229,6 +235,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async restore(text, secret) {
         const store = await WorkspaceStore.restoreBackup(adapter, provider, text, secret);
+        // Phase 12B: copies exported from the data that was replaced go at once; any that can't is tried again at each check
+        removeAllCopies();
         // The restored data has a different key; any stored biometric key is now stale.
         await disableBiometric();
         setBio((b) => ({ ...b, enabled: false }));
@@ -257,22 +265,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       lock,
       async wipe() {
+        let fileLeft = false;
         // Phase 9K: only the workspace this session holds, or the one its lock screen shows; never "whatever is there"
         try {
           if (phase.kind === 'ready') await phase.store.wipe();
           else if (phase.kind === 'locked') await adapter.wipeIf(phase.workspace);
           else return 'changed';
         } catch (e) {
-          if (!(e instanceof WorkspaceChangedError)) throw e;
-          const w = await storedWipeExpectation(adapter).catch(() => null); // show what is on the device now
-          setPhase(w ? { kind: 'locked', workspace: w } : { kind: 'welcome' });
-          return 'changed';
+          if (!(e instanceof WorkspaceChangedError)) {
+            // Phase 12B: the keys and rows go first, in one step; only removing the emptied file can fail after that
+            const left = await storedWipeExpectation(adapter).then((w) => !!w, () => true);
+            if (left) return 'failed';
+            if (phase.kind === 'ready') void phase.store.lockWhenSettled(); // clears the key, as a complete deletion does
+            fileLeft = true;
+          } else {
+            const w = await storedWipeExpectation(adapter).catch(() => null); // show what is on the device now
+            setPhase(w ? { kind: 'locked', workspace: w } : { kind: 'welcome' });
+            return 'changed';
+          }
         }
-        removeSharedFiles(true); // exported copies are the person's data too
+        const copiesGone = removeAllCopies(); // exported copies are the person's data too
         await disableBiometric();
         setBio((b) => ({ ...b, enabled: false }));
         setPhase({ kind: 'welcome' });
-        return 'deleted';
+        return copiesGone && !fileLeft ? 'deleted' : 'incomplete';
       },
     }),
     [phase, today, appActive, locking, pendingRecoveryKey, introActive, bio, lock],
@@ -323,8 +339,11 @@ export function useRun() {
   return useCallback(
     async (fn: (ctx: Ctx) => Op[] | { ops: Op[] }, opts: { undoLabel?: string } = {}): Promise<RunResult> => {
       try {
-        const r = fn(store.ctx(Date.now(), today));
-        await store.apply(Array.isArray(r) ? r : r.ops, opts);
+        // Phase 12B: worked out when its turn to save comes, from the data as it is then (WorkspaceStore.apply)
+        await store.apply(() => {
+          const r = fn(store.ctx(Date.now(), today));
+          return Array.isArray(r) ? r : r.ops;
+        }, opts);
         return { ok: true };
       } catch (e) {
         if (e instanceof CommandError) return { ok: false, errors: e.issues };

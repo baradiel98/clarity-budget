@@ -37,16 +37,64 @@ export function applyOps(data: WorkspaceData, ops: readonly Op[]): WorkspaceData
   return next;
 }
 
-/** Ops that revert `ops` when applied to the result of applying them to `before`. */
-export function inverseOps(before: WorkspaceData, ops: readonly Op[]): Op[] {
-  const inv: Op[] = [];
+/** Phase 12B: one record a change touched, as it was before and after. */
+export interface RowChange {
+  table: TableName;
+  id: string;
+  before: Row | undefined;
+  after: Row | undefined;
+}
+
+const find = (data: WorkspaceData, table: TableName, id: string) => tableArray(data, table).find((r) => r.id === id);
+
+/** The records `ops` touched, once each, in the order they were first touched. */
+export function rowChanges(before: WorkspaceData, after: WorkspaceData, ops: readonly Op[]): RowChange[] {
+  const seen = new Map<string, RowChange>();
   for (const op of ops) {
     const id = op.t === 'put' ? op.value.id : op.id;
-    const prev = tableArray(before, op.table).find((r) => r.id === id);
-    if (prev) inv.push({ t: 'put', table: op.table, value: prev } as PutOp);
-    else if (op.t === 'put') inv.push({ t: 'del', table: op.table, id });
+    const key = `${op.table}/${id}`;
+    if (!seen.has(key)) seen.set(key, { table: op.table, id, before: find(before, op.table, id), after: find(after, op.table, id) });
   }
-  return inv.reverse();
+  return [...seen.values()];
+}
+
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Phase 12B: ops that undo `changes` on `now`, the data as it is at that moment. A record nobody touched since goes back
+ * exactly as it was. In one that was changed since, only the fields this change set go back and newer values in other
+ * fields stay. Null when that is impossible: a field was changed again, or the record was removed or edited in between.
+ */
+export function undoOps(now: WorkspaceData, changes: readonly RowChange[]): Op[] | null {
+  const ops: Op[] = [];
+  for (const { table, id, before, after } of [...changes].reverse()) {
+    const cur = find(now, table, id);
+    if (same(cur, after)) {
+      if (before) ops.push({ t: 'put', table, value: before } as PutOp);
+      else if (after) ops.push({ t: 'del', table, id });
+      continue;
+    }
+    if (!cur || !before || !after) return null;
+    const was = before as unknown as Record<string, unknown>;
+    const set = after as unknown as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...cur };
+    for (const k of new Set([...Object.keys(was), ...Object.keys(set)])) {
+      if (k === 'updatedAt' || same(was[k], set[k])) continue;
+      // the count of changes since the last backup: take this change's share off, whatever was added or backed up since
+      if (table === 'settings' && k === 'txSinceBackup') next[k] = Math.max(0, now.settings.txSinceBackup - ((set[k] as number) - (was[k] as number)));
+      else if (!same(next[k], set[k])) return null;
+      else if (k in was) next[k] = was[k];
+      else delete next[k];
+    }
+    ops.push({ t: 'put', table, value: next } as unknown as PutOp);
+  }
+  return ops;
+}
+
+/** Ops that revert `ops` when applied to the result of applying them to `before` (nothing else changed in between). */
+export function inverseOps(before: WorkspaceData, ops: readonly Op[]): Op[] {
+  const after = applyOps(before, ops);
+  return undoOps(after, rowChanges(before, after, ops))!;
 }
 
 export function emptyWorkspace(settings: WorkspaceData['settings']): WorkspaceData {

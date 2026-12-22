@@ -14,7 +14,7 @@ export function RecoveryKeyStep({ recoveryKey, onDone, inDialog }: { recoveryKey
     <>
       <h1 className="t-title1">{tr('Save your recovery key', 'Guarda tu clave de recuperación')}</h1>
       <p className="muted t-callout">{tr('This is shown only once. Store it somewhere safe and separate from this device: a password manager, or printed and kept at home.', 'Solo se muestra una vez. Guárdala en un lugar seguro y separado de este dispositivo: un administrador de contraseñas, o impresa y guardada en casa.')}</p>
-      <div className="recovery-key" data-testid="recovery-key">{recoveryKey}</div>
+      <div className="recovery-key" data-testid="recovery-key" data-unsaved={inDialog ? 'page' : 'reload'}>{recoveryKey}</div>
       <div className="row" style={{ marginTop: 12 }}>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => { void navigator.clipboard?.writeText(recoveryKey); setCopied(true); }}><Copy size={14} /> {copied ? tr('Copied', 'Copiada') : tr('Copy', 'Copiar')}</button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadText(`clarity-recovery-key-${stamp()}.txt`, tr(`Clarity recovery key\n\n${recoveryKey}\n\nKeep this private. Anyone with this key and your data or backup file can read your finances.\n`, `Clave de recuperación de Clarity

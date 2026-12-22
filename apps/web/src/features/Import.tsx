@@ -8,6 +8,7 @@ import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCC
 import { useRouter } from '../lib/router';
 import { sha256Hex } from '../platform/files';
 import { reloadIntoUpdate } from '../platform/update';
+import { useSave } from '../state/changes';
 import { useData, useRun, useSession } from '../state/session';
 import { Field } from '../ui/Field';
 import { Money } from '../ui/Money';
@@ -31,6 +32,7 @@ export function ImportPage() {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
   const toast = useToast();
   const { navigate } = useRouter();
   const cur = data.settings.baseCurrency;
@@ -213,7 +215,7 @@ export function ImportPage() {
   );
 
   return (
-    <div data-draft={busy || stage === 'map' || stage === 'review' || undefined}>
+    <div data-draft={busy || stage === 'map' || stage === 'review' || undefined} data-unsaved={stage === 'map' || stage === 'review' ? 'page' : undefined}>
       <div className="page-head">
         <div>
           <h1>{TERMS.importStatement}</h1>
@@ -486,7 +488,7 @@ export function ImportPage() {
                             <span>{formatShortDate(t.date)}</span>
                             <span>{tr(`${t.merchant || 'Pending'} · ${t.kind} · pending`, `${t.merchant || 'Pendiente'} · ${({ expense: 'gasto', income: 'ingreso', refund: 'reembolso', transfer: 'transferencia', adjustment: 'ajuste' } as Record<string, string>)[t.kind] ?? t.kind} · pendiente`)}</span>
                             <span className="num"><Money cents={t.amountCents} currency={cur} sign="always" /></span>
-                            {rowFor(t.id) ? <span className="hint">{tr(`resolve it in row ${rowFor(t.id)!.rowNumber} above`, `resuélvelo en la fila ${rowFor(t.id)!.rowNumber} de arriba`)}</span> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => void run((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} aria-label={tr(`Mark ${t.merchant || 'pending item'} posted`, `Marcar ${t.merchant || 'el elemento pendiente'} como procesado`)}>{tr('Mark posted', 'Marcar como procesado')}</button>}
+                            {rowFor(t.id) ? <span className="hint">{tr(`resolve it in row ${rowFor(t.id)!.rowNumber} above`, `resuélvelo en la fila ${rowFor(t.id)!.rowNumber} de arriba`)}</span> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => void saveNow((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} aria-label={tr(`Mark ${t.merchant || 'pending item'} posted`, `Marcar ${t.merchant || 'el elemento pendiente'} como procesado`)}>{tr('Mark posted', 'Marcar como procesado')}</button>}
                           </li>
                         ))}
                       </ul>

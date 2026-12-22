@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { onboard, toDashboard } from './helpers';
+import { onboard, toDashboard, leaveAnyway } from './helpers';
 
 /**
  * Phase 9O: the security headers configured for Render (render.yaml). Render does not read public/_headers, so the
@@ -114,7 +114,9 @@ test.describe('the app under the configured headers (local preview, headers adde
     await toDashboard(page);
     await page.getByRole('link', { name: 'Import Statement' }).click();
     await page.getByTestId('import-file').setInputFiles(join(here, 'statement.csv'));
+    await expect(page.locator('[data-unsaved="page"]')).toHaveCount(1);
     await expect(page.getByText(/rows?/i).first()).toBeVisible(); // parsed in the import worker
+    await leaveAnyway(page, /^Leave this screen\?/, () => page.evaluate(() => { history.pushState({}, '', '/budget'); dispatchEvent(new PopStateEvent('popstate')); })); // Phase 12B
     for (const path of ['/insights', '/what-if', '/ask', '/reports', '/settings']) {
       await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
       await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();

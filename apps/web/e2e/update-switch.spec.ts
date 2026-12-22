@@ -134,7 +134,10 @@ test('with two tabs open, only the tab where Reload was pressed reloads; the oth
   await expect(banner(other)).toBeVisible();
   await expect(other.getByLabel('Passphrase', { exact: true })).toHaveValue('half typed');
   expect(await version(other)).toBe(V1);
-  await reload(other).click();
+  await reload(other).click(); // Phase 12B: the passphrase being typed would be lost, so it says so first
+  await expect(banner(other)).toContainText('Reloading loses what you haven’t saved here.');
+  expect(await version(other)).toBe(V1);
+  await banner(other).getByRole('button', { name: 'Reload anyway' }).click();
   await expect.poll(() => version(other).catch(() => null)).toBe(V2);
 });
 

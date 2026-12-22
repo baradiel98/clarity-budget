@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { buildDemoWorkspace, simulate, whatIfRecordLabel, type ScenarioEdit } from '@clarity/data';
 import { formatCents } from '@clarity/shared';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, leaveAnyway, onboard, toDashboard } from './helpers';
 
 /**
  * Phase 5B.2: the What-if screen through the real UI (production build, Chromium). Expected figures come from the
@@ -70,7 +70,7 @@ test.describe('5B.2 What-if', () => {
     await expect(page.getByRole('dialog')).toContainText('What-if:');
     await page.keyboard.press('Escape');
     // the real app is unchanged: Home and Transactions show no what-if record
-    await go(page, '/');
+    await leaveAnyway(page, /Discard/i, () => go(page, '/'));
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
     await go(page, '/transactions');
     await expect(page.locator('body')).not.toContainText('What-if');
@@ -152,7 +152,7 @@ test.describe('5B.2 What-if', () => {
     await expect(page.getByTestId('whatif-banner')).toBeVisible();
     await expect(page.getByTestId('whatif-card-title')).toHaveText('Purchase: Headphones');
     await expect(row(page, 'sts').getByTestId('delta')).toHaveText('−$80.00');
-    await go(page, '/transactions');
+    await leaveAnyway(page, /Discard/i, () => go(page, '/transactions'));
     await expect(page.locator('body')).not.toContainText('Headphones');
   });
 

@@ -6,27 +6,70 @@ import { Directory, File, Paths } from 'expo-file-system';
  * No platform says when the receiving app has finished with a file: on Android `shareAsync` resolves when the chooser
  * closes, which can be before the chosen app has opened the file. So a copy is never deleted because the sheet closed.
  * It is kept for an hour after that, then removed the next time Clarity checks: at start, on return, each minute while
- * open, and before the next share. "Delete all data" removes every copy at once.
+ * open, and before the next share. "Delete all data" and restoring a backup remove every copy at once (`removeAllCopies`).
  */
 export const KEEP_SHARED_MS = 60 * 60_000;
 const root = () => new Directory(Paths.cache, 'shared');
 /** This run's shares: when the sheet closed, or null while it is open. Copies from earlier runs go by their folder's time. */
 const closedAt = new Map<string, number | null>();
 
-export function removeSharedFiles(all = false, now = Date.now()): void {
+/** Copies that were to go at once but could not be deleted: no longer kept for the hour, tried again at every check. */
+const overdue = new Map<string, File | Directory>();
+
+/**
+ * Phase 12B: other folders in Clarity's own cache that hold copies of its files, made by the system parts it uses:
+ *  - `expo-sharing-tmp` (iPhone): expo-sharing copies a file here when its ending isn't the declared type's own, as with
+ *    an encrypted backup (`.claritybackup`), and otherwise removes it only at the next share or start;
+ *  - `DocumentPicker`: the copy of a chosen statement or backup, left if Clarity was closed before it had read it.
+ */
+const OTHER_COPIES = ['expo-sharing-tmp', 'DocumentPicker'];
+
+/** Deletes one copy; true if it is gone. */
+function remove(f: File | Directory): boolean {
   try {
+    if (f.exists) f.delete();
+  } catch {
+    /* looked at below */
+  }
+  if (f.exists) return false;
+  overdue.delete(f.uri);
+  return true;
+}
+
+/**
+ * Removes every temporary copy Clarity owns, whatever its age. True only if none is left. What an app or the person saved
+ * elsewhere is outside Clarity and is neither touched nor counted.
+ */
+export function removeAllCopies(): boolean {
+  let clean = true;
+  for (const dir of [root(), ...OTHER_COPIES.map((n) => new Directory(Paths.cache, n))]) {
+    try {
+      if (!dir.exists) continue;
+      for (const f of dir.list()) {
+        if (remove(f)) closedAt.delete(f.name);
+        else {
+          clean = false;
+          overdue.set(f.uri, f);
+        }
+      }
+    } catch {
+      clean = false; // it can't be read, so it can't be said to be empty
+    }
+  }
+  return clean;
+}
+
+/** Removes the shared copies whose hour is up. One that can't be deleted is tried again at the next check. */
+export function removeSharedFiles(now = Date.now()): void {
+  try {
+    for (const f of [...overdue.values()]) remove(f);
     if (!root().exists) return;
     for (const f of root().list()) {
       const closed = closedAt.get(f.name);
-      if (!all && closed === null) continue; // the sheet is open
+      if (closed === null) continue; // the sheet is open
       const age = now - (closed ?? Number.parseInt(f.name, 10));
-      if (!all && Math.abs(age) < KEEP_SHARED_MS) continue; // a time far in the future (clock set back) counts as old
-      try {
-        f.delete();
-        closedAt.delete(f.name);
-      } catch {
-        /* tried again at the next check */
-      }
+      if (Math.abs(age) < KEEP_SHARED_MS) continue; // a time far in the future (clock set back) counts as old
+      if (remove(f)) closedAt.delete(f.name);
     }
   } catch {
     /* best-effort: the system clears the cache too */

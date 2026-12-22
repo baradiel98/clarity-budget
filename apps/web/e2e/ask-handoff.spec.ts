@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { leaveAnyway } from './helpers';
 
 /**
  * Phase 7D on the web (production build, sample data, Fri Nov 13, 2026, Chromium): Ask hands its resolved details to
@@ -83,7 +84,7 @@ for (const [q, title, check] of WHATIF) {
     await page.getByTestId('whatif-save').click();
     await expect(page.getByTestId('whatif-card')).toHaveCount(1);
     await expect(page.getByTestId('whatif-badge')).toContainText('What-if');
-    await go(page, '/');
+    await leaveAnyway(page, /Discard/i, () => go(page, '/')); // Phase 12B: the change isn't saved
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42'); // real figures unchanged
   });
 }

@@ -141,6 +141,7 @@ test('D3/D5: "Already included" is never offered for pending items; a transfer d
   await sample(page);
   const a = await addAccount(page, 'New checking', 'Checking', '800');
   await a.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   const cash0 = await page.getByTestId('available-cash').textContent();
   await page.keyboard.press('n');
@@ -175,6 +176,7 @@ test('D6/D7: a backdated purchase after a confirmed balance is history, labelled
   await go(page, '/settings');
   await page.getByRole('button', { name: 'Update balance of Everyday Checking' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm balance' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   await page.keyboard.press('n');
   const d = page.getByRole('dialog');

@@ -125,8 +125,7 @@ function DailySnapshot() {
   const { today } = useSession();
   useEffect(() => {
     if (demo || store.isLocked) return;
-    const ops = dailySnapshotOps(store.ctx(Date.now(), today));
-    if (ops.length) store.apply(ops).catch(() => undefined);
+    store.apply(() => dailySnapshotOps(store.ctx(Date.now(), today))).catch(() => undefined);
   }, [store, demo, today]);
   return null;
 }

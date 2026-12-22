@@ -21,6 +21,7 @@ import { buildLowPointExplanation, LOW_SOURCE } from '@clarity/insights';
 import { PageHero } from '../ui/PageHero';
 import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
 import { Link, useRouter } from '../lib/router';
+import { useSave, useUndo } from '../state/changes';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -54,9 +55,9 @@ export function Planning() {
   const data = useData();
   const { navigate } = useRouter(); // Phase 10M: Balance by day
   const { today } = useSession();
-  const { store } = useStore();
   const ui = useUi();
-  const run = useRun();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const cur = data.settings.baseCurrency;
   // Phase 14 (owner-approved combined design): each scheduled item shows its category's coloured icon tile
@@ -195,8 +196,8 @@ export function Planning() {
   };
 
   const occAct = async (o: Occurrence, act: 'skip' | 'unskip') => {
-    const r = await run((ctx) => (act === 'skip' ? setOccurrenceException(ctx, o, 'skip') : clearOccurrenceException(ctx, o)), { undoLabel: act === 'skip' ? tr(`Skipped ${o.name}`, `Se omitió ${o.name}`) : tr(`Restored ${o.name}`, `Se restauró ${o.name}`) });
-    if (r.ok) toast({ message: act === 'skip' ? tr(`${o.name} on ${formatShortDate(o.date)} skipped`, `${o.name} del ${formatShortDate(o.date)} omitido`) : tr(`${o.name} restored`, `${o.name} restaurado`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+    const r = await saveNow((ctx) => (act === 'skip' ? setOccurrenceException(ctx, o, 'skip') : clearOccurrenceException(ctx, o)), { undoLabel: act === 'skip' ? tr(`Skipped ${o.name}`, `Se omitió ${o.name}`) : tr(`Restored ${o.name}`, `Se restauró ${o.name}`) });
+    if (r.ok) toast({ message: act === 'skip' ? tr(`${o.name} on ${formatShortDate(o.date)} skipped`, `${o.name} del ${formatShortDate(o.date)} omitido`) : tr(`${o.name} restored`, `${o.name} restaurado`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     setMenu(null);
   };
 
@@ -547,15 +548,15 @@ export function Planning() {
           <div className="amt num">{amountLabel(view)}</div>
           <div className="actions">
             <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={tr(`Edit ${r.name}`, `Editar ${r.name}`)} title={tr('Edit', 'Editar')} onClick={() => setEdit({ item: r, kind: r.kind })}><Pencil size={14} /></button>
-            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={r.paused ? tr(`Resume ${r.name}`, `Reanudar ${r.name}`) : tr(`Pause ${r.name}`, `Pausar ${r.name}`)} title={r.paused ? tr('Resume', 'Reanudar') : tr('Pause', 'Pausar')} onClick={() => void run((ctx) => setRecurringPaused(ctx, r.id, !r.paused))}>{r.paused ? <Play size={14} /> : <Pause size={14} />}</button>
+            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={r.paused ? tr(`Resume ${r.name}`, `Reanudar ${r.name}`) : tr(`Pause ${r.name}`, `Pausar ${r.name}`)} title={r.paused ? tr('Resume', 'Reanudar') : tr('Pause', 'Pausar')} onClick={() => void saveNow((ctx) => setRecurringPaused(ctx, r.id, !r.paused))}>{r.paused ? <Play size={14} /> : <Pause size={14} />}</button>
             <button
               className="icon-btn"
               style={{ width: 28, height: 28 }}
               aria-label={tr(`Delete ${r.name}`, `Eliminar ${r.name}`)}
               title={tr('Delete', 'Eliminar')}
               onClick={async () => {
-                const res = await run((ctx) => deleteRecurring(ctx, r.id), { undoLabel: tr(`Deleted ${r.name}`, `Se eliminó ${r.name}`) });
-                if (res.ok) toast({ message: tr(`${r.name} deleted. Past transactions are kept.`, `${r.name} eliminado. Los movimientos anteriores se conservan.`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+                const res = await saveNow((ctx) => deleteRecurring(ctx, r.id), { undoLabel: tr(`Deleted ${r.name}`, `Se eliminó ${r.name}`) });
+                if (res.ok) toast({ message: tr(`${r.name} deleted. Past transactions are kept.`, `${r.name} eliminado. Los movimientos anteriores se conservan.`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
               }}
             >
               <Trash2 size={14} />

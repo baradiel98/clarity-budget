@@ -36,6 +36,7 @@ test('a savings account at −$50 reduces Safe to Spend by $50 and is named; a p
   await a.getByRole('group', { name: 'Account type' }).getByRole('button', { name: 'Savings' }).click();
   await a.getByLabel('Balance today').fill('-50');
   await a.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,371.42');
   await expect(page.getByTestId('warnings')).toContainText('Holiday fund is overdrawn by $50.00');

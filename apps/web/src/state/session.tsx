@@ -1,3 +1,4 @@
+import { setSaving } from '../lib/unsaved';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { buildDemoWorkspace, CommandError, localizeWorkspace, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation, type WorkspaceRef } from '@clarity/data';
 import { localISODate, TABLES, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
@@ -368,6 +369,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [phase, lock]);
 
+  // Phase 12B: a reload asks first while a change is still being written
+  useEffect(() => {
+    if (phase.kind !== 'ready' || phase.demo) return;
+    const { store } = phase;
+    setSaving(() => store.isSaving);
+    return () => setSaving(() => false);
+  }, [phase]);
+
   const session = useMemo<Session>(
     () => ({
       phase,
@@ -598,10 +607,13 @@ export function useRun() {
   return useCallback(
     async (fn: (ctx: Ctx) => Op[] | { ops: Op[] }, opts: { undoLabel?: string } = {}): Promise<RunResult> => {
       try {
-        const r = fn(store.ctx(Date.now(), today));
-        const ops = Array.isArray(r) ? r : r.ops;
-        markFresh(ops.flatMap((o) => (o.t === 'put' && o.table === 'transactions' ? [o.value.id] : [])));
-        await store.apply(ops, opts);
+        // Phase 12B: worked out when its turn to save comes, from the data as it is then (WorkspaceStore.apply)
+        await store.apply(() => {
+          const r = fn(store.ctx(Date.now(), today));
+          const ops = Array.isArray(r) ? r : r.ops;
+          markFresh(ops.flatMap((o) => (o.t === 'put' && o.table === 'transactions' ? [o.value.id] : [])));
+          return ops;
+        }, opts);
         return { ok: true };
       } catch (e) {
         if (e instanceof CommandError) return { ok: false, errors: e.issues };

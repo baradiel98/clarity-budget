@@ -156,7 +156,7 @@ export function Onboarding() {
   }
 
   return (
-    <div className="center-screen">
+    <div className="center-screen" data-unsaved={step > 0 || balance.trim() ? 'reload' : undefined}>
       <form className="panel" onSubmit={(e) => { e.preventDefault(); if (step === 2) void finish(!skipBill); else next(); }}>
         <Steps n={step + 1} />
         {step === 0 && (

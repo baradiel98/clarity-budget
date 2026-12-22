@@ -7,7 +7,8 @@ import { barStyleOf, deleteProblem, deleteTransaction, queryTransactions, TO_REV
 import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
 import { addDays, TX_PLANNED_NOT_INCLUDED, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, tr } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
-import { useData, useRun, useSession, useStore } from '../../src/state/session';
+import { useUndo } from '../../src/state/changes';
+import { useData, useRun, useSession } from '../../src/state/session';
 import { Badge, SectionTitle, useBox } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
@@ -25,8 +26,8 @@ type Period = 'this' | 'last' | '90' | 'all';
 export default function Transactions() {
   const data = useData();
   const { today } = useSession();
-  const { store } = useStore();
   const run = useRun();
+  const undoLast = useUndo();
   const toast = useToast();
   const { c } = useTheme();
   const box = useBox();
@@ -133,7 +134,7 @@ export default function Transactions() {
               accessibilityLabel={`${title}, ${cat?.name ?? ''}, ${formatWeekdayDate(t.date)}, ${accts.get(t.accountId)?.name ?? ''}${histReason ? `. ${histReason}` : ''}`}
               accessibilityHint={tr('Opens the transaction. Long press to delete.', 'Abre el movimiento. Mantén presionado para eliminar.')}
               onPress={() => { setAddPrefill({ editId: t.id }); router.push('/add'); }}
-              onLongPress={() => { const why = deleteProblem(data, t.id); if (why) { Alert.alert(tr('Can\'t delete this payment', 'No se puede eliminar este pago'), why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), title, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, t.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); else toast({ message: tr(`Nothing was deleted: ${r.errors.map((e) => e.message).join(' ')}`, `No se eliminó nada: ${r.errors.map((e) => e.message).join(' ')}`) }); } }]); }}
+              onLongPress={() => { const why = deleteProblem(data, t.id); if (why) { Alert.alert(tr('Can\'t delete this payment', 'No se puede eliminar este pago'), why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), title, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, t.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); else toast({ message: tr(`Nothing was deleted: ${r.errors.map((e) => e.message).join(' ')}`, `No se eliminó nada: ${r.errors.map((e) => e.message).join(' ')}`) }); } }]); }}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: pressed ? c.surfaceMuted : box.backgroundColor, borderColor: c.border, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 20 : 0, borderTopRightRadius: index === 0 ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 })}
             >
               <CatCircle icon={t.splits?.length ? 'tag' : t.kind === 'transfer' ? 'transfer' : cat?.icon ?? 'tag'} inflow={t.amountCents > 0 && t.kind !== 'transfer'} color={t.splits?.length || t.kind === 'transfer' || !t.categoryId ? undefined : colors.get(t.categoryId)} />

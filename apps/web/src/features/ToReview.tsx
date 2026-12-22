@@ -3,7 +3,8 @@ import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { buildToReview, confirmCategories, TO_REVIEW_PAGE, TO_REVIEW_UI, type ToReviewItem } from '@clarity/data';
 import { formatShortDate, TERMS, tr } from '@clarity/shared';
 import { useRouter } from '../lib/router';
-import { useData, useRun, useStore } from '../state/session';
+import { useUndo } from '../state/changes';
+import { useData, useRun } from '../state/session';
 import { useUi } from '../state/ui';
 import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
@@ -17,8 +18,8 @@ import { CategorySelect } from './AddTransaction';
  */
 export function ToReview() {
   const data = useData();
-  const { store } = useStore();
   const run = useRun();
+  const undoLast = useUndo();
   const toast = useToast();
   const ui = useUi();
   const { navigate } = useRouter();
@@ -49,7 +50,7 @@ export function ToReview() {
     const one = items.length === 1 ? items[0]! : null;
     toast({
       message: one ? TO_REVIEW_UI.confirmedOne(one.tx.merchant, cats.get(chosen(one) ?? '')?.name ?? tr('Uncategorized', 'Sin categoría')) : TO_REVIEW_UI.confirmed(items.length),
-      action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() },
+      action: { label: tr('Undo', 'Deshacer'), run: undoLast() },
     });
     // the row is gone: keep the keyboard where it was (the next row's Confirm), or on the title when none is left
     requestAnimationFrame(() => {
@@ -86,7 +87,7 @@ export function ToReview() {
   };
 
   return (
-    <div className="to-review" data-testid="to-review-page">
+    <div className="to-review" data-testid="to-review-page" data-unsaved={shown.some((x) => chosen(x) !== x.tx.categoryId) ? 'page' : undefined}>
       <button className="btn-link rv-back" onClick={() => navigate('/transactions')}><ChevronLeft size={16} aria-hidden /> {TERMS.tabs.transactions}</button>
       <div className="page-head">
         <h1 ref={headRef} tabIndex={-1}>{TO_REVIEW_UI.title}</h1>

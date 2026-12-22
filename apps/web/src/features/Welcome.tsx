@@ -41,7 +41,7 @@ export function Welcome() {
     };
     return (
       <div className="center-screen wl-step">
-        <form className="panel" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+        <form className="panel" data-unsaved={pass || confirm ? 'reload' : undefined} onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <div className="steps" aria-hidden><span className="on" /><span /><span /><span /><span /></div>
           <h1 className="t-title1">{tr('Create your passphrase', 'Crea tu frase de contraseña')}</h1>
           <p className="muted t-callout">{tr('It encrypts your data on this device. We never see it and can\'t reset it.', 'Cifra tus datos en este dispositivo. Nunca la vemos y no la podemos restablecer.')}</p>

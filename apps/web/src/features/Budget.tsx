@@ -239,6 +239,7 @@ function BudgetInput({ row }: { row: BudgetRow }) {
       placeholder={tr('Set', 'Fijar')}
       aria-label={tr(`Monthly budget for ${row.name}`, `Presupuesto mensual de ${row.name}`)}
       aria-invalid={invalid}
+      data-unsaved={value.trim() !== initial ? 'page' : undefined}
       value={value}
       onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ''))}
       onBlur={() => void commit()}

@@ -8,7 +8,8 @@ import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_L
 import { LowPointPanel } from '../../src/features/LowPoint';
 import { ForecastChart } from '../../src/ui/ForecastChart';
 import { setAddPrefill, setExplain } from '../../src/state/nav';
-import { useData, useRun, useSession, useStore } from '../../src/state/session';
+import { useSave, useUndo } from '../../src/state/changes';
+import { useData, useSession } from '../../src/state/session';
 import { Button, LinkButton } from '../../src/ui/Button';
 import { Badge, Card, SectionTitle } from '../../src/ui/Card';
 import { DateField } from '../../src/ui/DateField';
@@ -60,8 +61,8 @@ function SectionFold({ title, summary, open, onPress, testID }: { title: string;
 export default function Planning() {
   const data = useData();
   const { today } = useSession();
-  const { store } = useStore();
-  const run = useRun();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const { c } = useTheme();
   const cur = data.settings.baseCurrency;
@@ -87,7 +88,7 @@ export default function Planning() {
   const [chartW, setChartW] = useState(0);
   const hadPastDue = useRef(pastDue.count > 0);
   if (pastDue.count > 0) hadPastDue.current = true;
-  const skip = async (o: Occurrence) => { const r = await run((ctx) => setOccurrenceException(ctx, o, 'skip'), { undoLabel: tr('Skip', 'Omitir') }); if (r.ok) toast({ message: tr(`${o.name} skipped`, `Se omitió ${o.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); };
+  const skip = async (o: Occurrence) => { const r = await saveNow((ctx) => setOccurrenceException(ctx, o, 'skip'), { undoLabel: tr('Skip', 'Omitir') }); if (r.ok) toast({ message: tr(`${o.name} skipped`, `Se omitió ${o.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); };
   const forecast = useMemo(() => buildForecast({ today, horizonEnd: windowEnd, accounts: data.accounts, transactions: data.transactions, recurring: data.recurring, exceptions: data.exceptions, baseCurrency: cur, includeEstimatedIncome: true }), [data, today, cur, windowEnd]);
   const onDate = useMemo(() => balanceOnDate(engineInput(data, today), target), [data, today, target]);
   // Phase 5A: the schedule for all spendable cash (default) or one account, from the same forecast
@@ -129,17 +130,17 @@ export default function Planning() {
 
   const occActions = (o: Occurrence, isIncome: boolean) =>
     choose(`${o.name} · ${formatShortDate(o.date)}`, o.status === 'skipped'
-      ? [{ label: tr('Restore', 'Restaurar'), run: () => void run((ctx) => clearOccurrenceException(ctx, o)) }]
+      ? [{ label: tr('Restore', 'Restaurar'), run: () => void saveNow((ctx) => clearOccurrenceException(ctx, o)) }]
       : [
           { label: isIncome ? tr('Record as received', 'Registrar como recibido') : tr('Mark paid', 'Marcar como pagado'), run: () => { setAddPrefill({ occurrenceRef: { recurringId: o.recurringId, originalDate: o.originalDate }, occurrenceName: o.name, ...(o.amountCents ? { amountCents: o.amountCents } : {}) }); router.push('/add'); } },
-          { label: tr('Skip this one', 'Omitir esta vez'), run: async () => { const r = await run((ctx) => setOccurrenceException(ctx, o, 'skip'), { undoLabel: tr('Skip', 'Omitir') }); if (r.ok) toast({ message: tr(`${o.name} skipped`, `Se omitió ${o.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); } },
+          { label: tr('Skip this one', 'Omitir esta vez'), run: async () => { const r = await saveNow((ctx) => setOccurrenceException(ctx, o, 'skip'), { undoLabel: tr('Skip', 'Omitir') }); if (r.ok) toast({ message: tr(`${o.name} skipped`, `Se omitió ${o.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); } },
         ]);
 
   const itemActions = (r: RecurringItem) =>
     choose(r.name, [
       { label: tr('Edit', 'Editar'), run: () => { setRecurringEdit({ item: r, kind: r.kind }); router.push('/recurring'); } },
-      { label: r.paused ? tr('Resume', 'Reanudar') : tr('Pause', 'Pausar'), run: () => void run((ctx) => setRecurringPaused(ctx, r.id, !r.paused)) },
-      { label: tr('Delete', 'Eliminar'), destructive: true, run: async () => { const res = await run((ctx) => deleteRecurring(ctx, r.id), { undoLabel: tr('Delete', 'Eliminar') }); if (res.ok) toast({ message: tr(`${r.name} deleted`, `Se eliminó ${r.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); } },
+      { label: r.paused ? tr('Resume', 'Reanudar') : tr('Pause', 'Pausar'), run: () => void saveNow((ctx) => setRecurringPaused(ctx, r.id, !r.paused)) },
+      { label: tr('Delete', 'Eliminar'), destructive: true, run: async () => { const res = await saveNow((ctx) => deleteRecurring(ctx, r.id), { undoLabel: tr('Delete', 'Eliminar') }); if (res.ok) toast({ message: tr(`${r.name} deleted`, `Se eliminó ${r.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); } },
     ]);
 
   const group = (kinds: RecurringItem['kind'][]) => data.recurring.filter((r) => kinds.includes(r.kind));

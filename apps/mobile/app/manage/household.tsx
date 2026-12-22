@@ -2,7 +2,8 @@ import { tr } from '@clarity/shared';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { addPerson, householdPeople, HOUSEHOLD_UI, removePerson, renamePerson } from '@clarity/data';
-import { useData, useRun, useStore } from '../../src/state/session';
+import { useSave, useUndo } from '../../src/state/changes';
+import { useData, useRun } from '../../src/state/session';
 import { Button, LinkButton } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
 import { Field, Input } from '../../src/ui/Field';
@@ -15,7 +16,8 @@ import { useTheme } from '../../src/ui/theme';
 export default function Household() {
   const data = useData();
   const run = useRun();
-  const { store } = useStore();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const { c } = useTheme();
   const [name, setName] = useState('');
@@ -38,7 +40,7 @@ export default function Household() {
   };
   const remove = (id: string, who: string) => Alert.alert(HOUSEHOLD_UI.removeConfirm(who), undefined, [
     { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
-    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => removePerson(ctx, id), { undoLabel: tr(`Removed ${who}`, `Se quitó a ${who}`) }); if (r.ok) toast({ message: tr(`Removed ${who}`, `Se quitó a ${who}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); } },
+    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await saveNow((ctx) => removePerson(ctx, id), { undoLabel: tr(`Removed ${who}`, `Se quitó a ${who}`) }); if (r.ok) toast({ message: tr(`Removed ${who}`, `Se quitó a ${who}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); } },
   ]);
   return (
     <SubScreen title={HOUSEHOLD_UI.title}>

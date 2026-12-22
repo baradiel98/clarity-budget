@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { leaveAnyway } from './helpers';
 
 /**
  * Phase 4A.8 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026). A Store card owing
@@ -116,7 +117,7 @@ test('a fully returned $100 payment: the card statement\'s $80 can\'t be linked 
   await expect(choice).toContainText("Can't be linked: $100.00 of this payment was already returned, so it can't become $80.00 with a transfer fee (returns can't exceed the payment). Remove the return first, or leave the row out.");
   await expect(choice.getByRole('radio', { name: /Nov 12 · .*\+\$100\.00 · Store card/ })).toBeDisabled();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4a8-02-fee-refused.png`, fullPage: true });
-  await go(page, '/');
+  await leaveAnyway(page, /^Leave this screen\?/, () => go(page, '/')); // Phase 12B: the statement isn't imported
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
 });
 

@@ -10,6 +10,8 @@ import {
 import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
 import { Check } from '../src/features/Welcome';
 import { pickTextFile } from '../src/platform/files';
+import { useLeaveGuard } from '../src/ui/useLeaveGuard';
+import { useSave } from '../src/state/changes';
 import { useData, useRun, useSession } from '../src/state/session';
 import { Button } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
@@ -39,6 +41,7 @@ export default function ImportScreen() {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
   const toast = useToast();
   const { c } = useTheme();
   const cur = data.settings.baseCurrency;
@@ -55,6 +58,7 @@ export default function ImportScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [batchId, setBatchId] = useState<string | null>(null);
+  useLeaveGuard(stage === 'map' || stage === 'review');
   const account = data.accounts.find((a) => a.id === accountId);
 
   const choose = async () => {
@@ -300,7 +304,7 @@ export default function ImportScreen() {
                       {reconPending.map((t) => (
                         <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                           <T variant="footnote" style={{ flex: 1 }}>{tr(`${formatShortDate(t.date)} · ${t.merchant || 'Pending'} · ${t.kind} · pending · ${formatCents(t.amountCents, cur, { sign: 'always' })}`, `${formatShortDate(t.date)} · ${t.merchant || 'Pendiente'} · ${({ expense: 'gasto', income: 'ingreso', refund: 'reembolso', transfer: 'transferencia', adjustment: 'ajuste' } as Record<string, string>)[t.kind] ?? t.kind} · pendiente · ${formatCents(t.amountCents, cur, { sign: 'always' })}`)}</T>
-                          {rowFor(t.id) ? <T variant="caption" color="textSecondary">{tr('resolve it in the row above', 'resuélvelo en la fila de arriba')}</T> : <Button title={tr('Mark posted', 'Marcar como procesado')} small kind="secondary" onPress={() => void run((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} />}
+                          {rowFor(t.id) ? <T variant="caption" color="textSecondary">{tr('resolve it in the row above', 'resuélvelo en la fila de arriba')}</T> : <Button title={tr('Mark posted', 'Marcar como procesado')} small kind="secondary" onPress={() => void saveNow((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} />}
                         </View>
                       ))}
                       <Check label={PENDING_MATCH_UNRELATED} value={reconUnrelated} onChange={setReconUnrelated} />

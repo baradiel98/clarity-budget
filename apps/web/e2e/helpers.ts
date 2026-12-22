@@ -155,3 +155,13 @@ export function skyContrast(color: string, scheme: 'light' | 'dark' = 'light'): 
   const t = lum(m.slice(1).map(Number));
   return Math.min(...DAY_SKY[scheme].map((h) => { const [a, b] = [t, lum([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)))].sort((x, y) => y - x); return (a! + 0.05) / (b! + 0.05); }));
 }
+
+/** Phase 12B: does `leave` on a screen with unsaved work: Clarity must ask exactly this once, and the answer is to leave. */
+export async function leaveAnyway(page: Page, question: RegExp, leave: () => Promise<unknown>) {
+  const asked: string[] = [];
+  const onDialog = (d: import('@playwright/test').Dialog) => { asked.push(d.message()); void d.accept(); };
+  page.on('dialog', onDialog);
+  await leave();
+  await expect.poll(() => asked).toEqual([expect.stringMatching(question)]);
+  page.off('dialog', onDialog);
+}

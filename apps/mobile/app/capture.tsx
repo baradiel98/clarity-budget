@@ -9,6 +9,7 @@ import { saveCaptured } from '@clarity/data';
 import { CaptureView } from '../src/features/Capture';
 import { useHandoffOnce } from '../src/state/ask';
 import { captureStore } from '../src/state/capture';
+import { useUndo } from '../src/state/changes';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { LinkButton } from '../src/ui/Button';
 import { Sky } from '../src/ui/Sky';
@@ -29,8 +30,9 @@ export default function CaptureScreen() {
   }, [handoff]);
   const data = useData();
   const { today } = useSession();
-  const { store, demo } = useStore();
+  const { demo } = useStore();
   const run = useRun();
+  const undoLast = useUndo();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { c } = useTheme();
@@ -54,7 +56,7 @@ export default function CaptureScreen() {
             const r = await run((ctx) => saveCaptured(ctx, inputs), { undoLabel: tr(`Captured ${inputs.length}`, `Capturados: ${inputs.length}`) }); // Phase 4A.7: returns recorded as returns
             if (!r.ok) return r.errors.map((e) => e.message).join(' ');
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+            toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
             return null;
           }}
         />

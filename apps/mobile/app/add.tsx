@@ -8,7 +8,8 @@ import { ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { Check } from '../src/features/Welcome';
 import { takeAddPrefill } from '../src/state/nav';
-import { useData, useRun, useSession, useStore } from '../src/state/session';
+import { useSave, useUndo } from '../src/state/changes';
+import { useData, useRun, useSession } from '../src/state/session';
 import { MerchantHistory } from '../src/ui/MerchantHistory';
 import { Button, LinkButton } from '../src/ui/Button';
 import { DateField } from '../src/ui/DateField';
@@ -29,9 +30,10 @@ export { Chip }; // Phase 10M: shared (also used by DayChips)
 export default function AddScreen() {
   const [prefill] = useState(() => takeAddPrefill() ?? {});
   const data = useData();
-  const { store } = useStore();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { c } = useTheme();
@@ -149,7 +151,7 @@ export default function AddScreen() {
       const r = await run((ctx) => linkTransactionToOccurrence(ctx, linkingTx.id, prefill.occurrenceRef!, { older: showOlder }), { undoLabel: tr(`Linked to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Vinculado a ${prefill.occurrenceName ?? 'el pago programado'}`) });
       setBusy(false);
       if (!r.ok) return fail(r.errors.map((e) => e.message).join(' '));
-      toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+      toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       router.back();
       return;
     }
@@ -160,7 +162,7 @@ export default function AddScreen() {
       const rr = await run((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: src!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
       setBusy(false);
       if (!rr.ok) return fail(rr.errors.map((e) => e.message).join(' '));
-      toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+      toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       router.back();
       return;
     }
@@ -188,7 +190,7 @@ export default function AddScreen() {
     setBusy(false);
     if (!r.ok) return fail(r.errors.map((e) => e.message).join(' '));
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    toast({ message: `${isEdit ? tr('Saved', 'Se guardó') : tr('Added', 'Se agregó')} ${label}`, action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } });
+    toast({ message: `${isEdit ? tr('Saved', 'Se guardó') : tr('Added', 'Se agregó')} ${label}`, action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     router.back();
   };
   const fail = (m: string) => {
@@ -202,7 +204,7 @@ export default function AddScreen() {
         <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={() => router.back()} />
         <T variant="headline" accessibilityRole="header">{isEdit ? tr('Edit transaction', 'Editar movimiento') : prefill.occurrenceName ? tr(`Record ${prefill.occurrenceName}`, `Registrar ${prefill.occurrenceName}`) : TERMS.addTransaction}</T>
         {isEdit ? (
-          <LinkButton title={tr('Delete', 'Eliminar')} color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) { toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); } }]); }} />
+          <LinkButton title={tr('Delete', 'Eliminar')} color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) { toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); } }]); }} />
         ) : <View style={{ width: 52 }} />}
       </View>
       <ScrollView ref={form} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 16 }}>
@@ -230,7 +232,7 @@ export default function AddScreen() {
           return (
             <View testID="linked-occurrence" style={{ gap: 8, backgroundColor: linkState.state === 'ok' ? c.surface : c.warningSoft, borderRadius: 12, padding: 12 }}>
               <T variant="footnote" testID={`linked-occurrence-${linkState.state}`}>{text}</T>
-              <Button small kind="secondary" title={tr('Unlink', 'Desvincular')} accessibilityLabel={tr('Unlink from the scheduled payment', 'Desvincular del pago programado')} onPress={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente de pago`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); }} />
+              <Button small kind="secondary" title={tr('Unlink', 'Desvincular')} accessibilityLabel={tr('Unlink from the scheduled payment', 'Desvincular del pago programado')} onPress={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente de pago`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); }} />
             </View>
           );
         })()}
@@ -271,7 +273,7 @@ export default function AddScreen() {
         {preOpening && (
           <View testID="opening-posted" style={{ gap: 6 }}>
             <T variant="footnote" color="textSecondary">{OPENING_POSTED_HINT(preOpening.name, formatShortDate(preOpening.openingDate))}</T>
-            <Button title={OPENING_POSTED_LABEL(preOpening.name)} kind="secondary" small onPress={async () => { const r = await run((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${preOpening.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${preOpening.name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); router.back(); } }} />
+            <Button title={OPENING_POSTED_LABEL(preOpening.name)} kind="secondary" small onPress={async () => { const r = await saveNow((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${preOpening.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${preOpening.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } }} />
           </View>
         )}
         {kind === 'transfer' && (

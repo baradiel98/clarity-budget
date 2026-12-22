@@ -6,7 +6,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { HOUSEHOLD_UI, NET_WORTH_UI as UI, netWorthChangeLine, netWorthDirection, netWorthView, ownerFilters, restoreHolding, deleteHolding, type NetWorthGroup, type NetWorthPoint, type OwnerFilter } from '@clarity/data';
 import { Chip } from '../src/ui/Chip';
 import { DESTINATIONS, formatCents, formatShortDate, HOLDING_KIND_LABEL, tr } from '@clarity/shared';
-import { useData, useRun, useSession, useStore } from '../src/state/session';
+import { useSave, useUndo } from '../src/state/changes';
+import { useData, useSession } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
 import { IconBubble } from '../src/ui/ListRow';
@@ -32,14 +33,14 @@ export default function NetWorthScreen() {
   const v = useMemo(() => netWorthView(data, today, owner), [data, today, owner]);
   const cur = v.currency;
   const [showClosed, setShowClosed] = useState(false);
-  const run = useRun();
-  const { store } = useStore();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const toast = useToast();
   const add = () => router.push(owner === 'all' || owner === 'shared' ? ('/holding' as never) : ({ pathname: '/holding', params: { owner } } as never));
   const edit = (id: string) => router.push({ pathname: '/holding', params: { id } } as never);
   const remove = (id: string, name: string) => Alert.alert(UI.removeConfirm(name), undefined, [
     { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
-    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteHolding(ctx, id), { undoLabel: tr(`Removed ${name}`, `Se quitó ${name}`) }); if (r.ok) toast({ message: tr(`Removed ${name}`, `Se quitó ${name}`), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); } },
+    { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { const r = await saveNow((ctx) => deleteHolding(ctx, id), { undoLabel: tr(`Removed ${name}`, `Se quitó ${name}`) }); if (r.ok) toast({ message: tr(`Removed ${name}`, `Se quitó ${name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); } },
   ]);
 
   return (
@@ -87,7 +88,7 @@ export default function NetWorthScreen() {
           {showClosed && v.closed.map((h) => (
             <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 }}>
               <View style={{ flex: 1 }}><T>{h.name}</T><T variant="footnote" color="textTertiary">{HOLDING_KIND_LABEL[h.kind]}</T></View>
-              <LinkButton title={tr('Restore', 'Restaurar')} accessibilityLabel={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} onPress={() => void run((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })} />
+              <LinkButton title={tr('Restore', 'Restaurar')} accessibilityLabel={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} onPress={() => void saveNow((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })} />
               <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove ${h.name}`, `Quitar ${h.name}`)} onPress={() => remove(h.id, h.name)} />
             </View>
           ))}

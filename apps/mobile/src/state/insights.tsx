@@ -5,7 +5,8 @@ import {
   buildInsightsView, spendingViewCached, buildUnusualView, createSessionDismissals, detectRecurringPayments, insightResolver, recurringFingerprint,
   type InsightMark, type InsightsInput, type InsightStateLike, type InsightsView, type RecurringDetection, type SessionDismissals, type SpendingView, type UnusualView,
 } from '@clarity/insights';
-import { useData, useRun, useSession, useStore } from './session';
+import { useSave, useUndo } from './changes';
+import { useData, useSession, useStore } from './session';
 
 /**
  * Insight dismissals and acknowledgements.
@@ -41,9 +42,10 @@ export interface InsightStateApi {
 export function useInsightStates(): InsightStateApi {
   const session = useSessionStates();
   const sessionRecords = useSyncExternalStore(session.subscribe, session.records);
-  const { store, demo } = useStore();
+  const { demo } = useStore();
   const data = useData();
-  const run = useRun();
+  const saveNow = useSave();
+  const undoLast = useUndo();
   const saved = !demo;
   const records = saved ? data.insightStates : sessionRecords;
   const act = useCallback(async (c: InsightMark, status: 'dismissed' | 'acknowledged') => {
@@ -61,15 +63,15 @@ export function useInsightStates(): InsightStateApi {
         },
       };
     }
-    const r = await run((ctx) => setInsightState(ctx, input, status), { undoLabel: status === 'dismissed' ? tr('Dismiss insight', 'Descartar hallazgo') : tr('Mark insight as reviewed', 'Marcar hallazgo como revisado') });
-    return { ok: r.ok, undo: () => void store.undo() };
-  }, [saved, session, run, store]);
+    const r = await saveNow((ctx) => setInsightState(ctx, input, status), { undoLabel: status === 'dismissed' ? tr('Dismiss insight', 'Descartar hallazgo') : tr('Mark insight as reviewed', 'Marcar hallazgo como revisado') });
+    return { ok: r.ok, undo: undoLast() };
+  }, [saved, session, saveNow, undoLast]);
   const dismiss = useCallback((c: InsightMark) => act(c, 'dismissed'), [act]);
   const acknowledge = useCallback((c: InsightMark) => act(c, 'acknowledged'), [act]);
   const restore = useCallback(async (keys: readonly string[]) => {
     if (!saved) { session.clear(keys); return; }
-    await run((ctx) => clearInsightStates(ctx, keys), { undoLabel: tr('Show dismissed insights', 'Mostrar hallazgos descartados') });
-  }, [saved, session, run]);
+    await saveNow((ctx) => clearInsightStates(ctx, keys), { undoLabel: tr('Show dismissed insights', 'Mostrar hallazgos descartados') });
+  }, [saved, session, saveNow]);
   return useMemo(() => ({ records, saved, dismiss, acknowledge, restore }), [records, saved, dismiss, acknowledge, restore]);
 }
 

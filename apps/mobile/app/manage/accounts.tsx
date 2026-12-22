@@ -7,6 +7,7 @@ import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatCents, formatShortDate, parseBalanceEntry, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type CardBalanceMode, tr, onLocale } from '@clarity/shared';
 import { useToast } from '../../src/ui/Toast';
 import { Check } from '../../src/features/Welcome';
+import { useSave } from '../../src/state/changes';
 import { useData, useRun, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
@@ -25,6 +26,7 @@ export default function Accounts() {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
   const cur = data.settings.baseCurrency;
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -65,15 +67,15 @@ export default function Accounts() {
                   Alert.alert(a.name, undefined, [
                     { text: tr('Update balance', 'Actualizar saldo'), onPress: () => setAdjust({ id: a.id }) },
                     ...(data.people.length ? [{ text: tr('Belongs to…', 'Pertenece a…'), onPress: () => setOwning(a.id) }] : []),
-                    ...(a.type !== 'credit_card' ? [{ text: a.spendable ? tr('Don’t count as available cash', 'No contar como efectivo disponible') : tr('Count as available cash', 'Contar como efectivo disponible'), onPress: () => void run((ctx) => updateAccount(ctx, a.id, { spendable: !a.spendable })) }] : []),
+                    ...(a.type !== 'credit_card' ? [{ text: a.spendable ? tr('Don’t count as available cash', 'No contar como efectivo disponible') : tr('Count as available cash', 'Contar como efectivo disponible'), onPress: () => void saveNow((ctx) => updateAccount(ctx, a.id, { spendable: !a.spendable })) }] : []),
                     {
                       text: a.archived ? tr('Restore', 'Restaurar') : tr('Archive', 'Archivar'),
                       onPress: () => {
-                        if (a.archived) return void run((ctx) => updateAccount(ctx, a.id, { archived: false }));
+                        if (a.archived) return void saveNow((ctx) => updateAccount(ctx, a.id, { archived: false }));
                         // Phase 4A.4.2: review what still uses the account before archiving it
                         const u = accountUsage(data, a.id, today);
                         if (u.recurring.length || u.planned.length || archiveBalanceReview(data, a.id, today).note) router.push({ pathname: '/manage/archive', params: { id: a.id } });
-                        else void run((ctx) => archiveAccount(ctx, a.id));
+                        else void saveNow((ctx) => archiveAccount(ctx, a.id));
                       },
                     },
                     { text: tr('Cancel', 'Cancelar'), style: 'cancel' },
@@ -83,7 +85,7 @@ export default function Accounts() {
               {adjust?.id === a.id && <UpdateBalancePanel account={a} onDone={() => setAdjust(null)} />}
               {owning === a.id && (
                 <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
-                  <OwnerChips data={data} value={ownerValue(data, a.ownerId)} testID="account-owner" onChange={(o) => void run((ctx) => updateAccount(ctx, a.id, { ownerId: o || null }), { undoLabel: tr('Change owner', 'Cambiar propietario') }).then((r) => { if (r.ok) setOwning(null); })} />
+                  <OwnerChips data={data} value={ownerValue(data, a.ownerId)} testID="account-owner" onChange={(o) => void saveNow((ctx) => updateAccount(ctx, a.id, { ownerId: o || null }), { undoLabel: tr('Change owner', 'Cambiar propietario') }).then((r) => { if (r.ok) setOwning(null); })} />
                 </View>
               )}
             </View>
@@ -122,6 +124,7 @@ export function UpdateBalancePanel({ account: a, onDone }: { account: Account; o
   const data = useData();
   const { today } = useSession();
   const run = useRun();
+  const saveNow = useSave();
   const toast = useToast();
   const cur = data.settings.baseCurrency;
   const isCard = a.type === 'credit_card';
@@ -172,7 +175,7 @@ export function UpdateBalancePanel({ account: a, onDone }: { account: Account; o
           {matchItems.map((t) => (
             <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <T variant="footnote" style={{ flex: 1 }}>{tr(`${formatShortDate(t.date)} · ${t.merchant || 'Pending'} · ${KIND_LABEL[t.kind]} · pending · ${formatCents(shown(t.amountCents), cur, { sign: 'always' })}`, `${formatShortDate(t.date)} · ${t.merchant || 'Pendiente'} · ${KIND_LABEL[t.kind]} · pendiente · ${formatCents(shown(t.amountCents), cur, { sign: 'always' })}`)}</T>
-              <Button title={tr('Mark posted', 'Marcar como procesado')} small kind="secondary" onPress={() => void run((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} />
+              <Button title={tr('Mark posted', 'Marcar como procesado')} small kind="secondary" onPress={() => void saveNow((ctx) => markTransactionPosted(ctx, t.id), { undoLabel: tr('Marked posted', 'Marcado como procesado') })} />
             </View>
           ))}
           <Check label={PENDING_MATCH_UNRELATED} value={unrelated} onChange={setUnrelated} />

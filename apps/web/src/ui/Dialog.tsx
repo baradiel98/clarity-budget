@@ -15,6 +15,8 @@ interface Props {
   variant?: 'dialog' | 'drawer';
   /** id for aria-labelledby */
   labelId?: string;
+  /** Phase 12B: what is entered here isn't work to keep (filters, a confirmation), so a reload needn't ask. */
+  nothingToLose?: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ interface Props {
  * Closing by Escape, backdrop or the close button plays a short exit first. A dialog that the
  * parent removes itself (for example after saving) disappears immediately: work never waits for motion.
  */
-export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title' }: Props) {
+export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title', nothingToLose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   /** Animate UI's Zoom/Slide pass this to the dialog element (asChild); the focus logic reads ref.current. */
   const setRef = useCallback((el: HTMLElement | null) => { ref.current = el as HTMLDivElement | null; }, []);
@@ -74,8 +76,10 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
       if (prev?.isConnected) prev.focus();
     };
   }, [requestClose, opener]);
+  /** Phase 12B: something was entered here, so a reload or Back would lose it (lib/unsaved). */
+  const onInput = () => { if (!nothingToLose && ref.current && !ref.current.dataset.unsaved) ref.current.dataset.unsaved = 'dialog'; };
   return (
-    <div className={`overlay ${variant === 'drawer' ? 'drawer-overlay' : ''} ${closing ? 'closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
+    <div onInput={onInput} className={`overlay ${variant === 'drawer' ? 'drawer-overlay' : ''} ${closing ? 'closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       {variant === 'drawer' ? (
         // Phase 16: the drawer slides in from the side with Animate UI's Slide
         <Slide asChild direction="left" offset={24} ref={setRef}>

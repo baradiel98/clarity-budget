@@ -20,6 +20,7 @@ test('a card balance with no payment scheduled is owed now, and "Why this number
   await d.getByRole('group', { name: 'Account type' }).getByRole('button', { name: 'Credit card' }).click();
   await d.getByLabel('Amount owed today').fill('250');
   await d.getByRole('button', { name: /^(Add account|Save)$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
   await go(page, '/');
   // every day drops by the $250 owed now: 2,421.42 − 250 = 2,171.42
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,171.42');
