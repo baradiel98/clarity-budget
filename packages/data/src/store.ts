@@ -438,6 +438,7 @@ export class WorkspaceStore {
 
   // ─── backup ───
 
+  /** Makes a backup and records it at once. Phase 11C: neither app uses this any more (see `makeBackupFile`), only tests. */
   exportBackup(platform: BackupFile['appPlatform'], now = Date.now()): Promise<string> {
     // one queued operation: reading the rows and recording the backup date (an inner `apply` here would wait on itself)
     return this.serialize(async () => {

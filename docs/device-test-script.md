@@ -413,3 +413,17 @@ Use a test vault only. Run in Safari, then again from the Home Screen icon.
 6. Import Statement with a CSV file: it reads, reviews and imports.
 7. Privacy Center → On iPhone: follow the three steps. Does the Home Screen app open empty, or with the Safari data? Write down which.
 8. Leave the app in the background for an hour, return, add a transaction, close the app fully and reopen: is it still there?
+
+## Phase 11C: phone app backup, bars and messages (NOT RUN on a device)
+Phone app (test vault only), on iPhone and on Android:
+1. Backup & export → Save encrypted backup → Save to Files. "Check that you have the file" appears; Last backup has not changed. Open Files:
+   is the file there and not empty? Tap I have the file: Last backup shows the time.
+2. Again, but close the share sheet without choosing. Tap It didn’t save: "Nothing was recorded", and Last backup is unchanged.
+3. Android: choose Google Drive on a slow connection. Is the uploaded file complete? Restore it on the web.
+4. Leave the app from the share sheet until it locks. After unlocking, nothing was recorded; Home still reminds.
+5. Clear bar style, light and dark: scroll a large dark or white button behind the tabs. Are all five names easy to read?
+
+Website, Safari and Home Screen:
+6. Unlock: the page appears at once, not after a pause.
+7. Two tabs, Add Transaction half filled in one: the out-of-date message sits under the form's title and covers nothing, also with the keyboard open.
+8. VoiceOver: the message is announced and Show latest can be reached inside the form.

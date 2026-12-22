@@ -109,9 +109,10 @@ html:root body .ltile .planned-text { color: var(--c-text); }
 .looks i { flex: none; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); transition: rotate 500ms cubic-bezier(0.3, 1.6, 0.5, 1); } .looks [aria-pressed='true'] i { rotate: 180deg; }
 
 /* ── Clear's bars: lightly frosted, so the tab names stay readable over a button scrolling under them (the approved
-   preview). Still much clearer than Liquid. ── */
+   preview). Phase 11C: names keep 4.5:1 over anything behind them (measured on the screen, phase11c.spec.ts). Light: a
+   64 % tint (was 52 %). Dark: the same 52 % tint, and only what shows through the bar is dimmed. ── */
 @media (max-width: 900px) {
-  :root[data-bars='clear']:not(#lg-clear):not(#lg-look) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) 52%, transparent); --lq-border: var(--glass-line); --lq-blur: blur(12px) saturate(160%); --lq-label: var(--c-text); --lq-halo: none; --lq-icon-halo: none; --lq-lens: color-mix(in srgb, var(--c-accent) 18%, transparent); --lq-lens-shadow: none; --lq-label-current: var(--c-text); }
+  :root[data-bars='clear']:not(#lg-clear):not(#lg-look) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) calc(64% - 12% * var(--night, 0)), transparent); --lq-border: var(--glass-line); --lq-blur: blur(12px) saturate(160%) brightness(calc(1 - 0.5 * var(--night, 0))); --lq-label: var(--c-text); --lq-halo: none; --lq-icon-halo: none; --lq-lens: color-mix(in srgb, var(--c-accent) 18%, transparent); --lq-lens-shadow: none; --lq-label-current: var(--c-text); }
 }
 
 /* ── bars: classic keeps its solid bar, in the sky's own colour ── */

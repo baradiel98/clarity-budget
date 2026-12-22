@@ -669,8 +669,22 @@ function RestoreDialog({ onClose }: { onClose: () => void }) {
 function CsvDialog({ onClose }: { onClose: () => void }) {
   const data = useData();
   const toast = useToast();
+  const [problem, setProblem] = useState<string | null>(null);
+  // Phase 11C: like the backup, a page is never told whether the browser saved the file, so nothing here says it did
+  const run = () => {
+    if (!canDownload()) return setProblem(tr('This browser can’t download files from Clarity.', 'Este navegador no puede descargar archivos de Clarity.'));
+    const name = `clarity-transactions-${stamp()}.csv`;
+    try {
+      downloadText(name, exportTransactionsCsv(data), 'text/csv');
+    } catch {
+      return setProblem(`${tr('The download couldn’t start.', 'No se pudo iniciar la descarga.')} ${tr('Try again.', 'Inténtalo de nuevo.')}`);
+    }
+    toast({ message: tr(`Your browser was asked to download ${name}. Check that you have it.`, `Se pidió a tu navegador que descargara ${name}. Comprueba que lo tienes.`) });
+    onClose();
+  };
   return (
-    <Dialog title={tr('Export unencrypted CSV', 'Exportar CSV sin cifrar')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => { downloadText(`clarity-transactions-${stamp()}.csv`, exportTransactionsCsv(data), 'text/csv'); toast({ message: tr('CSV saved to your downloads', 'CSV guardado en tus descargas') }); onClose(); }}>{tr('I understand, export', 'Entiendo, exportar')}</button></>}>
+    <Dialog title={tr('Export unencrypted CSV', 'Exportar CSV sin cifrar')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={run}>{tr('I understand, export', 'Entiendo, exportar')}</button></>}>
+      {problem && <div className="callout warn" role="alert" data-testid="csv-problem" style={{ marginBottom: 12 }}>{problem}</div>}
       <p className="t-callout" style={{ marginTop: 0 }}><strong>{tr('This file is not encrypted.', 'Este archivo no está cifrado.')}</strong> {tr('Anyone who opens it can read every transaction, amount and note. Store it somewhere private and delete it when you\'re done.', 'Cualquiera que lo abra puede leer cada movimiento, monto y nota. Guárdalo en un lugar privado y bórralo cuando termines.')}</p>
       <p className="t-callout muted">{tr('For moving your data to another device, use an', 'Para pasar tus datos a otro dispositivo, usa una')} <strong>{tr('encrypted backup', 'copia de seguridad cifrada')}</strong> {tr('instead.', 'en su lugar.')}</p>
     </Dialog>

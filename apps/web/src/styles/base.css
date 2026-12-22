@@ -477,10 +477,16 @@ table.data tbody tr.planned td .money { opacity: 0.75; }
 .update-banner { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 210; width: max-content; max-width: calc(100vw - 24px); background: var(--c-surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: var(--c-shadow-md); }
 body:has(.demo-banner) .update-banner { top: calc(56px + env(safe-area-inset-top)); }
 @media (max-width: 900px) { body:has(.demo-banner) .update-banner { top: calc(64px + env(safe-area-inset-top)); } }
-/* Phase 11B: under the update message when both show */
-.behind-banner { max-width: min(620px, calc(100vw - 24px)); }
-.behind-banner.below { margin-top: 64px; }
-@media (max-width: 520px) { .behind-banner.below { margin-top: 112px; } }
+/* Phase 11C: the out-of-date message takes its own room under a form's title or at the top of the page, so it never lies over a
+   field or the navigation. It stays in view while scrolling. */
+.behind-slot { display: contents; }
+.behind-notice { position: sticky; top: 12px; z-index: 30; display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 10px 10px 14px; border: 1px solid var(--c-border-strong); border-radius: 16px; background: var(--c-surface); color: var(--c-text); font-size: 14px; line-height: 19px; }
+.behind-notice > svg { flex: none; } .behind-notice > span { flex: 1; min-width: 0; } .behind-notice > .btn { flex: none; min-height: 44px; }
+.main > .behind-slot > .behind-notice { max-width: 1440px; margin-inline: auto; }
+:is(.dialog, .drawer) .behind-notice { top: 0; }
+.behind-slot:not(:empty) ~ * :is(input, select, textarea) { scroll-margin-top: 160px; }
+@media (max-width: 900px) { .main > .behind-slot > .behind-notice { top: calc(env(safe-area-inset-top) + 64px); } }
+@media (max-width: 520px) { .behind-notice { gap: 10px; padding-left: 12px; } .behind-notice > svg { display: none; } }
 /* phones: the sentence on its own line, the two buttons under it */
 @media (max-width: 520px) { .update-banner { width: calc(100vw - 24px); flex-wrap: wrap; justify-content: flex-end; } .update-banner > svg { flex: none; } .update-banner > span { flex: 1 1 calc(100% - 40px); } }
 .toast .grow { flex: 1; }
@@ -506,7 +512,7 @@ body:has(.demo-banner) .update-banner { top: calc(56px + env(safe-area-inset-top
 @keyframes slide-out { to { transform: translateX(24px); opacity: 0; } }
 @keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
 @keyframes sheet-out { to { transform: translateY(40px); opacity: 0; } }
-@keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
 @keyframes value-in { from { opacity: 0; transform: translateY(0.18em); } }
 @keyframes reveal-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

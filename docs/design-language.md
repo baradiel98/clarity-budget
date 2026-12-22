@@ -1125,3 +1125,10 @@ Preferences → Bar style. This replaces "Classic is the default" from Phase 23.
 - **Starter page.** Always the brand's blue (sky, main button #2559DB, focus), also on the passphrase and restore steps; the chosen
   colour starts inside the app. One headline, one sentence, three actions of falling weight, one privacy line that opens. The
   preview is Home's own Safe to Spend on the sample data, labelled "Sample data"; nothing is saved.
+
+## Phase 11C: readable names on the Clear bar, and the out-of-date message
+- **Clear bar:** every name keeps at least 4.5:1 over anything behind it, in all six colours, light, Dim and OLED. Light has a 64 % tint;
+  dark keeps its 52 % tint and halves the brightness of what shows through. The pill, blur and names are unchanged.
+- **Out-of-date message:** a card in the layout, under a form's title or at the top of the page; 14 px text and a 44 px button; it stays in view
+  while scrolling and never lies over a field. Floating banners are only for messages that can wait.
+- **Screens arrive** with the same fade and 8 px rise (220 ms), in CSS.

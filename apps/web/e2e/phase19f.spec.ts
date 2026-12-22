@@ -40,9 +40,9 @@ test('Clear: same shapes as Liquid, lightly frosted glass (Phase 27), readable n
   expect(await page.locator('.appbar button, .appbar a').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['More', 'Ask Clarity', 'Clarity Capture', 'Add Transaction']);
   expect(await css(page, '.appbar-menu', 'border-radius')).toBe('50%');
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px');
-  // the material: 52 % (Liquid is 62 %), a 12 px blur (Liquid 16 px), bent at the rims
+  // the material: 64 % (52 % until Phase 11C), a lighter blur than Liquid (12 px; Liquid 16 px), bent at the rims
   for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe(FROST.light);
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(12px\) saturate\(1\.6\)$/);
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(12px\) saturate\(1\.6\) brightness\(1\)$/);
   // the refraction filter for Clear: no blur at all (owner chose fully clear, option B) and no colour split (the owner's
   // recording shows none on the resting bar)
   const f = page.locator('.liquid-glass-defs filter').last();
@@ -79,7 +79,7 @@ test('Clear in dark: lightly frosted glass, the accent’s pill, bright names', 
   expect(await page.locator('.tabbar').evaluate((e) => getComputedStyle(e, '::after').backgroundImage)).toBe('none');
   expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgba(255, 255, 255, 0.14)');
   expect(await css(page, '.tabbar', 'box-shadow')).not.toMatch(/rgba\(0, 0, 0, 0\.[1-9]/);
-  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(12px\) saturate\(1\.6\)$/);
+  await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(12px\) saturate\(1\.6\) brightness\(0\.5\)$/);
   expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe(LENS.dark);
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
   expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe(DAY.dark.text);

@@ -221,6 +221,7 @@ Nothing here clears the browser cache or service worker, which hold only the app
 - It restores on any platform with the passphrase current **at backup time**, or with the recovery key.
 - Restore decrypts everything before replacing anything, so a damaged backup or wrong passphrase never destroys existing data. Tested.
 - Plain CSV export is available behind an explicit "not encrypted" warning. Cells are escaped against spreadsheet formula injection.
+- A backup counts only once the person says they have the file (web 11B, phone 11C). On the phone, the encrypted copy given to the share sheet stays in the app's cache until they answer or make another; it needs the passphrase or recovery key like any backup.
 - Reminders appear after 14 days or 50 new transactions without a backup.
 
 ## Web hardening

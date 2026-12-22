@@ -2107,6 +2107,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   (`.card.flush`), and Phase 24 made those cards visible boxes. After a global table or card rule, look at every table, and
   test that content stays inside its card (page-level sideways-scroll checks miss a table that scrolls inside its card).
 - **[Owner preference]** Wants a notification when longer work finishes.
+- **[Owner preference]** Wants the full report every time the tests finish, without having to ask.
 
 ## Phase 27 (2026-12-22): "Daybreak" and the six colours (web + native)
 - **Owner:** "I want it more fresh and nice UI with animations"; chose "daybreak with liquid budget tiles", the sun to be
@@ -2201,15 +2202,30 @@ No change to calculations, encryption, vault/backup format, passphrase, recovery
 - **[Lesson] Faking a second version:** rename every script, not only the changed one. The service worker cache is keyed by name, so a
   script that changes but keeps its name stays old. Real builds rename them (checked by changing only the worker).
 - **Tests:** `e2e/phase11b.spec.ts` (19; 18 fail on 9e06865), `packages/data/test/phase11b-backup-refresh.test.ts` (11).
-- **[Known limitation]** The phone app still records the backup before the share sheet opens (`exportBackup`), and `expo-sharing` does not
-  say whether the person cancelled. Not changed in 11B.
+- **[Superseded by 11C]** The phone app still recorded the backup before the share sheet opened.
 - **[Needs verification]** All of it on a real iPhone (Safari and Home Screen): docs/device-test-script.md, "Phase 11B".
 - **Older two-tab tests:** `phase4a514` and `whatif` now fill tab B's form before tab A saves, and `insights-persist` turns off the message
   and the 15 s check in tab B. Without that, tab B is already up to date and there is nothing to refuse. The refusal checks are the same.
-- **[Verified, open] Clear bar contrast, older than 11B:** `tabLabelWorstContrast` (e2e/helpers.ts) is meant to try four backdrops, but with
-  reduced motion its probe element is still in a 1 ms colour transition, so all four read as the first. A `body:has()` rule in the first
-  11B banner CSS changed that and three tests failed (4.31 light, 2.72 dark, 2.97 OLED); the rule was replaced by a class. By hand, light:
-  the current tab's name over text-coloured content is 4.31:1 (target 4.5); the other names are 5.34 or more. Dark and OLED need the same
-  calculation. Fix the helper and the bar together, with the owner's approval.
-- **[Verified, open] Late fade-in, older than 11B:** after unlocking in a freshly opened page, 9e06865 kept the page content transparent for
-  about 2.3 s before fading in (0.13 s with reduced motion). Seen in automated Chromium; cause unknown.
+- **[Superseded by 11C]** "The page stays blank for 2 s after unlocking" was wrong (a test artifact); the Clear bar's contrast is fixed.
+
+## Phase 11C (2026-12-22): reliability and accessibility closure (web + phone)
+No change to calculations, transactions, encryption, vault or backup format. No new dependency.
+- **[Verified] The blank page after unlocking was not real.** Playwright's `clock.setFixedTime` covers the whole browser context and moves
+  `performance.now()` away from `document.timeline` by the time since it was first set; Motion starts its fades at the first, the browser
+  plays them on the second. Same stored data without the fake clock: fully visible in about 0.25 s (0.73 s with the processor 6x slower).
+- **[Lesson]** Measure animation timing only in a browser context where the fake clock was never used (e.g. a second persistent context on the
+  same profile). Dialogs still enter with Motion's Zoom, so under the fake clock a new page's dialog can be invisible for a while.
+- **[Implementation]** The page fade is CSS only (`page-in`, 220 ms, 8 px). It had been doubled by Motion since Phase 17.
+- **[Confirmed decision] Phone backup asks, as the web does.** `expo-sharing` 58 resolves the same way for saved, sent and cancelled (iOS drops
+  `completed`; Android ignores the result). `shareBackupFile` checks the written copy, and keeps it until the person answers, because on
+  Android the chosen app may still be reading it. `exportBackup` (records at once) is used only by tests.
+- **[Implementation] Clear bar:** light tint 64 % (was 52 %); dark keeps 52 % and dims only what shows through (`brightness(0.5)`).
+- **[Rule] Contrast on see-through surfaces is measured from the screen** (`tabLabelContrast`, e2e/helpers.ts): backdrop painted behind, names
+  hidden, worst pixel of each name's box. Lowest now 4.66:1 (Lagoon, light, over black); before 2.50:1 (Lagoon, dark, over white).
+- **[Implementation] Out-of-date message:** `NoticeSlot` in the page and in every Dialog; `BehindBanner` goes to the newest one, in the layout,
+  so it covers no field and is inside the dialog's focus order. The update banner waits while it shows.
+- **CSV:** "Your browser was asked to download …", never "saved".
+- **Tests:** `e2e/phase11c.spec.ts` (12; 9 fail on d53e282), `apps/mobile/test/phase11c-backup.test.tsx` (5; 4 fail on d53e282).
+- **[Known limitation]** The phone's CSV export still deletes its copy when the sheet closes (it is not encrypted), so on Android a slow app
+  might miss it, and a sharing error there shows no message. Phone tab names on Apple's glass can't be measured without a device.
+- **[Proposal]** `Directory.pickDirectoryAsync` (already in `expo-file-system`) could save straight to a chosen folder and check the file.

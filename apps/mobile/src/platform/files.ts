@@ -1,3 +1,4 @@
+import { BACKUP_EXTENSION } from '@clarity/security';
 import { tr } from '@clarity/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
@@ -42,6 +43,38 @@ export async function shareTextFile(fileName: string, text: string, mimeType: st
     } catch {
       /* best-effort */
     }
+  }
+}
+
+/** Phase 11C: this phone has nothing to share a file with. */
+export class ShareUnavailableError extends Error {}
+
+/** The app's own temporary copies of encrypted backups. */
+export function removeSharedBackups(): void {
+  try {
+    for (const f of Paths.cache.list()) if (f instanceof File && f.name.endsWith(BACKUP_EXTENSION)) f.delete();
+  } catch {
+    /* best-effort: the system clears the cache too, and the copy is encrypted */
+  }
+}
+
+/**
+ * Phase 11C: opens the system share sheet with an encrypted backup. Returning means only that the sheet has closed:
+ * expo-sharing gives the same answer whether the file was saved, sent or cancelled, on iOS and on Android. The temporary
+ * copy stays until the person answers, because on Android the chosen app may still be reading it at this point.
+ */
+export async function shareBackupFile(fileName: string, text: string): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) throw new ShareUnavailableError();
+  removeSharedBackups();
+  const f = new File(Paths.cache, fileName);
+  try {
+    f.create();
+    f.write(text);
+    if ((await f.text()) !== text) throw new Error('incomplete file'); // e.g. the phone is full
+    await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: fileName, UTI: 'public.json' });
+  } catch (e) {
+    removeSharedBackups();
+    throw e;
   }
 }
 

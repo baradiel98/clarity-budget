@@ -136,7 +136,7 @@ test('more contrast: both styles are solid', async ({ page }) => {
   await useLiquid(page);
   await page.emulateMedia({ contrast: 'more' });
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none');
-  for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe(DAY.light.surface);
+  for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) await expect.poll(() => css(page, sel, 'background-color')).toBe(DAY.light.surface); // once its 1 ms colour transition ends
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await choose(page, 'Classic');
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');

@@ -12,9 +12,10 @@ import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
 import { ExplainDialog } from './ui/Explain';
 import { Dialog } from './ui/Dialog';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { attachLiquidGlass, CLEAR_GLASS } from './ui/liquidGlass';
 import { TabBar } from './ui/TabBar';
+import { NoticeSlot } from './ui/BehindBanner';
 import { AccountPreview } from './features/AccountPreview';
 import { Ask } from './features/Ask';
 import { AddTransactionDialog } from './features/AddTransaction';
@@ -313,9 +314,11 @@ function Shell() {
               </div>
             </header>
           )}
-          {/* Phase 17: each screen arrives with a short fade and rise (motion; MotionConfig reducedMotion="user" drops the
-              movement for reduced motion). Content is interactive at once: nothing waits for the animation. */}
-          <motion.div className="main-inner" key={path} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>{page}</motion.div>
+          {/* Phase 11C: another tab's change is announced here, in the page's flow (BehindBanner) */}
+          <NoticeSlot />
+          {/* Each screen arrives with a short fade and rise, in CSS only (base.css `page-in`; none with reduced motion). Phase 11C:
+              Motion's own fade on top of it kept the page transparent whenever its clock and the browser's differed. */}
+          <div className="main-inner" key={path}>{page}</div>
         </main>
       </div>
 

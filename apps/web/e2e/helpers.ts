@@ -61,36 +61,58 @@ export async function addExpense(page: Page, amount: string, merchant: string) {
 }
 
 /**
- * Phase 10I: the phone tab bar is see-through glass, so "readable" is checked as contrast, not opacity: each tab label
- * colour against the bar's fill composited over the app's background, a card, the accent and body text (the darkest
- * and lightest things that scroll under it). Returns the lowest ratio found. (Blur is ignored, which only helps.)
+ * The phone tab bar is see-through, so its names are measured on the screen itself (Phase 11C; the earlier version worked
+ * the colours out and, with reduced motion, compared with one backdrop only). Each backdrop in turn is painted right behind
+ * the bar, the names are hidden, and the bar is photographed: a name's contrast is its colour against the worst pixel of
+ * its own box, with the blur, tint and pill as drawn. Backdrops: this theme's page, card, accent and text, pure white, pure black.
  */
-export async function tabLabelWorstContrast(page: Page): Promise<number> {
-  // measure the settled colours: a theme change runs short colour transitions on the bar and its labels
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  return page.evaluate(() => {
-    const parse = (c: string) => { const m = c.match(/[\d.]+/g)!.map(Number); if (c.startsWith('color(srgb')) for (const i of [0, 1, 2]) m[i] = m[i]! * 255; return { r: m[0]!, g: m[1]!, b: m[2]!, a: m[3] ?? 1 }; };
-    const lum = ({ r, g, b }: { r: number; g: number; b: number }) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-    const over = (top: ReturnType<typeof parse>, bottom: ReturnType<typeof parse>) => ({ r: top.r * top.a + bottom.r * (1 - top.a), g: top.g * top.a + bottom.g * (1 - top.a), b: top.b * top.a + bottom.b * (1 - top.a), a: 1 });
-    const ratio = (x: ReturnType<typeof parse>, y: ReturnType<typeof parse>) => { const [l1, l2] = [lum(x), lum(y)].sort((p, q) => q - p); return (l1! + 0.05) / (l2! + 0.05); };
+export async function tabLabelContrast(page: Page): Promise<{ over: string; name: string; current: boolean; ratio: number }[]> {
+  // the settled colours: a theme change runs short colour transitions on the bar and its names
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+  const { clip, tabs, backdrops } = await page.evaluate(() => {
+    const nav = document.querySelector<HTMLElement>('.tabnav')!;
+    const back = document.createElement('div');
+    back.id = 'contrast-backdrop';
+    Object.assign(back.style, { position: 'fixed', inset: '0', zIndex: getComputedStyle(nav).zIndex, transition: 'none', animation: 'none' });
+    nav.before(back);
+    const box = document.querySelector('.tabbar')!.getBoundingClientRect();
+    const list = [...document.querySelectorAll<HTMLElement>('.tabbar .tab')];
+    const found = list.map((t) => {
+      const label = t.querySelector('.tab-label')!;
+      const r = label.getBoundingClientRect();
+      return { name: label.textContent!, current: t.getAttribute('aria-current') === 'page', color: getComputedStyle(label).color, x: r.x - box.x, y: r.y - box.y, w: r.width, h: r.height };
+    });
+    for (const t of list) t.style.setProperty('visibility', 'hidden', 'important');
     const root = getComputedStyle(document.documentElement);
-    const probe = document.createElement('i'); document.body.append(probe);
-    const resolve = (v: string) => { probe.style.color = v; return parse(getComputedStyle(probe).color); };
-    const backdrops = ['--c-bg', '--c-surface', '--c-accent', '--c-text'].map((k) => resolve(root.getPropertyValue(k).trim()));
-    probe.remove();
-    const fill = parse(getComputedStyle(document.querySelector('.tabbar')!).backgroundColor);
-    // the current tab's label also sits on the lens: layer its fill (when it has a plain colour) over the bar's
-    const lensEl = document.querySelector('.tabbar .tab-lens');
-    const lens = lensEl ? parse(getComputedStyle(lensEl).backgroundColor) : null;
-    const labels = [...document.querySelectorAll('.tabbar .tab')].map((t) => ({ c: parse(getComputedStyle(t).color), current: t.getAttribute('aria-current') === 'page' }));
-    let worst = Infinity;
-    for (const bd of backdrops) for (const l of labels) {
-      const under = over(fill, bd);
-      worst = Math.min(worst, ratio(l.c, l.current && lens && lens.a > 0 ? over(lens, under) : under));
-    }
-    return worst;
+    return { clip: { x: box.x, y: box.y, width: box.width, height: box.height }, tabs: found, backdrops: [...['--c-bg', '--c-surface', '--c-accent', '--c-text'].map((k) => [k, root.getPropertyValue(k).trim()]), ['white', '#fff'], ['black', '#000']] as [string, string][] };
   });
+  const out: { over: string; name: string; current: boolean; ratio: number }[] = [];
+  for (const [over, value] of backdrops) {
+    await page.evaluate((v) => { document.getElementById('contrast-backdrop')!.style.background = v; }, value);
+    const png = (await page.screenshot({ clip })).toString('base64');
+    out.push(...await page.evaluate(async ({ png, tabs, over, width }) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))]));
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width; canvas.height = image.height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(image, 0, 0);
+      const k = image.width / width; // device pixels per CSS pixel
+      const lum = (r: number, g: number, b: number) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      return tabs.map((t) => {
+        const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(t.color); // an opaque colour, or the measure would not hold
+        if (!m) throw new Error(`unexpected colour ${t.color}`);
+        const ink = lum(+m[1]!, +m[2]!, +m[3]!);
+        const d = ctx.getImageData(Math.round(t.x * k), Math.round(t.y * k), Math.round(t.w * k), Math.round(t.h * k)).data;
+        let ratio = Infinity;
+        for (let i = 0; i < d.length; i += 4) { const u = lum(d[i]!, d[i + 1]!, d[i + 2]!); ratio = Math.min(ratio, (Math.max(ink, u) + 0.05) / (Math.min(ink, u) + 0.05)); }
+        return { over, name: t.name, current: t.current, ratio: Math.round(ratio * 100) / 100 };
+      });
+    }, { png, tabs, over, width: clip.width }));
+  }
+  await page.evaluate(() => { document.getElementById('contrast-backdrop')!.remove(); document.querySelectorAll<HTMLElement>('.tabbar .tab').forEach((t) => t.style.removeProperty('visibility')); });
+  return out;
 }
+export const tabLabelWorstContrast = async (page: Page): Promise<number> => Math.min(...(await tabLabelContrast(page)).map((x) => x.ratio));
 
 /** Phase 25b: Clear is the default bar style; tests about another one pick it first (Settings → Bar style). */
 export async function useBars(page: Page, name: 'Clear' | 'Liquid' | 'Classic') {
@@ -121,8 +143,8 @@ export const DAY = {
   light: { bg: 'rgb(207, 227, 255)', surface: 'rgb(249, 252, 255)', text: 'rgb(28, 25, 48)', second: 'rgb(69, 63, 95)', accent: 'rgb(63, 42, 134)', good: 'rgb(7, 75, 47)', bad: 'rgb(134, 13, 8)', line: 'rgba(28, 25, 48, 0.1)', cta: 'rgb(28, 25, 48)', ctaText: 'rgb(255, 255, 255)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.42))' },
   dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05))' },
 } as const;
-/** The bars' frost over the page: 52 % of the surface (Clear) and the chosen tab's pill: 18 % of the accent. */
-export const FROST = { light: 'color(srgb 0.976471 0.988235 1 / 0.52)', dark: 'color(srgb 0.117647 0.129412 0.243137 / 0.52)' } as const;
+/** The bars' frost over the page: 64 % of the surface in light (Phase 11C), 52 % in dark (Clear), and the chosen tab's pill: 18 % of the accent. */
+export const FROST = { light: 'color(srgb 0.976471 0.988235 1 / 0.64)', dark: 'color(srgb 0.117647 0.129412 0.243137 / 0.52)' } as const;
 export const LENS = { light: 'color(srgb 0.247059 0.164706 0.52549 / 0.18)', dark: 'color(srgb 1 0.827451 0.709804 / 0.18)' } as const;
 const DAY_SKY = { light: ['#CFE3FF', '#FFB48A', '#FF9FB4', '#8FC4FF', '#FFE2A3'], dark: ['#0D1030', '#6A2C62', '#2B2F86', '#0D4A63', '#8A3D43'] };
 /** The lowest contrast of an opaque text colour ("rgb(…)") written straight on the sky, over any of its five colours. */

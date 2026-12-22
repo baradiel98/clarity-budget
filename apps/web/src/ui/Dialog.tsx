@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Zoom } from '@animate-ui/react/primitives/effects/zoom';
 import { Slide } from '@animate-ui/react/primitives/effects/slide';
 import { exitMs } from '../lib/motion';
+import { NoticeSlot } from './BehindBanner';
 
 interface Props {
   title: string;
@@ -85,6 +86,7 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
               <X size={18} />
             </button>
           </div>
+          <NoticeSlot />
           {children}
           {footer && <div className="dialog-foot">{footer}</div>}
         </div>
@@ -99,6 +101,7 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
                 <X size={18} />
               </button>
             </div>
+            <NoticeSlot />
             {children}
             {footer && <div className="dialog-foot">{footer}</div>}
           </div>

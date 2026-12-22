@@ -1,12 +1,14 @@
 import { RefreshCw } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { tr } from '@clarity/shared';
+import { useSession } from '../state/session';
 import { isUpdateOffered, onUpdateChange, postponeUpdate, reloadIntoUpdate } from '../platform/update';
 
 /** Shown once a newer version of Clarity has been downloaded. Reloading is the user's choice. */
 export function UpdateBanner() {
   const offered = useSyncExternalStore(onUpdateChange, isUpdateOffered);
-  if (!offered) return null;
+  const { behind } = useSession();
+  if (!offered || behind) return null; // Phase 11C: one message at a time; this one floats and can wait
   return (
     <div className="toast update-banner" role="status" data-testid="update-banner">
       <RefreshCw size={16} aria-hidden />

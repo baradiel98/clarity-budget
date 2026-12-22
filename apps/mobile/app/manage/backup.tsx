@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { exportTransactionsCsv } from '@clarity/data';
+import { exportTransactionsCsv, SchemaTooNewError, WorkspaceChangedError, type BackupReceipt } from '@clarity/data';
 import { BACKUP_EXTENSION } from '@clarity/security';
 import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
 import { Restore } from '../../src/features/Welcome';
-import { shareTextFile, stamp } from '../../src/platform/files';
+import { removeSharedBackups, shareBackupFile, shareTextFile, ShareUnavailableError, stamp } from '../../src/platform/files';
 import { useData, useStore } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
@@ -13,12 +13,45 @@ import { T } from '../../src/ui/Text';
 import { useToast } from '../../src/ui/Toast';
 import { Platform } from 'react-native';
 
+const nothingRecorded = () => tr('Nothing was recorded.', 'No se registró nada.');
+
 export default function Backup() {
   const data = useData();
   const { store, demo } = useStore();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  /** Phase 11C (as on the web since 11B): the share sheet was shown, and only the person can say whether the file was kept. */
+  const [asked, setAsked] = useState<{ name: string; receipt: BackupReceipt } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const step = async (fn: () => Promise<void>, failed: string) => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await fn();
+    } catch (e) {
+      const why = e instanceof ShareUnavailableError ? tr('This phone can’t share files from Clarity.', 'Este teléfono no puede compartir archivos de Clarity.')
+        : e instanceof WorkspaceChangedError || e instanceof SchemaTooNewError ? e.message
+        : tr('Try again; if it keeps failing, close Clarity and open it again.', 'Inténtalo de nuevo; si sigue fallando, cierra Clarity y vuelve a abrirla.');
+      setProblem(`${failed} ${nothingRecorded()} ${why}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const make = () => step(async () => {
+    setAsked(null);
+    const { text, receipt } = await store.makeBackupFile(Platform.OS === 'ios' ? 'ios' : 'android');
+    const name = `clarity-${stamp()}${BACKUP_EXTENSION}`;
+    await shareBackupFile(name, text);
+    setAsked({ name, receipt });
+  }, tr('The backup couldn’t be saved.', 'No se pudo guardar la copia de seguridad.'));
+  const confirm = () => step(async () => {
+    await store.confirmBackup(asked!.receipt);
+    setAsked(null);
+    removeSharedBackups();
+    toast({ message: tr('Backup recorded', 'Copia de seguridad registrada') });
+  }, tr('The backup date couldn’t be saved.', 'No se pudo guardar la fecha de la copia.'));
   if (restoring) return <Restore onBack={() => setRestoring(false)} replacing />;
   return (
     <SubScreen title={tr('Backup & export', 'Copia de seguridad y exportación')} backLabel={null}>
@@ -26,18 +59,17 @@ export default function Backup() {
       <Card title={tr('Encrypted backup', 'Copia de seguridad cifrada')}>
         <T color="textSecondary">{tr(`${data.settings.lastBackupAt ? `Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.` : 'No backup yet.'} Save the file to Files, iCloud Drive, Google Drive or a computer. It restores on any phone or on the Clarity web app with your passphrase or recovery key.`, `${data.settings.lastBackupAt ? `Última copia de seguridad: ${new Date(data.settings.lastBackupAt).toLocaleString()}.` : 'Aún no hay copia de seguridad.'} Guarda el archivo en Archivos, iCloud Drive, Google Drive o una computadora. Se restaura en cualquier teléfono o en la app web de Clarity con tu frase de contraseña o tu clave de recuperación.`)}</T>
         <View style={{ marginTop: 12 }}>
-          <Button title={tr('Save encrypted backup', 'Guardar copia de seguridad cifrada')} busy={busy} disabled={demo} onPress={async () => {
-            setBusy(true);
-            try {
-              const text = await store.exportBackup(Platform.OS === 'ios' ? 'ios' : 'android');
-              await shareTextFile(`clarity-${stamp()}${BACKUP_EXTENSION}`, text, 'application/json', 'public.json');
-            } catch (e) {
-              toast({ message: (e as Error).message });
-            } finally {
-              setBusy(false);
-            }
-          }} />
+          <Button title={tr('Save encrypted backup', 'Guardar copia de seguridad cifrada')} busy={busy} disabled={demo} onPress={() => void make()} />
         </View>
+        {asked && (
+          <View testID="backup-check" accessibilityLiveRegion="polite" style={{ marginTop: 16, gap: 8 }}>
+            <T variant="headline">{tr('Check that you have the file', 'Comprueba que tienes el archivo')}</T>
+            <T color="textSecondary">{tr(`Clarity can’t see whether ${asked.name} was saved or sent. Look for it where you put it, for example in Files or Google Drive.`, `Clarity no puede ver si ${asked.name} se guardó o se envió. Búscalo donde lo pusiste, por ejemplo en Archivos o Google Drive.`)}</T>
+            <Button title={tr('I have the file', 'Tengo el archivo')} kind="secondary" disabled={busy} onPress={() => void confirm()} />
+            <Button title={tr('It didn’t save', 'No se guardó')} kind="secondary" disabled={busy} onPress={() => { setAsked(null); removeSharedBackups(); setProblem(`${nothingRecorded()} ${tr('Use Save encrypted backup to try again.', 'Usa Guardar copia de seguridad cifrada para intentarlo de nuevo.')}`); }} />
+          </View>
+        )}
+        {problem && <View testID="backup-problem" accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ marginTop: 12 }}><T>{problem}</T></View>}
       </Card>
       <Card title={tr('Restore a backup', 'Restaurar una copia de seguridad')}>
         <T color="textSecondary">{tr('Replaces everything on this phone with the backup\'s contents.', 'Reemplaza todo lo que hay en este teléfono con el contenido de la copia de seguridad.')}</T>
