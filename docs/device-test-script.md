@@ -292,7 +292,7 @@ be locked). Do it on one phone and one computer.
 ## 2j. Bar style (about 5 minutes; NOT RUN)
 | # | Steps | Expected | Status |
 |---|---|---|---|
-| L1 | Settings → Bar style → Liquid (Classic is the default since Phase 23) | Liquid: a round menu button top left, Ask and Capture in one glass pill top right, the tabs in a floating glass capsule; the page shows through, blurred | NOT RUN |
+| L1 | Settings → Bar style → Liquid (Clear is the default since Phase 25b) | Liquid: a round menu button top left, Ask and Capture in one glass pill top right, the tabs in a floating glass capsule; the page shows through, blurred | NOT RUN |
 | L2 | Native app on iOS 26 (development build) | The bars are Apple's own Liquid Glass (they bend what is behind them at the edges) | NOT RUN |
 | L3 | Scroll over the blue Safe to Spend card and over photos or dark content | Tab names stay easy to read | NOT RUN |
 | L4 | Settings → Preferences → Bar style → Classic | Solid bars: the screen's title at the top left; the tabs across the bottom edge; nothing see-through | NOT RUN |
