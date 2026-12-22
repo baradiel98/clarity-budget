@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
-import { ChevronDown } from 'lucide-react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { REPORTS_UI, RING_SHOWN, ringNumbers, ringParts, type SpendingShare, type WeekSpending } from '@clarity/data';
 import { formatCents, formatShortDate, formatWeekdayDate, tr } from '@clarity/shared';
 import { Money } from './Money';
 import { T } from './Text';
 import { rgba, useTheme } from './theme';
+import { FoldArrow, Unfold } from './Unfold';
 import { VIZ } from './viz';
 import { AnimatedCircle, MOTION, useDrawIn, useReveal } from './motion';
 
@@ -124,9 +124,9 @@ export function SpendingRing({ share, base, currency, monthName, centre, pctOf =
       {rest && (
         <>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel={said(moreName, rest.pct, rest.cents)} onPress={() => setMore((x) => !x)} testID="ring-more" style={box}>
-            {line(<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T style={{ flexShrink: 1, fontSize: 15, lineHeight: 20 }}>{moreName}</T><ChevronDown size={18} color={c.textSecondary} style={{ transform: [{ rotate: more ? '180deg' : '0deg' }] }} /></View>, rest.pct, rest.cents, v.rest)}
+            {line(<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T style={{ flexShrink: 1, fontSize: 15, lineHeight: 20 }}>{moreName}</T><FoldArrow open={more} color={c.textSecondary} /></View>, rest.pct, rest.cents, v.rest)}
           </Pressable>
-          {more && share.slices.slice(RING_SHOWN).map((s) => row(s, v.rest, true))}
+          <Unfold open={more}>{() => share.slices.slice(RING_SHOWN).map((s) => row(s, v.rest, true))}</Unfold>
         </>
       )}
       <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>

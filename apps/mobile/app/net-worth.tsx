@@ -16,6 +16,7 @@ import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { useToast } from '../src/ui/Toast';
 import { FONT, mixHex, useTheme } from '../src/ui/theme';
+import { Unfold } from '../src/ui/Unfold';
 
 /**
  * Phase 19a (owner: "Start with net worth"): the web's Net worth page on the phone. Every figure is the shared
@@ -85,13 +86,13 @@ export default function NetWorthScreen() {
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showClosed }} onPress={() => setShowClosed((x) => !x)} style={{ minHeight: 44, justifyContent: 'center' }}>
             <T style={{ fontFamily: FONT.semibold }}>{UI.closedTitle(v.closed.length)}</T>
           </Pressable>
-          {showClosed && v.closed.map((h) => (
+          <Unfold open={showClosed}>{() => v.closed.map((h) => (
             <View key={h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 }}>
               <View style={{ flex: 1 }}><T>{h.name}</T><T variant="footnote" color="textTertiary">{HOLDING_KIND_LABEL[h.kind]}</T></View>
               <LinkButton title={tr('Restore', 'Restaurar')} accessibilityLabel={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} onPress={() => void saveNow((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })} />
               <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove ${h.name}`, `Quitar ${h.name}`)} onPress={() => remove(h.id, h.name)} />
             </View>
-          ))}
+          ))}</Unfold>
         </Card>
       )}
       <T variant="footnote" color="textTertiary" testID="nw-note">{UI.note}</T>

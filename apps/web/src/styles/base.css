@@ -533,6 +533,7 @@ body:has(.demo-banner) .update-banner { top: calc(56px + env(safe-area-inset-top
 .stagger > :nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
 .stagger > :nth-child(n + 5) { animation-delay: calc(var(--motion-stagger) * 3); } /* Phase 10A: the last section starts within 135 ms */
 /* a value that changed: the new (correct) value fades in; no counting through wrong numbers */
+.arrive { animation: enter var(--motion-base) var(--ease-out); } .arrive > * { width: 100%; }
 .value-in { display: inline-block; animation: value-in var(--motion-base) var(--ease-out); }
 /* a row that was just added or edited */
 .fresh { animation: fresh 1.8s var(--ease-out); }
@@ -2312,7 +2313,7 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .mh12 { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--c-border); display: flex; flex-direction: column; gap: 4px; }
 .mh12 h3 { margin: 0 0 4px; font-size: 14px; font-weight: 800; color: var(--c-text-secondary); }
 .mh12-month { padding: 8px 0; border-top: 1px solid var(--c-border); }
-.mh12-month:first-of-type { border-top: 0; }
+.mh12 > .mh12-month:first-of-type { border-top: 0; }
 .mh12-head { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 800; }
 .mh12-row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--c-text-secondary); padding-top: 3px; }
 /* Phase 13: the pace chart takes its card's width, never more (it is drawn once measured) */

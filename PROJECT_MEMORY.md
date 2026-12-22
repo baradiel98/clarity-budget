@@ -2292,3 +2292,16 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
   `e2e/helpers.ts`; phone tests call `setAddPrefill({ kind: 'expense' })`.
 - **[Open]** Not checked on a real phone: the keyboard over "Where?" and notes, the date picker opening by itself, VoiceOver and TalkBack.
 - **[Lesson]** The phone's web export (screenshots only) needs `validatePath` and `listAsRecords` stubbed in the exported copy since Phase 11D; expo-file-system has no web version.
+
+## Phase 31 (2026-12-22): the week card, and one way for things to move (web + phone, owner-approved, local)
+- **[Decision]** Tapping a week of spending (Home's pace line, Reports) opens what made it up: categories that add up to its bar, a comparison with the same days last month, refunds and the
+  largest purchases. All figures come from `packages/data/src/weekDetail.ts`; the phone's card has no "See this week in Transactions" (its Transactions tab takes no filter from another screen).
+- **[Decision]** One shared movement, not an effect per screen: a part opened by a button uses `ui/Unfold.tsx` (one file in each app), web `<details>` use the rule in `base.css`. Content is
+  complete from the first frame, closed content is not there, and Reduce Motion makes it instant. Also shared: rows of To review close up when dealt with, a saved row glows (`packages/data/src/fresh.ts`),
+  the phone's choice slides, its toast slides (never fades: glass loses its blur on iOS) and a month comes in from its side.
+- **[Non-goal]** Money counting up from zero, rebuilding a page at each visit, animation or video libraries on the phone (React Native `Animated` only).
+- **[Lesson]** Never declare a component inside a component and use it as `<Part />`: it is a new one at every render, so nothing inside can open, focus is lost and animations restart. This was so for
+  Planning's paid list (web) and the Budget tiles (the phone refilled every tile at each tap). Call it as a plain function, with a key.
+- **[Lesson]** `overflow: hidden` keeps a child's margins inside and `visible` lets them out; the web Unfold is `flow-root` so its end is not a small jump.
+- **Tests:** `packages/data/test/{week-detail,fresh}.test.ts`, `apps/mobile/test/unfold.test.tsx` (fake clock), `apps/web/e2e/{week-card,phase31}.spec.ts` (heights read frame by frame).
+- **[Open]** Smoothness on a real phone is not checked. At 320 px in Spanish the phone's last tab name is slightly cut (was so before).

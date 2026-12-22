@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ChevronDown, ListChecks } from 'lucide-react-native';
+import { ListChecks } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildToReview, confirmCategories, TO_REVIEW_PAGE, TO_REVIEW_UI, type ToReviewItem } from '@clarity/data';
@@ -17,6 +17,7 @@ import { Money } from '../src/ui/Money';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
+import { FoldArrow, LeavingRows, Unfold } from '../src/ui/Unfold';
 import { useToast } from '../src/ui/Toast';
 
 /**
@@ -88,20 +89,20 @@ export default function ToReview() {
             style={({ pressed }) => ({ flexGrow: 1, flexShrink: 1, minHeight: 44, justifyContent: 'center', gap: 2, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <CatPill label={catName} color={color} />
-              <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}><ChevronDown size={16} color={c.iconMuted} /></View>
+              <FoldArrow open={isOpen} color={c.iconMuted} size={16} />
             </View>
             <T variant="footnote" color="textSecondary">{why}</T>
           </Pressable>
           <Button small title={label} kind={catId === null ? 'ghost' : 'secondary'} disabled={busy} accessibilityLabel={`${label}: ${name}`} onPress={() => void confirm([x])} style={{ minHeight: 44 }} />
         </View>
-        {isOpen && (
+        <Unfold open={isOpen} gap={10}>{() => (
           <View testID="review-choices" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {data.categories.filter((k) => (!k.archived && k.kind === (tx.kind === 'income' ? 'income' : 'expense')) || k.id === catId).map((k) => (
               <Chip key={k.id} label={k.name} on={k.id === catId} onPress={() => { setDraft((d) => ({ ...d, [tx.id]: k.id })); setOpen(null); }} />
             ))}
             <Chip label={tr('Uncategorized', 'Sin categoría')} on={catId === null} onPress={() => { setDraft((d) => ({ ...d, [tx.id]: null })); setOpen(null); }} />
           </View>
-        )}
+        )}</Unfold>
       </View>
     );
   };
@@ -120,10 +121,10 @@ export default function ToReview() {
       ) : (
         <>
           <T color="textSecondary">{TO_REVIEW_UI.intro}</T>
-          {uncategorized.length > 0 && <Group testID="review-needs" title={TO_REVIEW_UI.needs} right={<T variant="footnote" color="textSecondary">{v.uncategorized.length}</T>}>{uncategorized.map(row)}</Group>}
+          {uncategorized.length > 0 && <Group testID="review-needs" title={TO_REVIEW_UI.needs} right={<T variant="footnote" color="textSecondary">{v.uncategorized.length}</T>}><LeavingRows rows={uncategorized.map((x, i) => ({ key: x.tx.id, node: row(x, i) }))} /></Group>}
           {suggested.length > 0 && <Group testID="review-check" title={TO_REVIEW_UI.check} right={ready.length > 1
             ? <LinkButton testID="review-confirm-all" title={ready.length === v.suggested.length ? TO_REVIEW_UI.confirmAll(ready.length) : TO_REVIEW_UI.confirmShown(ready.length)} onPress={() => void confirm(ready)} />
-            : <T variant="footnote" color="textSecondary">{v.suggested.length}</T>}>{suggested.map(row)}</Group>}
+            : <T variant="footnote" color="textSecondary">{v.suggested.length}</T>}><LeavingRows rows={suggested.map((x, i) => ({ key: x.tx.id, node: row(x, i) }))} /></Group>}
           {hidden > 0 && <Button kind="secondary" small title={TO_REVIEW_UI.more(Math.min(TO_REVIEW_PAGE, hidden))} onPress={() => setLimit(limit + TO_REVIEW_PAGE)} />}
         </>
       )}

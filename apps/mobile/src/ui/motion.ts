@@ -36,6 +36,9 @@ export async function reduceMotion(): Promise<boolean> {
   return asking;
 }
 
+/** Known now, without waiting: true also while the phone has not answered yet, so nothing moves before it is allowed to. */
+export const stillNow = (): boolean => reduced !== false;
+
 /**
  * A value that runs 0 → 1 once, when the chart first comes into view (`start`; see useReveal), as a CSS animation runs
  * once per element. `native`: true for transforms and opacity (UI thread); false for SVG props such as strokeDashoffset.

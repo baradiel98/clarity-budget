@@ -35,6 +35,7 @@ export async function pageTexts(page: Page): Promise<string[]> {
 export async function scan(page: Page, where: string, into: Finding[]): Promise<void> {
   for (const text of await pageTexts(page)) {
     if (ALLOW.some((r) => r.test(text))) continue;
+    if (/^(?=.*\d)[0-9a-f]{7}$/.test(text)) continue; // the build's commit id on Settings ("1ea3be1" is not the word "be")
     const words = englishWords(text);
     if (words.length) into.push({ where, text, words });
   }

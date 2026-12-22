@@ -1,4 +1,4 @@
-import { ChevronDown, LockKeyhole } from 'lucide-react-native';
+import { LockKeyhole } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Image, Pressable, View } from 'react-native';
 import { WorkspaceStore } from '@clarity/data';
@@ -10,6 +10,7 @@ import { Field, Input } from '../ui/Field';
 import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
 import { BrandTheme, useTheme } from '../ui/theme';
+import { FoldArrow, Unfold } from '../ui/Unfold';
 import { Panel } from './Panel';
 import { PassphraseFields, passphraseValid } from './Passphrase';
 import { WelcomePreview } from './WelcomePreview';
@@ -77,14 +78,14 @@ function Steps() {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: how }} onPress={() => setHow((x) => !x)} testID="welcome-privacy" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
           <LockKeyhole size={18} color={c.text} />
           <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{tr('Encrypted on this phone. No account, no bank login.', 'Cifrado en este teléfono. Sin cuenta ni acceso a tu banco.')}</T>
-          <ChevronDown size={18} color={c.text} style={{ transform: [{ rotate: how ? '180deg' : '0deg' }] }} />
+          <FoldArrow open={how} color={c.text} />
         </Pressable>
-        {how && (
+        <Unfold open={how}>{() => (
           <View style={{ gap: 8, paddingLeft: 28, paddingTop: 4 }}>
             {[tr('No server holds your finances.', 'Ningún servidor guarda tus finanzas.'), tr('Add transactions yourself or import a statement file.', 'Agrega movimientos tú mismo o importa un archivo de estado de cuenta.'),
               `${tr('Encrypted with your passphrase.', 'Cifrado con tu frase de contraseña.')} ${tr('Unlock with Face ID or fingerprint once set up.', 'Desbloquea con Face ID o huella digital una vez configurado.')}`, NO_SYNC_NOTICE].map((t) => <T key={t} color="textSecondary" style={{ fontSize: 15, lineHeight: 21 }}>{t}</T>)}
           </View>
-        )}
+        )}</Unfold>
       </View>
       <WelcomePreview />
     </Panel>

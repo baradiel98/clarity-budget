@@ -13,7 +13,8 @@ import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { DayChips } from '../ui/DayChips';
 import { T } from '../ui/Text';
-import { fontSize, useTheme } from '../ui/theme';
+import { fontSize, space, useTheme } from '../ui/theme';
+import { Unfold } from '../ui/Unfold';
 import { Panel } from './Panel';
 import { Check } from './Welcome';
 import { AmountNote } from '../ui/AmountNote';
@@ -137,7 +138,7 @@ export function Onboarding() {
         <Pressable testID="balance-more-toggle" accessibilityRole="button" accessibilityState={{ expanded: balanceMore }} onPress={() => setBalanceMore((v) => !v)} hitSlop={10} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
           <T variant="callout" color="accent" style={{ fontFamily: 'Inter_500Medium' }}>{BALANCE_ENTRY_MORE}</T>
         </Pressable>
-        {balanceMore && <T variant="footnote" color="textSecondary" testID="balance-more">{BALANCE_ENTRY_HINT}</T>}
+        <Unfold open={balanceMore} gap={space.lg}><T variant="footnote" color="textSecondary" testID="balance-more">{BALANCE_ENTRY_HINT}</T></Unfold>
         <Money cents={balanceCents} currency={cur} variant="hero" style={{ textAlign: 'center', marginVertical: 12 }} />
         <Check label={tr('This account is overdrawn (the balance is negative)', 'Esta cuenta está sobregirada (el saldo es negativo)')} value={overdrawn} onChange={setOverdrawn} />
         <Keypad value={balance} onChange={setBalance} />

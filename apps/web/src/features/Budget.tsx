@@ -107,14 +107,14 @@ export function Budget() {
             <p className="t-callout muted" data-testid="budget-empty"><PieChart size={16} style={{ verticalAlign: -3, marginRight: 6 }} aria-hidden />{tr('No budgets yet. Set an amount for any category below.', 'Aún no hay presupuestos. Pon un monto a cualquier categoría abajo.')}</p>
           ) : (
             <>
-              <div className="liquid-tiles">{budgeted.map((r, i) => <Tile key={r.categoryId} r={r} i={i} />)}</div>
+              <div className="liquid-tiles">{budgeted.map(tile)}</div>
             </>
           )}
         </section>
 
         <section className="card" aria-labelledby="h-unbudgeted">
           <div className="card-head"><h2 className="card-title" id="h-unbudgeted">{tr('Not budgeted', 'Sin presupuesto')}</h2>{b.spentUnbudgetedCents > 0 && <span className="num muted"><Money cents={b.spentUnbudgetedCents} currency={cur} /> {tr('spent', 'gastados')}</span>}</div>
-          {unbudgeted.map((r) => <Row key={r.categoryId} r={r} />)}
+          {unbudgeted.map(row)}
           {b.uncategorizedCents > 0 && (
             <div className="budget-row">
               <span className="name"><span className="bring" aria-hidden><span className="cat-icon sm cc"><CategoryIcon name="tag" size={15} /></span></span><button onClick={() => open('__none')}>{BUDGET_UI.uncategorized}</button></span>
@@ -127,7 +127,7 @@ export function Budget() {
           {idleRows.length > 0 && (
             <details className="budget-idle" data-testid="budget-idle">
               <summary>{tr(`${idleRows.length} categor${idleRows.length === 1 ? 'y' : 'ies'} with no spending`, `${idleRows.length} categoría${idleRows.length === 1 ? '' : 's'} sin gastos`)}</summary>
-              {idleRows.map((r) => <Row key={r.categoryId} r={r} />)}
+              {idleRows.map(row)}
             </details>
           )}
           {unbudgeted.length === 0 && b.uncategorizedCents === 0 && idleRows.length === 0 && <p className="t-callout muted">{tr('Every category has a budget.', 'Todas las categorías tienen presupuesto.')}</p>}
@@ -162,11 +162,12 @@ export function Budget() {
   );
 
   /** Phase 27 (owner: "Daybreak with liquid budget tiles"): a budget as a glass tile that fills as it is spent. */
-  function Tile({ r, i }: { r: BudgetRow; i: number }) {
+  // plain functions, not components: a component declared in here would be a new one at every render
+  function tile(r: BudgetRow, i: number) {
     const pct = budgetRowPct(r);
     const planned = view.plannedByCategory.get(r.categoryId) ?? 0;
     return (
-      <div className={`budget-row ltile ${r.over ? 'over' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--k': Math.min(i, 8) } as CSSProperties}>
+      <div key={r.categoryId} className={`budget-row ltile ${r.over ? 'over' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--k': Math.min(i, 8) } as CSSProperties}>
         <span className="liquid" role="img" aria-label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)}>
           {pct > 0 && pct < 100 && <><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg><svg className="back" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg></>}
         </span>
@@ -182,10 +183,10 @@ export function Budget() {
   }
 
   /** A category without a budget: what was spent, and a field to give it one. */
-  function Row({ r }: { r: BudgetRow }) {
+  function row(r: BudgetRow) {
     const idle = r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId); // Phase 9A: planned-only rows stay visible
     return (
-      <div className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`} style={colors.get(r.categoryId) ? ({ '--cc': colors.get(r.categoryId) } as CSSProperties) : undefined}>
+      <div key={r.categoryId} className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`} style={colors.get(r.categoryId) ? ({ '--cc': colors.get(r.categoryId) } as CSSProperties) : undefined}>
         <span className="name">
           <span className="bring" aria-hidden>
             <span className="cat-icon sm cc" style={colors.get(r.categoryId) ? ({ '--cc': colors.get(r.categoryId) } as CSSProperties) : undefined}><CategoryIcon name={r.icon} size={15} /></span>

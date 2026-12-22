@@ -1,22 +1,23 @@
-import { useState } from 'react';
-import { Animated, useWindowDimensions, View } from 'react-native';
-import type { WeeklySpending } from '@clarity/data';
-import { formatCents, formatShortDate, monthNameLong, tr } from '@clarity/shared';
-import { useDrawIn, useReveal } from './motion';
+import { useState, type ReactNode } from 'react';
+import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
+import { weekDays, type WeekBucket, type WeeklySpending } from '@clarity/data';
+import { formatCents, monthNameLong, tr } from '@clarity/shared';
+import { useDrawIn, useFollow, useReveal } from './motion';
 import { T } from './Text';
 import { useTheme } from './theme';
+import { FoldArrow, Unfold } from './Unfold';
 import { VIZ } from './viz';
 
 /** Text beside the bars grows with the phone's text size up to here, and the bars make room for it. */
 const TEXT = 1.4;
-const days = (from: string, to: string) => tr(`${formatShortDate(from)}–${Number(to.slice(8))}`, `${Number(from.slice(8))}–${formatShortDate(to)}`);
 
 /**
  * Phase 12D: this month's spending by week against last month's same weeks. Phase 29 (the web's ui/WeeklyBars.tsx): one row
  * per week with two bars on one scale from zero, this month in blue over last month in grey, each with its amount beside it.
- * A week that has not started has no bar of its own and says so. Each row is read as one sentence.
+ * A week that has not started has no bar of its own and says so. Each row is read as one sentence. Phase 31: with `detail`, a
+ * week with spending opens into a card of what made it up.
  */
-export function WeeklyBars({ w, currency, today }: { w: WeeklySpending; currency: string; today: string }) {
+export function WeeklyBars({ w, currency, today, detail }: { w: WeeklySpending; currency: string; today: string; detail?: (week: WeekBucket) => ReactNode }) {
   const { scheme } = useTheme();
   const v = VIZ[scheme];
   const fs = Math.min(useWindowDimensions().fontScale || 1, TEXT);
@@ -36,10 +37,10 @@ export function WeeklyBars({ w, currency, today }: { w: WeeklySpending; currency
     <View testID="weekly-bars" ref={rv.ref} onLayout={rv.onLayout} style={{ gap: 18 }}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 18 }}>{key(v.now, now)}{key(v.was, last)}</View>
       {w.weeks.map((x, i) => (
-        <View key={x.from} testID="weekly-row" accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
-          accessibilityLabel={[days(x.from, x.to), status(x), ...(x.cents === null ? [] : [`${now} ${f(x.cents)}`]), `${last} ${f(x.lastMonthCents)}`].filter(Boolean).join(', ')}>
+        <Week key={x.from} detail={detail && x.cents ? () => detail(x) : undefined} arrow={!!detail}
+          label={[weekDays(x.from, x.to), status(x), ...(x.cents === null ? [] : [`${now} ${f(x.cents)}`]), `${last} ${f(x.lastMonthCents)}`].filter(Boolean).join(', ')}>
           <View style={{ width: 84 * fs }}>
-            <T variant="callout" maxFontSizeMultiplier={TEXT} color={x.cents === null ? 'textSecondary' : 'text'} style={{ fontSize: 15, lineHeight: 20, fontFamily: x.cents === null ? 'Inter_500Medium' : 'Inter_600SemiBold' }}>{days(x.from, x.to)}</T>
+            <T variant="callout" maxFontSizeMultiplier={TEXT} color={x.cents === null ? 'textSecondary' : 'text'} style={{ fontSize: 15, lineHeight: 20, fontFamily: x.cents === null ? 'Inter_500Medium' : 'Inter_600SemiBold' }}>{weekDays(x.from, x.to)}</T>
             {status(x) !== '' && <T variant="footnote" maxFontSizeMultiplier={TEXT} color="textSecondary">{status(x)}</T>}
           </View>
           <View style={{ flex: 1, gap: 5 }} {...(i === 0 ? { onLayout: (e) => setWide(e.nativeEvent.layout.width), testID: 'weekly-room' } : {})}>
@@ -54,8 +55,27 @@ export function WeeklyBars({ w, currency, today }: { w: WeeklySpending; currency
               <T variant="footnote" num maxFontSizeMultiplier={TEXT} color="textSecondary">{f(x.lastMonthCents)}</T>
             </View>
           </View>
-        </View>
+        </Week>
       ))}
+    </View>
+  );
+}
+
+/** One week's row; the card under it is worked out only while it is open. */
+function Week({ label, detail, arrow, children }: { label: string; detail: (() => ReactNode) | undefined; arrow: boolean; children: ReactNode }) {
+  const { c, scheme } = useTheme();
+  const [open, setOpen] = useState(false);
+  const lit = useFollow(open ? 1 : 0, { native: true });
+  const row = { flexDirection: 'row', alignItems: 'center', gap: 12 } as const;
+  if (!detail) return <View testID="weekly-row" accessible accessibilityLabel={label} style={row}>{children}{arrow && <View style={{ width: 18 }} />}</View>;
+  return (
+    <View>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: -9, bottom: -9, left: -12, right: -12, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: scheme === 'dark' ? 'rgba(20, 20, 48, 0.72)' : 'rgba(255, 255, 255, 0.72)', opacity: lit }} />
+      <Pressable testID="weekly-row" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ pressed }) => [row, { minHeight: 44, opacity: pressed ? 0.6 : 1 }]}>
+        {children}
+        <FoldArrow open={open} color={c.textTertiary} />
+      </Pressable>
+      <Unfold open={open}>{detail}</Unfold>
     </View>
   );
 }

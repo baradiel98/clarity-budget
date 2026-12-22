@@ -9,6 +9,7 @@ import { categoryColors } from '../ui/categoryColor';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { WeekBars } from '../ui/WeekBars';
+import { WeekCard } from './WeekCard';
 import { WeeklyBars } from '../ui/WeeklyBars';
 
 /** Income vs spending by month and spending by category. Only recorded transactions; nothing estimated. */
@@ -61,7 +62,7 @@ export function Reports() {
             <div className="tile r12">
               <div className="r12-total"><b className="num" data-testid="report-by-week-spent"><Money cents={weekly.soFarCents} currency={cur} /></b><span>{tr(`spent through ${formatShortDate(today)}`, `gastado hasta el ${formatShortDate(today)}`)}</span></div>
               {weeklyLine && <p className="r12-line" data-testid="report-by-week-line">{weeklyLine}</p>}
-              <WeeklyBars w={weekly} currency={cur} today={today} />
+              <WeeklyBars w={weekly} currency={cur} today={today} detail={(week) => <WeekCard week={week} />} />
             </div>
           </section>
           {/* Phase 11B: what was spent in the last 7 days, by category (moved here from Home, owner-approved spec) */}

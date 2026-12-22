@@ -13,6 +13,7 @@ import { Card } from '../../src/ui/Card';
 import { useCategoryColors } from '../../src/ui/CatCircle';
 import { Gauge, GrowUp, WeekBars } from '../../src/ui/Charts';
 import { MOTION, useFollow, useReveal } from '../../src/ui/motion';
+import { WeekCard } from '../../src/features/WeekCard';
 import { WeeklyBars } from '../../src/ui/WeeklyBars';
 import { Money } from '../../src/ui/Money';
 import { Note } from '../../src/ui/Note';
@@ -82,7 +83,7 @@ export default function ReportsScreen() {
               <T color="textSecondary">{tr(`spent through ${formatShortDate(today)}`, `gastado hasta el ${formatShortDate(today)}`)}</T>
             </View>
             {weeklyLine && <T variant="footnote" color="textSecondary" testID="report-by-week-line" style={{ marginBottom: 14 }}>{weeklyLine}</T>}
-            <WeeklyBars w={weekly} currency={cur} today={today} />
+            <WeeklyBars w={weekly} currency={cur} today={today} detail={(week) => <WeekCard data={data} today={today} week={week} onOpen={(editId) => { setAddPrefill({ editId }); router.push('/add'); }} />} />
           </Card>
           <Card title={tr('This week', 'Esta semana')} testID="report-week">
             <WeekBars week={week} colors={weekColors} names={catNames} currency={cur} />

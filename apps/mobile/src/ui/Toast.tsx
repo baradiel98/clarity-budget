@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { barStyleOf } from '@clarity/data';
 import { useSession } from '../state/session';
 import { Glass } from './Glass';
+import { EASE_OUT, MOTION, stillNow } from './motion';
 import { T } from './Text';
 import { FONT } from './theme';
 
@@ -22,25 +23,34 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const { phase } = useSession();
   const settings = phase?.kind === 'ready' ? phase.store?.data?.settings : undefined; // tolerant: some test doubles of the session carry no phase
   const clear = !!settings && barStyleOf(settings) === 'clear';
+  // Phase 31: it slides, never fades: glass that is part see-through loses its blur on iOS
+  const drop = useRef(new Animated.Value(0)).current;
+  const slide = useCallback((toValue: number, then?: () => void) => {
+    if (stillNow()) { drop.setValue(toValue); then?.(); return; }
+    Animated.timing(drop, { toValue, duration: toValue ? MOTION.base : MOTION.slow, easing: EASE_OUT, useNativeDriver: true }).start(({ finished }) => { if (finished) then?.(); });
+  }, [drop]);
+  const hide = useCallback(() => slide(1, () => setItem(null)), [slide]);
+  const showing = item !== null;
+  useEffect(() => { if (showing) { drop.setValue(stillNow() ? 0 : 1); slide(0); } }, [showing, drop, slide]);
   const show = useCallback((t: ToastItem) => {
     if (timer.current) clearTimeout(timer.current);
     setItem(t);
-    timer.current = setTimeout(() => setItem(null), t.action ? 6000 : 3500);
-  }, []);
+    timer.current = setTimeout(hide, t.action ? 6000 : 3500);
+  }, [hide]);
   return (
     <Ctx.Provider value={show}>
       {children}
       {item && (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 84 }} accessibilityLiveRegion="polite">
+        <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 84, transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [0, insets.bottom + 200] }) }] }} accessibilityLiveRegion="polite">
           <Glass clear={clear} testID={clear ? 'toast-clear' : 'toast-glass'} style={{ borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 }}>
             <T style={{ flex: 1 }} variant="callout">{item.message}</T>
             {item.action && (
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { item.action!.run(); setItem(null); }}>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { item.action!.run(); hide(); }}>
                 <T variant="callout" color="accent" style={{ fontFamily: FONT.semibold }}>{item.action.label}</T>
               </Pressable>
             )}
           </Glass>
-        </View>
+        </Animated.View>
       )}
     </Ctx.Provider>
   );

@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { buildDemoWorkspace, type Ctx, type Op } from '@clarity/data';
 import type { WorkspaceData } from '@clarity/shared';
 
@@ -127,4 +127,24 @@ it('Home: the pace line opens into weeks and closes; without budgets it is not t
   mockData = { ...mockData, categories: mockData.categories.map((x) => ({ ...x, budgetCents: null })) };
   ui = await home();
   expect(ui.queryByTestId('pace-line')).toBeNull();
+});
+
+it('Home: a week opens into what made it up; it adds up to the bar and a purchase opens in Edit', async () => {
+  const actions = { explain: jest.fn(), open: jest.fn(), add: jest.fn() };
+  const ui = await render(<HomeView data={mockData} today={TODAY} backup={{ due: false, reason: null }} actions={actions} />);
+  await tap(ui.getByTestId('pace-head'));
+  const weeks = () => ui.getAllByTestId('weekly-row').filter((w) => w.props.accessibilityState?.expanded !== undefined);
+  expect(weeks()).toHaveLength(2); // only weeks with spending open
+  expect(ui.queryByTestId('week-card')).toBeNull();
+  const sum = () => [...ui.getAllByTestId('week-category'), ...ui.queryAllByTestId('week-rest')].reduce((n, row) => {
+    const shown = within(row).getAllByText(/\$/).at(-1)!;
+    return n + Math.round(Number(String([shown.props.children].flat().join('')).replace(/[^\d.]/g, '')) * 100);
+  }, 0);
+  await tap(weeks()[0]!);
+  expect(weeks()[0]!.props.accessibilityState.expanded).toBe(true);
+  expect(sum()).toBe(155157); // the web's e2e/week-card.spec.ts checks the same week and amount
+  await tap(ui.getAllByTestId('week-purchase')[0]!);
+  expect(actions.add).toHaveBeenCalledWith({ editId: expect.any(String) });
+  await tap(weeks()[0]!);
+  expect(ui.queryByTestId('week-card')).toBeNull();
 });

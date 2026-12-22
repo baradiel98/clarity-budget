@@ -7,7 +7,7 @@ import type { DexieAdapter } from '../platform/dexieAdapter';
 import { provider } from '../platform/crypto';
 import { requestPersistence } from '../platform/persistence';
 import { captureStore } from './capture';
-import { markFresh } from './fresh';
+import { markFreshOps } from './fresh';
 import { forgetDevice, rememberDevice, suspendTrust, trustInfo, unlockWithDevice, type TrustDays, type TrustInfo } from '../platform/deviceTrust';
 import { forgetPasskey, passkeyInfo, setUpPasskey, unlockWithPasskey, type PasskeyInfo } from '../platform/passkey';
 
@@ -629,7 +629,7 @@ export function useRun() {
         await store.apply(() => {
           const r = fn(store.ctx(Date.now(), today));
           const ops = Array.isArray(r) ? r : r.ops;
-          markFresh(ops.flatMap((o) => (o.t === 'put' && o.table === 'transactions' ? [o.value.id] : [])));
+          markFreshOps(ops);
           return ops;
         }, opts);
         return { ok: true };

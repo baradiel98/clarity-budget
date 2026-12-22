@@ -32,3 +32,5 @@ export * from './skyDays';
 export * from './homeTimeline';
 export * from './planningPhone';
 export * from './localize';
+export * from './weekDetail';
+export * from './fresh';

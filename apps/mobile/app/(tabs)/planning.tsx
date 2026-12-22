@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, ChevronUp, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { withRecordedActivity, catchUp, nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
@@ -19,6 +19,7 @@ import { Money } from '../../src/ui/Money';
 import { Screen } from '../../src/ui/Screen';
 import { T } from '../../src/ui/Text';
 import { useTheme } from '../../src/ui/theme';
+import { FoldArrow, Unfold } from '../../src/ui/Unfold';
 import { useToast } from '../../src/ui/Toast';
 import { WarningList } from '../../src/ui/WarningList';
 import { setRecurringEdit } from '../recurring';
@@ -53,7 +54,7 @@ function SectionFold({ title, summary, open, onPress, testID }: { title: string;
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}, ${summary}`} onPress={onPress} hitSlop={6}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
       <View style={{ flex: 1 }}><SectionTitle>{title}</SectionTitle><T variant="footnote" color="textSecondary">{summary}</T></View>
-      {open ? <ChevronUp size={18} color={c.textTertiary} /> : <ChevronDown size={18} color={c.textTertiary} />}
+      <FoldArrow open={open} color={c.textTertiary} />
     </Pressable>
   );
 }
@@ -156,10 +157,8 @@ export default function Planning() {
     const open = !fold || openKinds.includes(addKind);
     const total = monthly(items);
     const summary = `${PLAN_FOLD.items(items.length)}${total > 0 ? ` · ${PLAN_FOLD.monthly(formatCents(total, cur))}` : ''}`;
-    if (!open) return <Card><SectionFold title={title} summary={summary} open={false} onPress={() => setOpenKinds((v) => [...v, addKind])} testID={`plan-fold-${addKind}`} /></Card>;
-    return (
-      <Card title={fold ? undefined : title} right={fold ? undefined : <Pressable accessibilityRole="button" accessibilityLabel={tr(`Add to ${title}`, `Agregar a ${title}`)} hitSlop={10} onPress={() => { setRecurringEdit({ kind: addKind }); router.push('/recurring'); }}><Plus size={20} color={c.accent} /></Pressable>}>
-        {fold && <SectionFold title={title} summary={summary} open onPress={() => setOpenKinds((v) => v.filter((x) => x !== addKind))} testID={`plan-fold-${addKind}`} />}
+    const list = () => (
+      <>
         {items.length === 0 ? <T color="textSecondary">{addKind === 'income' ? tr('No income added. Your forecast assumes no money coming in.', 'No hay ingresos. Tu pronóstico supone que no entra dinero.') : tr('Nothing yet.', 'Aún no hay nada.')}</T> : items.map((r, i) => {
           const next = nextScheduleDate(r.schedule, today);
           const v = recurringAmountView(r, data.transactions);
@@ -202,21 +201,81 @@ export default function Planning() {
           </Pressable>
         )}
         {monthly(items) > 0 && (!fold || addKind === 'bill') && <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>{tr('About', 'Aprox.')} {''}<Money cents={monthly(items)} currency={cur} variant="footnote" color="textSecondary" /> {tr('a month', 'al mes')}{addKind === 'bill' ? ' · ' : ''}{addKind === 'bill' ? <Money cents={yearly(items)} currency={cur} variant="footnote" color="textSecondary" /> : null}{addKind === 'bill' ? tr(' a year', ' al año') : ''}</T>}
+      </>
+    );
+    return (
+      <Card title={fold ? undefined : title} right={fold ? undefined : <Pressable accessibilityRole="button" accessibilityLabel={tr(`Add to ${title}`, `Agregar a ${title}`)} hitSlop={10} onPress={() => { setRecurringEdit({ kind: addKind }); router.push('/recurring'); }}><Plus size={20} color={c.accent} /></Pressable>}>
+        {fold && <SectionFold title={title} summary={summary} open={open} onPress={() => setOpenKinds((v) => (open ? v.filter((x) => x !== addKind) : [...v, addKind]))} testID={`plan-fold-${addKind}`} />}
+        {fold ? <Unfold open={open}>{list}</Unfold> : list()}
       </Card>
     );
   };
 
+  const paydayRow = (p: (typeof paydays)[number], i: number) => (
+      <View key={`${p.recurringId}|${p.date}`} testID="payday-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
+        <View style={{ flex: 1 }}><T>{formatWeekdayDate(p.date)}</T><T variant="footnote" color="textTertiary">{p.name} · <T variant="footnote" color="textTertiary" testID="payday-when">{relativeDay(p.date, today)}</T></T></View>
+        {p.basis === 'unknown' ? <T color="textTertiary">{tr('Not set', 'Sin definir')}</T> : <T color="positive" style={{ fontFamily: 'Inter_600SemiBold' }}>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" color="positive" style={{ fontFamily: 'Inter_600SemiBold' }} /></T>}
+      </View>
+    );
   /* Phase 10M: the next paydays across every paycheck, worked out from each schedule */
   const paydaysCard = paydays.length > 0 && (
     <Card title={tr('Next paydays', 'Próximos días de pago')} right={<T variant="footnote" color="textTertiary">{tr('Amount', 'Monto')}</T>} testID="next-paydays">
-      {(phone && !allPaydays ? paydays.slice(0, PLAN_PAYDAYS_FIRST) : paydays).map((p, i) => (
-        <View key={`${p.recurringId}|${p.date}`} testID="payday-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
-          <View style={{ flex: 1 }}><T>{formatWeekdayDate(p.date)}</T><T variant="footnote" color="textTertiary">{p.name} · <T variant="footnote" color="textTertiary" testID="payday-when">{relativeDay(p.date, today)}</T></T></View>
-          {p.basis === 'unknown' ? <T color="textTertiary">{tr('Not set', 'Sin definir')}</T> : <T color="positive" style={{ fontFamily: 'Inter_600SemiBold' }}>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" color="positive" style={{ fontFamily: 'Inter_600SemiBold' }} /></T>}
-        </View>
-      ))}
+      {(phone ? paydays.slice(0, PLAN_PAYDAYS_FIRST) : paydays).map(paydayRow)}
+      {phone && <Unfold open={allPaydays}>{() => paydays.slice(PLAN_PAYDAYS_FIRST).map((x, i) => paydayRow(x, i + PLAN_PAYDAYS_FIRST))}</Unfold>}
       {phone && paydays.length > PLAN_PAYDAYS_FIRST && <More open={allPaydays} label={PLAN_FOLD.paydays(paydays.length - PLAN_PAYDAYS_FIRST)} onPress={() => setAllPaydays((v) => !v)} testID="paydays-more" />}
     </Card>
+  );
+
+  const dayRow = (d: (typeof scheduleDays)[number]) => (
+    <View key={d.date} testID="tl-day" style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6, paddingBottom: 6 }}>
+      {/* Visual V3: the date opens Day details; the end-of-day balance is the day's main figure */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={LEDGER_DAY_LABEL(formatWeekdayDate(d.date), scopeName)} testID="day-details" onPress={() => dayDetails(d.date)} hitSlop={4}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, flexShrink: 1, opacity: pressed ? 0.6 : 1 })}>
+          <T style={{ fontFamily: 'Inter_600SemiBold' }} color="accent">{formatWeekdayDate(d.date)}</T>
+          <ChevronRight size={16} color={c.accent} />
+          <T variant="footnote" color="textSecondary" testID="tl-day-when" style={{ fontFamily: 'Inter_700Bold', marginLeft: 6 }}>{relativeDay(d.date, today)}</T>
+        </Pressable>
+        {ledger.isCard ? (
+          <T variant="headline" num testID="tl-day-end" accessibilityLabel={tr(`Owed at end of day: ${formatCents(-d.end, ledger.currency)}`, `Adeudado al final del día: ${formatCents(-d.end, ledger.currency)}`)}><T variant="footnote" color="textSecondary">{tr('Owed', 'Adeudado')} </T>{formatCents(-d.end, ledger.currency)}</T>
+        ) : (
+          <View testID="tl-day-end" accessibilityLabel={tr(`Projected balance at end of day: ${formatCents(d.end, ledger.currency)}`, `Saldo proyectado al final del día: ${formatCents(d.end, ledger.currency)}`)} accessible><Money cents={d.end} currency={ledger.currency} variant="headline" color={d.end < 0 ? 'negative' : 'text'} /></View>
+        )}
+      </View>
+      <T variant="caption" color="textTertiary" num testID="tl-day-range" style={{ marginTop: -6, marginBottom: 2 }}
+        accessibilityLabel={`${ledger.isCard ? tr(`${LEDGER_START_OF_DAY}, owed`, `${LEDGER_START_OF_DAY}, adeudado`) : LEDGER_START_OF_DAY}: ${formatCents(ledger.isCard ? -d.start : d.start, ledger.currency)}${d.low !== null ? `, ${LEDGER_LOWEST}: ${formatCents(d.low, ledger.currency)}` : ''}`}>
+        {ledger.isCard ? LEDGER_OWED_START_SHORT : LEDGER_START_SHORT} {formatCents(ledger.isCard ? -d.start : d.start, ledger.currency)}
+        {d.low !== null ? <T variant="caption" color={d.low < 0 ? 'negative' : 'textTertiary'} testID="tl-day-low">{` · ${LEDGER_LOWEST_SHORT} ${formatCents(d.low, ledger.currency)}`}</T> : null}
+      </T>
+      {scopeId === 'cash' && d.date === today && (
+        <View testID="tl-recorded-note" style={{ marginBottom: 4, gap: 2 }}>
+          <T variant="caption" color="textSecondary">{LEDGER_START_INCLUDES_RECORDED}{forecast.pendingCredits.length > 0 ? ` ${LEDGER_PENDING_IN_LATER}` : ''}</T>
+          <LinkButton title={LEDGER_VIEW_TRANSACTIONS} onPress={() => router.push('/transactions')} testID="tl-recorded-link" />
+        </View>
+      )}
+      {d.rows.map((e) => {
+        // a row with no schedule behind it (e.g. an overdrawn balance) has no status, as before
+        const status = e.excluded ? null : e.planned ? OCCURRENCE_STATUS_LABEL.scheduled_tx : e.occ ? (e.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL)[e.occ.status] : null;
+        const statusKey = e.planned || !e.occ ? 'scheduled_tx' : e.occ.status;
+        const tone = e.excluded || statusKey === 'estimated' || statusKey === 'unknown' || (statusKey === 'overdue' && e.isIncome) ? 'warning' : statusKey === 'overdue' ? 'negative' : statusKey === 'scheduled_tx' ? 'accent' : 'textTertiary';
+        return (
+          <Pressable key={e.key} disabled={!e.occ} onPress={() => e.occ && occActions(e.occ, e.isIncome)} accessibilityRole={e.occ ? 'button' : undefined} accessibilityHint={e.occ ? tr('Opens actions for this item', 'Abre las acciones de este elemento') : undefined} testID="tl-item"
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+            <View style={{ flex: 1, gap: 1 }}>
+              <T numberOfLines={2}>{e.label}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                {e.excluded ? <T variant="caption" color="warning">{e.excluded === 'unknown_amount' ? tr('Amount unknown', 'Monto desconocido') : tr('Not counted', 'No se cuenta')}</T>
+                  : status ? <T variant="caption" color={tone} testID="tl-status" accessibilityLabel={`${status}: ${STATUS_HELP[statusKey](e.isIncome)}`}>{status}</T> : null}
+                {e.earlier ? <T variant="caption" color="textTertiary" testID="covered-earlier">{FULL_BALANCE_COVERED}</T> : null}
+                {e.covered ? <View testID="covered-badge"><Badge label={LEDGER_COVER_BADGE(formatCents(e.covered, e.currency), e.overdrawn)} tone="warn" /></View> : null}
+              </View>
+            </View>
+            {e.excluded || e.infoOnly ? <T color="textTertiary">{tr('Not counted', 'No se cuenta')}</T> : <Money cents={e.cents} currency={e.currency} sign="always" color={e.cents > 0 ? 'positive' : 'textSecondary'} />}
+            {e.occ ? <MoreHorizontal size={18} color={c.textTertiary} /> : <View style={{ width: 18 }} />}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 
   return (
@@ -298,57 +357,8 @@ export default function Planning() {
         {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
         <LowPointPanel ledger={ledger} scopeName={scopeName} onDayDetails={dayDetails} fold={phone} />
         {!scheduleDays.some((d) => d.rows.length) && <T color="textSecondary">{tr('Nothing scheduled yet.', 'Aún no hay nada programado.')}</T>}
-        {(phone && !allDays ? scheduleDays.slice(0, PLAN_DAYS_FIRST) : scheduleDays).map((d) => (
-          <View key={d.date} testID="tl-day" style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6, paddingBottom: 6 }}>
-            {/* Visual V3: the date opens Day details; the end-of-day balance is the day's main figure */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={LEDGER_DAY_LABEL(formatWeekdayDate(d.date), scopeName)} testID="day-details" onPress={() => dayDetails(d.date)} hitSlop={4}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, flexShrink: 1, opacity: pressed ? 0.6 : 1 })}>
-                <T style={{ fontFamily: 'Inter_600SemiBold' }} color="accent">{formatWeekdayDate(d.date)}</T>
-                <ChevronRight size={16} color={c.accent} />
-                <T variant="footnote" color="textSecondary" testID="tl-day-when" style={{ fontFamily: 'Inter_700Bold', marginLeft: 6 }}>{relativeDay(d.date, today)}</T>
-              </Pressable>
-              {ledger.isCard ? (
-                <T variant="headline" num testID="tl-day-end" accessibilityLabel={tr(`Owed at end of day: ${formatCents(-d.end, ledger.currency)}`, `Adeudado al final del día: ${formatCents(-d.end, ledger.currency)}`)}><T variant="footnote" color="textSecondary">{tr('Owed', 'Adeudado')} </T>{formatCents(-d.end, ledger.currency)}</T>
-              ) : (
-                <View testID="tl-day-end" accessibilityLabel={tr(`Projected balance at end of day: ${formatCents(d.end, ledger.currency)}`, `Saldo proyectado al final del día: ${formatCents(d.end, ledger.currency)}`)} accessible><Money cents={d.end} currency={ledger.currency} variant="headline" color={d.end < 0 ? 'negative' : 'text'} /></View>
-              )}
-            </View>
-            <T variant="caption" color="textTertiary" num testID="tl-day-range" style={{ marginTop: -6, marginBottom: 2 }}
-              accessibilityLabel={`${ledger.isCard ? tr(`${LEDGER_START_OF_DAY}, owed`, `${LEDGER_START_OF_DAY}, adeudado`) : LEDGER_START_OF_DAY}: ${formatCents(ledger.isCard ? -d.start : d.start, ledger.currency)}${d.low !== null ? `, ${LEDGER_LOWEST}: ${formatCents(d.low, ledger.currency)}` : ''}`}>
-              {ledger.isCard ? LEDGER_OWED_START_SHORT : LEDGER_START_SHORT} {formatCents(ledger.isCard ? -d.start : d.start, ledger.currency)}
-              {d.low !== null ? <T variant="caption" color={d.low < 0 ? 'negative' : 'textTertiary'} testID="tl-day-low">{` · ${LEDGER_LOWEST_SHORT} ${formatCents(d.low, ledger.currency)}`}</T> : null}
-            </T>
-            {scopeId === 'cash' && d.date === today && (
-              <View testID="tl-recorded-note" style={{ marginBottom: 4, gap: 2 }}>
-                <T variant="caption" color="textSecondary">{LEDGER_START_INCLUDES_RECORDED}{forecast.pendingCredits.length > 0 ? ` ${LEDGER_PENDING_IN_LATER}` : ''}</T>
-                <LinkButton title={LEDGER_VIEW_TRANSACTIONS} onPress={() => router.push('/transactions')} testID="tl-recorded-link" />
-              </View>
-            )}
-            {d.rows.map((e) => {
-              // a row with no schedule behind it (e.g. an overdrawn balance) has no status, as before
-              const status = e.excluded ? null : e.planned ? OCCURRENCE_STATUS_LABEL.scheduled_tx : e.occ ? (e.isIncome ? INCOME_STATUS_LABEL : OCCURRENCE_STATUS_LABEL)[e.occ.status] : null;
-              const statusKey = e.planned || !e.occ ? 'scheduled_tx' : e.occ.status;
-              const tone = e.excluded || statusKey === 'estimated' || statusKey === 'unknown' || (statusKey === 'overdue' && e.isIncome) ? 'warning' : statusKey === 'overdue' ? 'negative' : statusKey === 'scheduled_tx' ? 'accent' : 'textTertiary';
-              return (
-                <Pressable key={e.key} disabled={!e.occ} onPress={() => e.occ && occActions(e.occ, e.isIncome)} accessibilityRole={e.occ ? 'button' : undefined} accessibilityHint={e.occ ? tr('Opens actions for this item', 'Abre las acciones de este elemento') : undefined} testID="tl-item"
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
-                  <View style={{ flex: 1, gap: 1 }}>
-                    <T numberOfLines={2}>{e.label}</T>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                      {e.excluded ? <T variant="caption" color="warning">{e.excluded === 'unknown_amount' ? tr('Amount unknown', 'Monto desconocido') : tr('Not counted', 'No se cuenta')}</T>
-                        : status ? <T variant="caption" color={tone} testID="tl-status" accessibilityLabel={`${status}: ${STATUS_HELP[statusKey](e.isIncome)}`}>{status}</T> : null}
-                      {e.earlier ? <T variant="caption" color="textTertiary" testID="covered-earlier">{FULL_BALANCE_COVERED}</T> : null}
-                      {e.covered ? <View testID="covered-badge"><Badge label={LEDGER_COVER_BADGE(formatCents(e.covered, e.currency), e.overdrawn)} tone="warn" /></View> : null}
-                    </View>
-                  </View>
-                  {e.excluded || e.infoOnly ? <T color="textTertiary">{tr('Not counted', 'No se cuenta')}</T> : <Money cents={e.cents} currency={e.currency} sign="always" color={e.cents > 0 ? 'positive' : 'textSecondary'} />}
-                  {e.occ ? <MoreHorizontal size={18} color={c.textTertiary} /> : <View style={{ width: 18 }} />}
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+        {(phone ? scheduleDays.slice(0, PLAN_DAYS_FIRST) : scheduleDays).map(dayRow)}
+        {phone && <Unfold open={allDays}>{() => scheduleDays.slice(PLAN_DAYS_FIRST).map(dayRow)}</Unfold>}
         {phone && scheduleDays.length > PLAN_DAYS_FIRST && <More open={allDays} label={PLAN_FOLD.days(scheduleDays.length - PLAN_DAYS_FIRST, formatShortDate(windowEnd))} onPress={() => setAllDays((v) => !v)} testID="tl-more" />}
       </Card>
       {phone && paydaysCard}
@@ -359,9 +369,9 @@ export default function Planning() {
           onPress={() => setPaidOpen((v) => !v)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
           <View style={{ flex: 1 }}><SectionTitle>{PAID_TITLE}</SectionTitle></View>
           <T variant="footnote" color="textSecondary" testID="paid-count">{paid.entries.length === 0 ? tr('None yet', 'Ninguno aún') : tr(`${paid.entries.length} item${paid.entries.length === 1 ? '' : 's'}`, `${paid.entries.length} ${paid.entries.length === 1 ? 'elemento' : 'elementos'}`)}</T>
-          {paidOpen ? <ChevronUp size={18} color={c.textTertiary} /> : <ChevronDown size={18} color={c.textTertiary} />}
+          <FoldArrow open={paidOpen} color={c.textTertiary} />
         </Pressable>
-        {paidOpen && (paid.entries.length === 0 ? (
+        <Unfold open={paidOpen}>{() => (paid.entries.length === 0 ? (
           <T color="textSecondary" testID="paid-empty" style={{ marginTop: 8 }}>{PAID_EMPTY(paidMonth)}</T>
         ) : (
           <View testID="paid-history" style={{ marginTop: 4 }}>
@@ -388,7 +398,7 @@ export default function Planning() {
               );
             })}
           </View>
-        ))}
+        ))}</Unfold>
       </Card>
       {section({ title: tr('Income', 'Ingresos'), kinds: ['income'], addKind: 'income' })}
       {!phone && paydaysCard}

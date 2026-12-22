@@ -9,6 +9,7 @@ import { Field } from '../ui/Field';
 import { Money } from '../ui/Money';
 import { RecoveryKeyStep } from './RecoveryKey';
 import { Spinner } from '../ui/Spinner';
+import { Unfold } from '../ui/Unfold';
 
 type Freq = 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'none';
 const FREQS = (): { value: Freq; label: string }[] => [
@@ -169,7 +170,7 @@ export function Onboarding() {
             </Field>
             {/* Phase 4B.1: the full explanation on request (a disclosure; the text itself is unchanged) */}
             <button type="button" className="btn-link" aria-expanded={balanceMore} aria-controls="balance-more" data-testid="balance-more-toggle" onClick={() => setBalanceMore((v) => !v)}>{BALANCE_ENTRY_MORE}</button>
-            {balanceMore && <p className="hint" id="balance-more" data-testid="balance-more">{BALANCE_ENTRY_HINT}</p>}
+            <Unfold open={balanceMore}><p className="hint" id="balance-more" data-testid="balance-more">{BALANCE_ENTRY_HINT}</p></Unfold>
           </>
         )}
         {step === 1 && (

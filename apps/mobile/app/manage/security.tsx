@@ -10,6 +10,7 @@ import { Field, Input } from '../../src/ui/Field';
 import { SubScreen } from '../../src/ui/SubScreen';
 import { T } from '../../src/ui/Text';
 import { fontSize, useTheme } from '../../src/ui/theme';
+import { Unfold } from '../../src/ui/Unfold';
 import { useToast } from '../../src/ui/Toast';
 
 export default function Security() {
@@ -138,9 +139,8 @@ function RecoveryReset() {
   return (
     <Card title={RECOVERY_RESET_UI.rowTitle}>
       <T color="textSecondary">{RECOVERY_RESET_UI.rowHint}</T>
-      {!open ? (
-        <View style={{ marginTop: 12 }}><Button title={RECOVERY_RESET_UI.action} small onPress={() => setOpen(true)} testID="recovery-reset-open" /></View>
-      ) : (
+      {!open && <View style={{ marginTop: 12 }}><Button title={RECOVERY_RESET_UI.action} small onPress={() => setOpen(true)} testID="recovery-reset-open" /></View>}
+      <Unfold open={open}>{() => (
         <View style={{ gap: 14, marginTop: 12 }}>
           <T>{RECOVERY_RESET_UI.intro}</T>
           {formError && <T color="negative" accessibilityRole="alert" testID="recovery-reset-error">{formError}</T>}
@@ -152,7 +152,7 @@ function RecoveryReset() {
             <Button title={tr('Cancel', 'Cancelar')} kind="ghost" onPress={() => { clear(); setOpen(false); }} />
           </View>
         </View>
-      )}
+      )}</Unfold>
     </Card>
   );
 }

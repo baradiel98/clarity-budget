@@ -3,6 +3,7 @@ import { LOW_CARD, LOW_SCHEDULED_SOURCE, LOW_NO_DROP, LOW_NOTHING, LOW_TITLE, ty
 import { formatWeekdayDate, LEDGER_DAY_LABEL, tr } from '@clarity/shared';
 import { useMemo, useState } from 'react';
 import { useUi } from '../state/ui';
+import { Unfold } from '../ui/Unfold';
 
 /**
  * Phase 6C: what leads to the lowest point of Planning's forecast, for the scope Planning shows. Every figure is the daily
@@ -32,7 +33,7 @@ export function LowPointPanel({ v, scopeName, onDayDetails, fold = false }: { v:
           ) : <>{LOW_TITLE} <span className="muted t-footnote">· {scopeName}</span></>}
         </h3>
       </div>
-      {!open ? null : v.state !== 'ready' ? (
+      <Unfold open={open}>{() => v.state !== 'ready' ? (
         <p className="t-callout muted" data-testid="low-point-empty">{v.state === 'card' ? LOW_CARD : v.state === 'nothing_scheduled' ? LOW_NOTHING(v.throughText, v.startText) : LOW_NO_DROP(v.throughText, v.startText)}</p>
       ) : (
         <div id="lp-body" className="low-point-body">
@@ -69,7 +70,7 @@ export function LowPointPanel({ v, scopeName, onDayDetails, fold = false }: { v:
           </details>
           {v.notes.map((n) => <p key={n} className="hint" data-testid="low-point-note">{n}</p>)}
         </div>
-      )}
+      )}</Unfold>
     </section>
   );
 }

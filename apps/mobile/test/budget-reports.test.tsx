@@ -237,3 +237,13 @@ describe('Reports', () => {
     expect(content(ui.getByTestId('report-net'))).toBe('+$1,765.00');
   });
 });
+
+it('Phase 31: opening a budget to change it leaves the tiles in place (they used to be rebuilt, so every tile filled again)', async () => {
+  const ui = await render(<BudgetScreen />);
+  const tiles = () => ui.getAllByRole('button').filter((b) => /^budget-cat_/.test(b.props.testID ?? ''));
+  const before = tiles();
+  expect(before.length).toBeGreaterThan(1);
+  await press(before[0]!);
+  expect(tiles()[0]!.props.accessibilityState.expanded).toBe(true);
+  tiles().forEach((t, i) => expect(t === before[i]).toBe(true));
+});

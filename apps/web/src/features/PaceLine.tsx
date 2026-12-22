@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { budgetPace, PACE_UI, paceHeadline, safeToSpendPerDay, weeklySpending, weeklyWords } from '@clarity/data';
 import type { Dashboard } from '@clarity/engine';
 import { useData, useSession } from '../state/session';
+import { WeekCard } from './WeekCard';
 import { WeeklyBars } from '../ui/WeeklyBars';
 
 /** Phase 30 (owner-approved): this month's pace in one sentence; it opens into spending by week. Nothing without a budget. */
@@ -31,7 +32,7 @@ export function PaceLine({ sts }: { sts: Dashboard['safeToSpend'] }) {
       <Collapsible.Content>
         <div className="pl-body">
           {against && <p className="pl-against">{against}</p>}
-          <WeeklyBars w={weeks} currency={cur} today={today} />
+          <WeeklyBars w={weeks} currency={cur} today={today} detail={(week) => <WeekCard week={week} />} />
           {h.perDayCents !== null && cash < h.perDayCents && <p className="pl-cash">{PACE_UI.cashLess(cash, cur)}</p>}
           <p className="hint" style={{ margin: 0 }}>{PACE_UI.counts}</p>
         </div>

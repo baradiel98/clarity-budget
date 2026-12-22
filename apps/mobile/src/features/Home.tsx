@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks } from 'lucide-react-native';
+import { AlertTriangle, Check, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -17,6 +17,7 @@ import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
 import { SunArc } from '../ui/SunArc';
 import { HEADLINE, useTheme } from '../ui/theme';
+import { FoldArrow, Unfold } from '../ui/Unfold';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
@@ -64,6 +65,27 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const short = sts.cents < 0;
   const perDay = safeToSpendPerDay(sts, today);
+
+  const upcomingRow = ({ item: u, leavesCents }: (typeof rows)[number], i: number) => {
+    const can = !!u.occurrence && u.status !== 'skipped';
+    return (
+      <Pressable key={u.id} testID="upcoming-row" accessibilityRole={can ? 'button' : undefined} accessibilityLabel={`${upcomingSpoken(u, cur)}${leavesCents === null ? '' : ` ${HOME_UI.leaves} ${formatCents(leavesCents, cur)}.`}`} disabled={!can}
+        onPress={() => actions.add({ occurrenceRef: { recurringId: u.occurrence!.recurringId, originalDate: u.occurrence!.originalDate }, occurrenceName: u.label, ...(u.occurrence!.amountCents ? { amountCents: u.occurrence!.amountCents } : {}) })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 8, borderTopWidth: i === 0 && pastDue.count === 0 ? 0 : 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
+        <DayBlock date={u.date} />
+        <View style={{ flex: 1 }}>
+          <T style={{ fontFamily: 'Inter_600SemiBold' }}>{u.label}</T>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+            <UpcomingAmount u={u} cur={cur} small />
+            {u.status !== 'expected' && <StatusBadge u={u} plain />}
+          </View>
+          {!u.affectsCash && <T variant="caption" color="textSecondary">{tr('Charged to a card, not from cash', 'Se carga a una tarjeta, no sale del efectivo')}</T>}
+          {u.coveredByEarlierPayment && <T variant="caption" color="textSecondary" testID="covered-earlier">{FULL_BALANCE_COVERED}</T>}
+        </View>
+        {leavesCents !== null && <Money cents={leavesCents} currency={cur} testID="next-up-leaves" color={leavesCents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
+      </Pressable>
+    );
+  };
 
   return (
     <>
@@ -148,32 +170,14 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           <>
             {toCome.length === 0 && <GroupRow first={pastDue.count === 0}><T color="textSecondary" testID="upcoming-none">{tr(`Nothing scheduled through ${formatShortDate(checklist.to)}.`, `Nada programado hasta el ${formatShortDate(checklist.to)}.`)}</T></GroupRow>}
             <View testID="upcoming">
-              {(open.rows ? rows : rows.slice(0, NEXT_UP_PHONE)).map(({ item: u, leavesCents }, i) => {
-                const can = !!u.occurrence && u.status !== 'skipped';
-                return (
-                  <Pressable key={u.id} testID="upcoming-row" accessibilityRole={can ? 'button' : undefined} accessibilityLabel={`${upcomingSpoken(u, cur)}${leavesCents === null ? '' : ` ${HOME_UI.leaves} ${formatCents(leavesCents, cur)}.`}`} disabled={!can}
-                    onPress={() => actions.add({ occurrenceRef: { recurringId: u.occurrence!.recurringId, originalDate: u.occurrence!.originalDate }, occurrenceName: u.label, ...(u.occurrence!.amountCents ? { amountCents: u.occurrence!.amountCents } : {}) })}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 8, borderTopWidth: i === 0 && pastDue.count === 0 ? 0 : 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
-                    <DayBlock date={u.date} />
-                    <View style={{ flex: 1 }}>
-                      <T style={{ fontFamily: 'Inter_600SemiBold' }}>{u.label}</T>
-                      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <UpcomingAmount u={u} cur={cur} small />
-                        {u.status !== 'expected' && <StatusBadge u={u} plain />}
-                      </View>
-                      {!u.affectsCash && <T variant="caption" color="textSecondary">{tr('Charged to a card, not from cash', 'Se carga a una tarjeta, no sale del efectivo')}</T>}
-                      {u.coveredByEarlierPayment && <T variant="caption" color="textSecondary" testID="covered-earlier">{FULL_BALANCE_COVERED}</T>}
-                    </View>
-                    {leavesCents !== null && <Money cents={leavesCents} currency={cur} testID="next-up-leaves" color={leavesCents < 0 ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />}
-                  </Pressable>
-                );
-              })}
+              {rows.slice(0, NEXT_UP_PHONE).map(upcomingRow)}
+              <Unfold open={open.rows}>{() => rows.slice(NEXT_UP_PHONE).map((x, i) => upcomingRow(x, i + NEXT_UP_PHONE))}</Unfold>
             </View>
             {rows.length > NEXT_UP_PHONE && <GroupRow><LinkButton title={open.rows ? HOME_UI.fewer : HOME_UI.more(rows.length - NEXT_UP_PHONE)} onPress={() => toggle('rows')} testID="next-up-more" /></GroupRow>}
             {checklist.done.length > 0 && (
               <>
                 <FoldRow title={tr('Done', 'Listos')} count={checklist.done.length} open={open.done} onPress={() => toggle('done')} testID="checklist-done-toggle" />
-                {open.done && (
+                <Unfold open={open.done}>{() => (
                   <View testID="checklist-done">
                     {checklist.done.map((x) => (
                       <GroupRow key={x.key}>
@@ -188,13 +192,13 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                       </GroupRow>
                     ))}
                   </View>
-                )}
+                )}</Unfold>
               </>
             )}
             {later.shown.length > 0 && (
               <>
                 <FoldRow title={UPCOMING_LATER_TITLE} sub={`${tr('through', 'hasta el')} ${formatShortDate(later.until)}`} open={open.later} onPress={() => toggle('later')} testID="upcoming-later-toggle" />
-                {open.later && (
+                <Unfold open={open.later}>{() => (
                   <View testID="upcoming-later" style={{ paddingBottom: 12, gap: 8, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 10 }}>
                     {later.shown.map((u) => (
                       <View key={u.id} testID="upcoming-later-row" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }} accessible accessibilityLabel={upcomingSpoken(u, cur).replace(/ (Tap to|Toca para) .*$/, '')}>
@@ -208,7 +212,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                       <LinkButton title={tr('See all in Planning', 'Ver todo en Planificación')} onPress={() => actions.open('/planning')} />
                     </View>
                   </View>
-                )}
+                )}</Unfold>
               </>
             )}
             {toCome.length > 0 && (
@@ -219,7 +223,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             {statuses.length > 0 && (
               <>
                 <FoldRow title={tr('What do these labels mean?', '¿Qué significan estas etiquetas?')} open={open.help} onPress={() => toggle('help')} accent />
-                {open.help && (
+                <Unfold open={open.help}>{() => (
                   <View testID="status-help" style={{ gap: 8, paddingBottom: 12 }}>
                     {statuses.map((u) => (
                       <View key={`${u.status}:${u.isIncome}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
@@ -228,7 +232,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
                       </View>
                     ))}
                   </View>
-                )}
+                )}</Unfold>
               </>
             )}
           </>
@@ -238,7 +242,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       {/* 4. Budgets: what is left of each. The pace chart and categories without a budget are on Budget */}
       <Group testID="home-budget" title={!budget.anyBudget ? tr('Budgets', 'Presupuestos') : budget.summary.remainingCents < 0 ? HOME_UI.overInBudgets(formatCents(-budget.summary.remainingCents, cur)) : HOME_UI.leftInBudgets(formatCents(budget.summary.remainingCents, cur))}
         right={budget.anyBudget ? <T variant="footnote" color="textSecondary" num>{HOME_UI.ofTotal(formatCents(budget.summary.budgetedCents, cur))}</T> : <LinkButton title={tr('Set budgets', 'Definir presupuestos')} onPress={() => actions.open('/budget')} />}>
-        <PaceLine data={data} today={today} sts={sts} />
+        <PaceLine data={data} today={today} sts={sts} onOpen={(editId) => actions.add({ editId })} />
         {budget.anyBudget ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, paddingVertical: 18, marginHorizontal: -8 }}>{budgeted.map((r) => {
           const pct = r.over ? 100 : r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
           const left = Math.abs(r.remainingCents ?? 0);
@@ -279,7 +283,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         ))}
         {/* The other balances and their explanations: one tap away, on Home only */}
         <FoldRow title={HOME_UI.details} line={HOME_UI.detailsSub} open={open.details} onPress={() => toggle('details')} testID="balance-details-toggle" />
-        {open.details && (
+        <Unfold open={open.details}>{() => (
         <View testID="accounts-card">
         <FigRow label={TERMS.recordedBalance} onWhy={() => actions.explain(d.recordedBalanceExplanation)}
           sub={<T variant="footnote" color="textSecondary" testID="recorded-balance-sub">{d.balances.cardOwedCents > 0 ? `${tr('Across spendable accounts', 'En tus cuentas para gastar')} · ${formatCents(d.balances.cardOwedCents, cur)} ${TERMS.cardOwed.toLowerCase()}` : tr('Across spendable accounts', 'En tus cuentas para gastar')}</T>}
@@ -312,7 +316,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         <T variant="footnote" color="textSecondary" style={{ paddingTop: 8 }}>{BANK_TODAY_UI.note}</T>
         <View style={{ alignItems: 'flex-start' }}><LinkButton title={tr('Edit accounts', 'Editar cuentas')} onPress={() => actions.open('/manage/accounts')} /></View>
         </View>
-        )}
+        )}</Unfold>
       </Group>
 
       {/* 6. Insights */}
@@ -354,7 +358,7 @@ function FoldRow({ title, line, count, sub, right, open, onPress, testID, accent
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
       <T color={accent ? 'accent' : 'text'} style={{ flex: 1 }}>{title}{count !== undefined && <T color="textSecondary"> · {count}</T>}{sub ? <T variant="footnote" color="textSecondary">{` · ${sub}`}</T> : null}{line ? <T variant="footnote" color="textSecondary">{`\n${line}`}</T> : null}</T>
       {right}
-      <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><ChevronDown size={18} color={c.iconMuted} /></View>
+      <FoldArrow open={open} color={c.iconMuted} />
     </Pressable>
   );
 }

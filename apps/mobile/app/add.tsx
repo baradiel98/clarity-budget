@@ -24,6 +24,7 @@ import { Segmented } from '../src/ui/Segmented';
 import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { FONT, radius, useTheme } from '../src/ui/theme';
+import { Arrive } from '../src/ui/Unfold';
 import { useToast } from '../src/ui/Toast';
 
 type Kind = TxInput['kind'];
@@ -342,10 +343,10 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
         {src?.splits?.length ? <T variant="footnote" color="textSecondary">{tr(`This transaction is split across ${src.splits.length} categories. Its split stays as is; change the split on the web app. If you change the amount, the parts must still add up.`, `Este movimiento está dividido en ${src.splits.length} categorías. La división se mantiene; cámbiala en la app web. Si cambias el monto, las partes deben seguir sumando el total.`)}</T> : null}
         {date > today && <T variant="footnote" color="textSecondary">{tr(`Dated in the future: shown as planned until ${formatShortDate(date)}.`, `Con fecha futura: se muestra como planeado hasta el ${formatShortDate(date)}.`)}</T>}
         {more ? (
-          <View style={{ gap: 12 }}>
+          <Arrive style={{ gap: 12 }}>
             <Field label={tr('Notes', 'Notas')}><Input value={notes} onChangeText={setNotes} multiline style={{ minHeight: 72, paddingTop: 12 }} /></Field>
             {kind !== 'transfer' && <Check label={tr('Pending (not yet cleared)', 'Pendiente (aún no procesado)')} value={pending} onChange={setPending} />}
-          </View>
+          </Arrive>
         ) : (
           kind !== 'transfer' && <LinkButton title={tr('Notes or pending', 'Notas o pendiente')} onPress={openMore} />
         )}

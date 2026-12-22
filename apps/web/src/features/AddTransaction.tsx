@@ -15,6 +15,7 @@ import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 import { Spinner } from '../ui/Spinner';
 import { MerchantHistory } from '../ui/MerchantHistory';
+import { Unfold } from '../ui/Unfold';
 
 type Kind = TxInput['kind'];
 export const KINDS = (): { value: Kind; label: string }[] => [
@@ -469,9 +470,8 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
 
         {kind !== 'transfer' && (
           <div>
-            {!more ? (
-              <button type="button" className="btn-link" onClick={() => setMore(true)}>{tr('Notes, split or pending', 'Notas, dividir o pendiente')}</button>
-            ) : (
+            {!more && <button type="button" className="btn-link" onClick={() => setMore(true)}>{tr('Notes, split or pending', 'Notas, dividir o pendiente')}</button>}
+            <Unfold open={more}>{() => (
               <div className="stack">
                 <Field label={tr('Notes', 'Notas')}>{(id) => <textarea id={id} className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />}</Field>
                 <label className="check"><input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} /> {tr('Pending (not yet cleared by the bank)', 'Pendiente (el banco aún no lo procesa)')}</label>
@@ -492,7 +492,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
                   {errors.splits && <div className="error-text">{errors.splits}</div>}
                 </div>
               </div>
-            )}
+            )}</Unfold>
           </div>
         )}
         <FormChanges sync={sync} />

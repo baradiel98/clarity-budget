@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, View, type AppStateStatus } from 'react-native';
 import * as ExpoCrypto from 'expo-crypto';
-import { buildDemoWorkspace, CommandError, localizeWorkspace, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation } from '@clarity/data';
+import { buildDemoWorkspace, CommandError, localizeWorkspace, markFreshOps, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation } from '@clarity/data';
 import { localISODate, TABLES, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 import { biometricSupport, disableBiometric, enableBiometric, isBiometricEnabled, readBiometricKey, type BiometricSupport } from '../platform/biometrics';
 import { provider } from '../platform/crypto';
@@ -350,7 +350,9 @@ export function useRun() {
         // Phase 12B: worked out when its turn to save comes, from the data as it is then (WorkspaceStore.apply)
         await store.apply(() => {
           const r = fn(store.ctx(Date.now(), today));
-          return Array.isArray(r) ? r : r.ops;
+          const ops = Array.isArray(r) ? r : r.ops;
+          markFreshOps(ops);
+          return ops;
         }, opts);
         return { ok: true };
       } catch (e) {

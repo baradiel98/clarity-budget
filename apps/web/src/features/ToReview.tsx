@@ -1,4 +1,5 @@
 import { CheckCheck, ChevronLeft, ListChecks } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { buildToReview, confirmCategories, TO_REVIEW_PAGE, TO_REVIEW_UI, type ToReviewItem } from '@clarity/data';
 import { formatShortDate, TERMS, tr } from '@clarity/shared';
@@ -10,6 +11,7 @@ import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
+import { LeavingItem } from '../ui/Unfold';
 import { CategorySelect } from './AddTransaction';
 
 /**
@@ -54,7 +56,7 @@ export function ToReview() {
     });
     // the row is gone: keep the keyboard where it was (the next row's Confirm), or on the title when none is left
     requestAnimationFrame(() => {
-      const btns = listRef.current?.querySelectorAll<HTMLElement>('[data-confirm]');
+      const btns = listRef.current?.querySelectorAll<HTMLElement>('.rv-row:not([inert]) [data-confirm]');
       (btns?.length ? btns[Math.min(at, btns.length - 1)]! : headRef.current)?.focus();
     });
   };
@@ -67,7 +69,7 @@ export function ToReview() {
     const name = tx.merchant;
     const label = catId === null ? TO_REVIEW_UI.leave : TO_REVIEW_UI.confirm;
     return (
-      <li key={tx.id} className="rv-row" data-testid="review-row">
+      <LeavingItem key={tx.id} className="rv-row" testId="review-row">
         <span className={`cat-icon sm cc ${tx.amountCents > 0 ? 'inflow' : ''}`} style={color ? ({ '--cc': color } as CSSProperties) : undefined} aria-hidden><CategoryIcon name={catId ? cats.get(catId)?.icon : undefined} size={15} /></span>
         <div className="rv-what">
           <button className="btn-link rv-name" onClick={() => ui.openAdd({ editId: tx.id })}>{name}</button>
@@ -82,7 +84,7 @@ export function ToReview() {
         </div>
         <button className={`btn ${catId === null ? 'btn-ghost' : 'btn-secondary'} rv-ok`} data-confirm disabled={busy} aria-label={`${label}: ${name}`} onClick={() => void confirm([x])}>{label}</button>
         </div>
-      </li>
+      </LeavingItem>
     );
   };
 
@@ -109,7 +111,7 @@ export function ToReview() {
                   ? <button className="btn btn-secondary btn-sm" disabled={busy} data-testid="review-confirm-all" onClick={() => void confirm(ready)}><CheckCheck size={16} aria-hidden /> {ready.length === total ? TO_REVIEW_UI.confirmAll(total) : TO_REVIEW_UI.confirmShown(ready.length)}</button>
                   : <span className="faint num">{total}</span>}
               </div>
-              <ul className="card flush rv-list">{items.map(row)}</ul>
+              <ul className="card flush rv-list"><AnimatePresence>{items.map(row)}</AnimatePresence></ul>
             </section>
           ))}
           {hidden > 0 && <div className="row" style={{ justifyContent: 'center' }}><button className="btn btn-secondary btn-sm" onClick={() => setLimit(limit + TO_REVIEW_PAGE)}>{TO_REVIEW_UI.more(Math.min(TO_REVIEW_PAGE, hidden))}</button></div>}

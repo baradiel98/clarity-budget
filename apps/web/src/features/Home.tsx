@@ -15,6 +15,7 @@ import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
 import { SunArc } from '../ui/SunArc';
+import { Unfold } from '../ui/Unfold';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -159,7 +160,7 @@ export function Home() {
             ) : (
               <>
                 {rows.length === 0 && <p className="g11-pad t-callout muted" data-testid="upcoming-none">{tr(`Nothing scheduled through ${formatShortDate(checklist.to)}.`, `Nada programado hasta el ${formatShortDate(checklist.to)}.`)}</p>}
-                <div data-testid="upcoming">{(allRows ? rows : rows.slice(0, limit)).map(nextRow)}</div>
+                <div data-testid="upcoming">{rows.slice(0, limit).map(nextRow)}<Unfold open={allRows}>{() => rows.slice(limit).map(nextRow)}</Unfold></div>
                 {rows.length > limit && <button className="g11-row g11-link" data-testid="next-up-more" aria-expanded={allRows} onClick={() => setAllRows((v) => !v)}>{allRows ? HOME_UI.fewer : HOME_UI.more(rows.length - limit)}</button>}
                 {doneCount > 0 && (
                   <>

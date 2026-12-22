@@ -21,6 +21,7 @@ import { Segmented } from '../src/ui/Segmented';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
+import { Unfold } from '../src/ui/Unfold';
 import { useToast } from '../src/ui/Toast';
 import { Chip } from './add';
 
@@ -268,7 +269,7 @@ export default function ImportScreen() {
                 )}
                 {/* Phase 4A.5.18: a row confirmed as a returned card payment has no type or category to choose */}
                 {returnOf(r) ? <T variant="caption" color="textSecondary" testID={`return-kind-${r.rowNumber}`} style={{ marginLeft: 32, marginTop: 4 }}>{RETURN_ROW_BADGE}: {returnOf(r)}</T> : <Pressable onPress={() => setRow(i, { expanded: !r.expanded })} accessibilityRole="button" style={{ marginLeft: 32, marginTop: 4 }}><T variant="caption" color="accent">{r.expanded ? tr('Done', 'Listo') : tr('Change type or category', 'Cambiar tipo o categoría')}</T></Pressable>}
-                {r.expanded && !returnOf(r) && (
+                <Unfold open={r.expanded && !returnOf(r)}>{() => (
                   <View style={{ marginLeft: 32, marginTop: 8, gap: 8 }}>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                       {(r.amountCents < 0 ? (['expense', 'transfer'] as const) : (['income', 'refund', 'transfer'] as const)).map((k) => <Chip key={k} label={kindWord(k)} on={r.editKind === k} onPress={() => setRow(i, { editKind: k })} />)}
@@ -283,7 +284,7 @@ export default function ImportScreen() {
                       </ScrollView>
                     )}
                   </View>
-                )}
+                )}</Unfold>
               </View>
             ))}
           </Card>

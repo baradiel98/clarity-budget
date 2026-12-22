@@ -23,6 +23,7 @@ import { Segmented } from '../ui/Segmented';
 import { Ground } from '../ui/Sky';
 import { T } from '../ui/Text';
 import { FONT, mixHex, useTheme } from '../ui/theme';
+import { Arrive } from '../ui/Unfold';
 import { useToast } from '../ui/Toast';
 import { Check } from './Welcome';
 
@@ -132,12 +133,12 @@ export function QuickAdd({ onMore }: { onMore: (p: AddPrefill) => void }) {
           {pill('notes', NotebookPen, notes.trim() || QUICK_ADD_UI.addNote, tr('Notes', 'Notas'))}
         </View>
         {open === 'account' && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Arrive style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {data.accounts.filter((a) => !a.archived).map((a) => <Chip key={a.id} label={a.name} on={a.id === v.accountId} onPress={() => { setAccount(a.id); setOpen(null); }} />)}
-          </View>
+          </Arrive>
         )}
-        {open === 'date' && <DateField label={tr('Date', 'Fecha')} value={date} onChange={setDate} startOpen />}
-        {open === 'notes' && <Input autoFocus value={notes} onChangeText={setNotes} accessibilityLabel={tr('Notes', 'Notas')} returnKeyType="done" />}
+        {open === 'date' && <Arrive><DateField label={tr('Date', 'Fecha')} value={date} onChange={setDate} startOpen /></Arrive>}
+        {open === 'notes' && <Arrive><Input autoFocus value={notes} onChangeText={setNotes} accessibilityLabel={tr('Notes', 'Notas')} returnKeyType="done" /></Arrive>}
         {v.occurrence && <Check label={QUICK_ADD_UI.bill(v.occurrence.name, v.occurrence.date)} value={v.linked} onChange={setLink} />}
         {v.history && <T variant="footnote" color="textSecondary">{QUICK_ADD_UI.history(v.accountName)}</T>}
         {asking && <T color="warning" accessibilityRole="alert">{QUICK_ADD_UI.duplicate}</T>}

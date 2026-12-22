@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ChevronDown, ChevronRight, Info, RotateCcw } from 'lucide-react-native';
+import { Info, RotateCcw } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Pressable, Text, TextInput, View } from 'react-native';
 import {
@@ -16,6 +16,7 @@ import { Field, Input } from '../src/ui/Field';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { FONT, font, useTheme } from '../src/ui/theme';
+import { FoldArrow, Unfold } from '../src/ui/Unfold';
 
 /**
  * Phase 7C: Ask Clarity on mobile. Answers come only from packages/ask (validated there) and are shown with the same
@@ -234,11 +235,10 @@ function AnswerBody({ r, stale }: { r: AnswerResponse; stale: boolean }) {
 
 function Disclosure({ title, open, onToggle, testID }: { title: string; open: boolean; onToggle: () => void; testID: string }) {
   const { c } = useTheme();
-  const Icon = open ? ChevronDown : ChevronRight;
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} hitSlop={6}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6 }}>
-      <Icon size={16} color={c.textSecondary} />
+      <FoldArrow open={open} color={c.textSecondary} size={16} />
       <T variant="footnote" color="textSecondary" style={{ fontFamily: FONT.semibold }}>{title}</T>
     </Pressable>
   );
@@ -250,7 +250,7 @@ function Figures({ facts, stale }: { facts: readonly Fact[]; stale: boolean }) {
   return (
     <View>
       <Disclosure title={ASK_UI.figures(facts.length)} open={open} onToggle={() => setOpen((o) => !o)} testID="ask-figures" />
-      {open && facts.map((f) => (
+      <Unfold open={open}>{() => facts.map((f) => (
         <View key={f.id} testID="ask-fact" accessible accessibilityLabel={`${f.label}: ${formatCents(f.cents, f.currency)} ${f.currency}, ${BASIS_LABEL[f.basis]}${f.date ? `, ${formatShortDate(f.date)}` : ''}`}
           style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border, gap: 4 }}>
           <T variant="footnote">{f.label}</T>
@@ -261,7 +261,7 @@ function Figures({ facts, stale }: { facts: readonly Fact[]; stale: boolean }) {
             <T variant="caption" color="textTertiary" style={{ marginLeft: 'auto' }} testID="ask-fact-date">{f.date ? formatShortDate(f.date) : tr('No date', 'Sin fecha')}</T>
           </View>
         </View>
-      ))}
+      ))}</Unfold>
     </View>
   );
 }
@@ -276,7 +276,7 @@ function Records({ evidence, asOfToday }: { evidence: readonly Evidence[]; asOfT
   return (
     <View>
       <Disclosure title={ASK_UI.records(rows.length)} open={open} onToggle={() => setOpen((o) => !o)} testID="ask-records" />
-      {open && (
+      <Unfold open={open}>{() => (
         <View testID="ask-record-list">
           {rows.slice(0, RECORDS_SHOWN).map((x) => (
             <View key={x.key} testID="ask-record" accessible style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border }}>
@@ -289,7 +289,7 @@ function Records({ evidence, asOfToday }: { evidence: readonly Evidence[]; asOfT
           ))}
           {rows.length > RECORDS_SHOWN && <T variant="caption" color="textTertiary">{tr(`And ${rows.length - RECORDS_SHOWN} more.`, `Y ${rows.length - RECORDS_SHOWN} más.`)}</T>}
         </View>
-      )}
+      )}</Unfold>
     </View>
   );
 }

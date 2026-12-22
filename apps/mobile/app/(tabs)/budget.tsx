@@ -22,7 +22,8 @@ import { Screen } from '../../src/ui/Screen';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
 import { SpendingRing } from '../../src/ui/Charts';
 import { T } from '../../src/ui/Text';
-import { FONT, HEADLINE, useTheme } from '../../src/ui/theme';
+import { FONT, HEADLINE, space, useTheme } from '../../src/ui/theme';
+import { Arrive, Unfold } from '../../src/ui/Unfold';
 import { AmountNote } from '../../src/ui/AmountNote';
 import { PaceChart, PaceLegend } from '../../src/ui/PaceChart';
 
@@ -41,6 +42,7 @@ export default function BudgetScreen() {
   const cur = data.settings.baseCurrency;
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
+  const [from, setFrom] = useState(0); // Phase 31 (as the web): a month comes in from the side it is on
   const [editing, setEditing] = useState<string | null>(null);
   const [showIdle, setShowIdle] = useState(false);
   const v = useMemo(() => buildBudgetView(data, today, month), [data, today, month]);
@@ -64,19 +66,20 @@ export default function BudgetScreen() {
   const rows = (list: BudgetRow[]) => list.map((r, i) => (
     <View key={r.categoryId}>
       {i > 0 && <View style={{ height: 1, backgroundColor: c.border, marginVertical: 8 }} />}
-      <Row r={r} />
-      {editing === r.categoryId && <BudgetEditor row={r} onDone={() => setEditing(null)} />}
+      {row(r)}
+      <Unfold open={editing === r.categoryId}>{() => <BudgetEditor row={r} onDone={() => setEditing(null)} />}</Unfold>
     </View>
   ));
 
   return (
     <Screen title={BUDGET_UI.title}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -8 }} accessibilityRole="toolbar" accessibilityLabel={tr('Month', 'Mes')}>
-        <NavButton label={tr('Previous month', 'Mes anterior')} onPress={() => { setEditing(null); setMonth(shiftMonth(month, -1)); }} testID="budget-prev"><ChevronLeft size={22} color={c.accent} /></NavButton>
+        <NavButton label={tr('Previous month', 'Mes anterior')} onPress={() => { setEditing(null); setFrom(-18); setMonth(shiftMonth(month, -1)); }} testID="budget-prev"><ChevronLeft size={22} color={c.accent} /></NavButton>
         <T variant="headline" accessibilityLiveRegion="polite" testID="budget-month">{formatMonthYear(v.from)}</T>
-        <NavButton label={tr('Next month', 'Mes siguiente')} disabled={month >= thisMonth} onPress={() => { setEditing(null); setMonth(shiftMonth(month, 1)); }} testID="budget-next"><ChevronRight size={22} color={month >= thisMonth ? c.textTertiary : c.accent} /></NavButton>
+        <NavButton label={tr('Next month', 'Mes siguiente')} disabled={month >= thisMonth} onPress={() => { setEditing(null); setFrom(18); setMonth(shiftMonth(month, 1)); }} testID="budget-next"><ChevronRight size={22} color={month >= thisMonth ? c.textTertiary : c.accent} /></NavButton>
       </View>
 
+      <Arrive key={month} from={from} sideways style={{ gap: space.xl }}>
       {v.currencyNote && <Note testID="currency-note">{v.currencyNote}</Note>}
 
       {/* Phase 23 (direction A): a plain headline on the page (the blue card is Home's alone): what is left, what was spent
@@ -118,8 +121,8 @@ export default function BudgetScreen() {
           <View style={{ gap: 10 }}>
             {tileRows(budgeted).map((row) => (
               <View key={row[0]!.r.categoryId} style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', gap: 10 }}>{row.map(({ r, i }) => <Tile key={r.categoryId} r={r} i={i} />)}</View>
-                {row.map(({ r }) => editing === r.categoryId && <View key={r.categoryId} style={[box, { padding: 16, paddingTop: 6 }]}><BudgetEditor row={r} onDone={() => setEditing(null)} /></View>)}
+                <View style={{ flexDirection: 'row', gap: 10 }}>{row.map(({ r, i }) => tile(r, i))}</View>
+                {row.map(({ r }) => <Unfold key={r.categoryId} open={editing === r.categoryId} gap={10}>{() => <View style={[box, { padding: 16, paddingTop: 6 }]}><BudgetEditor row={r} onDone={() => setEditing(null)} /></View>}</Unfold>)}
               </View>
             ))}
           </View>
@@ -144,7 +147,7 @@ export default function BudgetScreen() {
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: showIdle }} onPress={() => setShowIdle((x) => !x)} testID="budget-idle" style={{ minHeight: 44, justifyContent: 'center', marginTop: 6 }}>
                 <T color="accent" style={{ fontFamily: FONT.semibold }}>{tr(`${showIdle ? 'Hide' : 'Show'} ${idle.length} categor${idle.length === 1 ? 'y' : 'ies'} with no spending`, `${showIdle ? 'Ocultar' : 'Mostrar'} ${idle.length} ${idle.length === 1 ? 'categoría' : 'categorías'} sin gastos`)}</T>
               </Pressable>
-              {showIdle && rows(idle)}
+              <Unfold open={showIdle}>{() => rows(idle)}</Unfold>
             </>
           )}
         </Card>
@@ -170,16 +173,18 @@ export default function BudgetScreen() {
           ) : <T color="textSecondary">{ringTab === 'planned' ? tr('No budgets set yet.', 'Aún no hay presupuestos.') : tr('Nothing left in any budget this month.', 'No queda nada en ningún presupuesto este mes.')}</T>}
         </Card>
       )}
+      </Arrive>
     </Screen>
   );
 
   /** Phase 27 (owner: "Daybreak with liquid budget tiles"): a budget as a glass tile that fills as it is spent. Tap to change it. */
-  function Tile({ r, i }: { r: BudgetRow; i: number }) {
+  // plain functions, not components: a component declared in here would be a new one at every render, and its liquid would refill
+  function tile(r: BudgetRow, i: number) {
     const pct = budgetRowPct(r);
     const open = editing === r.categoryId;
     const plannedCents = v.plannedByCategory.get(r.categoryId) ?? 0;
     return (
-      <Pressable testID={`budget-${r.categoryId}`} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint={tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
+      <Pressable key={r.categoryId} testID={`budget-${r.categoryId}`} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint={tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
         onPress={() => setEditing(open ? null : r.categoryId)}
         style={({ pressed }) => [box, { flex: 1, minHeight: 168, overflow: 'hidden', paddingHorizontal: narrow ? 12 : 15, paddingTop: 14, paddingBottom: 12, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
         <Liquid index={i} pct={pct} color={r.over ? liquidOver : liquid[i % liquid.length]!} label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)} />
@@ -205,7 +210,7 @@ export default function BudgetScreen() {
   }
 
   /** A category without a budget: what was spent; tap to give it one. */
-  function Row({ r }: { r: BudgetRow }) {
+  function row(r: BudgetRow) {
     const isIdle = r.budgetCents === null && r.spentCents === 0 && !planned(r.categoryId); // Phase 9A: planned-only rows stay visible
     const open = editing === r.categoryId;
     return (

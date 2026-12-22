@@ -106,9 +106,9 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
           {pill('date', <CalendarDays size={15} aria-hidden />, date === today ? tr('Today', 'Hoy') : formatShortDate(date), tr('Date', 'Fecha'))}
           {pill('notes', <NotebookPen size={15} aria-hidden />, notes.trim() ? notes.trim() : QUICK_ADD_UI.addNote, tr('Notes', 'Notas'))}
         </div>
-        {open === 'account' && <select className="select" autoFocus aria-label={tr('Account', 'Cuenta')} value={v.accountId} onChange={(e) => { setAccount(e.target.value); setOpen(null); }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}
-        {open === 'date' && <input className="input" type="date" autoFocus aria-label={tr('Date', 'Fecha')} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}
-        {open === 'notes' && <input className="input" autoFocus aria-label={tr('Notes', 'Notas')} value={notes} onChange={(e) => setNotes(e.target.value)} />}
+        {open === 'account' && <div className="arrive"><select className="select" autoFocus aria-label={tr('Account', 'Cuenta')} value={v.accountId} onChange={(e) => { setAccount(e.target.value); setOpen(null); }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>}
+        {open === 'date' && <div className="arrive"><input className="input" type="date" autoFocus aria-label={tr('Date', 'Fecha')} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>}
+        {open === 'notes' && <div className="arrive"><input className="input" autoFocus aria-label={tr('Notes', 'Notas')} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>}
         {v.occurrence && <label className="qa-link"><input type="checkbox" checked={v.linked} onChange={(e) => setLink(e.target.checked)} /><span>{QUICK_ADD_UI.bill(v.occurrence.name, v.occurrence.date)}</span></label>}
         {v.history && <p className="hint" style={{ margin: 0 }}>{QUICK_ADD_UI.history(v.accountName)}</p>}
         {asking && <div className="callout warn" role="alert">{QUICK_ADD_UI.duplicate}</div>}

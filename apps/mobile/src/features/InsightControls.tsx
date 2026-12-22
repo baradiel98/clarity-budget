@@ -8,6 +8,7 @@ import { Badge } from '../ui/Card';
 import { IconBubble } from '../ui/ListRow';
 import { T } from '../ui/Text';
 import { useTheme } from '../ui/theme';
+import { Unfold } from '../ui/Unfold';
 import { useToast } from '../ui/Toast';
 
 /**
@@ -55,12 +56,12 @@ export function Finding({ testID, toggleID, first, icon, title, badges, line, no
         {main}
         <LinkButton title={open ? INSIGHTS_PAGE.less : INSIGHTS_PAGE.more} accessibilityLabel={open ? INSIGHTS_PAGE.lessAbout(title) : INSIGHTS_PAGE.moreAbout(title)} onPress={() => setOpen((x) => !x)} testID={toggleID} expanded={open} />
       </View>
-      {open && (
+      <Unfold open={open} gap={8}>{() => (
         <View style={{ gap: 10 }}>
           {children}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{actions}</View>
         </View>
-      )}
+      )}</Unfold>
     </View>
   );
 }
@@ -84,7 +85,7 @@ export function HowCompared({ testID, title = INSIGHTS_PAGE.how, children }: { t
   return (
     <View style={{ gap: 6 }}>
       <LinkButton title={title} onPress={() => setOpen((x) => !x)} testID={testID} expanded={open} />
-      {open && children}
+      <Unfold open={open} gap={6} style={{ gap: 6 }}>{children}</Unfold>
     </View>
   );
 }
