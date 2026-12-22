@@ -89,13 +89,13 @@ describe('Home', () => {
 });
 
 describe('Transactions', () => {
-  it('the month and its net, then income and spending (Phase 23); each row carries its day', async () => {
+  it('the month and its net, then income and spending (Phase 23); each row carries its date and category (Phase 24)', async () => {
     const ui = await render(<Transactions />);
     expect(ui.getByTestId('tx-income')).toHaveTextContent('$1,860.00');
     expect(ui.getByTestId('tx-spending')).toHaveTextContent('$1,723.73');
     expect(ui.getByTestId('tx-net')).toHaveTextContent('+$136.27', { exact: true });
     expect(ui.getByTestId('tx-summary')).toHaveTextContent('November 2026+$136.27$1,860.00 income, $1,723.73 spendingnet', { exact: true });
-    expect(ui.getAllByTestId('tx-row')[0]).toHaveTextContent('Thu12Whole FoodsGroceriesVisa Card−$64.12', { exact: true });
+    expect(ui.getAllByTestId('tx-row')[0]).toHaveTextContent('Whole FoodsNov 12 · Groceries−$64.12', { exact: true });
   });
 });
 
@@ -116,7 +116,7 @@ describe('Budget', () => {
     const pos = expected.map(([id]) => rj.indexOf(`"testID":"ring-${id}"`));
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
     expect(within(ring).getByTestId('ring-more')).toHaveTextContent('2 more categories');
-    expect(bg(within(within(ring).getByTestId('ring-cat_housing')).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#C026D3');
+    expect(bg(within(within(ring).getByTestId('ring-cat_housing')).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#F7E3F9'); // Phase 24: 13 % of the category's #C026D3 on white
     await act(async () => { fireEvent.press(within(ring).getByTestId('ring-more')); });
     expect(within(ring).getByTestId('ring-cat_health')).toBeTruthy();
     expect(within(ring).getByTestId('ring-cat_subscriptions')).toBeTruthy();

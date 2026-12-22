@@ -53,18 +53,19 @@ test('Home: section titles sit above their groups; the bank list and Next up are
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour (Phase 23): 14 px buttons, sections without a box, Safe to Spend the one coloured card, 20 px; the main action is the blue', async ({ page }) => {
+test('shape and colour (Phase 24): 14 px buttons, sections in white 20 px cards with a soft shadow, Safe to Spend 24 px; the main action is the blue', async ({ page }) => {
   await sample(page);
   expect(await css(page, '.sidebar-add', 'border-radius')).toBe('14px');
   expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 11A #2457D6
-  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('20px');
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(36, 87, 214)');
+  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('24px');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(255, 255, 255)');
   expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
   for (const sel of ['.h11-accounts .g11', '[data-testid="home-budget"] .g11', '.upcoming-card .g11']) {
-    expect([await css(page, sel, 'background-color'), await css(page, sel, 'border-radius'), await css(page, sel, 'box-shadow')], sel).toEqual(['rgba(0, 0, 0, 0)', '0px', 'none']);
+    expect([await css(page, sel, 'background-color'), await css(page, sel, 'border-radius')], sel).toEqual(['rgb(255, 255, 255)', '20px']);
+    expect(await css(page, sel, 'box-shadow'), sel).toMatch(/^rgba\(16, 32, 72, 0\.04\) 0px 1px 2px 0px, rgba\(16, 32, 72, 0\.14\) 0px 8px 24px -12px$/);
   }
   await go(page, '/budget');
-  expect([await css(page, '.statement', 'background-image'), await css(page, '.statement', 'background-color')]).toEqual(['none', 'rgba(0, 0, 0, 0)']);
+  expect([await css(page, '.statement', 'background-image'), await css(page, '.statement', 'background-color')]).toEqual(['none', 'rgb(255, 255, 255)']);
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
   expect(await css(page, '.page-head h1', 'font-size')).toBe('28px'); // Phase 17 page title
 });
@@ -104,9 +105,9 @@ test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', asy
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
   expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(31, 72, 184)'); // Dim hero #1F48B8 (white 7.9:1)
-  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgba(0, 0, 0, 0)');
-  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(20, 25, 34)'); // Phase 24: the Dim surface #141922
+  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(20, 25, 34)');
+  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(20, 25, 34)');
 });
 
 test('phones, Liquid: Ask Clarity and Clarity Capture are 44 px and More 46 px in the top bar; wide screens keep the labelled buttons', async ({ page }) => {

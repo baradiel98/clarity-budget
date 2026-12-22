@@ -3,8 +3,8 @@ import { useLiquid } from './helpers';
 
 /**
  * Phase 16 (owner-approved): BoardUI's look (src/styles/boardui.css) and Animate UI motion pieces.
- * Hand-checked values (Phase 17 tokens): ground white (Phase 23); hero #2457D6;
- * Dim ground #0C0F15 = rgb(12, 15, 21); Dim hero #1F48B8. Sample data on Nov 13: Safe to Spend $2,421.42; minus a $43.21 expense = $2,378.21.
+ * Hand-checked values (Phase 17 tokens): ground #F5F7FB, Safe to Spend white (Phase 24);
+ * Dim ground #0C0F15 = rgb(12, 15, 21); Dim surface #141922. Sample data on Nov 13: Safe to Spend $2,421.42; minus a $43.21 expense = $2,378.21.
  */
 async function sample(page: Page, opts: { scheme?: 'light' | 'dark'; motion?: 'reduce' | 'no-preference'; width?: number } = {}) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -25,7 +25,7 @@ async function addExpense(page: Page, amount: string, merchant: string) {
   await expect(page.locator('[role=dialog]')).toHaveCount(0);
 }
 
-test('the white ground, the one blue card and the type (light) and the Dim ground (dark)', async ({ page }) => {
+test('the pale ground, the white Safe to Spend card and the type (light) and the Dim ground (dark)', async ({ page }) => {
   await sample(page);
   const look = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
@@ -33,21 +33,21 @@ test('the white ground, the one blue card and the type (light) and the Dim groun
     const h = getComputedStyle(hero);
     return { bg: body.backgroundColor, font: body.fontFamily, heroBg: h.backgroundColor, heroImg: h.backgroundImage, heroBorder: h.borderTopWidth, heroRadius: h.borderTopLeftRadius };
   });
-  expect(look.bg).toBe('rgb(255, 255, 255)');
+  expect(look.bg).toBe('rgb(245, 247, 251)');
   expect(look.font.startsWith('"Inter Variable"')).toBe(true);
-  expect([look.heroBg, look.heroImg]).toEqual(['rgb(36, 87, 214)', 'none']); // Phase 23: one flat blue
+  expect([look.heroBg, look.heroImg]).toEqual(['rgb(255, 255, 255)', 'none']);
   expect(look.heroBorder).toBe('0px');
-  expect(look.heroRadius).toBe('20px');
+  expect(look.heroRadius).toBe('24px');
   const fig = await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color);
-  expect(fig).toBe('rgb(255, 255, 255)'); // white on blue: 6.2:1 on #2457D6
+  expect(fig).toBe('rgb(11, 18, 32)'); // #0B1220 on white
 
-  expect(await page.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(26, 68, 181)', 'rgb(255, 255, 255)']); // hero blue #1A44B5 on white: 8.3:1
+  expect(await page.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(255, 255, 255)', 'rgb(36, 87, 214)']); // white on #2457D6: 6.2:1
 
   const dark = await page.context().newPage();
   await sample(dark, { scheme: 'dark' });
   expect(await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(12, 15, 21)');
-  // the Afford button stays white on the blue card in Dim, with the same deep blue text #1A44B5 (8.3:1)
-  expect(await dark.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(26, 68, 181)', 'rgb(255, 255, 255)']);
+  // in Dim the button is the light accent #8AABFF with the dark accent text
+  expect(await dark.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(17, 18, 21)', 'rgb(138, 171, 255)']);
 });
 
 test('no console errors (CSP) and no nested buttons from the Animate UI pieces', async ({ page }) => {

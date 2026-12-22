@@ -1,37 +1,32 @@
-/* ───────── Phase 24 (preview): soft cards ─────────
+/* ───────── Phase 24 (2026-12-21): soft cards (the owner's choice) ─────────
    After Copilot's app: a pale ground, white rounded cards, category icons in their own colour, and a blue top on Home that
    fades into the page behind Safe to Spend. Blue still means one thing: Safe to Spend. Loaded last. */
-:root {
-  --c-bg: #F5F7FB !important; --soft-card: #FFFFFF; --soft-line: rgb(16 32 72 / 0.06);
-  --soft-shadow: 0 1px 2px rgb(16 32 72 / 0.04), 0 8px 24px -12px rgb(16 32 72 / 0.14); --soft-top: #2457D6; --soft-tint: 13%;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --c-bg: #0C0F15 !important; --soft-card: #151A24; --soft-line: rgb(255 255 255 / 0.06); --soft-shadow: none; --soft-top: #1F48B8; --soft-tint: 22%; }
-  :root[data-theme='oled'] { --c-bg: #000 !important; --soft-card: #10141C; } }
-:root[data-theme='dark'] { --c-bg: #0C0F15 !important; --soft-card: #151A24; --soft-line: rgb(255 255 255 / 0.06); --soft-shadow: none; --soft-top: #1F48B8; --soft-tint: 22%; }
-:root[data-theme='oled'] { --c-bg: #000 !important; --soft-card: #10141C; --soft-line: rgb(255 255 255 / 0.07); --soft-shadow: none; --soft-top: #1F48B8; --soft-tint: 22%; }
+:root { --soft-line: rgb(16 32 72 / 0.06); --soft-shadow: 0 1px 2px rgb(16 32 72 / 0.04), 0 8px 24px -12px rgb(16 32 72 / 0.14); --soft-tint: 13%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --soft-line: var(--c-border); --soft-shadow: none; --soft-tint: 22%; } }
+:root[data-theme='dark'] { --soft-line: var(--c-border); --soft-shadow: none; --soft-tint: 22%; }
 
 /* ── cards ── */
 html:root body :is(.main, .to-review) :is(.card, .tile, .g11, .tcard, .statement, .tx-list-wrap, .table-wrap):not(.h12-hero, .capture-input, .keep-card, .toolbar, :is(.card, .tile, .g11, .tcard, .statement) *) {
-  background: var(--soft-card) !important; border: 1px solid var(--soft-line) !important; border-radius: 20px !important; box-shadow: var(--soft-shadow) !important; }
+  background: var(--c-surface) !important; border: 1px solid var(--soft-line) !important; border-radius: 20px !important; box-shadow: var(--soft-shadow) !important; }
 html:root body .main :is(.card, .tile, .statement):not(.flush, .capture-input, .keep-card, .h12-hero, :is(.card, .tile, .statement) *) { padding: 18px !important; margin-bottom: 20px; }
 html:root body .main .g11:not(.h12-hero) :is(.g11-row, .g11-pad, .rv-row) { padding-left: 16px; padding-right: 16px; }
 html:root body .main .g11:not(.h12-hero) { overflow: hidden !important; }
 html:root body .main .g11 > :first-child:is(.g11-row), html:root body .main .g11 > ul > :first-child:is(.g11-row) { border-top: 0; }
 @media (hover: hover) { html:root body .home11 .nx-row:hover { box-shadow: none; } }
-html:root body .main table.data th:not(.whatif-after) { background: var(--soft-card); }
-html:root body .main .table-wrap { padding: 4px 16px; }
+html:root body .main table.data th:not(.whatif-after) { background: var(--c-surface); }
+html:root body .main .table-wrap:not(:is(.card, .tile, .g11, .tcard, .statement) *) { padding: 4px 16px; }
 
 /* ── a category's icon: its colour, on a light tint of it ── */
-html:root body #root span.cat-icon.cc.cc { width: 40px; height: 40px; border-radius: 13px !important; background: color-mix(in srgb, var(--cc, var(--c-text-tertiary)) var(--soft-tint), var(--soft-card)) !important; color: var(--cc, var(--c-text-secondary)) !important; }
-html:root body #root span.cat-icon.cc.cc.inflow { background: color-mix(in srgb, var(--c-positive) var(--soft-tint), var(--soft-card)) !important; color: var(--c-positive) !important; }
+html:root body #root span.cat-icon.cc.cc { width: 40px; height: 40px; border-radius: 13px !important; background: color-mix(in srgb, var(--cc, var(--c-text-tertiary)) var(--soft-tint), var(--c-surface)) !important; color: var(--cc, var(--c-text-secondary)) !important; }
+html:root body #root span.cat-icon.cc.cc.inflow { background: color-mix(in srgb, var(--c-positive) var(--soft-tint), var(--c-surface)) !important; color: var(--c-positive) !important; }
 html:root body #root table.data span.cat-icon.cc.cc { width: 34px; height: 34px; border-radius: 11px !important; }
 
 /* ── Home: the blue top ── */
-html:root body .main:has(.home11) { background: linear-gradient(to bottom, var(--soft-top) 0, var(--soft-top) 150px, color-mix(in srgb, var(--soft-top) 55%, var(--c-bg)) 250px, var(--c-bg) 380px) no-repeat; }
+html:root body .main:has(.home11) { background: linear-gradient(to bottom, var(--c-hero) 0, var(--c-hero) 150px, color-mix(in srgb, var(--c-hero) 55%, var(--c-bg)) 250px, var(--c-bg) 380px) no-repeat; }
 html:root body .home11 .page-head :is(h1, .sub) { color: #fff !important; }
-html:root body .home11 .g11.h12-hero.h11-sts, html:root body .home11 .g11.h12-hero.h11-sts.short { background: var(--soft-card) !important; color: var(--c-text) !important; border-radius: 24px !important; box-shadow: 0 16px 40px -18px rgb(10 30 90 / 0.45) !important; }
+html:root body .home11 .g11.h12-hero.h11-sts, html:root body .home11 .g11.h12-hero.h11-sts.short { background: var(--c-surface) !important; color: var(--c-text) !important; border-radius: 24px !important; box-shadow: 0 16px 40px -18px rgb(10 30 90 / 0.45) !important; }
 html:root body #root .home11 .g11.h12-hero :is(h2, .h11-hero, .h11-hero .money, .h11-cap b, .h11-cap b .money) { color: var(--c-text) !important; }
-html:root body #root .home11 .g11.h12-hero .h11-hero.short { color: var(--c-negative) !important; }
+html:root body #root .home11 .g11.h12-hero :is(.h11-hero.short.short, .h11-hero.short.short .money) { color: var(--c-negative) !important; }
 html:root body #root .home11 .g11.h12-hero :is(.h11-cap, .h11-note, .h11-cap > span) { color: var(--c-text-secondary) !important; }
 html:root body #root .home11 .g11.h12-hero .h11-cap .warn { color: var(--c-warning) !important; }
 html:root body .home11 .g11.h12-hero button.why.why-pill { color: var(--c-accent) !important; text-decoration: none; }
@@ -39,7 +34,7 @@ html:root body .home11 .g11.h12-hero .h12-afford { background: var(--c-accent) !
 html:root body .home11 .tl { color: var(--c-text-secondary); --tl-pay: var(--c-positive); --tl-pay-text: var(--c-positive); }
 .home11 .tl :is(.tl-track, .tl-done) { background: var(--c-accent); } .home11 .tl .tl-track { opacity: 0.2; }
 .home11 .tl .tl-bill { background: var(--c-text-tertiary); opacity: 1; }
-.home11 .tl .tl-low { background: var(--soft-card); border-color: var(--c-accent); } .home11 .tl .tl-low.short { border-color: var(--c-negative); }
+.home11 .tl .tl-low { background: var(--c-surface); border-color: var(--c-accent); } .home11 .tl .tl-low.short { border-color: var(--c-negative); }
 .home11 .tl .tl-lowest { color: var(--c-text); }
 
 /* ── Home: budgets as rings ── */
@@ -54,11 +49,11 @@ html:root body .bud-rings .tl-bud > b { order: 2; min-width: 0; text-align: cent
 @media (prefers-reduced-motion: no-preference) { .bud-arc { animation: bud-in 700ms var(--ease-out) both; } @keyframes bud-in { from { stroke-dasharray: 0 200; } } }
 
 @media (max-width: 900px) {
-  :root[data-bars='classic']:not(#lg-classic) body .main:has(.home11) .appbar { background: var(--soft-top); }
+  :root[data-bars='classic']:not(#lg-classic) body .main:has(.home11) .appbar { background: var(--c-hero); }
   :root[data-bars='classic'] body .main:has(.home11) .appbar-title { color: #fff; }
   :root[data-bars='classic']:not(#lg-classic) body .main:has(.home11) .appbar .ibtn { color: #fff !important; }
   :root[data-bars='classic'] body .main:has(.home11) .appbar-add { background: #fff; color: #1A44B5; }
-  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar { background: var(--soft-card) !important; }
+  :root[data-bars='classic']:not(#lg-classic) body .tabnav .tabbar { background: var(--c-surface) !important; }
 }
 @media (max-width: 760px) {
   html body .tx-item .tx-main { grid-template-columns: 40px minmax(0, 1fr); padding: 10px 16px !important; }
@@ -68,7 +63,13 @@ html:root body .bud-rings .tl-bud > b { order: 2; min-width: 0; text-align: cent
   html:root body .budget-row .name .bring { display: block; position: static; width: auto; height: auto; }
   html:root body #root .budget-row .bring .cat-icon.cc.cc { width: 32px; height: 32px; border-radius: 10px !important; }
   html body .tx-main > .cat-icon { grid-row: 1 / span 2; align-self: center; }
-  html:root body .main .toolbar .search input, html:root body .main .toolbar .btn-secondary { background: var(--soft-card) !important; border: 1px solid var(--soft-line) !important; }
+  html:root body .main .toolbar .search input, html:root body .main .toolbar .btn-secondary { background: var(--c-surface) !important; border: 1px solid var(--soft-line) !important; }
 }
 @media (max-width: 760px) { html:root body .budget-row .bring-arc { display: none; } } /* the bar under the name says it */
-html:root body .main :is(.page-head, .page-actions) .btn-secondary { background: var(--soft-card) !important; border-color: var(--soft-line) !important; }
+html:root body .main :is(.page-head, .page-actions) .btn-secondary { background: var(--c-surface) !important; border-color: var(--soft-line) !important; }
+@media (max-width: 900px) { html:root body .main .settings-nav { border: 1px solid var(--soft-line); border-radius: 20px; box-shadow: var(--soft-shadow); padding: 2px 16px; } }
+@media (max-width: 340px) { /* the smallest phones: the box's padding must not push figures into each other */
+  html:root body .main :is(.card, .tile, .statement):not(.flush, .capture-input, .keep-card, .h12-hero, :is(.card, .tile, .statement) *) { padding: 14px !important; }
+  html:root body .main .g11:not(.h12-hero) :is(.g11-row, .g11-pad, .rv-row) { padding-left: 10px; padding-right: 10px; }
+  html:root body .home11 .nx-row { gap: 8px; } html:root body .home11 .nx-row .nx-day { width: 32px; } html:root body .home11 .nx-left { font-size: 14px; }
+}

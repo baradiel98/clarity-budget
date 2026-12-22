@@ -331,13 +331,20 @@ Use a test workspace with a small CSV statement (fictional payees).
 7. Switch to Español and repeat steps 2 and 3: no English words except your payees.
 
 ## 2n. Timeline design (about 8 minutes; NOT RUN)
-1. Home: one blue card with the figure, "$X a day", and a line from Today to the last day. The ring sits at the lowest point and its label can be read; no two labels touch. Check light, Dim and OLED, in English and Español.
+1. Home (Phase 24: the card is white on a blue top): the figure, "$X a day", and a line from Today to the last day. The ring sits at the lowest point and its label can be read; no two labels touch. Check light, Dim and OLED, in English and Español.
 2. Next up shows three items with what each leaves. Tap a row: Mark paid or Record opens for that item. Tap "N more this month": the rest appear.
 3. Your bank should show: compare each amount with your bank's app. Open **Balance details**: recorded, month-end and lowest balances are there.
 4. The top bar keeps the screen's title, Ask, More and Add on every tab, clear of the notch or Dynamic Island. Add is easy to reach with one hand; note it if not.
 5. Settings → Bar style: Classic first. A phone that already used Clear or Liquid still has it after the update.
 6. Set the largest text size in the phone's settings: the figure, the line's labels and the rows are not cut off.
 7. VoiceOver / TalkBack on Home: the line is read as one sentence (today, paydays, lowest point); each Next up row says its name, date, amount and what it leaves.
+
+## 2o. Soft cards look (about 6 minutes; NOT RUN)
+1. Home in light, Dim and OLED: the top is blue and fades out behind the white (dark: dark) Safe to Spend card. The clock and battery at the top of the phone are white and readable. Scroll down: the bar with the date stays blue.
+2. Go to Transactions, Budget, Planning and Reports: no blue top; the clock and battery are readable again (dark in light mode).
+3. Home budgets: a ring for each budget with the amount left and the name. Nothing is cut off, in English and Español, also with the largest text size.
+4. Transactions: each row has a coloured icon, the name, the date and category, and the amount. VoiceOver / TalkBack also says the account.
+5. Scroll each tab quickly: no stutter from the card shadows (note the phone model if there is any).
 
 ## 3. Desktop web only
 | # | Step | Expected |

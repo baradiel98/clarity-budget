@@ -48,12 +48,12 @@ test('the timeline (Phase 23: in the Safe to Spend card): described in words, pa
   await expect(page.getByTestId('timeline-low')).toHaveCount(0); // once in the app: on Home
 });
 
-test('Home on phones (Phase 23): Safe to Spend, Next up, Budgets, Your bank should show; the blue card; today is the page title', async ({ page }) => {
+test('Home on phones (Phase 24): Safe to Spend, Next up, Budgets, Your bank should show; the white card; today is the page title', async ({ page }) => {
   await sample(page);
   const ys = [];
   for (const sel of ['[data-testid="sts-group"]', '.upcoming-card', '[data-testid="home-budget"]', '[data-testid="bank-today"]']) ys.push((await page.locator(sel).boundingBox())!.y);
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-  expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).color, getComputedStyle(e).paddingLeft])).toEqual(['rgb(36, 87, 214)', '20px', 'rgb(255, 255, 255)', '18px']); // white text 6.2:1
+  expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).color, getComputedStyle(e).paddingLeft])).toEqual(['rgb(255, 255, 255)', '24px', 'rgb(11, 18, 32)', '18px']); // #0B1220 on white 18.7:1
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friday, Nov 13');
   await expect(page.locator('.appbar-title')).toHaveText('Friday, Nov 13'); // what is seen on phones
 });

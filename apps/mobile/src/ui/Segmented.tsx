@@ -6,7 +6,7 @@ import { FONT, radius, useTheme } from './theme';
 export function Segmented<V extends string>({ value, options, onChange, label }: { value: V; options: readonly { value: V; label: string }[]; onChange: (v: V) => void; label: string }) {
   const { c } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.surfaceMuted, borderRadius: radius.control, padding: 3, gap: 2 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: c.surfacePressed, borderRadius: radius.control, padding: 3, gap: 2 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (

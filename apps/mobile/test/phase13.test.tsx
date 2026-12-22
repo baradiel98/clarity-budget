@@ -40,14 +40,12 @@ describe('Budget › this month’s pace', () => {
   });
 });
 
-describe('Transactions › category pills', () => {
-  it('each row shows its category as a dot and its name, then the account', async () => {
+describe('Transactions › rows', () => {
+  it('Phase 24: each row leads with its category icon, then the date and the category; the account is read out', async () => {
     const ui = await render(<ToastProvider><Transactions /></ToastProvider>);
-    const pills = ui.getAllByTestId('cat-pill');
-    expect(pills.length).toBeGreaterThan(0);
+    expect(ui.getAllByTestId('cat-circle', { includeHiddenElements: true }).length).toBe(ui.getAllByTestId('tx-row').length);
     const wf = ui.getAllByLabelText(/^Whole Foods, Groceries/)[0]!;
-    expect(within(wf).getByTestId('cat-pill')).toHaveTextContent('Groceries', { exact: true });
-    expect(wf).toHaveTextContent('Groceries', { exact: false });
-    expect(wf).toHaveTextContent('Visa Card', { exact: false });
+    expect(within(wf).getByTestId('tx-meta')).toHaveTextContent('Nov 12 · Groceries', { exact: true });
+    expect(wf.props.accessibilityLabel).toBe('Whole Foods, Groceries, Thu, Nov 12, Visa Card');
   });
 });

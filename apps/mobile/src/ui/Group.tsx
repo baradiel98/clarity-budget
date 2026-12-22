@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import { SectionTitle } from './Card';
+import { SectionTitle, useBox } from './Card';
 import { useTheme } from './theme';
 
-/** Phase 23 (direction A): a heading (and one link or note) over hairline rows (`GroupRow`) on the plain ground. */
+/** Phase 24: a heading (and one link or note) on the ground, over a box of hairline rows (`GroupRow`). */
 export function Group({ title, right, children, testID, style }: { title?: string; right?: ReactNode; children: ReactNode; testID?: string; style?: ViewStyle }) {
+  const box = useBox();
   return (
     <View testID={testID} style={style}>
       {(title || right) && (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 4, minHeight: 32 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 8, minHeight: 32 }}>
           {title ? <SectionTitle>{title}</SectionTitle> : <View />}
           {right}
         </View>
       )}
-      {children}
+      <View style={[box, { paddingHorizontal: 16 }]}>{children}</View>
     </View>
   );
 }

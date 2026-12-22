@@ -23,7 +23,7 @@ const contrast = (page: Page, sel: string) => page.locator(sel).first().evaluate
   return (a! + 0.05) / (b! + 0.05);
 });
 
-test('the blue Safe to Spend card: a day, Why?, Can I afford this?; white text at ≥ 4.5:1 in light and Dim', async ({ page }) => {
+test('the Safe to Spend card (white, Phase 24): a day, Why?, Can I afford this?; text at ≥ 4.5:1 in light and Dim', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 390, scheme);
     const card = page.getByTestId('sts-group');
@@ -39,7 +39,7 @@ test('the blue Safe to Spend card: a day, Why?, Can I afford this?; white text a
   }
 });
 
-test('a shortfall (the phase10b setup: $1,200.00, rent $1,400.00 on Sep 5 before payday): the card turns red, Short by stays readable, no "a day"', async ({ page }) => {
+test('a shortfall (the phase10b setup: $1,200.00, rent $1,400.00 on Sep 5 before payday): the figure turns red, Short by stays readable, no "a day"', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fresh(page); // Thu, Sep 3, 2026
   await page.getByRole('button', { name: 'Get started' }).click();
@@ -60,7 +60,9 @@ test('a shortfall (the phase10b setup: $1,200.00, rent $1,400.00 on Sep 5 before
   await page.getByRole('button', { name: 'See my overview' }).click();
   await page.getByTestId('go-dashboard').click();
   await expect(page.getByTestId('safe-to-spend')).toContainText('Short by');
-  expect(await page.getByTestId('sts-group').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(192, 38, 27)'); // #C0261B
+  expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(192, 38, 27)'); // #C0261B
+  expect(await page.getByTestId('safe-to-spend').locator('.money').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(192, 38, 27)');
+  expect(await page.getByTestId('sts-group').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
   for (const sel of ['[data-testid="safe-to-spend"]', '[data-testid="sts-caption"]']) expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
   await expect(page.getByTestId('sts-per-day')).toHaveCount(0);
 });
@@ -84,14 +86,14 @@ test('Next up: three to come on a phone, two more on request; how far away is sp
   await expect(page.getByTestId('next-up-more')).toHaveCount(0); // wide screens show all five
 });
 
-test('budget rows: one per budget, a 44 px target or more, zero spent draws no bar; tapping opens Budget', async ({ page }) => {
+test('budget rings: one per budget, a 44 px target or more, zero spent draws no arc; tapping opens Budget', async ({ page }) => {
   await sample(page, 390);
   const rings = page.getByTestId('home-budget-row');
   await expect(rings).toHaveCount(5);
   for (const r of await rings.all()) { const b = (await r.boundingBox())!; expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44); }
   const ent = page.getByRole('button', { name: 'Entertainment: $50.00 left, $0.00 of $50.00 spent' });
-  expect(await ent.locator('.b i').evaluate((e) => e.getBoundingClientRect().width)).toBe(0);
-  expect(await page.getByRole('button', { name: /^Groceries:/ }).locator('.b i').evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(10);
+  await expect(ent.locator('.bud-arc')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Groceries:/ }).locator('.bud-arc')).toHaveCount(1);
   await ent.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
 });

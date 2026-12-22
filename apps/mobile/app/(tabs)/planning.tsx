@@ -165,7 +165,7 @@ export default function Planning() {
 
   return (
     <Screen title={TERMS.tabs.planning} subtitle={tr('Income, bills and transfers that shape your forecast.', 'Ingresos, facturas y transferencias que dan forma a tu pronóstico.')}>
-      <Button kind="secondary" small title={tr('Balance by day', 'Saldo por día')} testID="plan-by-day" onPress={() => router.push('/balance')} style={{ alignSelf: 'flex-start', minHeight: 44, borderRadius: 999 }} />
+      <Button kind="secondary" small title={tr('Balance by day', 'Saldo por día')} testID="plan-by-day" onPress={() => router.push('/balance')} style={{ alignSelf: 'flex-start', minHeight: 44, backgroundColor: c.surface }} />
       {/* Phase 11B (Budget First): the cash chart moved here from Home; Phase 23: the line of paydays and bills is on Home again */}
       <Card title={tr('Cash over time', 'Efectivo en el tiempo')} testID="cash-outlook">
         <View onLayout={(e) => setChartW(e.nativeEvent.layout.width)} testID="cash-chart" style={{ marginTop: 12 }}>

@@ -40,7 +40,7 @@ Durable decisions and facts. Keep concise. Labels: **[Decision]** confirmed by t
 Safe to Spend · Projected month-end balance · Current recorded balance · Available cash · Lowest projected balance · Lowest before next income · Projected end of today · Can I afford this? · Why this number? · Privacy Center · Import Statement · Add Transaction.
 
 ## Design
-- **Current look: Phase 23 "Timeline" (below); docs/design-language.md, last section.**
+- **Current look: Phase 24 "Soft cards" (below), on Phase 23's layout; docs/design-language.md, last section.**
 - **[Decision]** Apple-inspired, restrained Liquid Glass. Glass is used only on floating chrome (navigation, sheets, toasts); data sits on solid surfaces.
 - Palette: one accent (blue), no purple gradients, no emoji, Lucide icons, Inter with tabular numerals.
 - **[Verified]** All text and semantic colors meet WCAG AA in light and dark (test).
@@ -2045,6 +2045,25 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   real overflow (long Spanish welcome buttons at 320 px). All fixed and those files re-run green; the full run was not
   repeated after that. iOS and Android bundles export. About 50 web specs and 14 mobile suites were moved to the new layout.
 - **[Needs verification]** Real iPhone and Android, Safari, screen readers: docs/device-test-script.md §2n (NOT RUN).
+
+## Phase 24 (2026-12-22): "Soft cards" look (web + native)
+- **Owner request:** pointed to copilot.money ("The app"), saw a web preview, then "Finish the new look". Layout, order and
+  words stay Phase 23's. Presentation only: no change to calculations, schema, backup format or security.
+- **[Confirmed decision]** Pale ground #F5F7FB; sections are white 20 px cards with a soft shadow (Dim/OLED: the surface colour and
+  a hairline, no shadow). Safe to Spend is a white card on a blue top; the blue top is on Home only. Category icons in their
+  colour on a light tint; Home's budgets are rings. **Supersedes** Phase 23's "white ground, no boxes" and "Safe to Spend the
+  one blue card", and the coloured dot for categories in Transactions on phones.
+- **[Decision] Not copied from Copilot:** its emojis and artwork.
+- **[Implementation]** Web: `styles/soft.css` (last CSS layer), `ui/BudgetRing.tsx`. Native: `useBox()` in `src/ui/Card.tsx`,
+  `HeroTop` in `src/ui/Screen.tsx` (`hero` prop), `src/ui/BudgetRing.tsx`. In a phone Transactions row the account is no longer
+  drawn on native; it is still read out and is in the form.
+- **[Fact]** `tokens.css` is written by the web build (`apps/web/vite.config.ts`) from `packages/design-system/src/tokens.ts`.
+- **[Mistake, fixed]** Card padding squeezed 320 px phones: figures ran into each other in Next up and left their cells in What-if.
+  A box inside a box gets no padding of its own, and phones up to 340 px use tighter padding.
+- **[Mistake, fixed]** `:is(...)` takes the specificity of its strongest item, which kept "Short by" black instead of red.
+- **[Verified] Checks (2026-12-22):** typechecks (root, web, mobile), lint; vitest 1,475; mobile jest 68 suites / 378; full web
+  Playwright 583 passed, 10 skipped, 0 failed; iOS and Android bundles export. New: `e2e/phase24.spec.ts`.
+- **[Needs verification]** Real iPhone and Android, Safari, screen readers: docs/device-test-script.md §2o (NOT RUN).
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).

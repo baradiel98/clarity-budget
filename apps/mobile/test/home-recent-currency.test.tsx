@@ -34,15 +34,15 @@ it('mixed currencies in one list: € for EUR-account rows, $ for USD rows; tran
     return out;
   };
   expect(await texts()).toEqual([
-    'Wed25MarketGroceriesUSD EverydayPlanned−$70.00',
-    'Sun15CaféDining outEUR GirokontoPending−€25.00',
-    'Sat14BistroDining outUSD EverydayPending−$45.00',
+    'MarketNov 25 · GroceriesPlanned−$70.00',
+    'CaféNov 15 · Dining outPending−€25.00',
+    'BistroNov 14 · Dining outPending−$45.00',
     // Transactions lists both sides of a transfer, each in its own account
-    'Fri13To EUR SparkontoTransferEUR Girokonto−€400.00',
-    'Fri13From EUR GirokontoTransferEUR Sparkonto+€400.00',
-    'Thu12To USD SavingsTransferUSD Everyday−$500.00',
-    'Thu12From USD EverydayTransferUSD Savings+$500.00',
-    'Wed11MarktGroceriesEUR Girokonto+€50.00',
-    'Tue10MarketGroceriesUSD Everyday+$20.00',
+    'To EUR SparkontoNov 13 · Transfer−€400.00',
+    'From EUR GirokontoNov 13 · Transfer+€400.00',
+    'To USD SavingsNov 12 · Transfer−$500.00',
+    'From USD EverydayNov 12 · Transfer+$500.00',
+    'MarktNov 11 · Groceries+€50.00',
+    'MarketNov 10 · Groceries+$20.00',
   ]);
 });

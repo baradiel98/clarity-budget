@@ -21,13 +21,13 @@ jest.mock('../src/state/session', () => ({
 
 import Preferences from '../app/manage/preferences';
 import { Card } from '../src/ui/Card';
-import { Wash } from '../src/ui/Screen';
+import { Screen } from '../src/ui/Screen';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
 
 /**
  * Phase 11A on mobile (component tests in Node; not a simulator or a device): the Budget First foundations.
  * Light, Dim (the default dark) and OLED come from the shared tokens; OLED applies only while the app is dark; groups
- * (Phase 23) have no box; the page has no blue wash; Preferences › Dark style saves the choice.
+ * (Phase 24) are white boxes on a pale ground; only Home has the blue top; Preferences › Dark style saves the choice.
  */
 const style = (el: { props: { style?: unknown } }) => Object.assign({}, ...[el.props.style].flat(3).filter((s) => s && typeof s === 'object')) as Record<string, unknown>;
 function Probe() { const t = useTheme(); return <Text testID="probe">{JSON.stringify({ bg: t.c.bg, surface: t.c.surface, scheme: t.scheme, oled: t.oled })}</Text>; }
@@ -46,17 +46,27 @@ describe('Light, Dim and OLED', () => {
     expect(await probe('light', 'oled')).toEqual({ bg: light.bg, surface: '#FFFFFF', scheme: 'light', oled: false });
   });
 
-  it('sections (Phase 23): no box, outline or shadow in Light, Dim or OLED', async () => {
+  it('sections (Phase 24): a 20 pt box in the surface colour with a hairline; a soft shadow in Light only', async () => {
     for (const [pref, ds] of [['light', undefined], ['dark', 'dim'], ['dark', 'oled']] as const) {
       const ui = await render(<ThemeProvider preference={pref} darkStyle={ds}><Card testID="g"><Text>x</Text></Card></ThemeProvider>);
-      expect(style(ui.getByTestId('g'))).toEqual({});
+      const g = style(ui.getByTestId('g'));
+      expect(g).toMatchObject({ backgroundColor: { light: '#FFFFFF', dim: '#141922', oled: '#0B0E14' }[ds ?? 'light'], borderRadius: 20, borderWidth: 1 });
+      expect('shadowOpacity' in g).toBe(pref === 'light');
       await ui.unmount();
     }
   });
 
-  it('the page has no blue wash any more (plain ground)', async () => {
-    const ui = await render(<ThemeProvider preference="light"><Wash /></ThemeProvider>);
-    expect(ui.toJSON()).toBeNull();
+  it('the blue top (Phase 24) is on Home only, does not take touches, and turns the header blue with white on it', async () => {
+    mockData = buildDemoWorkspace('2026-11-13', Date.UTC(2026, 10, 13));
+    const plain = await render(<ThemeProvider preference="light"><Screen title="Budget"><Text>x</Text></Screen></ThemeProvider>);
+    expect(plain.queryByTestId('hero-top')).toBeNull();
+    expect(style(plain.getByTestId('top-actions')).backgroundColor).toBe('#F5F7FB');
+    await plain.unmount();
+    const home = await render(<ThemeProvider preference="light"><Screen hero title="Friday, Nov 13"><Text>x</Text></Screen></ThemeProvider>);
+    expect(home.getByTestId('hero-top').props.pointerEvents).toBe('none');
+    expect(style(home.getByTestId('top-actions')).backgroundColor).toBe('#2457D6');
+    expect(home.getByTestId('top-name')).toHaveStyle({ color: '#FFFFFF' });
+    await home.unmount();
   });
 });
 

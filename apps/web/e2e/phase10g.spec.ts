@@ -49,15 +49,16 @@ test('Add Transaction: Today is chosen; Tomorrow fills in the next day; the date
   expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
 });
 
-test('lists (Phase 23): on phones each Transactions row leads with its day; the category is a dot of its colour and its name', async ({ page }) => {
+test('lists (Phase 24): on phones each Transactions row leads with its category’s icon in its colour; its date and category follow the name', async ({ page }) => {
   await sample(page, 390);
   await go(page, '/transactions');
   const row = page.locator('main').getByRole('button', { name: /Whole Foods/ }).first();
-  await expect(row.locator('.nx-day')).toHaveText('Thu12');
-  await expect(row.locator('.nx-day')).toHaveAttribute('aria-hidden', 'true'); // the date is spoken in words
-  await expect(row.locator('.cat-icon')).toBeHidden();
+  await expect(row.locator('.nx-day')).toHaveCount(0);
+  await expect(row.locator('.tx-when')).toBeVisible();
+  await expect(row.locator('.tx-when')).toContainText('Nov 12');
+  await expect(row.locator('.cat-icon')).toBeVisible();
   await expect(row.locator('.h12-pill')).toHaveText('Groceries');
-  expect(await row.locator('.h12-pill').evaluate((e) => getComputedStyle(e, '::before').backgroundColor)).toBe('rgb(47, 107, 240)'); // Groceries --cat-1 #2F6BF0
+  expect(await row.locator('.cat-icon').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(47, 107, 240)'); // Groceries --cat-1 #2F6BF0
 });
 
 test('Settings on phones: the sections are one grouped list (no icon squares, Phase 10H); each opens its section', async ({ page }) => {

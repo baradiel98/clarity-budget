@@ -89,7 +89,7 @@ export default defineConfig(({ command }) => {
         short_name: 'Clarity',
         description: 'Private, local-first budgeting. Your financial data stays on this device.',
         theme_color: '#2559DB',
-        background_color: '#F2F6FC',
+        background_color: '#F5F7FB',
         display: 'standalone',
         start_url: '/',
         icons: [

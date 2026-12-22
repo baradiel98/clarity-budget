@@ -1,6 +1,6 @@
 import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
 import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks, MessageSquareText, Sparkles } from 'lucide-react';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, BANK_TODAY_UI, buildBalanceDay, buildBudgetView, buildHomeTimeline, buildHomeView, buildMonthChecklist, cardRows, catchUp, HOME_UI, nextUp, NEXT_UP_PHONE, NEXT_UP_WIDE, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp, type NextUpRow } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { DESTINATIONS, formatCents, formatLongWeekdayDate, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, OCCURRENCE_STATUS_LABEL, relativeDay, STATUS_HELP, TERMS, tr, UPCOMING_LATER_TITLE, UPCOMING_NOTE, weekdayShort } from '@clarity/shared';
@@ -65,6 +65,14 @@ export function Home() {
   const [allRows, setAllRows] = useState(false);
   const [openDone, setOpenDone] = useState(false);
   const [openLater, setOpenLater] = useState(false);
+  // Phase 24: the browser's own bar takes the blue of Home's top (the sample-data banner sits above it, so not then)
+  useEffect(() => {
+    if (demo) return;
+    const metas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    const before = metas.map((m) => m.content);
+    metas.forEach((m) => { m.content = m.media.includes('dark') ? '#1F48B8' : '#2457D6'; });
+    return () => metas.forEach((m, i) => { m.content = before[i]!; });
+  }, [demo]);
   const doneCount = checklist.done.length;
   const limit = useMedia('(max-width: 1099px)') ? NEXT_UP_PHONE : NEXT_UP_WIDE;
   const rows = useMemo(() => nextUp(d, checklist.toCome.filter((u) => u.status !== 'overdue')), [d, checklist]); // past-due items are summarized in one line and reviewed in Planning

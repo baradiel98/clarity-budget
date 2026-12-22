@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { useLiquid } from './helpers';
 
 /**
- * Phase 17 ("Statement" direction): the blue Safe to Spend hero, the Liquid Glass menu tier on More, quiet Budget
+ * Phase 17 ("Statement" direction): the Safe to Spend card (white since Phase 24), the Liquid Glass menu tier on More, quiet Budget
  * inputs, category dots, and motion that never waits under reduced motion.
  * Hand-checked values: hero #2457D6 → #1A44B5; white on #2457D6 = 6.2:1; 86 % white on #2457D6 composites to about
  * rgb(224, 231, 249) = 5.0:1; the light surface #FFFFFF at 55 % is rgba(255, 255, 255, 0.55).
@@ -28,14 +28,14 @@ function contrast(fg: string, bg: [number, number, number]): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-test('the Safe to Spend hero: every line of text on the blue stays ≥ 4.5:1 of the card', async ({ page }) => {
+test('the Safe to Spend hero: every line of text on the white card stays ≥ 4.5:1', async ({ page }) => {
   await sample(page);
   const hero = page.getByTestId('sts-group');
   const colours = await hero.evaluate((e) => [...e.querySelectorAll('*')]
     .filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim()) && !n.closest('button, .h12-perday'))
     .map((n) => getComputedStyle(n).color));
   expect(colours.length).toBeGreaterThan(3);
-  for (const c of new Set(colours)) expect(contrast(c, [36, 87, 214]), c).toBeGreaterThanOrEqual(4.5);
+  for (const c of new Set(colours)) expect(contrast(c, [255, 255, 255]), c).toBeGreaterThanOrEqual(4.5);
 });
 
 test('More is the Liquid Glass menu tier (heavy blur, 55 % wash) and turns solid under more contrast', async ({ page }) => {

@@ -198,7 +198,7 @@ function Surface({ classic, clear, bottom, children }: { classic: boolean; clear
   // Phase 19f: Clear is the same capsule in Apple's clear glass
   if (!classic) return <Glass clear={clear} testID={clear ? 'tab-clear' : undefined} style={{ borderRadius: 999, height: 64 }}>{children}</Glass>;
   return (
-    <View testID="tab-classic" style={{ height: 64 + bottom, paddingBottom: bottom, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
+    <View testID="tab-classic" style={{ height: 64 + bottom, paddingBottom: bottom, backgroundColor: c.surface, borderTopWidth: 1, borderTopColor: c.border }}>
       {children}
     </View>
   );

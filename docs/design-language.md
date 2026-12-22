@@ -1,6 +1,6 @@
 # Clarity design language
 
-**Current direction: Phase 23, "Timeline" (last section).** Where an earlier section disagrees with it, Phase 23 wins.
+**Current direction: Phase 24, "Soft cards" (last section), on the layout of Phase 23, "Timeline".** Where sections disagree, the later one wins.
 
 Phase 10A (2026-11-27). One design system, defined in `packages/design-system/src/tokens.ts` and used by both apps
 (web through the generated `apps/web/src/styles/tokens.css`, native through `type`, `fontSize` and the colour schemes).
@@ -12,8 +12,8 @@ This page records the rules; the tokens are the source of truth.
 2. **One headline per screen.** Safe to Spend on Home is the only hero figure; everything else steps down.
 3. **Craft over decoration.** No gradients on content, no coloured glows, no decorative icons, no illustrations.
    Personality comes from type, spacing, alignment and how things move.
-4. **Fewer containers.** Since Phase 23 a section is a bold title and rows with hairlines on the white ground, not a boxed
-   card. Shadows belong to floating layers only (dialogs, sheets, menus, toasts, the glass tab bars).
+4. **One level of container.** Since Phase 24 a section is one white card on the pale ground, with hairlines between its rows.
+   No box inside a box. Cards have one soft shadow in light and none in dark.
 5. **Restrained colour.** One blue accent for actions and selection. Green and red only for money in and out or
    shortfalls; orange only for estimates and warnings. Text greys carry the hierarchy.
 6. **Qualifications stay visible.** Financial caveats (estimates, pending, not included, currency notes) are never
@@ -1047,7 +1047,7 @@ Safe to Spend stays the blue card (Phase 17), Clear bars by default, outlined ta
 - Below 1080 px the category and its button go on their own line under the payee; at 320 px a long button wraps under it.
 - After Confirm the keyboard moves to the next row's button, or to the page title when the list is empty.
 
-## Phase 23 (2026-12-21): "Timeline" (web + native; current)
+## Phase 23 (2026-12-21): "Timeline" (web + native; layout current, surfaces replaced by Phase 24)
 Owner asked to "revisit the design", saw two directions on a canvas, and chose "Build A Timeline". Presentation only: every
 figure still comes from the engine. Web CSS: `apps/web/src/styles/timeline.css` (last layer). Shared logic and words:
 `packages/data/src/homeTimeline.ts`.
@@ -1071,3 +1071,17 @@ figure still comes from the engine. Web CSS: `apps/web/src/styles/timeline.css` 
 - **Buttons:** flat accent, 14 px corners. **Categories:** a coloured dot and the name.
 - **Table cells keep their tints** (hover, selected, new row, What-if) and the sticky heading row is painted: never set table
   backgrounds with a blanket `!important` rule.
+
+## Phase 24 (2026-12-22): "Soft cards" (web + native; current)
+Owner's reference: Copilot Money's app. Order, words and figures are Phase 23's; this changes surfaces and colour. Web CSS:
+`apps/web/src/styles/soft.css` (last layer).
+- **Ground:** #F5F7FB (Dim #0C0F15, OLED black). **Cards:** white, 20 px corners, hairline, soft shadow; Dim #141922 and OLED
+  #0B0E14 with a hairline and no shadow. Padding 16 to 18 px; 10 to 14 px on phones up to 340 px wide.
+- **Home's top** is blue (#2457D6, Dim #1F48B8) and fades into the ground behind Safe to Spend. White text on it (6.2:1, 7.9:1).
+  No other screen has it.
+- **Safe to Spend:** a white card, 24 px corners, figure in the text colour, red when Short by. The line is the accent, paydays
+  green. "Can I afford this?" is the accent button.
+- **Category icons:** the category's colour on a 13 % tint of it (dark 22 %), rounded square, at least 3:1.
+- **Budgets on Home:** a ring per budget (spent share, the category's colour; red when over), the amount left, the name. Three across.
+- **Transactions on phones:** icon, name, then date and category.
+- **Not used:** emojis or illustrations.

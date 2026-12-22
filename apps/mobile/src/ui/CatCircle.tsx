@@ -4,7 +4,7 @@ import { categoryColorIndex } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
 import type { Category } from '@clarity/shared';
 import { CategoryIcon } from './icons';
-import { useTheme } from './theme';
+import { mixHex, useTheme } from './theme';
 
 /** Phase 10L: one colour per category (same as the web: position among expense categories, `categoryColorFor`). */
 export function useCategoryColors(categories: readonly Category[]): Map<string, string> {
@@ -13,17 +13,16 @@ export function useCategoryColors(categories: readonly Category[]): Map<string, 
 }
 
 /**
- * The category's circle: its colour with a white glyph (the dark ground in dark mode); income green; transfers, splits
- * and uncategorized neutral. Decorative: the category name is always written in the row.
+ * Phase 24: the category's icon in its own colour on a light tint of it, in a rounded square; income green; transfers,
+ * splits and uncategorized neutral. Decorative: the category name is always written in the row.
  */
 export function CatCircle({ icon, color, inflow, size = 40 }: { icon: string | undefined; color?: string | undefined; inflow?: boolean; size?: number }) {
   const { c, scheme } = useTheme();
-  const bg = inflow ? c.positive : color ?? c.surfacePressed;
-  const fg = inflow || color ? (scheme === 'dark' ? c.bg : '#FFFFFF') : c.textTertiary;
+  const own = inflow ? c.positive : color;
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="cat-circle"
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <CategoryIcon name={icon} color={fg} size={Math.round(size * 0.45)} />
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), backgroundColor: own ? mixHex(own, c.surface, scheme === 'dark' ? 0.22 : 0.13) : c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+      <CategoryIcon name={icon} color={own ?? c.textSecondary} size={Math.round(size * 0.48)} />
     </View>
   );
 }

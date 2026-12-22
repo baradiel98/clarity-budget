@@ -3,7 +3,7 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -92,11 +92,12 @@ function Unlocked() {
 /** Status bar, toasts, and the privacy overlay that hides content in the app switcher. */
 function Chrome({ children }: { children: React.ReactNode }) {
   const { c, scheme } = useTheme();
-  const { appActive, locking } = useSession();
+  const { appActive, locking, phase } = useSession();
+  const onHero = usePathname() === '/' && phase.kind === 'ready'; // Phase 24: Home's header is blue, so the clock is white on it
   return (
     <ToastProvider>
       <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <StatusBar style={scheme === 'dark' || onHero ? 'light' : 'dark'} />
         {children}
         {/* Phase 9F: also while a lock waits for a save to finish (the cover takes every touch) */}
         {(!appActive || locking) && (

@@ -34,8 +34,8 @@ import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/h
 
 /**
  * Phase 18, revised by Phase 23 (component tests in Node; not a simulator or a device). Tab bar: every tab shows its icon
- * with its name under it, the current one bold and blue; Add is in the header. Safe to Spend: one flat blue card (light
- * #2457D6, dark #1F48B8), red on a shortfall. Sections are plain: a heading (18 pt bold) over rows, no box or shadow.
+ * with its name under it, the current one bold and blue; Add is in the header. Phase 24: Safe to Spend is a white card, its
+ * figure red on a shortfall; a Group is a heading (18 pt bold) over a white box of rows.
  */
 const flat = (el: { props: { style?: unknown } }) => (StyleSheet.flatten(el.props.style as never) ?? {}) as Record<string, unknown>;
 const actions = () => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
@@ -82,41 +82,42 @@ describe('tab bar (Phase 23)', () => {
   });
 });
 
-describe('Safe to Spend', () => {
-  it('light: one flat blue #2457D6 behind white text; "Can I afford this?" in the deep blue on white', async () => {
-    const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(light.hero).toBe('#2457D6');
-    expect(flat(ui.getByTestId('sts-card'))).toMatchObject({ backgroundColor: '#2457D6', borderRadius: 20 });
-    expect(ui.queryByTestId('sts-gradient')).toBeNull();
+describe('Safe to Spend (Phase 24)', () => {
+  const show = (today = SAMPLE_TODAY, pref: 'light' | 'dark' = 'light') => render(<ThemeProvider preference={pref}><HomeView data={mockData} today={today as typeof SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} /></ThemeProvider>);
+  it('light: a white card, 24 pt corners; "Can I afford this?" is the blue button', async () => {
+    const ui = await show();
+    expect(flat(ui.getByTestId('sts-card'))).toMatchObject({ backgroundColor: '#FFFFFF', borderRadius: 24 });
     const afford = ui.getByTestId('home-afford');
-    expect(flat(afford)).toMatchObject({ backgroundColor: '#FFFFFF', borderRadius: 14 });
-    expect(within(afford).getByText(TERMS.canIAfford)).toHaveStyle({ color: '#1A44B5' });
+    expect(flat(afford)).toMatchObject({ backgroundColor: '#2457D6', borderRadius: 14, minHeight: 48 });
+    expect(within(afford).getByText(TERMS.canIAfford)).toHaveStyle({ color: '#FFFFFF' });
   });
-  it('dark: #1F48B8, still "Can I afford this?" on white', async () => {
-    const ui = await render(<ThemeProvider preference="dark"><HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} /></ThemeProvider>);
-    expect(dark.hero).toBe('#1F48B8');
-    expect(flat(ui.getByTestId('sts-card')).backgroundColor).toBe('#1F48B8');
-    expect(flat(ui.getByTestId('home-afford')).backgroundColor).toBe('#FFFFFF');
+  it('dark: the Dim surface and the light blue button with dark text', async () => {
+    const ui = await show(SAMPLE_TODAY, 'dark');
+    expect(flat(ui.getByTestId('sts-card')).backgroundColor).toBe('#141922');
+    expect(flat(ui.getByTestId('home-afford')).backgroundColor).toBe(dark.accent);
+    expect(within(ui.getByTestId('home-afford')).getByText(TERMS.canIAfford)).toHaveStyle({ color: dark.accentText });
   });
-  it('a shortfall keeps the plain red card: no gradient', async () => {
-    const ui = await render(<HomeView data={mockData} today="2027-01-10" backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(flat(ui.getByTestId('sts-card')).backgroundColor).toBe('#C0261B');
-    expect(ui.queryByTestId('sts-gradient')).toBeNull();
+  it('a shortfall: the same white card, "Short by" in red', async () => {
+    const ui = await show('2027-01-10' as typeof SAMPLE_TODAY);
+    expect(flat(ui.getByTestId('sts-card')).backgroundColor).toBe('#FFFFFF');
+    expect(ui.getByText(TERMS.shortBy)).toHaveStyle({ color: '#C0261B' });
   });
-  it('"$49.41 a day" is bold white text and "Why?" a link with a 44 pt target', async () => {
-    const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
-    expect(flat(ui.getByTestId('sts-per-day'))).toMatchObject({ color: '#FFFFFF', fontFamily: 'ui-rounded', fontWeight: '800' });
+  it('"$49.41 a day" is bold in the text colour and "Why?" a blue link with a 44 pt target', async () => {
+    const ui = await show();
+    expect(flat(ui.getByTestId('sts-per-day'))).toMatchObject({ color: light.text, fontFamily: 'ui-rounded', fontWeight: '800' });
     expect(flat(ui.getByTestId('why-sts')).minHeight).toBe(44);
-    expect(ui.getByText('Why?')).toHaveStyle({ textDecorationLine: 'underline', color: '#FFFFFF' });
+    expect(ui.getByText('Why?')).toHaveStyle({ color: light.accent });
   });
 });
 
 describe('panels and section titles', () => {
-  it('a Group: a heading over plain rows, no box, outline or shadow, in both themes; rows are split by hairlines', async () => {
+  it('a Group: a heading over a rounded box of rows, in both themes; rows are split by hairlines', async () => {
     for (const pref of ['light', 'dark'] as const) {
       const ui = await render(<ThemeProvider preference={pref}><Group title="Accounts" testID="grp"><GroupRow first testID="r1"><Text>x</Text></GroupRow><GroupRow testID="r2"><Text>y</Text></GroupRow></Group></ThemeProvider>);
       const box = flat(ui.getByTestId('grp'));
       for (const k of ['backgroundColor', 'borderWidth', 'shadowOpacity', 'borderRadius']) expect(box[k]).toBeUndefined();
+      const rows = flat(ui.getByTestId('r1').parent as never); // Phase 24: the rows sit in the box, the heading above it
+      expect(rows).toMatchObject({ backgroundColor: pref === 'light' ? '#FFFFFF' : '#141922', borderRadius: 20, borderWidth: 1 });
       expect([flat(ui.getByTestId('r1')).borderTopWidth, flat(ui.getByTestId('r2')).borderTopWidth]).toEqual([0, 1]);
       expect(flat(ui.getByTestId('r2')).borderTopColor).toBe(pref === 'light' ? light.border : dark.border);
       // the title: 18 pt bold in the text colour, sentence case

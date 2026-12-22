@@ -44,7 +44,7 @@ describe('Home', () => {
     for (const id of ['recent', 'home-budget-pace', 'week-total', 'week-spending']) expect(ui.queryByTestId(id, { includeHiddenElements: true })).toBeNull();
   });
 
-  it('Budgets: the total left of the total budgeted, then a bar and what is left per budget', async () => {
+  it('Budgets: the total left of the total budgeted, then a ring and what is left per budget (Phase 24)', async () => {
     const a = actions();
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={a} />);
     const g = ui.getByTestId('home-budget');
@@ -54,11 +54,12 @@ describe('Home', () => {
     expect(rows).toHaveLength(5);
     const gro = rows.find((r) => r.props.accessibilityLabel.startsWith('Groceries'))!;
     expect(gro.props.accessibilityLabel).toBe('Groceries: $333.55 left, $116.45 of $450.00 spent');
-    expect(gro).toHaveTextContent('Groceries$333.55', { exact: true });
-    // 116.45 / 450.00 = 25.88 % of the bar, in the category's own colour
-    const fill = StyleSheet.flatten(within(gro).getByTestId('home-budget-bar-fill', { includeHiddenElements: true }).props.style);
-    expect(parseFloat(String(fill.width))).toBeCloseTo(25.88, 2);
-    expect(fill.backgroundColor).toBe('#2F6BF0');
+    expect(gro).toHaveTextContent('$333.55Groceries', { exact: true });
+    // 116.45 / 450.00 = 25.88 % of the ring (2π × 27 = 169.65 → 43.90), in the category's own colour
+    const arcs = (r: typeof gro) => within(r).queryAllByTestId('budget-ring-fill', { includeHiddenElements: true });
+    const fill = arcs(gro)[0]!.props as { stroke: { payload: number } | string; strokeDasharray: string[] | string };
+    expect(parseFloat(String(fill.strokeDasharray).split(/[ ,]/)[0]!)).toBeCloseTo(43.9, 1);
+    expect(arcs(rows.find((r) => r.props.accessibilityLabel.startsWith('Entertainment'))!)).toHaveLength(0); // nothing spent, no arc
     await act(async () => { fireEvent.press(gro); });
     expect(a.open).toHaveBeenCalledWith('/budget');
   });

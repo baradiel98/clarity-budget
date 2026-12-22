@@ -86,7 +86,8 @@ test('Classic (the default since Phase 23): solid bars docked to the edges, the 
   await expect(bar.locator('.appbar-title')).toHaveText('Friday, Nov 13');
   await expect(bar.locator('.appbar-title')).toBeVisible();
   expect(await bar.locator('.ibtn').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Ask Clarity', 'More']); // Capture is in More and on Transactions' wide header
-  expect(await css(page, '.appbar', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.appbar', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 24: Home's blue top, white on it 6.2:1
+  expect(await css(page, '.appbar .appbar-title', 'color')).toBe('rgb(255, 255, 255)');
   for (const b of await bar.locator('.ibtn').all()) {
     const r = (await b.boundingBox())!;
     expect([Math.round(r.width), Math.round(r.height)]).toEqual([44, 44]);
@@ -113,10 +114,10 @@ test('Classic (the default since Phase 23): solid bars docked to the edges, the 
   await expect(page.locator('.appbar-menu')).toBeVisible();
 });
 
-test('Classic in dark (Dim): the Dim ground, labels ≥ 4.5:1', async ({ page }) => {
+test('Classic in dark (Dim): the Dim surface (Phase 24), labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
   await choose(page, 'Classic');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(12, 15, 21)'); // the Dim ground #0C0F15
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(20, 25, 34)'); // the Dim surface #141922
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
@@ -139,7 +140,8 @@ test('more contrast: both styles are solid', async ({ page }) => {
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await choose(page, 'Classic');
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
-  for (const sel of ['.tabbar', '.appbar']) expect(await css(page, sel, 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.appbar', 'background-color')).toBe('rgb(36, 87, 214)'); // solid too: Home's blue
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
 

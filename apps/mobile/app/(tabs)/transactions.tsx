@@ -10,10 +10,8 @@ import { setAddPrefill } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
 import { Badge, SectionTitle } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
-import { useCategoryColors } from '../../src/ui/CatCircle';
-import { CatPill } from '../../src/ui/CatPill';
-import { DayBlock } from '../../src/ui/DayBlock';
-import { DemoBanner, TopActions, Wash } from '../../src/ui/Screen';
+import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
+import { DemoBanner, TopActions } from '../../src/ui/Screen';
 import { reportScroll } from '../../src/state/tabBar';
 import { Money } from '../../src/ui/Money';
 import { Segmented } from '../../src/ui/Segmented';
@@ -72,11 +70,10 @@ export default function Transactions() {
         contentContainerStyle={{ paddingTop: 4, paddingHorizontal: 16, paddingBottom: insets.bottom + 100 }}
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 8 }}>
-            <Wash />
             <DemoBanner />
             {!inHeader && <T variant="display" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontFamily: 'Inter_700Bold', letterSpacing: -0.48 }}>{TERMS.tabs.transactions}</T>}
             <View>
-              <Input value={q} onChangeText={setQ} placeholder={tr('Search', 'Buscar')} style={{ paddingLeft: 40, borderRadius: 14, borderWidth: 0, backgroundColor: c.surfaceMuted }} accessibilityLabel={tr('Search transactions', 'Buscar movimientos')} />
+              <Input value={q} onChangeText={setQ} placeholder={tr('Search', 'Buscar')} style={{ paddingLeft: 40, borderRadius: 14, borderColor: c.border }} accessibilityLabel={tr('Search transactions', 'Buscar movimientos')} />
               <View style={{ position: 'absolute', left: 13, top: 15 }} pointerEvents="none"><Search size={18} color={c.textTertiary} /></View>
             </View>
             <Segmented label={tr('Period', 'Periodo')} value={period} onChange={setPeriod} options={[{ value: 'this', label: tr('This month', 'Este mes') }, { value: 'last', label: tr('Last month', 'Mes pasado') }, { value: '90', label: tr('90 days', '90 días') }, { value: 'all', label: tr('All', 'Todos') }]} />
@@ -115,7 +112,8 @@ export default function Transactions() {
         renderSectionHeader={({ section }) => (section.title ? (
           <View style={{ backgroundColor: c.bg, paddingTop: 14, paddingBottom: 4 }}><SectionTitle>{section.title}</SectionTitle></View>
         ) : null)}
-        renderItem={({ item: t }) => {
+        renderItem={({ item: t, index, section }) => {
+          const last = index === section.data.length - 1;
           const cat = t.categoryId ? cats.get(t.categoryId) : undefined;
           // Phase 4A.5.8 (D7): kept for history but not added to the balance again, with the reason
           const acc = accts.get(t.accountId);
@@ -129,18 +127,17 @@ export default function Transactions() {
             <Pressable
               testID="tx-row"
               accessibilityRole="button"
-              accessibilityLabel={`${title}, ${cat?.name ?? ''}, ${formatWeekdayDate(t.date)}${histReason ? `. ${histReason}` : ''}`}
+              accessibilityLabel={`${title}, ${cat?.name ?? ''}, ${formatWeekdayDate(t.date)}, ${accts.get(t.accountId)?.name ?? ''}${histReason ? `. ${histReason}` : ''}`}
               accessibilityHint={tr('Opens the transaction. Long press to delete.', 'Abre el movimiento. Mantén presionado para eliminar.')}
               onPress={() => { setAddPrefill({ editId: t.id }); router.push('/add'); }}
               onLongPress={() => { const why = deleteProblem(data, t.id); if (why) { Alert.alert(tr('Can\'t delete this payment', 'No se puede eliminar este pago'), why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), title, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, t.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); else toast({ message: tr(`Nothing was deleted: ${r.errors.map((e) => e.message).join(' ')}`, `No se eliminó nada: ${r.errors.map((e) => e.message).join(' ')}`) }); } }]); }}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border, opacity: pressed ? 0.6 : 1 })}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: pressed ? c.surfaceMuted : c.surface, borderColor: c.border, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 20 : 0, borderTopRightRadius: index === 0 ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 })}
             >
-              <DayBlock date={t.date} />
+              <CatCircle icon={t.splits?.length ? 'tag' : t.kind === 'transfer' ? 'transfer' : cat?.icon ?? 'tag'} inflow={t.amountCents > 0 && t.kind !== 'transfer'} color={t.splits?.length || t.kind === 'transfer' || !t.categoryId ? undefined : colors.get(t.categoryId)} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T numberOfLines={1} style={{ fontFamily: 'Inter_600SemiBold' }}>{title}</T>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <CatPill label={t.splits?.length ? tr('Split', 'Dividido') : t.kind === 'transfer' ? tr('Transfer', 'Transferencia') : cat?.name ?? tr('Uncategorized', 'Sin categoría')} color={t.splits?.length || t.kind === 'transfer' ? undefined : t.amountCents > 0 ? c.positive : t.categoryId ? colors.get(t.categoryId) : undefined} />
-                  <T variant="caption" color="textTertiary">{accts.get(t.accountId)?.name}</T>
+                  <T variant="footnote" color="textSecondary" testID="tx-meta">{formatShortDate(t.date)} · {t.splits?.length ? tr('Split', 'Dividido') : t.kind === 'transfer' ? tr('Transfer', 'Transferencia') : cat?.name ?? tr('Uncategorized', 'Sin categoría')}</T>
                   {hist && <Badge label={hist.kind === 'included' ? `${HISTORY_ONLY_BADGE} · ${formatShortDate(hist.asOf)}` : BEFORE_OPENING_BADGE} />}
                   {settle ? <Badge label={settle} tone="warn" /> : t.status === 'pending' && <Badge label={tr('Pending', 'Pendiente')} tone="warn" />}
                   {t.statementMatch && <Badge label={tr('Matched to statement', 'Coincide con el estado de cuenta')} />}

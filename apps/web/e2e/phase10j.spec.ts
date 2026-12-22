@@ -117,7 +117,7 @@ test('no sideways scroll on Home, Transactions and Budget at 320–1440 px in bo
 test('fix: Rent is fuchsia (no grey ring)', async ({ page }) => {
   await sample(page);
   await go(page, '/budget');
-  expect(await page.getByTestId('ring-cat_housing').locator('.cat-icon').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(192, 38, 211)'); // #C026D3
+  expect(await page.getByTestId('ring-cat_housing').locator('.cat-icon').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(192, 38, 211)'); // #C026D3 (Phase 24: the icon has the colour, on a tint of it)
 });
 
 test('the low point on the timeline: under its ring where it fits, never over Today or the last day, at every width', async ({ page }) => {

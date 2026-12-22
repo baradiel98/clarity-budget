@@ -10,7 +10,8 @@ import { Button, LinkButton } from '../ui/Button';
 import { useCategoryColors } from '../ui/CatCircle';
 import { Group, GroupRow } from '../ui/Group';
 import { DayBlock } from '../ui/DayBlock';
-import { Meter } from '../ui/Meter';
+import { BudgetRing } from '../ui/BudgetRing';
+import { useBox } from '../ui/Card';
 import { Money } from '../ui/Money';
 import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
@@ -60,9 +61,8 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const colors = useCategoryColors(data.categories);
   const [open, setOpen] = useState({ rows: false, details: false, done: false, later: false, help: false });
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const { scheme } = useTheme();
+  const box = useBox();
   const short = sts.cents < 0;
-  const shortBg = scheme === 'dark' ? '#A8231B' : '#C0261B'; // red stays for Short by
   const perDay = safeToSpendPerDay(sts, today);
 
   return (
@@ -74,35 +74,35 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         </Pressable>
       )}
 
-      {/* 1. Safe to Spend: the one blue card (red when Short by). White text at ≥ 5:1 on both */}
-      <View testID="sts-card" style={{ backgroundColor: short ? shortBg : c.hero, borderRadius: 20, padding: 18 }}>
+      {/* 1. Safe to Spend: a white card over Home's blue top (Screen `hero`); the figure is red when Short by */}
+      <View testID="sts-card" style={[box, { borderRadius: 24, padding: 18 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <T accessibilityRole="header" style={{ color: '#FFFFFF', fontFamily: 'Inter_600SemiBold', flexShrink: 1 }}>{TERMS.safeToSpend}</T>
+          <T accessibilityRole="header" style={{ fontFamily: 'Inter_600SemiBold', flexShrink: 1 }}>{TERMS.safeToSpend}</T>
           <Pressable testID="why-sts" onPress={() => actions.explain(view.stsExplanation)} accessibilityRole="button" accessibilityLabel={`${TERMS.whyThisNumber} ${TERMS.safeToSpend}`}
             style={({ pressed }) => ({ minHeight: 44, minWidth: 48, marginVertical: -10, alignItems: 'flex-end', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-            <T variant="callout" style={{ color: '#FFFFFF', fontFamily: 'Inter_600SemiBold', textDecorationLine: 'underline' }}>{tr('Why?', '¿Por qué?')}</T>
+            <T variant="callout" color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{tr('Why?', '¿Por qué?')}</T>
           </Pressable>
         </View>
         <View testID="safe-to-spend">
           {sts.cents < 0
-            ? <View><T variant="footnote" style={{ color: '#FFFFFF', fontFamily: 'Inter_600SemiBold' }}>{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={{ ...HEADLINE, color: '#FFFFFF' }} /></View>
-            : <Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={{ ...HEADLINE, color: '#FFFFFF' }} />}
+            ? <View><T variant="footnote" color="negative" style={{ fontFamily: 'Inter_600SemiBold' }}>{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="hero" color="negative" splitCents numberOfLines={1} adjustsFontSizeToFit style={HEADLINE} /></View>
+            : <Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={HEADLINE} />}
         </View>
-        <T variant="callout" style={{ color: '#FFFFFF' }}>
-          {!short && perDay && <T variant="callout" num testID="sts-per-day" style={{ color: '#FFFFFF', fontFamily: 'Inter_700Bold' }}>{formatCents(perDay.cents, cur)} {tr('a day', 'al día')}</T>}
+        <T variant="callout" color="textSecondary">
+          {!short && perDay && <T variant="callout" num testID="sts-per-day" style={{ fontFamily: 'Inter_700Bold' }}>{formatCents(perDay.cents, cur)} {tr('a day', 'al día')}</T>}
           {!short && perDay ? (sts.dependableIncome ? ' ' : '. ') : ''}
-          <T variant="callout" testID="sts-caption" style={{ color: !short && !sts.dependableIncome ? '#FFE2A8' : '#FFFFFF' }}>
+          <T variant="callout" testID="sts-caption" color={!short && !sts.dependableIncome ? 'warning' : 'textSecondary'}>
             {short ? tr(`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`, `Lo programado supera lo que cubren tu efectivo y tu reserva hasta el ${formatShortDate(sts.horizonEnd)}.`) : perDay && sts.dependableIncome ? HOME_UI.perDayThrough(sts.horizonEnd) : sts.caption}
           </T>
         </T>
         <Timeline line={line} end={sts.horizonEnd} currency={cur} showLow={view.show.stsLow} />
-        {sts.nextAfterNote && <T variant="footnote" testID="sts-next" style={{ marginTop: 4, color: '#FFFFFF' }}>{sts.nextAfterNote}</T>}
+        {sts.nextAfterNote && <T variant="footnote" testID="sts-next" color="textSecondary" style={{ marginTop: 4 }}>{sts.nextAfterNote}</T>}
         {sts.excludedIncome.length > 0 && (
-          <T variant="footnote" testID="sts-excluded" style={{ marginTop: 4, color: '#FFFFFF' }}>{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, `${sts.excludedIncome.length} ${sts.excludedIncome.length > 1 ? 'ingresos no se cuentan' : 'ingreso no se cuenta'} porque el monto es estimado, desconocido o aún no registrado.`)}</T>
+          <T variant="footnote" testID="sts-excluded" color="textSecondary" style={{ marginTop: 4 }}>{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, `${sts.excludedIncome.length} ${sts.excludedIncome.length > 1 ? 'ingresos no se cuentan' : 'ingreso no se cuenta'} porque el monto es estimado, desconocido o aún no registrado.`)}</T>
         )}
         <Pressable testID="home-afford" onPress={() => actions.open('/afford')} accessibilityRole="button" accessibilityLabel={TERMS.canIAfford}
-          style={({ pressed }) => ({ marginTop: 14, minHeight: 48, borderRadius: 14, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-          <T style={{ color: '#1A44B5', fontFamily: 'Inter_700Bold' }}>{TERMS.canIAfford}</T>
+          style={({ pressed }) => ({ marginTop: 14, minHeight: 48, borderRadius: 14, backgroundColor: c.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <T color="accentText" style={{ fontFamily: 'Inter_700Bold' }}>{TERMS.canIAfford}</T>
         </Pressable>
       </View>
 
@@ -238,19 +238,19 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
       {/* 4. Budgets: what is left of each. The pace chart and categories without a budget are on Budget */}
       <Group testID="home-budget" title={!budget.anyBudget ? tr('Budgets', 'Presupuestos') : budget.summary.remainingCents < 0 ? HOME_UI.overInBudgets(formatCents(-budget.summary.remainingCents, cur)) : HOME_UI.leftInBudgets(formatCents(budget.summary.remainingCents, cur))}
         right={budget.anyBudget ? <T variant="footnote" color="textSecondary" num>{HOME_UI.ofTotal(formatCents(budget.summary.budgetedCents, cur))}</T> : <LinkButton title={tr('Set budgets', 'Definir presupuestos')} onPress={() => actions.open('/budget')} />}>
-        {budget.anyBudget ? budgeted.map((r) => {
+        {budget.anyBudget ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, paddingVertical: 18, marginHorizontal: -8 }}>{budgeted.map((r) => {
           const pct = r.over ? 100 : r.budgetCents ? Math.min(100, Math.max(0, (r.spentCents / r.budgetCents) * 100)) : 0;
           const left = Math.abs(r.remainingCents ?? 0);
           return (
             <Pressable key={r.categoryId} testID="home-budget-row" onPress={() => actions.open('/budget')} accessibilityRole="button"
               accessibilityLabel={tr(`${r.name}: ${formatCents(left, cur)} ${r.over ? 'over' : 'left'}, ${formatCents(r.spentCents, cur)} of ${formatCents(r.budgetCents ?? 0, cur)} spent`, `${r.name}: ${formatCents(left, cur)} ${r.over ? 'de más' : 'restantes'}, ${formatCents(r.spentCents, cur)} gastados de ${formatCents(r.budgetCents ?? 0, cur)}`)}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
-              <T variant="callout" style={{ width: 118, fontSize: 15, letterSpacing: -0.2 }}>{r.name}</T>
-              <View style={{ flex: 1 }}><Meter pct={pct} over={r.over} color={colors.get(r.categoryId)} label="" testID="home-budget-bar" /></View>
-              <T style={{ minWidth: 72, textAlign: 'right' }}><Money cents={left} currency={cur} variant="callout" color={r.over ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />{r.over && <T variant="caption" color="negative"> {tr('over', 'de más')}</T>}</T>
+              style={({ pressed }) => ({ width: '33.33%', alignItems: 'center', paddingHorizontal: 3, gap: 2, opacity: pressed ? 0.6 : 1 })}>
+              <BudgetRing pct={pct} over={r.over} icon={r.icon} color={colors.get(r.categoryId)} />
+              <T style={{ marginTop: 6, textAlign: 'center' }}><Money cents={left} currency={cur} variant="callout" color={r.over ? 'negative' : 'text'} style={{ fontFamily: 'Inter_600SemiBold', fontSize: 15 }} />{r.over && <T variant="caption" color="negative"> {tr('over', 'de más')}</T>}</T>
+              <T variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>{r.name}</T>
             </Pressable>
           );
-        }) : <GroupRow first><T color="textSecondary">{tr('No budgets set yet.', 'Todavía no hay presupuestos.')}</T></GroupRow>}
+        })}</View> : <GroupRow first><T color="textSecondary">{tr('No budgets set yet.', 'Todavía no hay presupuestos.')}</T></GroupRow>}
       </Group>
 
       {/* 5. Your bank should show: each account's posted balance (what a bank app shows), cards with what is owed */}

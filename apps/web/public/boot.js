@@ -91,7 +91,7 @@
       var muted = dark ? '#A6B3C8' : '#4A5C75';
       var box = el('div', null, {
         position: 'fixed', inset: '0', zIndex: '9999', overflow: 'auto', padding: '24px 18px',
-        background: dark ? '#0A0F19' : '#F2F6FC', color: fg,
+        background: dark ? '#0C0F15' : '#F5F7FB', color: fg,
         font: '15px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif'
       });
       box.id = 'clarity-diagnostics';

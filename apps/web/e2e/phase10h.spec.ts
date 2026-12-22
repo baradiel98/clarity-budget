@@ -20,18 +20,18 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 
-test('Home shows this month’s budgets: what is left in all of them, a bar and what is left of each; a row opens Budget', async ({ page }) => {
+test('Home shows this month’s budgets: what is left in all of them, a ring and what is left of each (Phase 24); a ring opens Budget', async ({ page }) => {
   await sample(page, 390);
   const b = page.getByTestId('home-budget');
   await expect(b.getByTestId('home-budget-left')).toHaveText('$720.75 left in budgets');
   await expect(b.locator('.g11-title')).toHaveText('$720.75 left in budgetsof $960.00');
   await expect(b.getByTestId('home-budget-row')).toHaveCount(5);
   const gro = b.getByRole('button', { name: 'Groceries: $333.55 left, $116.45 of $450.00 spent' });
-  await expect(gro).toHaveText('Groceries$333.55');
-  // the bar: 116.45 / 450.00 = 25.88 % of its width, in the category's colour
-  const [fill, track] = [(await gro.locator('.b i').boundingBox())!, (await gro.locator('.b').boundingBox())!];
-  expect((fill.width / track.width) * 100).toBeCloseTo(25.88, 0);
-  expect(await gro.locator('.b i').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(47, 107, 240)');
+  await expect(gro).toHaveText(/^(Groceries\$333\.55|\$333\.55Groceries)$/);
+  // the ring: 116.45 / 450.00 = 25.88 % of its length, in the category's colour
+  const [dash, len] = await gro.locator('.bud-arc').evaluate((e) => [parseFloat(getComputedStyle(e).strokeDasharray), 2 * Math.PI * Number(e.getAttribute('r'))]);
+  expect((dash! / len!) * 100).toBeCloseTo(25.88, 0);
+  expect(await gro.locator('.bud-arc').evaluate((e) => getComputedStyle(e).stroke)).toBe('rgb(47, 107, 240)');
   await expect(page.getByTestId('home-pace-line')).toHaveCount(0); // the pace chart is on Budget (e2e/phase13.spec.ts)
   await gro.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
@@ -53,8 +53,8 @@ test('Next up rows (Phase 23): the day, the name, the amount and status, what it
   const [r, day, title] = [(await row.boundingBox())!, (await row.locator('.nx-day').boundingBox())!, (await row.locator('.title').boundingBox())!];
   expect(day.x + day.width).toBeLessThanOrEqual(title.x); // the day leads the row
   expect(r.height).toBeGreaterThanOrEqual(44);
-  // the target is the whole row: its far corners land on it
-  for (const [x, y] of [[r.x + 3, r.y + 4], [r.x + r.width - 3, r.y + r.height - 4]]) expect(await page.evaluate(([a, b]) => document.elementFromPoint(a!, b!)?.closest('button')?.getAttribute('aria-label'), [x, y])).toBe('Mark paid: Electricity');
+  // the target is the whole row: its far corners land on it (8 px in at the top left, inside the card's 20 px rounding)
+  for (const [x, y] of [[r.x + 8, r.y + 8], [r.x + r.width - 3, r.y + r.height - 4]]) expect(await page.evaluate(([a, b]) => document.elementFromPoint(a!, b!)?.closest('button')?.getAttribute('aria-label'), [x, y])).toBe('Mark paid: Electricity');
   await row.click();
   const dlg = page.getByRole('dialog');
   await expect(dlg).toBeVisible();
@@ -77,17 +77,17 @@ test('phones, Liquid: the top bar holds only the glass action buttons and Add (n
   expect(sizes).toEqual([[46, 46], [44, 44], [44, 44], [44, 44]]);
 });
 
-test('sections sit on a white ground with hairlines between rows and no box or shadow (Phase 23); Dim is #0C0F15 with a #222A36 hairline', async ({ page }) => {
+test('sections are white cards on a pale ground (Phase 24) with hairlines between rows; Dim is #0C0F15 with #141922 cards and a #222A36 hairline, no shadow', async ({ page }) => {
   await sample(page, 390);
-  const group = () => page.locator('.h11-accounts .g11').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.boxShadow, c.borderLeftWidth, c.borderBottomWidth, c.borderTopWidth]; });
+  const group = () => page.locator('.h11-accounts .g11').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.boxShadow === 'none', c.borderLeftWidth, c.borderBottomWidth, c.borderTopWidth]; });
   const between = () => page.locator('.bal-details').evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor]);
   const ground = () => page.locator('body').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]);
-  expect(await ground()).toEqual(['rgb(255, 255, 255)', 'none']);
-  expect(await group()).toEqual(['rgba(0, 0, 0, 0)', 'none', '0px', '0px', '0px']);
+  expect(await ground()).toEqual(['rgb(245, 247, 251)', 'none']); // #F5F7FB
+  expect(await group()).toEqual(['rgb(255, 255, 255)', false, '1px', '1px', '1px']);
   expect(await between()).toEqual(['1px', 'rgb(230, 234, 240)']); // #E6EAF0
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(ground).toEqual(['rgb(12, 15, 21)', 'none']); // Dim #0C0F15
-  await expect.poll(group).toEqual(['rgba(0, 0, 0, 0)', 'none', '0px', '0px', '0px']);
+  await expect.poll(group).toEqual(['rgb(20, 25, 34)', true, '1px', '1px', '1px']);
   await expect.poll(between).toEqual(['1px', 'rgb(34, 42, 54)']); // #222A36
 });
 

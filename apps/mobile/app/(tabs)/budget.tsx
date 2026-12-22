@@ -76,7 +76,7 @@ export default function BudgetScreen() {
 
       {/* Phase 23 (direction A): a plain headline on the page (the blue card is Home's alone): what is left, what was spent
           of what, and one bar with today on it */}
-      <View testID="budget-hero">
+      <Card testID="budget-hero">
         <T style={{ fontFamily: FONT.semibold }}>{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</T>
         <Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" splitCents testID="budget-left" numberOfLines={1} adjustsFontSizeToFit color={b.remainingCents < 0 ? 'negative' : 'text'} style={HEADLINE} />
         <T variant="callout" color="textSecondary"><Money cents={b.spentBudgetedCents} currency={cur} variant="callout" color="textSecondary" testID="budget-spent" /> {tr('spent of', 'gastados de')} <Money cents={b.budgetedCents} currency={cur} variant="callout" color="textSecondary" testID="budget-total" /></T>
@@ -93,7 +93,7 @@ export default function BudgetScreen() {
         {b.spentUnbudgetedCents > 0 && <T variant="footnote" color="textSecondary">{tr('Plus', 'Además,')} <Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" color="textSecondary" /> {tr('not budgeted.', 'sin presupuesto.')}</T>}
         {/* Phase 9A (audit M1): planned transactions dated later this month are shown, never counted as spent */}
         {v.plannedCents !== 0 && <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }} testID="budget-planned">{BUDGET_UI.plannedTotal(formatCents(v.plannedCents, cur))} {BUDGET_UI.plannedRule}</T>}
-      </View>
+      </Card>
 
       {pace && words && (
         <Card title={tr('This month’s pace', 'Ritmo de este mes')} testID="budget-pace">
@@ -170,6 +170,7 @@ export default function BudgetScreen() {
         style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : isIdle ? 0.6 : 1 })}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <CatCircle icon={r.icon} color={colors.get(r.categoryId)} size={36} />
         <View style={{ flex: 1, gap: 2 }}>
           <T style={{ fontFamily: FONT.semibold }} numberOfLines={2}>{r.name}</T>
           <T variant="footnote" color="textSecondary" num>
@@ -186,7 +187,7 @@ export default function BudgetScreen() {
               <T color="negative" style={{ fontFamily: FONT.semibold }}>{tr('Over by', 'Excedido por')} <Money cents={-r.remainingCents} currency={cur} color="negative" style={{ fontFamily: FONT.semibold }} /></T>
             </View>
           ) : (
-            <T style={{ fontFamily: FONT.bold }}><Money cents={r.remainingCents} currency={cur} style={{ fontFamily: FONT.bold }} /><T variant="footnote" color="textTertiary"> {tr('left', 'restante')}</T></T>
+            <><Money cents={r.remainingCents} currency={cur} style={{ fontFamily: FONT.bold }} /><T variant="footnote" color="textSecondary"> {tr('left', 'restante')}</T></>
           )}
           {(v.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <T variant="footnote" color="textSecondary" testID={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(v.plannedByCategory.get(r.categoryId)!, cur))}</T>}
         </View>

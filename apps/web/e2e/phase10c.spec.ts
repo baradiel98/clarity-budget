@@ -22,20 +22,20 @@ const noSideways = (page: Page) => page.evaluate(() => document.documentElement.
 
 test.describe('brand surface', () => {
   // Phase 10D (direction B): the blue is one statement panel per screen; the sidebar is white with blue for the current page
-  test('Phase 23: Safe to Spend is the one coloured surface; every other screen’s headline is text on the ground, in both themes; the sidebar is white', async ({ page }) => {
+  test('Phase 24: Safe to Spend and every other screen’s headline are white cards (Dim: the surface) with text in the text colour; the sidebar is white', async ({ page }) => {
     await sample(page, 1440, 'light');
     expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
-    // one flat blue card (#2457D6), white text 6.2:1
-    expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).backgroundColor])).toEqual(['none', 'rgb(36, 87, 214)']);
-    expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    // a white card, text #0B1220 18.7:1
+    expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).backgroundColor])).toEqual(['none', 'rgb(255, 255, 255)']);
+    expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)');
     await go(page, '/budget');
-    // Budget's headline has no surface of its own; its figure is in the text colour (#0B1220, 18.7:1 on white)
-    const surface = () => page.locator('.statement').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.backgroundColor, c.borderTopWidth, c.boxShadow]; });
-    expect(await surface()).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px', 'none']);
+    // Budget's headline is a white card with a hairline; its figure is in the text colour (#0B1220, 18.7:1 on white)
+    const surface = () => page.locator('.statement').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.backgroundColor, c.borderTopWidth, c.borderTopLeftRadius, c.boxShadow === 'none']; });
+    expect(await surface()).toEqual(['none', 'rgb(255, 255, 255)', '1px', '20px', false]);
     expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)');
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    expect(await surface()).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px', 'none']);
+    await expect.poll(surface).toEqual(['none', 'rgb(20, 25, 34)', '1px', '20px', true]); // Dim #141922, no shadow
     await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 247, 250)'); // Dim text #F5F7FA
     await expect.poll(() => bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922 (waits: the theme switch reaches the sidebar a frame later)
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
