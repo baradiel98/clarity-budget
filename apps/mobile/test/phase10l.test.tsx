@@ -1,6 +1,6 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { buildDemoWorkspace } from '@clarity/data';
-import { light } from '@clarity/design-system';
+import { lookScheme } from '@clarity/design-system';
 import type { WorkspaceData } from '@clarity/shared';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)), digestStringAsync: async () => 'hash', CryptoDigestAlgorithm: { SHA256: 'SHA256' } }));
@@ -35,6 +35,9 @@ import { DemoBanner } from '../src/ui/Screen';
 import { Money } from '../src/ui/Money';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
+/** Phase 27: Daybreak, the default colour. */
+const light = lookScheme('daybreak', 'light');
+
 /**
  * Phase 10L: the mobile app in the web's 10I–10K design (component tests in Node; not a simulator or a device).
  * Hand-checked values (sample data, Fri, Nov 13, 2026; the same as apps/web/e2e/phase10i/10j.spec.ts):
@@ -50,17 +53,17 @@ const actions = () => ({ explain: jest.fn(), open: jest.fn(), add: jest.fn() });
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); tabBar.show(); });
 
 describe('Home', () => {
-  it('the timeline (Phase 23: on Home, Safe to Spend card): described in words; 4 paydays above the line, 9 bills and transfers below; the low ring', async () => {
+  it('the timeline (Phase 27: the sun’s path under Safe to Spend): described in words; 4 paydays and 9 bills and transfers on the sun’s path; the low ring', async () => {
     const ui = await render(<HomeView data={mockData} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} />);
     const card = within(ui.getByTestId('sts-card'));
     expect(card.getByTestId('timeline-pic').props.accessibilityLabel).toBe('From today to Dec 31: 4 paydays and 9 bills or transfers; lowest $2,621.42 on Dec 1.');
     expect(ui.getAllByTestId('timeline-in')).toHaveLength(4);
     expect(ui.getAllByTestId('timeline-out')).toHaveLength(9);
-    // Dec 1 is 18 of 48 days along = 37.5 %; on a 332 pt line inset 6: 6 + 0.375 × 320 − 10 (half the ring) = 116
-    await act(async () => { fireEvent(ui.getByTestId('timeline'), 'layout', { nativeEvent: { layout: { width: 332, height: 100 } } }); });
-    expect(ui.getByTestId('timeline-low').props.style.left).toBe(116);
-    // paydays Nov 19, Dec 3, Dec 17, Dec 31 = days 6, 20, 34, 48 of 48: 6 + 320 × d/48 − 5
-    expect(ui.getAllByTestId('timeline-in').map((x) => Math.round(x.props.style.left))).toEqual([41, 134, 228, 321]);
+    // Dec 1 is 18 of 48 days along = 37.5 %; on a 332 pt sky inset 22: 22 + 0.375 × 288 − 9 (half the ring) = 121
+    await act(async () => { ui.getByTestId('timeline').props.onLayout({ nativeEvent: { layout: { width: 332, height: 100 } } }); /* the swipe handler on this view makes fireEvent skip it */ });
+    expect(ui.getByTestId('timeline-low').props.style[0].left).toBe(121);
+    // paydays Nov 19, Dec 3, Dec 17, Dec 31 = days 6, 20, 34, 48 of 48: 22 + 288 × d/48 − 6.5
+    expect(ui.getAllByTestId('timeline-in').map((x) => Math.round(x.props.style[0].left * 10) / 10)).toEqual([51.5, 135.5, 219.5, 303.5]);
   });
 
   it('Next up (first: Electricity, Wed 18), the budgets, the bank list and its details; This week is on Reports', async () => {
@@ -100,7 +103,7 @@ describe('Transactions', () => {
 });
 
 describe('Budget', () => {
-  it('a bar per budget (26% for Groceries, today at 43%); Where it went after the lists, five largest then 2 more', async () => {
+  it('a liquid tile per budget (26% for Groceries); Where it went after the lists, five largest then 2 more', async () => {
     const ui = await render(<BudgetScreen />);
     expect(ui.getByTestId('budget-left')).toHaveTextContent('$720.75');
     const gro = ui.getByTestId('budget-cat_groceries');
@@ -116,7 +119,7 @@ describe('Budget', () => {
     const pos = expected.map(([id]) => rj.indexOf(`"testID":"ring-${id}"`));
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
     expect(within(ring).getByTestId('ring-more')).toHaveTextContent('2 more categories');
-    expect(bg(within(within(ring).getByTestId('ring-cat_housing')).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#F7E3F9'); // Phase 24: 13 % of the category's #C026D3 on white
+    expect(bg(within(within(ring).getByTestId('ring-cat_housing')).getByTestId('cat-circle', { includeHiddenElements: true }))).toBe('#F3E7FB'); // Phase 27: 10 % of the category's #C026D3 on #F9FCFF
     await act(async () => { fireEvent.press(within(ring).getByTestId('ring-more')); });
     expect(within(ring).getByTestId('ring-cat_health')).toBeTruthy();
     expect(within(ring).getByTestId('ring-cat_subscriptions')).toBeTruthy();

@@ -7,8 +7,8 @@ import { useTheme } from './theme';
 type Kind = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export function Button({ title, kind = 'primary', icon, busy, small, style, onPress, disabled, ...rest }: Omit<PressableProps, 'style'> & { title: string; kind?: Kind; icon?: ReactNode; busy?: boolean; small?: boolean; style?: ViewStyle }) {
-  const { c } = useTheme();
-  const bg = kind === 'primary' ? c.accent : kind === 'danger' ? c.negative : kind === 'secondary' ? c.surfaceMuted : 'transparent';
+  const { c, cta, ctaText, well } = useTheme(); // Phase 27: the main action in the colour's own ink
+  const bg = kind === 'primary' ? cta : kind === 'danger' ? c.negative : kind === 'secondary' ? well : 'transparent';
   const fg = kind === 'primary' ? 'accentText' : kind === 'danger' ? 'accentText' : kind === 'ghost' ? 'textSecondary' : 'text';
   return (
     <Pressable
@@ -23,8 +23,8 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
         {
           minHeight: small ? 36 : 50,
           paddingHorizontal: small ? 14 : 20,
-          // Phase 23: 14 pt corners (12 small), flat fills; secondary is a quiet grey on the white ground
-          borderRadius: small ? 12 : 14,
+          // Phase 27: round ends, flat fills; secondary is a quiet tint of the sky
+          borderRadius: small ? 18 : 25,
           backgroundColor: bg,
           alignItems: 'center',
           justifyContent: 'center',
@@ -37,7 +37,7 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
       ]}
       {...rest}
     >
-      {busy ? <ActivityIndicator color={kind === 'primary' ? c.accentText : c.text} /> : <>{icon ? <View>{icon}</View> : null}<T variant={small ? 'footnote' : 'headline'} color={fg} style={{ fontFamily: 'Inter_600SemiBold' }}>{title}</T></>}
+      {busy ? <ActivityIndicator color={kind === 'primary' ? ctaText : c.text} /> : <>{icon ? <View>{icon}</View> : null}<T variant={small ? 'footnote' : 'headline'} color={fg} style={{ fontFamily: 'Inter_600SemiBold', ...(kind === 'primary' ? { color: ctaText } : {}) }}>{title}</T></>}
     </Pressable>
   );
 }

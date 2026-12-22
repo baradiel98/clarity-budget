@@ -2,7 +2,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lig
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
-import { BANK_TODAY_UI, buildBalanceDay, buildBudgetView, buildHomeTimeline, buildHomeView, buildMonthChecklist, cardRows, catchUp, HOME_UI, NEXT_UP_PHONE, nextUp, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
+import { BANK_TODAY_UI, buildBalanceDay, buildBudgetView, buildHomeTimeline, buildHomeView, buildMonthChecklist, buildSkyDays, cardRows, catchUp, HOME_UI, NEXT_UP_PHONE, nextUp, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { formatCents, formatShortDate, FULL_BALANCE_COVERED, formatWeekdayDate, INCOME_STATUS_LABEL, LOWEST_MONTH_SUB, OCCURRENCE_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, STATUS_HELP, TERMS, tr, UPCOMING_LATER_TITLE, UPCOMING_NOTE, type ISODate, type WorkspaceData } from '@clarity/shared';
 import type { AddPrefill } from '../state/nav';
@@ -11,11 +11,10 @@ import { useCategoryColors } from '../ui/CatCircle';
 import { Group, GroupRow } from '../ui/Group';
 import { DayBlock } from '../ui/DayBlock';
 import { BudgetRing } from '../ui/BudgetRing';
-import { useBox } from '../ui/Card';
 import { Money } from '../ui/Money';
 import { StatusBadge } from '../ui/status';
 import { T } from '../ui/Text';
-import { Timeline } from '../ui/Timeline';
+import { SunArc } from '../ui/SunArc';
 import { HEADLINE, useTheme } from '../ui/theme';
 
 export interface HomeActions {
@@ -35,7 +34,7 @@ const WARNINGS_ON_HOME = 2;
  * Every amount is the engine's (shared view models).
  */
 export function HomeView({ data, today, backup, actions, insightCount = 0 }: { data: WorkspaceData; today: ISODate; backup: { due: boolean; reason: string | null }; actions: HomeActions; /** Phase 6B: insights listed now (one quiet line when > 0). */ insightCount?: number }) {
-  const { c } = useTheme();
+  const { c, cta, ctaText } = useTheme();
   const cur = data.settings.baseCurrency;
   const view = useMemo(() => buildHomeView(data, today), [data, today]);
   const d = view.dashboard;
@@ -53,6 +52,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const cards = useMemo(() => cardRows(d.balances), [d.balances]);
   const rows = useMemo(() => nextUp(d, toCome), [d, checklist]); // eslint-disable-line react-hooks/exhaustive-deps
   const line = useMemo(() => buildHomeTimeline(d, today, cur), [d, today, cur]);
+  const days = useMemo(() => buildSkyDays(data, d, today), [data, d, today]); // Phase 27: the days the sun travels through
   const currencyNotice = d.warnings.find((w) => w.id === 'currency');
   // Phase 19c: Balance by day for today (owner: "how much money I am supposed to have the day I login")
   const bank = useMemo(() => buildBalanceDay(data, today, today), [data, today]);
@@ -61,21 +61,20 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const colors = useCategoryColors(data.categories);
   const [open, setOpen] = useState({ rows: false, details: false, done: false, later: false, help: false });
   const toggle = (k: keyof typeof open) => setOpen((o) => ({ ...o, [k]: !o[k] }));
-  const box = useBox();
   const short = sts.cents < 0;
   const perDay = safeToSpendPerDay(sts, today);
 
   return (
     <>
       {backup.due && (
-        <Pressable onPress={() => actions.open('/manage/backup')} accessibilityRole="button" style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.surface, borderRadius: 14, padding: 14 }}>
+        <Pressable onPress={() => actions.open('/manage/backup')} accessibilityRole="button" style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.surface, borderRadius: 22, padding: 14 }}>
           <Info size={18} color={c.iconMuted} />
           <T variant="callout" style={{ flex: 1 }}>{backup.reason} {tr('Tap to back up.', 'Toca para hacer una copia de seguridad.')}</T>
         </Pressable>
       )}
 
-      {/* 1. Safe to Spend: a white card over Home's blue top (Screen `hero`); the figure is red when Short by */}
-      <View testID="sts-card" style={[box, { borderRadius: 24, padding: 18 }]}>
+      {/* 1. Safe to Spend on the sky itself (Phase 27, no card); the figure is red when Short by */}
+      <View testID="sts-card" style={{ paddingHorizontal: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <T accessibilityRole="header" style={{ fontFamily: 'Inter_600SemiBold', flexShrink: 1 }}>{TERMS.safeToSpend}</T>
           <Pressable testID="why-sts" onPress={() => actions.explain(view.stsExplanation)} accessibilityRole="button" accessibilityLabel={`${TERMS.whyThisNumber} ${TERMS.safeToSpend}`}
@@ -95,14 +94,14 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             {short ? tr(`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`, `Lo programado supera lo que cubren tu efectivo y tu reserva hasta el ${formatShortDate(sts.horizonEnd)}.`) : perDay && sts.dependableIncome ? HOME_UI.perDayThrough(sts.horizonEnd) : sts.caption}
           </T>
         </T>
-        <Timeline line={line} end={sts.horizonEnd} currency={cur} showLow={view.show.stsLow} />
+        <SunArc line={line} days={days} end={sts.horizonEnd} currency={cur} showLow={view.show.stsLow} />
         {sts.nextAfterNote && <T variant="footnote" testID="sts-next" color="textSecondary" style={{ marginTop: 4 }}>{sts.nextAfterNote}</T>}
         {sts.excludedIncome.length > 0 && (
           <T variant="footnote" testID="sts-excluded" color="textSecondary" style={{ marginTop: 4 }}>{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, `${sts.excludedIncome.length} ${sts.excludedIncome.length > 1 ? 'ingresos no se cuentan' : 'ingreso no se cuenta'} porque el monto es estimado, desconocido o aún no registrado.`)}</T>
         )}
         <Pressable testID="home-afford" onPress={() => actions.open('/afford')} accessibilityRole="button" accessibilityLabel={TERMS.canIAfford}
-          style={({ pressed }) => ({ marginTop: 14, minHeight: 48, borderRadius: 14, backgroundColor: c.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-          <T color="accentText" style={{ fontFamily: 'Inter_700Bold' }}>{TERMS.canIAfford}</T>
+          style={({ pressed }) => ({ marginTop: 14, minHeight: 54, borderRadius: 27, backgroundColor: cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <T style={{ fontFamily: 'Inter_700Bold', fontSize: 17, color: ctaText }}>{TERMS.canIAfford}</T>
         </Pressable>
       </View>
 

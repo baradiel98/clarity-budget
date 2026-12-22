@@ -4,7 +4,6 @@ import { Menu, MessageSquareText, Plus, Sparkles } from 'lucide-react-native';
 import { useMemo, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { barStyleOf } from '@clarity/data';
 import { DESTINATIONS, TERMS, tr } from '@clarity/shared';
 import { useDemoBanner } from '../state/demo';
@@ -13,27 +12,9 @@ import { setAddPrefill } from '../state/nav';
 import { useData } from '../state/session';
 import { Glass } from './Glass';
 import { createReveal, RevealContext } from './motion';
+import { Ground } from './Sky';
 import { T } from './Text';
-import { mixHex, space, useTheme } from './theme';
-
-/** Phase 24: Home's blue top. Solid behind the header, it fades into the ground behind Safe to Spend and scrolls away with the page. */
-export function HeroTop() {
-  const { c } = useTheme();
-  return (
-    <View testID="hero-top" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320 }}>
-      {/* the blue continues above the page, for when it is pulled down */}
-      <View style={{ position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: c.hero }} />
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id="hero-top" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={c.hero} /><Stop offset="0.28" stopColor={c.hero} /><Stop offset="0.6" stopColor={mixHex(c.hero, c.bg, 0.55)} /><Stop offset="1" stopColor={c.bg} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#hero-top)" />
-      </Svg>
-    </View>
-  );
-}
+import { space, useTheme } from './theme';
 
 /**
  * Phase 10L fix: the sample-data note as a banner at the top of the page (as the web), scrolling with it, so it never
@@ -62,18 +43,18 @@ export function DemoBanner() {
  * - Classic (default): this screen's title on the left; Ask, More and Add on the right, no glass. Capture is under More.
  * - Liquid / Clear: More in round glass on the left; Ask and Capture in one glass pill, then Add; the title is in the page.
  */
-export function TopActions({ title, hero }: { title?: string; /** Phase 24: Home's header is blue, white on it. */ hero?: boolean }) {
-  const { c } = useTheme();
+export function TopActions({ title }: { title?: string }) {
+  const { c, cta, ctaText } = useTheme();
   const insets = useSafeAreaInsets();
   const tight = useWindowDimensions().width < 360;
   const bars = barStyleOf(useData().settings);
-  const frame = { flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: space.lg, backgroundColor: hero ? c.hero : c.bg } as const;
-  const ink = hero ? '#FFFFFF' : c.text; // Classic's title and icons (Liquid and Clear sit on glass and keep the text colour)
+  const frame = { flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: space.lg } as const; // on the sky (Phase 27)
+  const ink = c.text;
   const add = (
     <Pressable accessibilityRole="button" accessibilityLabel={TERMS.addTransaction} testID="top-add" hitSlop={4}
       onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setAddPrefill(null); router.push('/add'); }}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, marginLeft: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: ink, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Plus size={24} color={hero ? '#1A44B5' : c.bg} strokeWidth={2.4} />
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, marginLeft: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: cta, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      <Plus size={24} color={ctaText} strokeWidth={2.4} />
     </Pressable>
   );
   const press = (label: string, path: string, icon: ReactNode, testID: string, style?: object) => (
@@ -111,15 +92,15 @@ export function TopActions({ title, hero }: { title?: string; /** Phase 24: Home
  * Scrollable page: a left-aligned title, safe areas and room for the tab bar. Tab pages (`tabBar`) keep the header above
  * the scrolling part and report their scrolling so a glass tab bar can slide away. Classic's header shows the title.
  */
-export function Screen({ title, subtitle, right, children, tabBar = true, hero = false, ...rest }: ScrollViewProps & { title?: string; subtitle?: string; right?: ReactNode; children: ReactNode; tabBar?: boolean; hero?: boolean }) {
-  const { c } = useTheme();
+export function Screen({ title, subtitle, right, children, tabBar = true, ...rest }: ScrollViewProps & { title?: string; subtitle?: string; right?: ReactNode; children: ReactNode; tabBar?: boolean }) {
   const insets = useSafeAreaInsets();
   const inHeader = barStyleOf(useData().settings) === 'classic' && tabBar;
   const reveal = useMemo(createReveal, []); // Phase 21c: charts start their animation as they scroll into view
   return (
     <RevealContext.Provider value={reveal}>
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {tabBar && <TopActions title={title} hero={hero} />}
+    <Ground>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {tabBar && <TopActions title={title} />}
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
@@ -129,12 +110,11 @@ export function Screen({ title, subtitle, right, children, tabBar = true, hero =
         contentContainerStyle={{ paddingTop: tabBar ? space.xs : insets.top + space.sm, paddingHorizontal: space.lg, paddingBottom: insets.bottom + (tabBar ? 100 : 40), gap: space.xl }}
         {...rest}
       >
-        {hero && <HeroTop />}
         <DemoBanner />
         {title && (!inHeader || subtitle || right) && (
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: tabBar ? 0 : space.sm }}>
             <View style={{ flex: 1 }}>
-              {!inHeader && <T variant="display" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontFamily: 'Inter_700Bold', letterSpacing: -0.48, ...(hero ? { color: '#FFFFFF' } : {}) }}>{title}</T>}
+              {!inHeader && <T variant="display" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontFamily: 'Inter_700Bold', letterSpacing: -0.48 }}>{title}</T>}
               {subtitle ? <T variant="callout" color="textSecondary">{subtitle}</T> : null}
             </View>
             {right}
@@ -143,6 +123,7 @@ export function Screen({ title, subtitle, right, children, tabBar = true, hero =
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
+    </Ground>
     </RevealContext.Provider>
   );
 }

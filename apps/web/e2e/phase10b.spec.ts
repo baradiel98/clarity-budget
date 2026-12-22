@@ -289,11 +289,11 @@ test.describe('navigation', () => {
     });
     expect((await marker()).t).toBe('0.14s');
     expect((await marker()).s).toBe('rgba(0, 0, 0, 0)'); // the item itself paints nothing: the thumb is the marker
-    // a 10 % tint of #2457D6: channels 36/255, 87/255, 214/255 (= 0.141176, 0.341176, 0.839216), alpha 0.1; compared to 5 decimals
+    // a 10 % tint of Daybreak's accent #3F2A86: channels 63/255, 42/255, 134/255 (= 0.247059, 0.164706, 0.525490), alpha 0.1; compared to 5 decimals
     // because Chromium's color-mix() rounds the last digit differently between builds
     await expect.poll(() => thumb.evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/^color\(srgb /);
     const tint = (await thumb.evaluate((e) => getComputedStyle(e).backgroundColor)).match(/[\d.]+/g)!.map(Number);
-    expect(tint.map((v) => v.toFixed(5))).toEqual([36 / 255, 87 / 255, 214 / 255, 0.1].map((v) => v.toFixed(5)));
+    expect(tint.map((v) => v.toFixed(5))).toEqual([63 / 255, 42 / 255, 134 / 255, 0.1].map((v) => v.toFixed(5)));
     await expect.poll(aligned).toBe(true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect((await marker()).t).toBe('0.001s');

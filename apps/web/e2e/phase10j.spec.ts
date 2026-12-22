@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DAY } from './helpers';
 
 /**
  * Phase 10J in Chromium (production build, sample data, Fri, Nov 13, 2026): colour and charts. Hand-checked values
@@ -47,9 +48,9 @@ test('category colour on phones (Phase 23): a dot before the category’s name, 
   const dot = (name: string) => list.locator('.tx-item', { hasText: name }).first().locator('.h12-pill').evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
   expect(await dot('Whole Foods')).toBe(BLUE);
   expect(await dot('Corner Bistro')).toBe(PINK);
-  expect(await dot('Paycheck')).toBe('rgb(21, 127, 63)');
+  expect(await dot('Paycheck')).toBe(DAY.light.good);
   expect(await dot('Pharmacy')).toBe('rgb(225, 29, 72)'); // Health is rose #E11D48, not green
-  expect(await list.locator('.tx-item', { hasText: 'Paycheck' }).first().locator('.tx-amt .money').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(21, 127, 63)');
+  expect(await list.locator('.tx-item', { hasText: 'Paycheck' }).first().locator('.tx-amt .money').first().evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.good);
 });
 
 test('Budget, Where it went: the month’s spending in the centre, the five largest listed, the rest one tap away', async ({ page }) => {
@@ -72,26 +73,31 @@ test('Budget, Where it went: the month’s spending in the centre, the five larg
   expect((await ring.boundingBox())!.y).toBeGreaterThan((await page.getByRole('heading', { name: 'Not budgeted' }).boundingBox())!.y);
 });
 
-test('Budget rows on phones: a bar in the category colour (26% for Groceries, a mark for today); the bar keeps the words', async ({ page }) => {
+test('Budget tiles (Phase 27): the liquid fills to the share spent (26% for Groceries) and keeps the words', async ({ page }) => {
   await sample(page);
   await go(page, '/budget');
   const row = page.getByTestId('budget-cat_groceries');
-  const bar = row.getByRole('img', { name: '26% of budget spent' });
-  await expect(bar).toBeVisible();
-  const [track, fill, today] = [(await bar.boundingBox())!, (await bar.locator('> span').boundingBox())!, (await bar.locator('> i').boundingBox())!];
-  expect((fill.width / track.width) * 100).toBeCloseTo(26, 0);
-  expect(((today.x + today.width / 2 - track.x) / track.width) * 100).toBeCloseTo(43, 0); // 13 of 30 days
-  expect(await bar.locator('> span').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(BLUE);
+  const fill = row.locator('.liquid');
+  const share = async () => { const [t, f] = [(await row.boundingBox())!, (await fill.boundingBox())!]; return ((f.height) / (t.height - 2)) * 100; }; // inside the tile's 1 px border
+  await expect(fill).toHaveRole('img');
+  await expect(fill).toHaveAccessibleName('26% of budget spent');
+  expect(await share()).toBeCloseTo(26, 0); // $116.45 of $450.00
   await expect(row).toContainText('$333.55 left');
   await expect(row.getByRole('textbox', { name: 'Monthly budget for Groceries' })).toHaveValue('450.00');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(bar).toBeVisible();
+  expect(await share()).toBeCloseTo(26, 0);
 });
 
+// Phase 27: a budget tile's own icon is ink on the liquid; the category's colour is on the rows without a budget, so the five budgets are cleared first
 test('no two categories share a colour: all 12 default categories on Budget, in both themes', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 1440, scheme);
     await go(page, '/budget');
+    for (let n = 5; n > 0; n--) {
+      await page.locator('.ltile').first().getByRole('textbox').fill('');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.ltile')).toHaveCount(n - 1);
+    }
     await page.getByTestId('budget-idle').locator('summary').click();
     const rows = await page.locator('.budget-row[data-testid^="budget-cat_"]').evaluateAll((rs) => rs.map((r) => [r.getAttribute('data-testid'), getComputedStyle(r.querySelector('.cat-icon')!).backgroundColor]));
     expect(rows.length, scheme).toBe(12); // Phase 10K: the 12 default spending categories

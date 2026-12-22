@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DAY, skyContrast } from './helpers';
 
 /**
  * Phase 10C in Chromium (production build, sample data, Fri, Nov 13, 2026): the brand surface, Budget and
@@ -17,34 +18,36 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
-const bg = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe('brand surface', () => {
   // Phase 10D (direction B): the blue is one statement panel per screen; the sidebar is white with blue for the current page
-  test('Phase 24: Safe to Spend and every other screen’s headline are white cards (Dim: the surface) with text in the text colour; the sidebar is white', async ({ page }) => {
+  test('Phase 27: Safe to Spend is on the sky itself, Budget’s headline has no box, text is in the text colour; the sidebar is glass', async ({ page }) => {
     await sample(page, 1440, 'light');
-    expect(await bg(page, '.sidebar')).toBe('rgb(255, 255, 255)');
-    // a white card, text #0B1220 18.7:1
-    expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).backgroundColor])).toEqual(['none', 'rgb(255, 255, 255)']);
-    expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)');
+    const side = () => page.locator('.sidebar').evaluate((e) => getComputedStyle(e).backgroundImage);
+    expect(await side()).toBe(DAY.light.glass);
+    // no panel: the text is on the sky, at least 4.5:1 over any of its colours
+    expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).backgroundColor])).toEqual(['none', 'rgba(0, 0, 0, 0)']);
+    expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.text);
+    expect(skyContrast(DAY.light.text)).toBeGreaterThanOrEqual(4.5);
     await go(page, '/budget');
-    // Budget's headline is a white card with a hairline; its figure is in the text colour (#0B1220, 18.7:1 on white)
+    // Budget's headline is on the sky too; its figure is in the text colour
     const surface = () => page.locator('.statement').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.backgroundColor, c.borderTopWidth, c.borderTopLeftRadius, c.boxShadow === 'none']; });
-    expect(await surface()).toEqual(['none', 'rgb(255, 255, 255)', '1px', '20px', false]);
-    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)');
+    expect(await surface()).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px', '26px', true]);
+    expect(await page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.text);
     await expect(page.locator('.page-head h1')).toHaveText('Budget'); // the title stays on the neutral page head
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(surface).toEqual(['none', 'rgb(20, 25, 34)', '1px', '20px', true]); // Dim #141922, no shadow
-    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(245, 247, 250)'); // Dim text #F5F7FA
-    await expect.poll(() => bg(page, '.sidebar')).toBe('rgb(20, 25, 34)'); // Phase 17 Dim surface #141922 (waits: the theme switch reaches the sidebar a frame later)
+    await expect.poll(surface).toEqual(['none', 'rgba(0, 0, 0, 0)', '0px', '26px', true]);
+    await expect.poll(() => page.getByTestId('budget-left').evaluate((e) => getComputedStyle(e).color)).toBe(DAY.dark.text);
+    expect(skyContrast(DAY.dark.text, 'dark')).toBeGreaterThanOrEqual(4.5);
+    await expect.poll(side).toBe(DAY.dark.glass); // waits: the theme switch reaches the sidebar a frame later
     // the current page is an ink pill (Phase 10F: in dark the ink is the light text colour, its label the surface colour); focus is visible
     await expect(page.locator('.sidebar .nav-item[aria-current="page"]')).toHaveText(/Budget/);
-    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(138, 171, 255)'); // Phase 11A Dim accent #8AABFF
+    expect(await page.locator('.sidebar .nav-item[aria-current="page"]').evaluate((e) => getComputedStyle(e).color)).toBe(DAY.dark.accent);
     await page.locator('.sidebar .nav-main .nav-item').first().focus();
     await page.keyboard.press('Shift+Tab'); // keyboard focus, so :focus-visible applies
     await expect(page.locator('.sidebar-add')).toBeFocused();
-    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(169, 194, 255)']); // Phase 11A Dim focus #A9C2FF; was Phase 10I dark focus #8DB8FF
+    expect(await page.locator('.sidebar-add').evaluate((e) => [getComputedStyle(e).outlineStyle, getComputedStyle(e).outlineColor])).toEqual(['solid', 'rgb(255, 255, 255)']); // Phase 27 dark focus: white
   });
 });
 

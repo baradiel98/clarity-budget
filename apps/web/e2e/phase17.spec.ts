@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useLiquid } from './helpers';
+import { useLiquid, DAY, skyContrast } from './helpers';
 
 /**
  * Phase 17 ("Statement" direction): the Safe to Spend card (white since Phase 24), the Liquid Glass menu tier on More, quiet Budget
@@ -18,24 +18,14 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
 async function go(page: Page, path: string) {
   await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 }
-/** WCAG contrast of an rgb()/rgba() colour composited over an opaque rgb background. */
-function contrast(fg: string, bg: [number, number, number]): number {
-  const [r, g, b, a = 1] = fg.match(/[\d.]+/g)!.map(Number) as [number, number, number, number?];
-  const mix = [r, g, b].map((c, i) => c * a + bg[i]! * (1 - a));
-  const lum = (rgb: number[]) => rgb.map((c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; })
-    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
-  const [l1, l2] = [lum(mix), lum(bg)].sort((x, y) => y - x) as [number, number];
-  return (l1 + 0.05) / (l2 + 0.05);
-}
-
-test('the Safe to Spend hero: every line of text on the white card stays ≥ 4.5:1', async ({ page }) => {
+test('the Safe to Spend hero: every line of text on the sky (Phase 27) stays ≥ 4.5:1', async ({ page }) => {
   await sample(page);
   const hero = page.getByTestId('sts-group');
   const colours = await hero.evaluate((e) => [...e.querySelectorAll('*')]
     .filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim()) && !n.closest('button, .h12-perday'))
     .map((n) => getComputedStyle(n).color));
   expect(colours.length).toBeGreaterThan(3);
-  for (const c of new Set(colours)) expect(contrast(c, [255, 255, 255]), c).toBeGreaterThanOrEqual(4.5);
+  for (const c of new Set(colours)) expect(skyContrast(c), c).toBeGreaterThanOrEqual(4.5);
 });
 
 test('More is the Liquid Glass menu tier (heavy blur, 55 % wash) and turns solid under more contrast', async ({ page }) => {
@@ -44,9 +34,9 @@ test('More is the Liquid Glass menu tier (heavy blur, 55 % wash) and turns solid
   const dlg = page.locator('.dialog:has(.more-list)');
   await expect(dlg).toBeVisible();
   const look = () => dlg.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backdropFilter]);
-  expect(await look()).toEqual(['color(srgb 1 1 1 / 0.55)', 'blur(22px) saturate(1.6)']);
+  expect(await look()).toEqual(['color(srgb 0.976471 0.988235 1 / 0.55)', 'blur(22px) saturate(1.6)']);
   await page.emulateMedia({ contrast: 'more' });
-  await expect.poll(look).toEqual(['rgb(255, 255, 255)', 'none']);
+  await expect.poll(look).toEqual([DAY.light.surface, 'none']);
   // form dialogs stay solid (readability first)
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'no-preference' });
@@ -75,7 +65,7 @@ test('Budget amounts are quiet until used: no box at rest, an accent border on f
   await expect(input).toHaveValue('450.00');
   expect(await input.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopColor])).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
   await input.focus();
-  await expect.poll(() => input.evaluate((e) => getComputedStyle(e).borderTopColor)).toBe('rgb(36, 87, 214)');
+  await expect.poll(() => input.evaluate((e) => getComputedStyle(e).borderTopColor)).toBe(DAY.light.accent);
   await expect(input).toHaveValue('450.00');
 });
 

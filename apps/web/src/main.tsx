@@ -11,6 +11,7 @@ import './styles/boardui.css'; // Phase 16: the BoardUI look, after base.css
 import './styles/refresh.css'; // Phase 21: the references refresh, after boardui.css
 import './styles/timeline.css'; // Phase 23: direction A, after refresh.css
 import './styles/soft.css'; // Phase 24: soft cards and the blue top on Home, after timeline.css
+import './styles/daybreak.css'; // Phase 27: the sky, glass, sun and liquid tiles, after soft.css
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
 import { UpdateBanner } from './ui/UpdateBanner';

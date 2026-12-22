@@ -2108,6 +2108,34 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   test that content stays inside its card (page-level sideways-scroll checks miss a table that scrolls inside its card).
 - **[Owner preference]** Wants a notification when longer work finishes.
 
+## Phase 27 (2026-12-22): "Daybreak" and the six colours (web + native)
+- **Owner:** "I want it more fresh and nice UI with animations"; chose "daybreak with liquid budget tiles", the sun to be
+  movable "with a swipe"; then "Daybreak as default, and add all six in Preferences".
+- **[Confirmed decision]** Daybreak is the default. Preferences → **Color**: Daybreak, Lagoon, Blurple, Clear sky, Citrus, Pearl
+  (Amanecer, Laguna, Violeta, Cielo despejado, Cítrico, Perla). Clear stays the default bar style; the font is unchanged;
+  no new dependency; no calculation changed. **[Superseded]** Phase 24's blue top and white cards; Phase 23's timeline line.
+- **[Implementation]** Colours: `packages/design-system/src/looks.ts` (`palettes`, `lookScheme`); saved as `settings.look`
+  (optional; missing or unknown = Daybreak: `packages/data/src/look.ts`). Sun days: `packages/data/src/skyDays.ts`, from the
+  existing timeline and forecast. Web: `data-look` on `<html>`, `styles/daybreak.css` (last layer), `ui/{Sky,SunArc,RollDigits,LookPicker}.tsx`.
+  Native: the same names in `apps/mobile/src/ui`, plus `Liquid.tsx`; `ThemeProvider look`; `cta`, `well`, `solid` in the theme.
+- **[Business rule]** The sun shows the projected end-of-day balance of a day through the end of Safe to Spend's window, says so,
+  and marks estimates with ≈. A tile's liquid is as high as the share of its budget spent; over budget it is red and says "Over by".
+- **[Implementation]** Reduce Motion: no sky, sun or liquid movement. Reduce Transparency (iOS; `prefers-reduced-transparency`
+  on the web): solid panels.
+- **[Lesson]** Colours chosen by the system and by hand are separate CSS cases: Light chosen by hand first fell back to the old look.
+- **[Lesson]** Text can sit on the bare sky, so every text colour is tested against every sky colour, not only the panels.
+- **[Lesson]** "No sideways scroll" misses text clipped inside a tile. At 320 px in Spanish an amount was cut; phase27.spec.ts
+  now checks each text against its tile's edge and that no name breaks inside a word. An amount is never cut.
+- **[Lesson, tests]** React Native Testing Library's `fireEvent(view, 'layout')` is skipped on a view with swipe handlers: call
+  `props.onLayout`. The browser preview of the phone app needs a running clock (`clock.install`), or animations never end.
+- **[Lesson, speed]** Every full-window sky layer adds work to each frame while a page changes. The web's sky is two layers (four
+  colours), drawn at a quarter size and enlarged, moving 10 steps a second. Do not add layers. Measured in Chromium **without a
+  graphics card**: phone size, as fast as before the redesign; 1440 px, about 100 ms of late frames per switch (before: 15–20).
+- **[Known limitation, tests]** phase10b.spec.ts:276 ("on Budget by the 3rd frame") fails about 1 run in 24 on such a machine;
+  the highlight still goes straight to its place. Its limit was not loosened.
+- **[Needs verification]** Real phones, Safari, screen readers, speed on an older phone. At 320 pt in Spanish the phone app's last
+  tab name reaches the bar's edge.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useBars } from './helpers';
+import { useBars, DAY, skyContrast } from './helpers';
 
 /**
  * Phase 24 (owner: "Finish the new look"): white cards on a pale ground, category icons on a tint of their colour, budget
@@ -18,18 +18,20 @@ async function sample(page: Page, width = 390, opts: { scheme?: 'light' | 'dark'
 }
 const top = (page: Page) => page.locator('.main').evaluate((e) => getComputedStyle(e).backgroundImage);
 
-test('the blue top is on Home only, in both themes; the phone header is blue there with white on it', async ({ page }) => {
-  for (const [scheme, blue] of [['light', 'rgb(36, 87, 214)'], ['dark', 'rgb(31, 72, 184)']] as const) {
+test('Classic’s header is solid in the sky’s colour with readable text on every screen, in both themes; no blue top (Phase 27)', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 390, { scheme });
     await useBars(page, 'Classic'); // the solid header is Classic's
-    expect(await top(page)).toContain(`linear-gradient(${blue} 0px`);
-    expect(await page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(blue);
-    for (const sel of ['.appbar-title', '.appbar .ibtn']) expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+    expect(await top(page)).toBe('none');
+    expect(await page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(DAY[scheme].bg);
+    for (const sel of ['.appbar-title', '.appbar .ibtn']) expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).color)).toBe(DAY[scheme].text);
+    expect(skyContrast(DAY[scheme].text, scheme)).toBeGreaterThanOrEqual(4.5);
     for (const path of ['/transactions', '/budget', '/planning', '/reports', '/settings']) {
       await go(page, path);
       await expect(page.locator('.home11')).toHaveCount(0);
       expect(await top(page), path).toBe('none');
-      await expect.poll(() => page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor), { message: path }).not.toBe(blue);
+      const bar = () => page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor);
+      await expect.poll(bar, { message: path }).toMatch(/^rgb\(/); // opaque: the page scrolls under it
     }
   }
 });

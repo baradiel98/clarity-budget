@@ -7,13 +7,13 @@ import { space, useTheme } from './theme';
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <T variant="footnote" color="text" accessibilityRole="header" style={{ fontFamily: 'Inter_700Bold', fontSize: 18, lineHeight: 24, letterSpacing: -0.18, flexShrink: 1 }}>{children}</T>;
 }
-/** Phase 24 (the owner's choice, after Copilot's app): the white rounded box of a Card or a Group on the pale ground. */
+/** Phase 27 (Daybreak): the glass panel of a Card or a Group on the sky, with a lit top edge. No blur of its own: the sky behind it is already soft. */
 export function useBox(): ViewStyle {
-  const { c, scheme } = useTheme();
-  return {
-    backgroundColor: c.surface, borderRadius: 20, borderWidth: 1, borderColor: scheme === 'dark' ? c.border : 'rgba(16, 32, 72, 0.06)',
-    ...(scheme === 'dark' ? {} : { shadowColor: '#102048', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 1 }),
-  };
+  const { c, scheme, solid } = useTheme();
+  if (solid) return { backgroundColor: c.surface, borderRadius: 26, borderWidth: 1, borderColor: c.borderStrong };
+  return scheme === 'dark'
+    ? { backgroundColor: 'rgba(255, 255, 255, 0.075)', borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.14)', boxShadow: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.2)' }
+    : { backgroundColor: 'rgba(255, 255, 255, 0.54)', borderRadius: 26, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.6)', boxShadow: 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.95), 0px 14px 34px -18px rgba(28, 25, 48, 0.3)' };
 }
 /** Phase 24: a section in its own box: a heading, then its content. */
 export function Card({ title, right, children, style, testID }: { title?: string; right?: ReactNode; children: ReactNode; style?: ViewStyle; testID?: string }) {

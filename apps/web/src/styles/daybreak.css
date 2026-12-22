@@ -1,0 +1,141 @@
+/* ───────── Phase 27 (2026-12-22): Daybreak, glass over a moving sky (the owner's choice) ─────────
+   A sky of four soft colours behind every screen, glass panels on it, a sun to move through the days on Home, and budget
+   tiles that fill like liquid. The colours come from packages/design-system/src/looks.ts through `data-look`. Panels have
+   no backdrop blur of their own: the sky behind them is already soft, so it would cost battery and change nothing. Only
+   the bars, which other content scrolls under, blur. Loaded last. */
+
+/* ── the sky ── */
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: var(--sky-strength, 1); }
+/* The drift is about 7 px a second, so it moves in steps of under 1 px, 10 a second and all together (170 for 17 s …):
+   at 60 a second the whole window was redrawn for it, and changing page was slower. */
+/* Four colours on two layers, each drawn at a quarter of its size and enlarged: 1/16 of the pixels to hold, half the
+   blending, and a soft gradient looks the same. */
+.sky > i { position: absolute; transform-origin: 0 0; transform: scale(4); will-change: transform; animation: sky-drift 17s steps(170) infinite alternate; }
+.sky > i:nth-child(1) { width: 52.5%; height: 27.5%; left: -50%; top: -20%;
+  background: radial-gradient(33.33% 37.27% at 34.29% 57.27%, var(--sky-2) 25%, transparent), radial-gradient(35.71% 40% at 61.43% 41.82%, var(--sky-1) 25%, transparent); }
+.sky > i:nth-child(2) { width: 43.75%; height: 25%; left: -25%; top: 34%; animation-duration: 26s; animation-delay: -11s; animation-timing-function: steps(260);
+  background: radial-gradient(28.57% 28% at 58.86% 30%, var(--sky-4) 25%, transparent), radial-gradient(48.57% 45% at 50.29% 53%, var(--sky-3) 30%, transparent); }
+@keyframes sky-drift { from { transform: scale(4); } to { transform: translate(0%, -39%) scale(4.4); } }
+.sky > b { position: absolute; inset: 0 0 45%; opacity: var(--night, 0); }
+.sky > b::before, .sky > b::after { content: ''; position: absolute; inset: 0; background-repeat: no-repeat; animation: sky-twinkle 3.6s steps(36) infinite alternate;
+  background-image: radial-gradient(circle at 9% 12%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 24% 34%, #fff 1px, transparent 1.6px), radial-gradient(circle at 38% 9%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 57% 27%, #fff 1px, transparent 1.6px), radial-gradient(circle at 71% 14%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 88% 38%, #fff 1px, transparent 1.6px), radial-gradient(circle at 16% 62%, #fff 1px, transparent 1.6px), radial-gradient(circle at 81% 66%, #fff 1.2px, transparent 1.8px); }
+.sky > b::after { transform: scaleX(-1) translateY(9%); animation-delay: -1.9s; }
+@keyframes sky-twinkle { from { opacity: 0.75; } to { opacity: 0.15; } }
+
+/* ── glass panels ── */
+html:root body :is(.main, .to-review) :is(.card, .tile, .g11, .tcard, .statement, .tx-list-wrap, .table-wrap):not(.h12-hero, .capture-input, .keep-card, .toolbar, :is(.card, .tile, .g11, .tcard, .statement) *) {
+  background: var(--glass) !important; border: 1px solid var(--glass-line) !important; border-radius: 26px !important; box-shadow: var(--glass-rim) !important; }
+html:root body .main { --c-surface-muted: var(--glass-well); }
+html:root body .main table.data th:not(.whatif-after) { background: transparent; }
+html:root body .main .statement.plain { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 4px !important; }
+html:root body .btn-primary:not(.btn-link, :disabled), html:root body .appbar-add { background: var(--cta) !important; color: var(--cta-text) !important; }
+html:root body .main .btn:not(.btn-link, .btn-sm, .icon-btn) { border-radius: 26px !important; }
+html:root body .main .btn-sm:not(.btn-link) { border-radius: 18px !important; }
+html:root body .main :is(.btn-secondary, .btn-glass, .icon-btn, .month-pick) { background: var(--glass-well) !important; border-color: var(--glass-line) !important; }
+html:root body .sidebar { background: var(--glass) !important; border-right: 1px solid var(--glass-line) !important; }
+html:root body #root span.cat-icon.cc.cc { border-radius: 50% !important; }
+
+/* ── Home: Safe to Spend on the sky itself ── */
+html:root body .main:has(.home11) { background: none; }
+html:root body .home11 .page-head :is(h1, .sub) { color: var(--c-text) !important; }
+html:root body .home11 .g11.h12-hero.h11-sts, html:root body .home11 .g11.h12-hero.h11-sts.short { background: none !important; box-shadow: none !important; padding: 0 4px; border-radius: 0 !important; }
+html:root body #root .home11 .g11.h12-hero .h12-afford { width: 100%; max-width: 420px; height: 54px; border-radius: 27px !important; background: var(--cta) !important; color: var(--cta-text) !important; font-size: 17px; }
+
+/* ── the sun's path ── */
+html:root body .home11 .tl.arc { height: 198px; margin: 6px 0 0; color: var(--c-text); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+html:root body .home11 .tl.arc.held { cursor: grabbing; }
+html:root body .home11 .tl.arc.tl-long { height: 216px; }
+html:root body .home11 .h11-sts { overflow: clip; overflow-clip-margin: 16px; } /* room for the sun's halo; never past a phone's edge */
+.arc .tl-pic { left: 22px; right: 22px; top: 6px; height: 156px; }
+.arc .tl-pic > svg { position: absolute; inset: 0; width: 100%; height: 160px; overflow: visible; }
+.arc-path { fill: none; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.arc .arc-ground { left: -18px; right: -18px; top: 151px; height: 1px; background: currentColor; opacity: 0.3; }
+.home11 .arc .tl-pic > :is(.tl-bill, .tl-pay, .tl-low) { box-sizing: border-box; margin: 0; border-radius: 50%; translate: -50% -50%; transition: scale 350ms cubic-bezier(0.3, 2, 0.5, 1); }
+.home11 .arc .tl-bill { width: 8px; height: 8px; background: var(--c-text); opacity: 1; }
+.home11 .arc .tl-pay { width: 13px; height: 13px; background: var(--c-positive); }
+.home11 .arc .tl-pay::before { inset: 0; width: auto; height: auto; background: none; border: 3px solid var(--c-positive); opacity: 0; }
+.home11 .arc .tl-low { width: 18px; height: 18px; background: none; border: 2.5px solid var(--c-text); }
+.home11 .arc .hit { scale: 1.6; }
+.home11 .arc .tl-pay.hit::before { animation: pay-ring 800ms ease-out; }
+@keyframes pay-ring { from { opacity: 1; transform: scale(0.6); } to { opacity: 0; transform: scale(4); } }
+.arc .tl-bot { top: 178px; } .arc.tl-long .tl-lowest { top: 196px; }
+.home11 .arc .tl-t { color: var(--c-text-secondary); } .home11 .arc .tl-lowest { color: var(--c-text); }
+.sun { position: absolute; z-index: 2; width: 68px; height: 68px; margin: -34px 0 0 -34px; transition: left 120ms linear, top 120ms linear; animation: sun-nudge 1.5s 1.2s ease-in-out 2; }
+.sun > svg { display: block; overflow: visible; transition: scale 300ms cubic-bezier(0.3, 1.7, 0.5, 1); }
+.held .sun > svg { scale: 1.2; } .held .sun { animation: none; }
+@keyframes sun-nudge { 30% { transform: translateX(24px); } 60% { transform: translateX(-3px); } }
+.sun-glow { fill: var(--sun); opacity: calc(0.16 + 0.2 * var(--day, 1)); } .sun-disc { fill: color-mix(in srgb, var(--sun) calc(100% * var(--day, 1)), #F3EEDD); stroke: #fff; stroke-width: 3; }
+.sun-rays { stroke: var(--sun); stroke-width: 3; stroke-linecap: round; opacity: var(--day, 1); animation: sun-spin 26s linear infinite; }
+@keyframes sun-spin { to { transform: rotate(360deg); } }
+.sun-craters { fill: #D9D2BB; opacity: var(--night, 0); }
+.arc-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.arc:has(.arc-range:focus-visible) { outline: 3px solid var(--c-focus); outline-offset: 2px; border-radius: 20px; }
+.arc-day { position: absolute; top: 82px; left: 50%; translate: -50% 0; min-width: 132px; padding: 6px 14px 8px; text-align: center; border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-rim); pointer-events: none; }
+.arc-day small { display: block; font-size: 13px; line-height: 18px; color: var(--c-text-secondary); } .arc-day b { font-size: 18px; line-height: 22px; }
+.arc-note { min-height: 40px; margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--c-text-secondary); } .arc-note b { color: var(--c-text); font-weight: 600; }
+.rd { display: inline-flex; line-height: 22px; font-variant-numeric: tabular-nums; } .rd > span { display: block; height: 22px; overflow: hidden; }
+.rd i { display: block; font-style: normal; transform: translateY(calc(var(--d) * -22px)); transition: transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1); } .rd em { display: block; height: 22px; font-style: normal; }
+
+/* ── Budget: liquid tiles ── */
+html:root body .main .card:has(> .liquid-tiles) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+.liquid-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+html:root body .budget-row.ltile { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 176px; padding: 14px 16px 12px; border: 1px solid var(--glass-line); border-radius: 26px; background: var(--glass); box-shadow: var(--glass-rim); font-size: 14px; line-height: 20px; }
+html:root body .ltile .name { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
+html:root body .ltile .name button { min-height: 40px; display: flex; align-items: center; font-size: 16px; line-height: 20px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+html:root body #root .ltile .cat-icon { flex: none; width: auto; height: auto; background: none !important; color: var(--c-text) !important; }
+html:root body .ltile .col-left { margin-top: auto; width: 100%; text-align: left; justify-self: start; color: var(--c-text); font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; white-space: normal; }
+html:root body .ltile .col-left .left-text { display: inline; color: inherit; } .ltile .col-left small { font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.tile-of { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--c-text); }
+html:root body .ltile .tile-of .col-spent { flex: none; width: auto; text-align: left; color: var(--c-text); font-size: 14px; }
+html:root body .ltile .tile-of .input.num { flex: 1 1 60px; min-width: 0; width: 100%; max-width: 104px; height: 40px; padding: 0 6px; text-align: left; font-size: 16px; font-weight: 600; color: var(--c-text); background: transparent !important; border-radius: 10px !important; text-decoration: underline dotted; text-underline-offset: 4px; }
+html:root body .ltile .planned-text { color: var(--c-text); }
+.liquid { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: var(--fill); background: linear-gradient(color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff), var(--lq)); animation: liquid-rise 1.5s calc(var(--k) * 90ms) cubic-bezier(0.2, 0.9, 0.2, 1) both; transition: height 900ms cubic-bezier(0.2, 0.9, 0.2, 1); }
+@keyframes liquid-rise { from { height: 0; } }
+.liquid > svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 11px; fill: color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff); animation: liquid-wave 4.5s linear infinite; }
+.liquid > .back { z-index: -1; height: 17px; opacity: 0.45; animation-duration: 7.5s; animation-direction: reverse; }
+@keyframes liquid-wave { to { transform: translateX(-50%); } }
+@media (max-width: 480px) { .liquid-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .liquid-tiles > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  html:root body .ltile .tile-of { flex-wrap: wrap; column-gap: 2px; } html:root body .ltile .col-left { font-size: 24px; } }
+/* two tiles on the narrowest phones: whole words and amounts matter more than the icon */
+@media (max-width: 360px) { html:root body .budget-row.ltile { padding-inline: 12px; } html:root body #root .ltile .cat-icon { display: none; } html:root body .ltile .name button { font-size: 14px; }
+  html:root body .ltile .tile-of .col-spent { flex: 0 1 auto; white-space: normal; }
+  html:root body .budget-row:not(.ltile) { grid-template-columns: minmax(0, 1fr) 84px; } html:root body .budget-row:not(.ltile) .name button { font-size: 14px; } html:root body .budget-row:not(.ltile) .col-left { white-space: normal; text-align: right; line-height: 18px; } }
+
+/* ── Preferences: the six colours ── */
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.looks > button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px 6px 8px; border: 1px solid var(--glass-line); border-radius: 26px; background: var(--glass-well); color: var(--c-text); font: 600 15px/20px var(--font-sans); text-align: left; cursor: pointer; }
+.looks > button[aria-pressed='true'] { border-color: transparent; box-shadow: 0 0 0 2.5px var(--c-accent); }
+.looks > button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; }
+.looks i { flex: none; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); transition: rotate 500ms cubic-bezier(0.3, 1.6, 0.5, 1); } .looks [aria-pressed='true'] i { rotate: 180deg; }
+
+/* ── Clear's bars: lightly frosted, so the tab names stay readable over a button scrolling under them (the approved
+   preview). Still much clearer than Liquid. ── */
+@media (max-width: 900px) {
+  :root[data-bars='clear']:not(#lg-clear):not(#lg-look) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) 52%, transparent); --lq-border: var(--glass-line); --lq-blur: blur(12px) saturate(160%); --lq-label: var(--c-text); --lq-halo: none; --lq-icon-halo: none; --lq-lens: color-mix(in srgb, var(--c-accent) 18%, transparent); --lq-lens-shadow: none; --lq-label-current: var(--c-text); }
+}
+
+/* ── bars: classic keeps its solid bar, in the sky's own colour ── */
+@media (max-width: 900px) {
+  :root[data-bars='classic']:not(#lg-classic) body .main:has(.home11) .appbar { background: var(--c-bg); }
+  :root[data-bars='classic'] body .main:has(.home11) .appbar-title { color: var(--c-text); }
+  :root[data-bars='classic']:not(#lg-classic) body .main:has(.home11) .appbar .ibtn { color: var(--c-text) !important; }
+}
+
+/* ── the person's own settings ── */
+@media (prefers-reduced-motion: reduce) { .sky > i, .sky > b::before, .sky > b::after, .sun, .sun-rays, .liquid, .liquid > svg, .tl-pay.hit::before { animation: none !important; } .sun, .rd i, .liquid, .arc .tl-pic > *, .looks i { transition: none !important; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { :root { --glass: var(--c-surface) !important; --glass-line: var(--c-border-strong) !important; } .sky { opacity: 0; } }
+
+/* ── small parts that carried an opaque grey ── */
+html:root body .main { --c-surface-pressed: color-mix(in srgb, var(--c-text) 14%, transparent); }
+html:root body .main .month-nav .month-pick { border-radius: 14px; }
+html:root body .ltile .col-left .money { font-weight: 700; } html:root body .ltile .tile-of .input.num { padding: 0 4px; }
+@media (max-width: 480px) { html:root body .ltile .tile-of .input.num { margin-left: -4px; } .liquid-tiles > :first-child:nth-last-child(odd) .input.num { margin-left: 0; } }
+html:root body #root .budget-row .bring .cat-icon.cc.cc { border-radius: 50% !important; }
+html:root body .sidebar { border: 1px solid var(--glass-line) !important; border-radius: 26px !important; box-shadow: var(--glass-rim) !important; }
+html:root body .main .settings-nav { background: var(--glass) !important; border-color: var(--glass-line) !important; border-radius: 26px; box-shadow: var(--glass-rim) !important; }
+html:root body .main :is(.capture-input, .keep-card) { background: var(--glass) !important; border-radius: 26px !important; }
+html:root body .main :is(.capture-input, .keep-card):not(:focus-within) { box-shadow: var(--glass-rim) !important; }
+html:root body .bars.r21 { --bar-on: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 65%, #fff), var(--c-accent)); } html:root body .bars.r21 .bar-col.on .bar.out { background: var(--bar-on); box-shadow: none; }
+html:root body .main .chart-box text { stroke: none; }
+@media (min-width: 761px) { html:root body .home11 .bud-rings { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } }
+:root { --soft-tint: calc(10% + 12% * var(--night, 0)) !important; }

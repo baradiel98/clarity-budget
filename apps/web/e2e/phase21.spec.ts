@@ -34,16 +34,17 @@ test('Budget: the headline shows left, then spent of budgeted; the bar says the 
   await expect(page.getByTestId('budget-today')).toBeVisible();
 });
 
-test('Budget rows on phones read "spent of" beside the budget; wide screens keep the column heads', async ({ page }) => {
+test('Budget tiles read "spent of" beside the budget, on phones and wide screens (Phase 27: no column heads)', async ({ page }) => {
   await sample(page, 390);
   await go(page, '/budget');
   const row = page.getByTestId('budget-cat_groceries');
-  await expect(row.locator('.row-word')).toBeVisible();
-  await expect(row.locator('.row-word')).toHaveText(' spent of');
+  const words = row.locator('.tile-of');
+  await expect(words).toContainText('$116.45 spent of');
   expect(await noSideways(page)).toBe(0);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(row.locator('.row-word')).toBeHidden();
-  await expect(page.locator('.budget-row.head').first()).toBeVisible();
+  await expect(words).toBeVisible();
+  await expect(words).toContainText('$116.45 spent of');
+  await expect(page.locator('.budget-row.head')).toHaveCount(0);
 });
 
 test('Reports: the chosen month is lit with a dashed guide at its spending; gauges show income, spending and net', async ({ page }) => {

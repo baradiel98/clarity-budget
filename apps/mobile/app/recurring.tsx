@@ -14,6 +14,7 @@ import { Button, LinkButton } from '../src/ui/Button';
 import { DateField } from '../src/ui/DateField';
 import { Field, Input } from '../src/ui/Field';
 import { Segmented } from '../src/ui/Segmented';
+import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
 import { Chip } from './add';
@@ -90,7 +91,7 @@ export default function RecurringForm() {
   const cancel = () => { if (proposal) toast({ message: SCHEDULE_PROPOSAL_UI.cancelled }); router.back(); };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Ground>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={cancel} testID="recurring-cancel" />
         <T variant="headline" accessibilityRole="header">{proposal ? SCHEDULE_PROPOSAL_UI.title : item ? tr(`Edit ${item.name}`, `Editar ${item.name}`) : kind === 'income' ? tr('Add income', 'Agregar ingreso') : isTransfer ? tr('Add transfer', 'Agregar transferencia') : tr('Add bill', 'Agregar factura')}</T>
@@ -155,6 +156,6 @@ export default function RecurringForm() {
         {error && <T color="negative" accessibilityRole="alert" testID="recurring-error">{error}</T>}
       </ScrollView>
       <View style={{ padding: 16, paddingBottom: insets.bottom + 12 }}><Button title={tr('Save', 'Guardar')} onPress={() => void save()} testID="recurring-save" /></View>
-    </View>
+    </Ground>
   );
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, PASS } from './helpers';
+import { fresh, PASS, DAY, skyContrast } from './helpers';
 
 /**
  * Phase 12C (owner-approved combined design) in Chromium: Home. Hand-checked (sample data, Fri, Nov 13, 2026):
@@ -14,16 +14,10 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
-/** Contrast of an element's text colour against the card behind it (both opaque here). */
-const contrast = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => {
-  const rgb = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-  const lum = (c: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!); };
-  const card = el.closest('[data-testid="sts-group"]')!;
-  const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(rgb(getComputedStyle(card).backgroundColor))].sort((p, q) => q - p);
-  return (a! + 0.05) / (b! + 0.05);
-});
+/** Contrast of an element's text on the sky (Phase 27: Safe to Spend has no card), over the worst of its colours. */
+const contrast = async (page: Page, sel: string, scheme: 'light' | 'dark' = 'light') => skyContrast(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).color), scheme);
 
-test('the Safe to Spend card (white, Phase 24): a day, Why?, Can I afford this?; text at ≥ 4.5:1 in light and Dim', async ({ page }) => {
+test('Safe to Spend (on the sky, Phase 27): a day, Why?, Can I afford this?; text at ≥ 4.5:1 in light and Dim', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 390, scheme);
     const card = page.getByTestId('sts-group');
@@ -31,7 +25,7 @@ test('the Safe to Spend card (white, Phase 24): a day, Why?, Can I afford this?;
     await expect(card.getByTestId('why-sts')).toHaveText('Why?');
     await expect(card.getByRole('button', { name: 'Why this number? Safe to Spend' })).toBeVisible();
     for (const sel of ['#h-sts', '[data-testid="safe-to-spend"]', '[data-testid="sts-caption"]', '[data-testid="sts-next"]', '[data-testid="sts-low"]']) {
-      expect(await contrast(page, sel), `${scheme} ${sel}`).toBeGreaterThanOrEqual(4.5);
+      expect(await contrast(page, sel, scheme), `${scheme} ${sel}`).toBeGreaterThanOrEqual(4.5);
     }
     await card.getByTestId('home-afford').click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -60,9 +54,9 @@ test('a shortfall (the phase10b setup: $1,200.00, rent $1,400.00 on Sep 5 before
   await page.getByRole('button', { name: 'See my overview' }).click();
   await page.getByTestId('go-dashboard').click();
   await expect(page.getByTestId('safe-to-spend')).toContainText('Short by');
-  expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(192, 38, 27)'); // #C0261B
-  expect(await page.getByTestId('safe-to-spend').locator('.money').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(192, 38, 27)');
-  expect(await page.getByTestId('sts-group').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
+  expect(await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.bad); // #860D08
+  expect(await page.getByTestId('safe-to-spend').locator('.money').first().evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.bad);
+  expect(await page.getByTestId('sts-group').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   for (const sel of ['[data-testid="safe-to-spend"]', '[data-testid="sts-caption"]']) expect(await contrast(page, sel), sel).toBeGreaterThanOrEqual(4.5);
   await expect(page.getByTestId('sts-per-day')).toHaveCount(0);
 });

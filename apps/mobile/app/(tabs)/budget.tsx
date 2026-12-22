@@ -1,6 +1,6 @@
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
 
 const RING_TAB__ = () => ({ planned: tr('Planned', 'Planeado'), spent: tr('Spent', 'Gastado'), left: tr('Left', 'Restante') } as const);
@@ -11,8 +11,10 @@ import type { BudgetRow } from '@clarity/engine';
 import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents, tr, onLocale } from '@clarity/shared';
 import { useData, useRun, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
-import { Card } from '../../src/ui/Card';
+import { Card, SectionTitle, useBox } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
+import { CategoryIcon } from '../../src/ui/icons';
+import { Liquid } from '../../src/ui/Liquid';
 import { Meter } from '../../src/ui/Meter';
 import { Note } from '../../src/ui/Note';
 import { Money } from '../../src/ui/Money';
@@ -32,7 +34,10 @@ import { PaceChart, PaceLegend } from '../../src/ui/PaceChart';
 export default function BudgetScreen() {
   const data = useData();
   const { today } = useSession();
-  const { c } = useTheme();
+  const { c, liquid, liquidOver } = useTheme();
+  const box = useBox();
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 360; // two tiles side by side: the name needs the room more than its icon
   const cur = data.settings.baseCurrency;
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
@@ -107,7 +112,19 @@ export default function BudgetScreen() {
 
       {!v.anyBudget && <Note>{BUDGET_UI.howToMobile}</Note>}
 
-      {budgeted.length > 0 && <Card title={tr('Budgets', 'Presupuestos')} right={<T variant="footnote" color="textTertiary">{budgeted.length}</T>} testID="budget-budgeted">{rows(budgeted)}</Card>}
+      {budgeted.length > 0 && (
+        <View testID="budget-budgeted">
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8 }}><SectionTitle>{tr('Budgets', 'Presupuestos')}</SectionTitle><T variant="footnote" color="textSecondary">{budgeted.length}</T></View>
+          <View style={{ gap: 10 }}>
+            {tileRows(budgeted).map((row) => (
+              <View key={row[0]!.r.categoryId} style={{ gap: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 10 }}>{row.map(({ r, i }) => <Tile key={r.categoryId} r={r} i={i} />)}</View>
+                {row.map(({ r }) => editing === r.categoryId && <View key={r.categoryId} style={[box, { padding: 16, paddingTop: 6 }]}><BudgetEditor row={r} onDone={() => setEditing(null)} /></View>)}
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
 
       {(unbudgeted.length > 0 || idle.length > 0 || b.uncategorizedCents > 0) && (
         <Card title={BUDGET_UI.notBudgeted} right={b.spentUnbudgetedCents > 0 ? <T variant="footnote" color="textTertiary"><Money cents={b.spentUnbudgetedCents} currency={cur} variant="footnote" color="textTertiary" /> {tr('spent', 'gastado')}</T> : undefined} testID="budget-unbudgeted">
@@ -156,8 +173,39 @@ export default function BudgetScreen() {
     </Screen>
   );
 
-  function Row({ r }: { r: BudgetRow }) {
+  /** Phase 27 (owner: "Daybreak with liquid budget tiles"): a budget as a glass tile that fills as it is spent. Tap to change it. */
+  function Tile({ r, i }: { r: BudgetRow; i: number }) {
     const pct = budgetRowPct(r);
+    const open = editing === r.categoryId;
+    const plannedCents = v.plannedByCategory.get(r.categoryId) ?? 0;
+    return (
+      <Pressable testID={`budget-${r.categoryId}`} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint={tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
+        onPress={() => setEditing(open ? null : r.categoryId)}
+        style={({ pressed }) => [box, { flex: 1, minHeight: 168, overflow: 'hidden', paddingHorizontal: narrow ? 12 : 15, paddingTop: 14, paddingBottom: 12, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+        <Liquid index={i} pct={pct} color={r.over ? liquidOver : liquid[i % liquid.length]!} label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          <T style={[{ flex: 1, fontFamily: FONT.semibold }, narrow && { fontSize: 14, lineHeight: 19 }]}>{r.name}</T>
+          {!narrow && <CategoryIcon name={r.icon} color={c.text} size={18} />}
+        </View>
+        <View style={{ marginTop: 'auto', paddingTop: 12 }}>
+          {r.over ? (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><AlertTriangle size={15} color={c.text} /><T variant="footnote" style={{ fontFamily: FONT.semibold }}>{tr('Over by', 'Excedido por')}</T></View>
+              <Money cents={-(r.remainingCents ?? 0)} currency={cur} numberOfLines={1} adjustsFontSizeToFit style={TILE_FIG} />
+            </>
+          ) : (
+            // the word moves under the amount when both do not fit: an amount is never cut
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 5 }}><Money cents={r.remainingCents ?? 0} currency={cur} numberOfLines={1} adjustsFontSizeToFit style={TILE_FIG} /><T variant="footnote">{tr('left', 'restantes')}</T></View>
+          )}
+          <T variant="footnote" num><Money cents={r.spentCents} currency={cur} variant="footnote" /> {tr('spent of', 'gastados de')} <Money cents={r.budgetCents ?? 0} currency={cur} variant="footnote" /></T>
+          {plannedCents !== 0 && <T variant="footnote" testID={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(plannedCents, cur))}</T>}
+        </View>
+      </Pressable>
+    );
+  }
+
+  /** A category without a budget: what was spent; tap to give it one. */
+  function Row({ r }: { r: BudgetRow }) {
     const isIdle = r.budgetCents === null && r.spentCents === 0 && !planned(r.categoryId); // Phase 9A: planned-only rows stay visible
     const open = editing === r.categoryId;
     return (
@@ -165,7 +213,7 @@ export default function BudgetScreen() {
         testID={`budget-${r.categoryId}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityHint={r.budgetCents === null ? tr('Sets a monthly budget', 'Establece un presupuesto mensual') : tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
+        accessibilityHint={tr('Sets a monthly budget', 'Establece un presupuesto mensual')}
         onPress={() => setEditing(open ? null : r.categoryId)}
         style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : isIdle ? 0.6 : 1 })}
       >
@@ -175,27 +223,24 @@ export default function BudgetScreen() {
           <T style={{ fontFamily: FONT.semibold }} numberOfLines={2}>{r.name}</T>
           <T variant="footnote" color="textSecondary" num>
             <Money cents={r.spentCents} currency={cur} variant="footnote" color="textSecondary" />
-            {r.budgetCents !== null && <T variant="footnote" color="textSecondary"> {tr('of', 'de')} <Money cents={r.budgetCents} currency={cur} variant="footnote" color="textSecondary" /></T>}
           </T>
         </View>
         <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-          {r.remainingCents === null ? (
-            <T variant="footnote" color="textTertiary">{BUDGET_UI.notBudgeted}</T>
-          ) : r.over ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <AlertTriangle size={13} color={c.negative} />
-              <T color="negative" style={{ fontFamily: FONT.semibold }}>{tr('Over by', 'Excedido por')} <Money cents={-r.remainingCents} currency={cur} color="negative" style={{ fontFamily: FONT.semibold }} /></T>
-            </View>
-          ) : (
-            <><Money cents={r.remainingCents} currency={cur} style={{ fontFamily: FONT.bold }} /><T variant="footnote" color="textSecondary"> {tr('left', 'restante')}</T></>
-          )}
+          <T variant="footnote" color="textTertiary">{BUDGET_UI.notBudgeted}</T>
           {(v.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <T variant="footnote" color="textSecondary" testID={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(v.plannedByCategory.get(r.categoryId)!, cur))}</T>}
         </View>
         </View>
-        {r.budgetCents !== null && <Meter pct={pct} over={r.over} mark={v.isCurrent ? v.monthPct : null} color={colors.get(r.categoryId)} label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)} />}
       </Pressable>
     );
   }
+}
+
+const TILE_FIG = { fontFamily: FONT.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 } as const;
+/** Two tiles to a row; with an odd number the first has a row of its own (as the web). */
+function tileRows(list: BudgetRow[]): { r: BudgetRow; i: number }[][] {
+  const all = list.map((r, i) => ({ r, i })), first = all.length % 2 ? [all.slice(0, 1)] : [];
+  for (let i = first.length; i < all.length; i += 2) first.push(all.slice(i, i + 2));
+  return first;
 }
 
 /** Set, change or remove one category's monthly budget (same command and parsing as the web Budget column). */

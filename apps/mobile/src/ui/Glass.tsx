@@ -3,7 +3,7 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { ReactNode } from 'react';
 import { Platform, View, type ViewStyle } from 'react-native';
 import { glass } from '@clarity/design-system';
-import { useTheme } from './theme';
+import { rgba, useTheme } from './theme';
 
 /**
  * Floating chrome surface. iOS 26+: native Liquid Glass. Earlier iOS: system blur material.
@@ -25,5 +25,5 @@ export function Glass({ children, style, testID, clear = false }: { children: Re
       </BlurView>
     );
   }
-  return <View testID={testID} style={[border, { backgroundColor: scheme === 'dark' ? `rgba(30,31,36,${clear ? 0.8 : 0.96})` : `rgba(255,255,255,${clear ? 0.8 : 0.96})`, elevation: 6 }, style]}>{children}</View>;
+  return <View testID={testID} style={[border, { backgroundColor: rgba(c.surface, clear ? 0.8 : 0.96), elevation: 6 }, style]}>{children}</View>;
 }

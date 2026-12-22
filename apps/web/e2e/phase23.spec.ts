@@ -92,11 +92,15 @@ for (const [w, scheme] of [[320, 'light'], [390, 'dark'], [1440, 'light']] as co
   });
 }
 
-test('desktop table: hover, selected and new rows keep their tint; the sticky heading row is painted', async ({ page }) => {
+test('desktop table: hover, selected and new rows keep their tint; rows never show through the heading row', async ({ page }) => {
   await sample(page, 1440);
   await go(page, '/transactions');
-  const bg = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(await bg('table.data th')).toBe('rgb(255, 255, 255)');
+  // Phase 27: the heading is glass like the panel, so it has to stay above the rows, not over them, when the page scrolls
+  const gap = () => page.evaluate(() => document.querySelector('table.data tbody tr')!.getBoundingClientRect().top - document.querySelector('table.data th')!.getBoundingClientRect().bottom);
+  await page.evaluate(() => scrollTo(0, 500));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  expect(await gap()).toBeGreaterThanOrEqual(-0.5);
+  await page.evaluate(() => scrollTo(0, 0));
   const row = page.locator('table.data tbody tr').first();
   const rest = await row.locator('td').nth(2).evaluate((e) => getComputedStyle(e).backgroundColor);
   await row.locator('.check-hit').click();

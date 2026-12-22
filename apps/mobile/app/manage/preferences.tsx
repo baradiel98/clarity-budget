@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { BAR_STYLE_UI, barStyleOf, updateSettings } from '@clarity/data';
+import { BAR_STYLE_UI, barStyleOf, LOOK_UI, lookOf, updateSettings } from '@clarity/data';
 import { centsToDecimalString, LANGUAGE_UI, parseAmountInput, TERMS, tr } from '@clarity/shared';
 import { useLanguage } from '../../src/state/language';
 import { useData, useRun } from '../../src/state/session';
 import { Card } from '../../src/ui/Card';
 import { Field, Input } from '../../src/ui/Field';
+import { LookPicker } from '../../src/ui/LookPicker';
 import { Segmented } from '../../src/ui/Segmented';
 import { SubScreen } from '../../src/ui/SubScreen';
 import { Chip } from '../add';
@@ -28,6 +29,10 @@ export default function Preferences() {
           {/* Phase 20: kept on this phone (not in the budget), so it applies before unlocking too; comes back here after the change */}
           <Field label={LANGUAGE_UI.label()} hint={LANGUAGE_UI.hint()}>
             <Segmented label={LANGUAGE_UI.label()} value={language.pref} onChange={(v) => language.setPref(v, '/manage/preferences')} options={LANGUAGE_UI.options()} />
+          </Field>
+          {/* Phase 27: the app's colour; Daybreak until another is chosen */}
+          <Field label={LOOK_UI.label} hint={LOOK_UI.hint}>
+            <LookPicker value={lookOf(data.settings)} onChange={(v) => void run((ctx) => updateSettings(ctx, { look: v }))} />
           </Field>
           <Field label={tr('Appearance', 'Apariencia')}>
             <Segmented label={tr('Theme', 'Tema')} value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: tr('System', 'Sistema') }, { value: 'light', label: tr('Light', 'Claro') }, { value: 'dark', label: tr('Dark', 'Oscuro') }]} />

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DAY } from './helpers';
 
 /**
  * Phase 13 (owner-approved combined design) in Chromium: Budget's pace card and Transactions' category pills.
@@ -37,7 +38,7 @@ test('Transactions › the category as a dot and its name on phones and in the d
   await go(page, '/transactions');
   const pill = page.locator('.tx-l2 .h12-pill').first();
   await expect(pill).toBeVisible();
-  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(74, 83, 99)'); // Phase 23: the quiet second line, #4A5363, 7.7:1 on white; the colour is on the dot
+  expect(await pill.evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.second); // the quiet second line; the colour is on the dot
   expect(await pill.evaluate((e) => getComputedStyle(e, '::before').backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
   expect(await pill.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)'); // Phase 17: a dot and the name, no filled pill
   await page.setViewportSize({ width: 1440, height: 900 });

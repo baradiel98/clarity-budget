@@ -1,7 +1,7 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { buildDemoWorkspace } from '@clarity/data';
-import { dark, light } from '@clarity/design-system';
+import { lookScheme } from '@clarity/design-system';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)) }));
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
@@ -10,6 +10,9 @@ jest.mock('@react-native-community/datetimepicker', () => () => null);
 import { HomeView } from '../src/features/Home';
 import { ThemeProvider } from '../src/ui/theme';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
+
+/** Phase 27: Daybreak, the default colour. */
+const light = lookScheme('daybreak', 'light'), dark = lookScheme('daybreak', 'dim');
 
 /**
  * Phase 12C (owner-approved combined design) on mobile: component tests in Node, not a device.
@@ -21,11 +24,11 @@ const data = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
 const bg = (el: { props: { style?: unknown } }) => (StyleSheet.flatten(el.props.style as never) as { backgroundColor?: string } | undefined)?.backgroundColor;
 
 describe('Home, combined design', () => {
-  it('the white Safe to Spend card (Phase 24): a day, Why?, Can I afford this? (dark text)', async () => {
+  it('Safe to Spend on the sky (Phase 27): a day, Why?, Can I afford this? (dark text)', async () => {
     const a = actions();
     const ui = await render(<HomeView data={data} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={a} />);
     const card = ui.getByTestId('sts-card');
-    expect(bg(card)).toBe('#FFFFFF');
+    expect(bg(card)).toBeUndefined();
     expect(within(card).getByTestId('sts-per-day')).toHaveTextContent('$49.41 a day', { exact: true });
     // the whole figure is the text colour, the smaller cents too
     const fig = within(card).getByTestId('safe-to-spend');
@@ -42,9 +45,9 @@ describe('Home, combined design', () => {
     expect(a.open).toHaveBeenCalledWith('/afford');
   });
 
-  it('dark: the Dim surface, light text', async () => {
+  it('dark: on the night sky, light text', async () => {
     const ui = await render(<ThemeProvider preference="dark"><HomeView data={data} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={actions()} /></ThemeProvider>);
-    expect(bg(ui.getByTestId('sts-card'))).toBe('#141922');
+    expect(bg(ui.getByTestId('sts-card'))).toBeUndefined();
     expect(ui.getByText('.42')).toHaveStyle({ color: dark.text });
   });
 
@@ -53,7 +56,7 @@ describe('Home, combined design', () => {
     expect(ui.getByTestId('safe-to-spend')).toHaveTextContent('Short by$1,294.98');
     expect(ui.getByText('Short by')).toHaveStyle({ color: light.negative });
     expect(within(ui.getByTestId('safe-to-spend')).getByText('.98')).toHaveStyle({ color: light.negative });
-    expect(bg(ui.getByTestId('sts-card'))).toBe('#FFFFFF');
+    expect(bg(ui.getByTestId('sts-card'))).toBeUndefined();
     expect(ui.queryByTestId('sts-per-day')).toBeNull();
   });
 

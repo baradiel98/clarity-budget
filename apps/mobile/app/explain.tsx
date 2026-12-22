@@ -5,6 +5,7 @@ import { takeExplain } from '../src/state/nav';
 import { useData } from '../src/state/session';
 import { LinkButton } from '../src/ui/Button';
 import { Money } from '../src/ui/Money';
+import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
 
@@ -17,7 +18,7 @@ export default function Explain() {
   const cur = ex.currency ?? data.settings.baseCurrency;
   const running = ex.lines.some((l) => l.balanceAfterCents !== undefined);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Ground>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <T variant="headline" accessibilityRole="header">{running ? tr('Day details', 'Detalles del día') : TERMS.whyThisNumber}</T>
         <LinkButton title={tr('Done', 'Listo')} onPress={() => router.back()} />
@@ -42,6 +43,6 @@ export default function Explain() {
         <T variant="headline" style={{ marginTop: 20 }}>{tr('Assumptions', 'Supuestos')}</T>
         {ex.assumptions.map((a) => <T key={a} variant="footnote" color="textSecondary" style={{ marginTop: 6 }}>• {a}</T>)}
       </ScrollView>
-    </View>
+    </Ground>
   );
 }

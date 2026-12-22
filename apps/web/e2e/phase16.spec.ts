@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useLiquid } from './helpers';
+import { useLiquid, DAY } from './helpers';
 
 /**
  * Phase 16 (owner-approved): BoardUI's look (src/styles/boardui.css) and Animate UI motion pieces.
@@ -25,7 +25,7 @@ async function addExpense(page: Page, amount: string, merchant: string) {
   await expect(page.locator('[role=dialog]')).toHaveCount(0);
 }
 
-test('the pale ground, the white Safe to Spend card and the type (light) and the Dim ground (dark)', async ({ page }) => {
+test('the sky, Safe to Spend on it and the type (light), and the night sky (dark)', async ({ page }) => {
   await sample(page);
   const look = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
@@ -33,21 +33,21 @@ test('the pale ground, the white Safe to Spend card and the type (light) and the
     const h = getComputedStyle(hero);
     return { bg: body.backgroundColor, font: body.fontFamily, heroBg: h.backgroundColor, heroImg: h.backgroundImage, heroBorder: h.borderTopWidth, heroRadius: h.borderTopLeftRadius };
   });
-  expect(look.bg).toBe('rgb(245, 247, 251)');
+  expect(look.bg).toBe(DAY.light.bg);
   expect(look.font.startsWith('"Inter Variable"')).toBe(true);
-  expect([look.heroBg, look.heroImg]).toEqual(['rgb(255, 255, 255)', 'none']);
+  expect([look.heroBg, look.heroImg]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
   expect(look.heroBorder).toBe('0px');
-  expect(look.heroRadius).toBe('24px');
+  expect(look.heroRadius).toBe('0px');
   const fig = await page.getByTestId('safe-to-spend').evaluate((e) => getComputedStyle(e).color);
-  expect(fig).toBe('rgb(11, 18, 32)'); // #0B1220 on white
+  expect(fig).toBe(DAY.light.text);
 
-  expect(await page.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(255, 255, 255)', 'rgb(36, 87, 214)']); // white on #2457D6: 6.2:1
+  expect(await page.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual([DAY.light.ctaText, DAY.light.cta]); // white on #1C1930: 17:1
 
   const dark = await page.context().newPage();
   await sample(dark, { scheme: 'dark' });
-  expect(await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(12, 15, 21)');
-  // in Dim the button is the light accent #8AABFF with the dark accent text
-  expect(await dark.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(17, 18, 21)', 'rgb(138, 171, 255)']);
+  expect(await dark.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(DAY.dark.bg);
+  // at night the button is white with dark text
+  expect(await dark.getByTestId('home-afford').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual([DAY.dark.ctaText, DAY.dark.cta]);
 });
 
 test('no console errors (CSP) and no nested buttons from the Animate UI pieces', async ({ page }) => {
@@ -73,7 +73,11 @@ test('Budget tabs: the highlight sits under the chosen tab and follows it; tabs 
   expect(await spent.evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
   const bar = page.locator('.utabs .utab-bar');
   await expect(bar).toHaveCount(1);
-  expect(await bar.boundingBox()).toEqual(await spent.boundingBox());
+  // both read in the same frame: the page may still be sliding in
+  expect(await page.evaluate(() => {
+    const [b, t] = ['.utabs .utab-bar', '[data-testid="ring-tab-spent"]'].map((q) => document.querySelector(q)!.getBoundingClientRect());
+    return [b!.x - t!.x, b!.y - t!.y, b!.width - t!.width, b!.height - t!.height];
+  })).toEqual([0, 0, 0, 0]);
   await page.getByTestId('ring-tab-left').click();
   await expect(page.getByTestId('ring-tab-left')).toHaveAttribute('aria-selected', 'true');
   await expect.poll(async () => (await bar.boundingBox())?.x).toBe((await page.getByTestId('ring-tab-left').boundingBox())?.x);

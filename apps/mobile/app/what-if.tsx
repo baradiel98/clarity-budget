@@ -24,6 +24,7 @@ import { DateField } from '../src/ui/DateField';
 import { Field, Input } from '../src/ui/Field';
 import { Money } from '../src/ui/Money';
 import { Segmented } from '../src/ui/Segmented';
+import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { FONT, useTheme } from '../src/ui/theme';
 import { WarningList } from '../src/ui/WarningList';
@@ -131,7 +132,7 @@ export default function WhatIfScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }} testID="whatif">
+    <Ground testID="whatif">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <LinkButton title={tr('Close', 'Cerrar')} color="textSecondary" onPress={close} testID="whatif-close" />
         <T variant="headline" accessibilityRole="header">{WHATIF_TITLE}</T>
@@ -182,7 +183,7 @@ export default function WhatIfScreen() {
           {ok && <Results r={ok} edits={edits} today={today} currency={cur} scope={scope} setScope={setScope} />}
         </Card>
       </ScrollView>
-    </View>
+    </Ground>
   );
 }
 
@@ -320,7 +321,7 @@ function Results({ r, edits, today, currency, scope, setScope }: { r: Ok; edits:
 function Chooser({ onPick, onCancel }: { onPick: (k: WhatIfKind) => void; onCancel: () => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Ground>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={onCancel} />
         <T variant="headline" accessibilityRole="header">{WHATIF_ADD}</T>
@@ -329,7 +330,7 @@ function Chooser({ onPick, onCancel }: { onPick: (k: WhatIfKind) => void; onCanc
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }} testID="whatif-chooser">
         {WHATIF_KINDS.map((k) => <Button key={k} kind="secondary" title={whatIfKindLabel(k)} onPress={() => onPick(k)} testID={`whatif-kind-${k}`} />)}
       </ScrollView>
-    </View>
+    </Ground>
   );
 }
 
@@ -382,7 +383,7 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
     }
   };
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }} testID="whatif-form">
+    <Ground testID="whatif-form">
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={onCancel} />
         <T variant="headline" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>{edit && !isNew ? tr('Edit', 'Editar') : tr('Add', 'Agregar')}: {whatIfKindLabel(kind)}</T>
@@ -437,6 +438,6 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
         </>)}
         <Button title={busy ? WHATIF_CALCULATING : edit && !isNew ? tr('Save change', 'Guardar cambio') : tr('Add change', 'Agregar cambio')} busy={busy} disabled={busy || (isOcc && !occ)} onPress={() => onSubmit(kind, build())} testID="whatif-save" />
       </ScrollView>
-    </View>
+    </Ground>
   );
 }

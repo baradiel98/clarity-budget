@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { buildDemoWorkspace, updateSettings } from '@clarity/data';
-import { dark, light, oled } from '@clarity/design-system';
+import { lookScheme } from '@clarity/design-system';
 import type { WorkspaceData } from '@clarity/shared';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)), digestStringAsync: async () => 'hash', CryptoDigestAlgorithm: { SHA256: 'SHA256' } }));
@@ -24,10 +24,13 @@ import { Card } from '../src/ui/Card';
 import { Screen } from '../src/ui/Screen';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
 
+/** Phase 27: Daybreak, the default colour. */
+const light = lookScheme('daybreak', 'light'), dark = lookScheme('daybreak', 'dim'), oled = lookScheme('daybreak', 'oled');
+
 /**
  * Phase 11A on mobile (component tests in Node; not a simulator or a device): the Budget First foundations.
  * Light, Dim (the default dark) and OLED come from the shared tokens; OLED applies only while the app is dark; groups
- * (Phase 24) are white boxes on a pale ground; only Home has the blue top; Preferences › Dark style saves the choice.
+ * are glass panels on the sky (Phase 27); Preferences › Dark style saves the choice.
  */
 const style = (el: { props: { style?: unknown } }) => Object.assign({}, ...[el.props.style].flat(3).filter((s) => s && typeof s === 'object')) as Record<string, unknown>;
 function Probe() { const t = useTheme(); return <Text testID="probe">{JSON.stringify({ bg: t.c.bg, surface: t.c.surface, scheme: t.scheme, oled: t.oled })}</Text>; }
@@ -41,33 +44,32 @@ const probe = async (preference: 'system' | 'light' | 'dark', darkStyle?: 'dim' 
 describe('Light, Dim and OLED', () => {
   it('dark is Dim unless OLED is chosen; OLED never applies in Light', async () => {
     expect(await probe('dark')).toEqual({ bg: dark.bg, surface: dark.surface, scheme: 'dark', oled: false });
-    expect(await probe('dark', 'dim')).toEqual({ bg: '#0C0F15', surface: '#141922', scheme: 'dark', oled: false }); // Phase 18: the web's Phase 17 Dim
+    expect(await probe('dark', 'dim')).toEqual({ bg: '#0D1030', surface: '#1E213E', scheme: 'dark', oled: false }); // Phase 27: Daybreak at night
     expect(await probe('dark', 'oled')).toEqual({ bg: '#000000', surface: oled.surface, scheme: 'dark', oled: true });
-    expect(await probe('light', 'oled')).toEqual({ bg: light.bg, surface: '#FFFFFF', scheme: 'light', oled: false });
+    expect(await probe('light', 'oled')).toEqual({ bg: light.bg, surface: '#F9FCFF', scheme: 'light', oled: false });
   });
 
-  it('sections (Phase 24): a 20 pt box in the surface colour with a hairline; a soft shadow in Light only', async () => {
+  it('sections (Phase 27): a 26 pt glass panel with a lit top edge, the same at night in Dim and OLED', async () => {
     for (const [pref, ds] of [['light', undefined], ['dark', 'dim'], ['dark', 'oled']] as const) {
       const ui = await render(<ThemeProvider preference={pref} darkStyle={ds}><Card testID="g"><Text>x</Text></Card></ThemeProvider>);
       const g = style(ui.getByTestId('g'));
-      expect(g).toMatchObject({ backgroundColor: { light: '#FFFFFF', dim: '#141922', oled: '#0B0E14' }[ds ?? 'light'], borderRadius: 20, borderWidth: 1 });
-      expect('shadowOpacity' in g).toBe(pref === 'light');
+      expect(g).toMatchObject({ backgroundColor: pref === 'light' ? 'rgba(255, 255, 255, 0.54)' : 'rgba(255, 255, 255, 0.075)', borderRadius: 26, borderWidth: 1 });
+      expect(g.boxShadow).toMatch(/^inset 0px 1px 0px 0px/);
       await ui.unmount();
     }
   });
 
-  it('the blue top (Phase 24) is on Home only, does not take touches, and turns the header blue with white on it', async () => {
+  it('every screen has the sky behind it, which takes no touches; the header has no bar of its own (Phase 27)', async () => {
     mockData = buildDemoWorkspace('2026-11-13', Date.UTC(2026, 10, 13));
     mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'classic' } };
-    const plain = await render(<ThemeProvider preference="light"><Screen title="Budget"><Text>x</Text></Screen></ThemeProvider>);
-    expect(plain.queryByTestId('hero-top')).toBeNull();
-    expect(style(plain.getByTestId('top-actions')).backgroundColor).toBe('#F5F7FB');
-    await plain.unmount();
-    const home = await render(<ThemeProvider preference="light"><Screen hero title="Friday, Nov 13"><Text>x</Text></Screen></ThemeProvider>);
-    expect(home.getByTestId('hero-top').props.pointerEvents).toBe('none');
-    expect(style(home.getByTestId('top-actions')).backgroundColor).toBe('#2457D6');
-    expect(home.getByTestId('top-name')).toHaveStyle({ color: '#FFFFFF' });
-    await home.unmount();
+    for (const [pref, text] of [['light', '#1C1930'], ['dark', '#F7F6FF']] as const) {
+      const ui = await render(<ThemeProvider preference={pref}><Screen title="Budget"><Text>x</Text></Screen></ThemeProvider>);
+      expect(ui.getByTestId('sky', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
+      expect(ui.queryByTestId('stars', { includeHiddenElements: true }) !== null).toBe(pref === 'dark');
+      expect(style(ui.getByTestId('top-actions')).backgroundColor).toBeUndefined();
+      expect(ui.getByTestId('top-name')).toHaveStyle({ color: text });
+      await ui.unmount();
+    }
   });
 });
 

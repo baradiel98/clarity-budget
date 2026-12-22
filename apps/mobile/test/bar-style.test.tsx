@@ -36,8 +36,11 @@ import Preferences from '../app/manage/preferences';
 import { TopActions } from '../src/ui/Screen';
 import { ToastProvider, useToast } from '../src/ui/Toast';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { light } from '@clarity/design-system';
+import { lookScheme } from '@clarity/design-system';
 import { ThemeProvider, rgba } from '../src/ui/theme';
+
+/** Phase 27: Daybreak, the default colour. */
+const light = lookScheme('daybreak', 'light');
 
 /**
  * Phase 19d on mobile (component tests in Node; not a simulator or a device, so Apple's Liquid Glass itself is not seen
@@ -114,8 +117,8 @@ describe('bar style', () => {
       await ui.unmount();
       return st;
     };
-    expect(rgba(light.accent, 0.14)).toBe('rgba(36, 87, 214, 0.14)'); // #2457D6
-    expect(await lensOf('light', 'clear')).toMatchObject({ backgroundColor: 'rgba(36, 87, 214, 0.14)', borderColor: 'rgba(36, 87, 214, 0.18)', shadowOpacity: 0 });
+    expect(rgba(light.accent, 0.14)).toBe('rgba(63, 42, 134, 0.14)'); // #3F2A86
+    expect(await lensOf('light', 'clear')).toMatchObject({ backgroundColor: 'rgba(63, 42, 134, 0.14)', borderColor: 'rgba(63, 42, 134, 0.18)', shadowOpacity: 0 });
     expect(await lensOf('dark', 'clear')).toMatchObject({ backgroundColor: 'rgba(0,0,0,0.72)', borderColor: 'rgba(255,255,255,0.14)', shadowOpacity: 0 });
     expect(await lensOf('light', 'liquid')).toMatchObject({ borderColor: 'rgba(255,255,255,0.8)', shadowOpacity: 0.25 });
   });

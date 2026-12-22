@@ -6,7 +6,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { ask, BASIS_LABEL, HISTORY_NONE, HISTORY_CHANGE_EXAMPLES, lineText, type AnswerResponse } from '@clarity/ask';
 import { addTransaction, buildDemoWorkspace, MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createNobleProvider } from '@clarity/security/noble';
-import { dark, light } from '@clarity/design-system';
+import { lookScheme } from '@clarity/design-system';
 import { formatCents, formatShortDate, TABLES } from '@clarity/shared';
 
 jest.mock('expo-crypto', () => ({ getRandomBytes: (n: number) => new Uint8Array(require('node:crypto').randomBytes(n)) }));
@@ -40,6 +40,9 @@ import { AskSession, workspaceKey } from '../src/state/ask';
 import { InsightsProvider } from '../src/state/insights';
 import { ThemeProvider } from '../src/ui/theme';
 import { SAMPLE_NOW, SAMPLE_TODAY, HOME_SAMPLE as X } from '../../../packages/data/test/fixtures/home-sample-nov13';
+
+/** Phase 27: Daybreak, the default colour. */
+const light = lookScheme('daybreak', 'light'), dark = lookScheme('daybreak', 'dim');
 
 /**
  * Phase 7C: the mobile Ask screen in Node (React Native Testing Library) with a real encrypted store in memory.

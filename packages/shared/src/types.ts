@@ -283,6 +283,9 @@ export interface Category {
 /** Phase 19d: Liquid (floating glass, the default) or Classic (solid bars docked to the edges). */
 export type BarStyle = 'liquid' | 'clear' | 'classic';
 
+/** Phase 27: the app's colour. The palettes are in the design system (looks.ts). */
+export type LookId = 'daybreak' | 'lagoon' | 'blurple' | 'clearsky' | 'citrus' | 'pearl';
+
 export interface Settings {
   id: 'settings';
   baseCurrency: CurrencyCode;
@@ -294,6 +297,8 @@ export interface Settings {
   darkStyle?: 'dim' | 'oled';
   /** Phase 19d: the look of the phone top and bottom bars. Missing means Liquid (older workspaces, no migration). */
   barStyle?: BarStyle;
+  /** Phase 27: the app's colour. Missing means Daybreak (older workspaces, no migration). */
+  look?: LookId;
   lastBackupAt: number | null;
   txSinceBackup: number;
   backupReminderDays: number;

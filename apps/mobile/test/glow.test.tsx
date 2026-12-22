@@ -23,9 +23,10 @@ describe('Home headline cards (V1)', () => {
     expect((theme as Record<string, unknown>).glowStyle).toBeUndefined();
     expect((theme as Record<string, unknown>).ambientGlow).toBeUndefined();
   });
-  it('nothing on Home has a background image or a shadow', async () => {
+  it('nothing on Home has a background image; the only shadow is the glass panels’ own (Phase 27), never a coloured glow', async () => {
     const ui = await render(<HomeView data={buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW)} today={SAMPLE_TODAY} backup={{ due: false, reason: null }} actions={{ explain: jest.fn(), open: jest.fn(), add: jest.fn() }} />);
     type Node = { props?: { style?: unknown }; children?: (Node | string)[] | null };
+    const PANEL = 'inset 0px 1px 0px 0px rgba(255, 255, 255, 0.95), 0px 14px 34px -18px rgba(28, 25, 48, 0.3)';
     const styled: Record<string, unknown>[] = [];
     const walk = (n: Node | Node[] | string | null) => {
       if (!n || typeof n === 'string') return;
@@ -35,6 +36,6 @@ describe('Home headline cards (V1)', () => {
     };
     walk(ui.toJSON() as Node | Node[]);
     expect(styled.length).toBeGreaterThan(10);
-    expect(styled.filter((st) => st.backgroundImage !== undefined || st.boxShadow !== undefined)).toEqual([]);
+    expect(styled.filter((st) => st.backgroundImage !== undefined || (st.boxShadow !== undefined && st.boxShadow !== PANEL))).toEqual([]);
   });
 });

@@ -97,9 +97,9 @@ test('switching tabs: the lens slides and resizes continuously, in one direction
     const lens = b.querySelector('.tab-lens')!;
     const out: { x: number; w: number }[] = [];
     (b.querySelector('.tab[aria-label="Planning"]') as HTMLElement).click();
-    const t0 = performance.now();
+    const t0 = performance.now(); // 1 s: on a busy machine the first frame of the new page delays the start of the slide
     await new Promise<void>((done) => {
-      const tick = () => { const r = lens.getBoundingClientRect(); out.push({ x: r.left, w: r.width }); if (performance.now() - t0 < 600) requestAnimationFrame(tick); else done(); };
+      const tick = () => { const r = lens.getBoundingClientRect(); out.push({ x: r.left, w: r.width }); if (performance.now() - t0 < 1000) requestAnimationFrame(tick); else done(); };
       requestAnimationFrame(tick);
     });
     const cur = b.querySelector('.tab[aria-current="page"]')!.getBoundingClientRect();

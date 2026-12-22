@@ -370,3 +370,18 @@ Use a test workspace with a small CSV statement (fictional payees).
 | Safari macOS | | | | | | |
 | Chrome | ✅ automated (Playwright, Chromium 1243) | ✅ | ✅ (automated equivalents) | D1 partial (automated) | dev container, 2026-11-13 | |
 | Edge | | | | | | |
+
+## Phase 27: Daybreak and the six colours (NOT RUN on a device)
+
+This replaces every earlier step that expects a blue top, a blue or white Safe to Spend card, or the straight timeline.
+
+1. Home: the sky moves slowly behind the page; Safe to Spend stands on it. The clock and battery are readable in light and dark.
+2. Swipe left and right over the sun: it follows the finger, the date and balance change, and the page does not scroll sideways.
+   Swipe up starting on the sun: the page scrolls. Tap a dot: the sun goes to that day. Leave a day chosen and come back.
+3. Budget: each tile fills to the share spent. Tap one, change the amount, Save: the liquid moves to its new height.
+4. Preferences → Color: choose each of the six in light, Dim and OLED; check Home, Budget, Transactions, Planning, Reports.
+   Close and reopen the app: the colour is kept. Restore a backup made before this version: Daybreak.
+5. Reduce Motion on: nothing drifts, sways or nudges. Reduce Transparency on (iPhone): panels are solid and there is no sky.
+6. VoiceOver or TalkBack: the sun is "Projected balance by day", adjustable; swiping up or down moves one day and reads its balance.
+7. Largest text size, and Spanish: no amount is cut on Home or Budget.
+8. An older phone: scrolling and swiping the sun stay smooth; note the model if not.

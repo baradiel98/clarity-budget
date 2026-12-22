@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { LENS } from './helpers';
 
 /**
  * Phase 19g (owner: "Make Clear the default and build the drag bubble").
@@ -68,7 +69,7 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await sample(page);
   await pickClear(page);
   // resting: the light Clear pill, no magnified tab
-  expect(await lensCss(page, 'background-color')).toBe('rgba(36, 87, 214, 0.14)');
+  expect(await lensCss(page, 'background-color')).toBe(LENS.light);
   expect(await tabScale(page, 'Home')).toBe('none');
 
   const rest = { bg: await lensCss(page, 'background-color'), image: await lensCss(page, 'background-image'), shadow: await lensCss(page, 'box-shadow') };
@@ -92,7 +93,7 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await expect(bar(page)).not.toHaveClass(/dragging/);
   await expect(bar(page).locator('.tab[data-under-lens]')).toHaveCount(0);
   await expect.poll(() => lensCss(page, 'scale')).toBe('none');
-  expect(await lensCss(page, 'background-color')).toBe('rgba(36, 87, 214, 0.14)');
+  expect(await lensCss(page, 'background-color')).toBe(LENS.light);
   expect(await tabScale(page, 'Budget')).toBe('none');
 });
 

@@ -8,13 +8,14 @@ import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excluded
 import { addDays, TX_PLANNED_NOT_INCLUDED, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, tr } from '@clarity/shared';
 import { setAddPrefill } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
-import { Badge, SectionTitle } from '../../src/ui/Card';
+import { Badge, SectionTitle, useBox } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
 import { DemoBanner, TopActions } from '../../src/ui/Screen';
 import { reportScroll } from '../../src/state/tabBar';
 import { Money } from '../../src/ui/Money';
 import { Segmented } from '../../src/ui/Segmented';
+import { Ground } from '../../src/ui/Sky';
 import { T } from '../../src/ui/Text';
 import { useTheme } from '../../src/ui/theme';
 import { useToast } from '../../src/ui/Toast';
@@ -28,6 +29,7 @@ export default function Transactions() {
   const run = useRun();
   const toast = useToast();
   const { c } = useTheme();
+  const box = useBox();
   const colors = useCategoryColors(data.categories);
   const insets = useSafeAreaInsets();
   const cur = data.settings.baseCurrency;
@@ -59,7 +61,7 @@ export default function Transactions() {
   const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, rows, cur, '0000-01-01', '9999-12-31', 'income_spending'), cur), [data.accounts, rows, cur]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Ground>
       <TopActions title={TERMS.tabs.transactions} />
       <SectionList
         sections={sections}
@@ -110,7 +112,8 @@ export default function Transactions() {
           </View>
         }
         renderSectionHeader={({ section }) => (section.title ? (
-          <View style={{ backgroundColor: c.bg, paddingTop: 14, paddingBottom: 4 }}><SectionTitle>{section.title}</SectionTitle></View>
+          // Phase 27: the day stays readable over the rows that scroll under it, without a slab across the sky
+          <View style={{ paddingTop: 12, paddingBottom: 6, alignItems: 'flex-start' }}><View testID="tx-day" style={{ backgroundColor: c.surface, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 }}><SectionTitle>{section.title}</SectionTitle></View></View>
         ) : null)}
         renderItem={({ item: t, index, section }) => {
           const last = index === section.data.length - 1;
@@ -131,7 +134,7 @@ export default function Transactions() {
               accessibilityHint={tr('Opens the transaction. Long press to delete.', 'Abre el movimiento. Mantén presionado para eliminar.')}
               onPress={() => { setAddPrefill({ editId: t.id }); router.push('/add'); }}
               onLongPress={() => { const why = deleteProblem(data, t.id); if (why) { Alert.alert(tr('Can\'t delete this payment', 'No se puede eliminar este pago'), why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), title, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, t.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: () => void store.undo() } }); else toast({ message: tr(`Nothing was deleted: ${r.errors.map((e) => e.message).join(' ')}`, `No se eliminó nada: ${r.errors.map((e) => e.message).join(' ')}`) }); } }]); }}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: pressed ? c.surfaceMuted : c.surface, borderColor: c.border, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 20 : 0, borderTopRightRadius: index === 0 ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 })}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16, backgroundColor: pressed ? c.surfaceMuted : box.backgroundColor, borderColor: c.border, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 20 : 0, borderTopRightRadius: index === 0 ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 })}
             >
               <CatCircle icon={t.splits?.length ? 'tag' : t.kind === 'transfer' ? 'transfer' : cat?.icon ?? 'tag'} inflow={t.amountCents > 0 && t.kind !== 'transfer'} color={t.splits?.length || t.kind === 'transfer' || !t.categoryId ? undefined : colors.get(t.categoryId)} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -150,6 +153,6 @@ export default function Transactions() {
           );
         }}
       />
-    </View>
+    </Ground>
   );
 }

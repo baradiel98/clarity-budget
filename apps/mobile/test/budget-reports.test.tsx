@@ -96,12 +96,12 @@ describe('Budget', () => {
     expect(content(mark)).toBe('Today');
     expect(parseFloat(StyleSheet.flatten(mark.props.style).left)).toBeCloseTo(63, 0);
     const gro = ui.getByTestId('budget-cat_groceries');
-    expect(content(gro)).toContain('$160.00 of $400.00'); // recorded through today (the $70.00 on Nov 25 is planned)
-    expect(content(gro)).toContain('$240.00 left');
+    expect(content(gro)).toContain('$160.00 spent of $400.00'); // recorded through today (the $70.00 on Nov 25 is planned)
+    expect(content(gro)).toContain('$240.00left');
     expect(within(gro).getByLabelText('40% of budget spent')).toBeTruthy();
     const din = ui.getByTestId('budget-cat_dining');
-    expect(content(din)).toContain('$75.00 of $100.00');
-    expect(content(din)).toContain('$25.00 left');
+    expect(content(din)).toContain('$75.00 spent of $100.00');
+    expect(content(din)).toContain('$25.00left');
     expect(within(din).getByLabelText('75% of budget spent')).toBeTruthy();
     // Phase 10L (as the web): budgeted first, then spending without a budget; categories with neither are collapsed
     const allRows = v.groups.flatMap(([, rows]) => rows);
@@ -156,7 +156,7 @@ describe('Budget', () => {
   it('over budget: Dining $50.00 against $75.00 → "Over by $25.00", one category over', async () => {
     mockData = withBudget(mockData, 'cat_dining', 5000);
     const ui = await render(<BudgetScreen />);
-    expect(content(ui.getByTestId('budget-cat_dining'))).toContain('Over by $25.00');
+    expect(content(ui.getByTestId('budget-cat_dining'))).toContain('Over by$25.00$75.00 spent of $50.00');
     expect(content(ui.getByTestId('budget-status'))).toBe('1 category is over budget');
     expect(within(ui.getByTestId('budget-cat_dining')).getByLabelText('100% of budget spent')).toBeTruthy();
   });

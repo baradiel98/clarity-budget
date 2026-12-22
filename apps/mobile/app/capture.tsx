@@ -11,6 +11,7 @@ import { useHandoffOnce } from '../src/state/ask';
 import { captureStore } from '../src/state/capture';
 import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { LinkButton } from '../src/ui/Button';
+import { Sky } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
 import { useToast } from '../src/ui/Toast';
@@ -35,6 +36,7 @@ export default function CaptureScreen() {
   const { c } = useTheme();
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+      <Sky />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
         <LinkButton title={tr('Close', 'Cerrar')} color="textSecondary" onPress={() => router.back()} />
         <T variant="headline" accessibilityRole="header">{tr('Clarity Capture', 'Clarity Capture')}</T>

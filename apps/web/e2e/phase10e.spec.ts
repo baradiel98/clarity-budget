@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DAY } from './helpers';
 
 /**
  * Phase 10E in Chromium (production build, sample data, Fri, Nov 13, 2026): Planning and Insights in direction B.
@@ -18,7 +19,9 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
-const bg = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+/** Phase 27: the headline is a glass panel. */
+const PANEL = [DAY.light.glass, '26px', '1px'];
+const bg = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.borderTopLeftRadius, c.borderTopWidth]; });
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe('Planning', () => {
@@ -27,14 +30,14 @@ test.describe('Planning', () => {
     await go(page, '/planning');
     await expect(page.locator('.page-head h1')).toHaveText('Planning'); // the title and actions stay on the neutral head
     await expect(page.locator('.page-head').getByRole('button', { name: 'Add bill' })).toBeVisible();
-    expect(await bg(page, '.statement')).toBe('rgb(255, 255, 255)'); // Phase 24: a white card
+    expect(await bg(page, '.statement')).toEqual(PANEL);
     const s = page.getByRole('region', { name: 'Forecast summary' });
     await expect(s.getByTestId('plan-low')).toHaveText('$2,621.42');
     await expect(s.getByTestId('plan-low-date')).toHaveText('Tue, Dec 1');
     await expect(s.getByTestId('plan-today')).toHaveText('$2,871.23');
     await expect(s).toContainText('ThroughDec 31');
     expect(await s.getByTestId('plan-low').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBe(64); // Phase 10G headline size (wide)
-    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)'); // Phase 17 text #0B1220
+    expect(await s.getByTestId('plan-low').evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.text);
     // the same figure as the schedule's own day
     await expect(page.getByTestId('tl-day').filter({ has: page.getByRole('button', { name: /^Day details: Tue, Dec 1,/ }) }).getByTestId('tl-day-end')).toContainText('$2,621.42');
   });
@@ -77,7 +80,7 @@ test.describe('Insights', () => {
     await go(page, '/insights');
     await expect(page.locator('.page-head h1')).toHaveText('Insights');
     const s = page.getByRole('region', { name: 'Insights summary' });
-    expect(await bg(page, '.statement')).toBe('rgb(255, 255, 255)'); // Phase 24: a white card
+    expect(await bg(page, '.statement')).toEqual(PANEL);
     await expect(s.getByTestId('insights-total')).toHaveText('None');
     await expect(s).toContainText('Based only on what you have recorded or imported. A finding doesn’t mean anything is wrong.');
     await expect(s.getByTestId('insights-count-repeated')).toHaveCount(0); // no breakdown of zeros

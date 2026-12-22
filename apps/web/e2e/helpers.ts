@@ -69,7 +69,7 @@ export async function tabLabelWorstContrast(page: Page): Promise<number> {
   // measure the settled colours: a theme change runs short colour transitions on the bar and its labels
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
   return page.evaluate(() => {
-    const parse = (c: string) => { const m = c.match(/[\d.]+/g)!.map(Number); return { r: m[0]!, g: m[1]!, b: m[2]!, a: m[3] ?? 1 }; };
+    const parse = (c: string) => { const m = c.match(/[\d.]+/g)!.map(Number); if (c.startsWith('color(srgb')) for (const i of [0, 1, 2]) m[i] = m[i]! * 255; return { r: m[0]!, g: m[1]!, b: m[2]!, a: m[3] ?? 1 }; };
     const lum = ({ r, g, b }: { r: number; g: number; b: number }) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
     const over = (top: ReturnType<typeof parse>, bottom: ReturnType<typeof parse>) => ({ r: top.r * top.a + bottom.r * (1 - top.a), g: top.g * top.a + bottom.g * (1 - top.a), b: top.b * top.a + bottom.b * (1 - top.a), a: 1 });
     const ratio = (x: ReturnType<typeof parse>, y: ReturnType<typeof parse>) => { const [l1, l2] = [lum(x), lum(y)].sort((p, q) => q - p); return (l1! + 0.05) / (l2! + 0.05); };
@@ -111,4 +111,25 @@ export async function openPlanning(page: Page) {
     const b = page.getByTestId(id);
     if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') { await b.click(); await expect(b).toHaveAttribute('aria-expanded', 'true'); }
   }
+}
+
+/**
+ * Phase 27 (Daybreak, the default look), hand-copied from the approved design, not read from the app: text #1C1930 /
+ * #F7F6FF, second line #453F5F / #E8E7F5, accent #3F2A86 / #FFD3B5, main button #1C1930 with white / white with #14122A.
+ */
+export const DAY = {
+  light: { bg: 'rgb(207, 227, 255)', surface: 'rgb(249, 252, 255)', text: 'rgb(28, 25, 48)', second: 'rgb(69, 63, 95)', accent: 'rgb(63, 42, 134)', good: 'rgb(7, 75, 47)', bad: 'rgb(134, 13, 8)', line: 'rgba(28, 25, 48, 0.1)', cta: 'rgb(28, 25, 48)', ctaText: 'rgb(255, 255, 255)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.42))' },
+  dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05))' },
+} as const;
+/** The bars' frost over the page: 52 % of the surface (Clear) and the chosen tab's pill: 18 % of the accent. */
+export const FROST = { light: 'color(srgb 0.976471 0.988235 1 / 0.52)', dark: 'color(srgb 0.117647 0.129412 0.243137 / 0.52)' } as const;
+export const LENS = { light: 'color(srgb 0.247059 0.164706 0.52549 / 0.18)', dark: 'color(srgb 1 0.827451 0.709804 / 0.18)' } as const;
+const DAY_SKY = { light: ['#CFE3FF', '#FFB48A', '#FF9FB4', '#8FC4FF', '#FFE2A3'], dark: ['#0D1030', '#6A2C62', '#2B2F86', '#0D4A63', '#8A3D43'] };
+/** The lowest contrast of an opaque text colour ("rgb(…)") written straight on the sky, over any of its five colours. */
+export function skyContrast(color: string, scheme: 'light' | 'dark' = 'light'): number {
+  const m = color.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+  if (!m) return 0; // see-through or missing: fail
+  const lum = (c: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!); };
+  const t = lum(m.slice(1).map(Number));
+  return Math.min(...DAY_SKY[scheme].map((h) => { const [a, b] = [t, lum([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)))].sort((x, y) => y - x); return (a! + 0.05) / (b! + 0.05); }));
 }

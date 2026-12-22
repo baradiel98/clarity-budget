@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, toDashboard, openPlanning } from './helpers';
+import { addExpense, fresh, onboard, toDashboard, openPlanning, DAY } from './helpers';
 
 /**
  * Phase 10A in Chromium (production build): the readability foundation and the motion rules.
@@ -87,21 +87,21 @@ test.describe('Phase 10A type foundation', () => {
     for (const w of weights) expect(['400', '500', '600', '700', '800']).toContain(w); // Phase 10G, Schibsted Grotesk: body 400, labels 500, emphasis 600, figures 700, titles and headlines 800
   });
 
-  test('secondary greys (Phase 23): #4A5363 in light, #A6AEBD in Dim (≥ 5.5:1)', async ({ page }) => {
+  test('secondary text (Phase 27): #453F5F in light, #E8E7F5 in Dim', async ({ page }) => {
     await sample(page, 1440, 'light');
-    expect(await page.locator('.nx-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(74, 83, 99)'); // #4A5363, 7.7:1 on the white ground
+    expect(await page.locator('.nx-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.second); // contrast on every sky and panel: design-system/test/looks.test.ts
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => page.locator('.nx-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(166, 174, 189)'); // #A6AEBD, 8.6:1 on the #0C0F15 Dim ground
+    await expect.poll(() => page.locator('.nx-row .meta').first().evaluate((e) => getComputedStyle(e).color)).toBe(DAY.dark.second);
   });
 
-  test('Budget on a phone: what is left leads the row; the editable amount does not outweigh it', async ({ page }) => {
+  test('Budget on a phone: what is left leads the tile (Phase 27); the editable amount does not outweigh it', async ({ page }) => {
     await sample(page, 390);
     await go(page, '/budget');
     const row = page.locator('.budget-row:not(.head):not(.idle)').first();
     const left = await row.locator('.col-left').evaluate((e) => ({ fs: parseFloat(getComputedStyle(e).fontSize), fw: getComputedStyle(e).fontWeight }));
     const input = await row.locator('.input').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
     const spent = await row.locator('.col-spent').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    expect(left).toEqual({ fs: 16, fw: '600' });
+    expect(left).toEqual({ fs: 24, fw: '700' });
     expect(input).toBeLessThanOrEqual(left.fs);
     expect(spent).toBe(14);
   });

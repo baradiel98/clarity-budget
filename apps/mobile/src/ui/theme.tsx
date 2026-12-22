@@ -1,21 +1,50 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import { Platform, StyleSheet, useColorScheme, type StyleProp, type TextStyle } from 'react-native';
-import { darkScheme, fontFamily, fontSize, light, radius, space, type, type ColorScheme, type DarkStyle } from '@clarity/design-system';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, useColorScheme, type StyleProp, type TextStyle } from 'react-native';
+import { DEFAULT_LOOK, fontFamily, fontSize, liquidDark, lookScheme, palettes, radius, space, type, type ColorScheme, type DarkStyle, type Look, type Palette } from '@clarity/design-system';
 
 export interface Theme {
   c: ColorScheme;
   scheme: 'light' | 'dark';
   /** Phase 11A: the OLED dark style is on (true-black ground; groups get a hairline). */
   oled: boolean;
+  /** Phase 27: the chosen colour's sky, sun and liquids (packages/design-system/src/looks.ts). */
+  p: Palette;
+  /** The main button and its text: the colour's own by day, white with dark text at night (as the web). */
+  cta: string;
+  ctaText: string;
+  /** The five budget liquids for this theme, and the one for a budget that is over. */
+  liquid: readonly string[];
+  liquidOver: string;
+  /** A quiet button, a switch's track: a clearer pane on the sky (solid under Reduce Transparency). */
+  well: string;
+  /** iOS Reduce Transparency: solid panels and no sky. */
+  solid: boolean;
 }
 
-const Ctx = createContext<Theme>({ c: light, scheme: 'light', oled: false });
+function themeOf(look: Look, scheme: 'light' | 'dark', darkStyle: DarkStyle | undefined, solid: boolean): Theme {
+  const c = lookScheme(look, scheme === 'dark' ? (darkStyle === 'oled' ? 'oled' : 'dim') : 'light');
+  const oled = scheme === 'dark' && darkStyle === 'oled', p = palettes[look], dark = scheme === 'dark';
+  return {
+    c, well: solid ? c.surfaceMuted : dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.5)', scheme, oled, p, solid,
+    cta: dark ? '#FFFFFF' : p.cta, ctaText: dark ? '#14122A' : '#FFFFFF', liquid: dark ? liquidDark : p.liquid, liquidOver: dark ? '#8E1F2B' : '#FFB3AB',
+  };
+}
 
-/** Phase 11A: `darkStyle` picks the dark palette (Dim unless OLED); `scheme` stays light or dark for the rest of the UI. */
-export function ThemeProvider({ preference, darkStyle, children }: { preference: 'system' | 'light' | 'dark'; darkStyle?: DarkStyle; children: ReactNode }) {
+const Ctx = createContext<Theme>(themeOf(DEFAULT_LOOK, 'light', undefined, false));
+
+/** Phase 27: `look` is the app's colour (Daybreak until another is chosen). Phase 11A: `darkStyle` picks the dark palette (Dim unless OLED); `scheme` stays light or dark for the rest of the UI. */
+export function ThemeProvider({ preference, darkStyle, look = DEFAULT_LOOK, children }: { preference: 'system' | 'light' | 'dark'; darkStyle?: DarkStyle; look?: Look; children: ReactNode }) {
   const sys = useColorScheme();
   const scheme = preference === 'system' ? (sys === 'dark' ? 'dark' : 'light') : preference;
-  return <Ctx.Provider value={{ c: scheme === 'dark' ? darkScheme(darkStyle) : light, scheme, oled: scheme === 'dark' && darkStyle === 'oled' }}>{children}</Ctx.Provider>;
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void AccessibilityInfo.isReduceTransparencyEnabled?.().then((v) => { if (live && v) setSolid(true); }, () => undefined);
+    const s = AccessibilityInfo.addEventListener?.('reduceTransparencyChanged', setSolid);
+    return () => { live = false; s?.remove?.(); };
+  }, []);
+  const value = useMemo(() => themeOf(look, scheme, darkStyle, solid), [look, scheme, darkStyle, solid]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export const useTheme = () => useContext(Ctx);

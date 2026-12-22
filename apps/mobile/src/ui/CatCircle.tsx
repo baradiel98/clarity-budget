@@ -13,7 +13,7 @@ export function useCategoryColors(categories: readonly Category[]): Map<string, 
 }
 
 /**
- * Phase 24: the category's icon in its own colour on a light tint of it, in a rounded square; income green; transfers,
+ * Phase 24: the category's icon in its own colour on a light tint of it, in a circle; income green; transfers,
  * splits and uncategorized neutral. Decorative: the category name is always written in the row.
  */
 export function CatCircle({ icon, color, inflow, size = 40 }: { icon: string | undefined; color?: string | undefined; inflow?: boolean; size?: number }) {
@@ -21,7 +21,7 @@ export function CatCircle({ icon, color, inflow, size = 40 }: { icon: string | u
   const own = inflow ? c.positive : color;
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="cat-circle"
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), backgroundColor: own ? mixHex(own, c.surface, scheme === 'dark' ? 0.22 : 0.13) : c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: own ? mixHex(own, c.surface, scheme === 'dark' ? 0.22 : 0.1) : c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
       <CategoryIcon name={icon} color={own ?? c.textSecondary} size={Math.round(size * 0.48)} />
     </View>
   );

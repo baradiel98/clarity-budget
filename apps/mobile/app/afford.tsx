@@ -14,6 +14,7 @@ import { Card } from '../src/ui/Card';
 import { DateField } from '../src/ui/DateField';
 import { Keypad } from '../src/ui/Keypad';
 import { Money } from '../src/ui/Money';
+import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
 import { Chip } from './add';
@@ -35,7 +36,7 @@ export default function Afford() {
   // move_first and unverified are never a plain yes (Phase 4A.4).
   const tone = r?.verdict === 'yes' ? 'positive' : r?.verdict === 'no' ? 'negative' : 'warning';
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Ground>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
         <LinkButton title={tr('Close', 'Cerrar')} color="textSecondary" onPress={() => router.back()} />
         <T variant="headline" accessibilityRole="header">{TERMS.canIAfford}</T>
@@ -71,6 +72,6 @@ export default function Afford() {
         <Button title={WHATIF_FROM_AFFORD} kind="secondary" disabled={!r} testID="afford-whatif" onPress={() => { setWhatIfSeed({ id: 'afford', kind: 'purchase', accountId, date, amountCents: cents, label: whatIfRecordLabel('', 'purchase') }); router.replace('/what-if'); }} />
         <Button title={tr('Add as transaction', 'Agregar como movimiento')} kind="secondary" disabled={!r} onPress={() => { setAddPrefill({ kind: 'expense', amountCents: cents, accountId, date }); router.replace('/add'); }} />
       </View>
-    </View>
+    </Ground>
   );
 }

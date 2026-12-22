@@ -90,7 +90,7 @@ describe('Net worth screen', () => {
     const chipColor = (ui: Awaited<ReturnType<typeof render>>) => ui.getByTestId('nw-change').props.style.color;
     let ui = await render(wrap(<NetWorthScreen />));
     expect(ui.getByTestId('nw-change-chip')).toBeTruthy();
-    expect(chipColor(ui)).toBe('#4A5363'); // light secondary text
+    expect(chipColor(ui)).toBe('#453F5F'); // light secondary text
     await ui.unmount();
     const ctx = (): Ctx => ({ data: mockData, now: NOW, today: '2026-11-13', newId: (p) => `${p}_c${++mockN}` });
     const base = mockData;
@@ -98,12 +98,12 @@ describe('Net worth screen', () => {
     ui = await render(wrap(<NetWorthScreen />));
     expect(text(ui.getByTestId('nw-total'))).toBe('$64,000.00');
     expect(text(ui.getByTestId('nw-change'))).toBe('Up $10,000.00 since Oct 15');
-    expect(chipColor(ui)).toBe('#137239');
+    expect(chipColor(ui)).toBe('#06442A');
     await ui.unmount();
     mockData = apply(base, setHoldingValue({ ...ctx(), data: base }, ids.houseId, 29000000, '2026-11-01'));
     ui = await render(wrap(<NetWorthScreen />));
     expect(text(ui.getByTestId('nw-change'))).toBe('Down $10,000.00 since Oct 15');
-    expect(chipColor(ui)).toBe('#C0261B');
+    expect(chipColor(ui)).toBe('#860D08');
     await ui.unmount();
   });
 

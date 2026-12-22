@@ -1,7 +1,7 @@
 import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, Fingerprint, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { passkeySupport } from '../platform/passkey';
-import { accountUsage, BAR_STYLE_UI, barStyleOf, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
+import { accountUsage, BAR_STYLE_UI, barStyleOf, LOOK_UI, lookOf, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, WorkspaceStore, type ArchivePlan } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
 import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
@@ -16,6 +16,7 @@ import { Field } from '../ui/Field';
 import { CategoryIcon, CATEGORY_ICON_NAMES } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
+import { LookPicker } from '../ui/LookPicker';
 import { useToast } from '../ui/Toast';
 import { ImportHistory } from './Import';
 import { DeleteEverything } from './Lock';
@@ -127,6 +128,8 @@ export function Settings() {
               </Field>
               {/* Phase 20: the language is kept on this device (not in the budget), so it applies before unlocking too */}
               <Field label={LANGUAGE_UI.label()} hint={LANGUAGE_UI.hint()}>{() => <Segmented label={LANGUAGE_UI.label()} value={language.pref} onChange={language.setPref} options={LANGUAGE_UI.options()} />}</Field>
+              {/* Phase 27: the app's colour; Daybreak unless another is chosen */}
+              <Field label={LOOK_UI.label} hint={LOOK_UI.hint}>{() => <LookPicker value={lookOf(data.settings)} onChange={(v) => void run((ctx) => updateSettings(ctx, { look: v }))} />}</Field>
               <Field label={tr('Appearance', 'Apariencia')}>{() => <Segmented label={tr('Theme', 'Tema')} value={data.settings.theme} onChange={(v) => void run((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: tr('System', 'Sistema') }, { value: 'light', label: tr('Light', 'Claro') }, { value: 'dark', label: tr('Dark', 'Oscuro') }]} />}</Field>
               {/* Phase 11A: which dark palette applies whenever Clarity is dark (Dim unless OLED is chosen) */}
               <Field label={tr('Dark style', 'Estilo oscuro')} hint={tr('Used whenever Clarity is dark. OLED is true black.', 'Se usa cuando Clarity está en modo oscuro. OLED es negro puro.')}>{() => <Segmented label={tr('Dark style', 'Estilo oscuro')} value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void run((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: tr('Dim', 'Atenuado') }, { value: 'oled', label: 'OLED' }]} />}</Field>

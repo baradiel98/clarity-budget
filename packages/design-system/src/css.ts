@@ -1,3 +1,4 @@
+import { looksCss } from './looks';
 import { categorical, dark, light, oled, radius, space, type ColorScheme, fontFamily, fontSize, lineHeight, motion, glass } from './tokens';
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
@@ -52,5 +53,7 @@ ${colors(oled, '    ')}
 :root[data-theme='dark'][data-dark-style='oled'] {
 ${colors(oled, '  ')}
 }
+/* Phase 27: the six colours (Settings › Preferences › Color) */
+${looksCss()}
 `;
 }

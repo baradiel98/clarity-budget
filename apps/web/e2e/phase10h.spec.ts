@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useLiquid } from './helpers';
+import { useLiquid, DAY } from './helpers';
 
 /**
  * Phase 10H in Chromium (production build, sample data, Fri, Nov 13, 2026): the owner-approved native iOS prototype.
@@ -49,7 +49,7 @@ test('Next up rows (Phase 23): the day, the name, the amount and status, what it
   await expect(row).toContainText('Estimated');
   await expect(row.locator('.up-amount')).toHaveText('≈−$91.40');
   await expect(row.locator('.nx-left')).toContainText('$2,779.83'); // $2,871.23 − $91.40
-  await row.scrollIntoViewIfNeeded(); // elementFromPoint needs the row on screen
+  await row.evaluate((e) => e.scrollIntoView({ block: 'center' })); // elementFromPoint needs the row on screen, clear of the tab bar
   const [r, day, title] = [(await row.boundingBox())!, (await row.locator('.nx-day').boundingBox())!, (await row.locator('.title').boundingBox())!];
   expect(day.x + day.width).toBeLessThanOrEqual(title.x); // the day leads the row
   expect(r.height).toBeGreaterThanOrEqual(44);
@@ -77,18 +77,18 @@ test('phones, Liquid: the top bar holds only the glass action buttons and Add (n
   expect(sizes).toEqual([[46, 46], [44, 44], [44, 44], [44, 44]]);
 });
 
-test('sections are white cards on a pale ground (Phase 24) with hairlines between rows; Dim is #0C0F15 with #141922 cards and a #222A36 hairline, no shadow', async ({ page }) => {
+test('sections are glass panels on the sky (Phase 27) with hairlines between rows, in light and Dim', async ({ page }) => {
   await sample(page, 390);
-  const group = () => page.locator('.h11-accounts .g11').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.boxShadow === 'none', c.borderLeftWidth, c.borderBottomWidth, c.borderTopWidth]; });
+  const group = () => page.locator('.h11-accounts .g11').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.boxShadow === 'none', c.borderLeftWidth, c.borderBottomWidth, c.borderTopWidth]; });
   const between = () => page.locator('.bal-details').evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor]);
   const ground = () => page.locator('body').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]);
-  expect(await ground()).toEqual(['rgb(245, 247, 251)', 'none']); // #F5F7FB
-  expect(await group()).toEqual(['rgb(255, 255, 255)', false, '1px', '1px', '1px']);
-  expect(await between()).toEqual(['1px', 'rgb(230, 234, 240)']); // #E6EAF0
+  expect(await ground()).toEqual([DAY.light.bg, 'none']);
+  expect(await group()).toEqual([DAY.light.glass, false, '1px', '1px', '1px']);
+  expect(await between()).toEqual(['1px', DAY.light.line]);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(ground).toEqual(['rgb(12, 15, 21)', 'none']); // Dim #0C0F15
-  await expect.poll(group).toEqual(['rgb(20, 25, 34)', true, '1px', '1px', '1px']);
-  await expect.poll(between).toEqual(['1px', 'rgb(34, 42, 54)']); // #222A36
+  await expect.poll(ground).toEqual([DAY.dark.bg, 'none']);
+  await expect.poll(group).toEqual([DAY.dark.glass, false, '1px', '1px', '1px']);
+  await expect.poll(between).toEqual(['1px', DAY.dark.line]);
 });
 
 test('no sideways scroll on Home at 320–1440 px in both themes', async ({ page }) => {

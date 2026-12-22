@@ -1,3 +1,4 @@
+import { LOOK_IDS } from './look';
 import {
   addDays, defaultCategories, diffDays, formatCents, formatShortDate, localISODate, MATCH_AMOUNT_NOTE, MATCH_PARTIAL_RETURN_LABEL, MATCH_PARTIAL_RETURN_NOTE, RETURN_ROW_TEXT, MATCH_RETURN_LABEL, MATCH_RETURN_NOTE, MATCH_FEE_LABEL, MATCH_FEE_NOTE, MATCH_NOT_FEE, MATCH_PENDING_NOTE, MATCH_POSTED_NOTE, MATCH_TRANSFER_NOTE, STATEMENT_RETURN_ROW_TEXT, FEE_BLOCKED_BY_RETURNS, type Account, type AccountType, type Cents, type Category, type ID, type ISODate, type ImportBatch,
   type MappingProfile, type OccurrenceException, type Provenance, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type Settings,
@@ -50,6 +51,7 @@ export function updateSettings(ctx: Ctx, patch: Partial<Omit<Settings, 'id' | 'c
   if (patch.theme !== undefined && !['system', 'light', 'dark'].includes(patch.theme)) fail(tr('Choose System, Light or Dark.', 'Elige Sistema, Claro u Oscuro.'), 'theme');
   if (patch.darkStyle !== undefined && !['dim', 'oled'].includes(patch.darkStyle)) fail(tr('Choose Dim or OLED.', 'Elige Atenuado u OLED.'), 'darkStyle');
   if (patch.barStyle !== undefined && !['liquid', 'clear', 'classic'].includes(patch.barStyle)) fail(tr('Choose Liquid, Clear or Classic.', 'Elige Líquido, Transparente o Clásico.'), 'barStyle');
+  if (patch.look !== undefined && !LOOK_IDS.includes(patch.look)) fail(tr('Choose one of the six colors.', 'Elige uno de los seis colores.'), 'look');
   return [{ t: 'put', table: 'settings', value: { ...ctx.data.settings, ...patch, updatedAt: ctx.now } }];
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, useLiquid, openDetails } from './helpers';
+import { tabLabelWorstContrast, useLiquid, openDetails, DAY } from './helpers';
 
 /**
  * Phase 10F checks, updated for Phase 10G (the owner's Moonsight look). The 10F "Tiles and Glass" look (pill buttons,
@@ -53,24 +53,26 @@ test('Home: section titles sit above their groups; the bank list and Next up are
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour (Phase 24): 14 px buttons, sections in white 20 px cards with a soft shadow, Safe to Spend 24 px; the main action is the blue', async ({ page }) => {
+test('shape and colour (Phase 27): sections in 26 px glass panels with a lit rim, Safe to Spend on the sky; the main action is dark ink', async ({ page }) => {
   await sample(page);
   expect(await css(page, '.sidebar-add', 'border-radius')).toBe('14px');
-  expect(await css(page, '.sidebar-add', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 11A #2457D6
-  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('24px');
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.sidebar-add', 'background-color')).toBe(DAY.light.cta);
+  expect(await css(page, '.sidebar-add', 'color')).toBe(DAY.light.ctaText); // white on #1C1930: 17:1
+  expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('0px');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await css(page, '[data-testid="sts-group"]', 'box-shadow')).toBe('none');
   expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
   for (const sel of ['.h11-accounts .g11', '[data-testid="home-budget"] .g11', '.upcoming-card .g11']) {
-    expect([await css(page, sel, 'background-color'), await css(page, sel, 'border-radius')], sel).toEqual(['rgb(255, 255, 255)', '20px']);
-    expect(await css(page, sel, 'box-shadow'), sel).toMatch(/^rgba\(16, 32, 72, 0\.04\) 0px 1px 2px 0px, rgba\(16, 32, 72, 0\.14\) 0px 8px 24px -12px$/);
+    expect([await css(page, sel, 'background-image'), await css(page, sel, 'border-radius')], sel).toEqual([DAY.light.glass, '26px']);
+    expect(await css(page, sel, 'box-shadow'), sel).toBe('rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.4) 1px 0px 0px 0px inset, rgba(28, 25, 48, 0.3) 0px 14px 34px -18px');
   }
   await go(page, '/budget');
-  expect([await css(page, '.statement', 'background-image'), await css(page, '.statement', 'background-color')]).toEqual(['none', 'rgb(255, 255, 255)']);
+  expect([await css(page, '.statement', 'background-image'), await css(page, '.statement', 'background-color')]).toEqual(['none', 'rgba(0, 0, 0, 0)']); // on the sky
   await expect(page.locator('.page-head h1')).toHaveText('Budget');
   expect(await css(page, '.page-head h1', 'font-size')).toBe('28px'); // Phase 17 page title
 });
 
-test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under more contrast), dialogs are opaque white, labels ≥ 4.5:1', async ({ page }) => {
+test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under more contrast), dialogs are opaque, labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390);
   await useLiquid(page);
   expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(16px\) saturate\(/); // Phase 19d Liquid: rim refraction (Chromium) + a stronger blur
@@ -83,11 +85,11 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(dlg).toBeVisible();
   const d = await dlg.evaluate((e) => { const c = getComputedStyle(e.closest('.dialog') ?? e); return [c.backdropFilter, c.backgroundColor, c.borderTopLeftRadius]; });
-  expect(d).toEqual(['none', 'rgb(255, 255, 255)', '16px']);
+  expect(d).toEqual(['none', DAY.light.surface, '16px']);
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'more' });
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none'); // more contrast: solid, no glass
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.tabbar', 'background-color')).toBe(DAY.light.surface);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -101,13 +103,13 @@ test('dark mode: the same structure; the tab bar keeps its labels at 4.5:1', asy
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none'); // more contrast in dark: solid too
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(20, 25, 34)'); // the Dim surface (Phase 17: #141922)
+  expect(await css(page, '.tabbar', 'background-color')).toBe(DAY.dark.surface);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
   expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
-  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgb(20, 25, 34)'); // Phase 24: the Dim surface #141922
-  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-color')).toBe('rgb(20, 25, 34)');
-  expect(await css(page, '.h11-accounts .g11', 'background-color')).toBe('rgb(20, 25, 34)');
+  expect(await css(page, '[data-testid="sts-group"]', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await css(page, '[data-testid="home-budget"] .g11', 'background-image')).toBe(DAY.dark.glass);
+  expect(await css(page, '.h11-accounts .g11', 'background-image')).toBe(DAY.dark.glass);
 });
 
 test('phones, Liquid: Ask Clarity and Clarity Capture are 44 px and More 46 px in the top bar; wide screens keep the labelled buttons', async ({ page }) => {

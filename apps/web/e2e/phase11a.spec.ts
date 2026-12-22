@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DAY } from './helpers';
 
 /**
  * Phase 11A in Chromium (production build, sample data, Fri, Nov 13, 2026): the Budget First foundations.
@@ -43,15 +44,15 @@ test('phones: five tabs (Home, Transactions, Budget, Planning, Reports) in the g
   await expect(more.getByRole('link', { name: 'Reports' })).toHaveCount(0);
 });
 
-test('desktop: Reports stays in the sidebar; the ground is #F5F7FB; every section is a white card (Phase 24)', async ({ page }) => {
+test('desktop: Reports stays in the sidebar; the ground is the sky (Phase 27); every section is glass, Safe to Spend is on the sky itself', async ({ page }) => {
   await sample(page, 1280);
   await expect(page.locator('.sidebar').getByRole('link', { name: /Reports/ })).toBeVisible();
-  expect(await bodyBg(page)).toBe('rgb(245, 247, 251)');
+  expect(await bodyBg(page)).toBe(DAY.light.bg);
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toBe('none');
-  const boxes = await page.locator('.card, .g11').evaluateAll((els) => els.map((e) => { const c = getComputedStyle(e); return [c.boxShadow, e.matches('.h12-hero') ? 'hero' : c.backgroundColor, c.borderTopLeftRadius]; }));
+  const boxes = await page.locator('.card, .g11').evaluateAll((els) => els.map((e) => { const c = getComputedStyle(e); return [c.boxShadow, e.matches('.h12-hero') ? 'hero' : c.backgroundImage, c.borderTopLeftRadius]; }));
   expect(boxes.length).toBeGreaterThan(3);
   expect(boxes.filter(([, b]) => b === 'hero')).toHaveLength(1);
-  for (const [sh, b, r] of boxes) { expect(sh).not.toBe('none'); expect(r).toBe(b === 'hero' ? '24px' : '20px'); if (b !== 'hero') expect(b).toBe('rgb(255, 255, 255)'); }
+  for (const [sh, b, r] of boxes) { if (b === 'hero') expect([sh, r]).toEqual(['none', '0px']); else { expect(sh).not.toBe('none'); expect(r).toBe('26px'); expect(b).toBe(DAY.light.glass); } }
 });
 
 test('headline cents: smaller, same colour as the dollars', async ({ page }) => {
@@ -71,15 +72,14 @@ test('Settings › Dark style: Dim by default when dark; OLED is true black; Lig
   const style = page.getByRole('group', { name: 'Dark style' });
   await expect(style.getByRole('button', { name: 'Dim' })).toHaveAttribute('aria-pressed', 'true');
   await theme.getByRole('button', { name: 'Dark' }).click();
-  await expect.poll(() => bodyBg(page)).toBe('rgb(12, 15, 21)'); // Phase 17 Dim #0C0F15
+  await expect.poll(() => bodyBg(page)).toBe(DAY.dark.bg);
   await style.getByRole('button', { name: 'OLED' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-dark-style', 'oled');
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)'); // OLED #000000
-  // OLED: cards in the OLED surface #0B0E14 with the OLED hairline #1E2530, no shadow
-  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor, getComputedStyle(e).boxShadow])).toEqual(['rgb(11, 14, 20)', '1px', 'rgb(30, 37, 48)', 'none']);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-border').trim().toUpperCase())).toBe('#1E2530');
+  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor])).toEqual([DAY.dark.glass, '1px', 'rgba(255, 255, 255, 0.14)']); // the same glass, over a fainter sky
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-border').trim().toLowerCase())).toBe('#ffffff21');
   await theme.getByRole('button', { name: 'Light' }).click();
-  await expect.poll(() => bodyBg(page)).toBe('rgb(245, 247, 251)'); // OLED only applies while dark
+  await expect.poll(() => bodyBg(page)).toBe(DAY.light.bg); // OLED only applies while dark
   await style.getByRole('button', { name: 'Dim' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-dark-style', /.+/);
 });
@@ -87,7 +87,7 @@ test('Settings › Dark style: Dim by default when dark; OLED is true black; Lig
 test('System theme: the phone or computer in dark mode gets Dim, or OLED when chosen', async ({ page }) => {
   await sample(page, 1280);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => bodyBg(page)).toBe('rgb(12, 15, 21)'); // Phase 17 Dim #0C0F15
+  await expect.poll(() => bodyBg(page)).toBe(DAY.dark.bg);
   await page.locator('.sidebar').getByRole('link', { name: /Settings/ }).click();
   await page.getByRole('group', { name: 'Dark style' }).getByRole('button', { name: 'OLED' }).click();
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)');

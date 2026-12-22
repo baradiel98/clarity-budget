@@ -1,7 +1,7 @@
 import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
 import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks, MessageSquareText, Sparkles } from 'lucide-react';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { backupDue, BANK_TODAY_UI, buildBalanceDay, buildBudgetView, buildHomeTimeline, buildHomeView, buildMonthChecklist, cardRows, catchUp, HOME_UI, nextUp, NEXT_UP_PHONE, NEXT_UP_WIDE, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp, type NextUpRow } from '@clarity/data';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { backupDue, BANK_TODAY_UI, buildBalanceDay, buildBudgetView, buildHomeTimeline, buildHomeView, buildMonthChecklist, buildSkyDays, cardRows, catchUp, HOME_UI, nextUp, NEXT_UP_PHONE, NEXT_UP_WIDE, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp, type NextUpRow } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
 import { DESTINATIONS, formatCents, formatLongWeekdayDate, FULL_BALANCE_COVERED, formatShortDate, formatWeekdayDate, INCOME_STATUS_LABEL, PAST_DUE_SUMMARY, PAST_DUE_TITLE, LOWEST_MONTH_SUB, OCCURRENCE_STATUS_LABEL, relativeDay, STATUS_HELP, TERMS, tr, UPCOMING_LATER_TITLE, UPCOMING_NOTE, weekdayShort } from '@clarity/shared';
 import { INSIGHTS_HOME_LINE } from '@clarity/insights';
@@ -13,7 +13,7 @@ import { useUi } from '../state/ui';
 import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
-import { Timeline } from '../ui/Timeline';
+import { SunArc } from '../ui/SunArc';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -65,18 +65,11 @@ export function Home() {
   const [allRows, setAllRows] = useState(false);
   const [openDone, setOpenDone] = useState(false);
   const [openLater, setOpenLater] = useState(false);
-  // Phase 24: the browser's own bar takes the blue of Home's top (the sample-data banner sits above it, so not then)
-  useEffect(() => {
-    if (demo) return;
-    const metas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
-    const before = metas.map((m) => m.content);
-    metas.forEach((m) => { m.content = m.media.includes('dark') ? '#1F48B8' : '#2457D6'; });
-    return () => metas.forEach((m, i) => { m.content = before[i]!; });
-  }, [demo]);
   const doneCount = checklist.done.length;
   const limit = useMedia('(max-width: 1099px)') ? NEXT_UP_PHONE : NEXT_UP_WIDE;
   const rows = useMemo(() => nextUp(d, checklist.toCome.filter((u) => u.status !== 'overdue')), [d, checklist]); // past-due items are summarized in one line and reviewed in Planning
   const line = useMemo(() => buildHomeTimeline(d, today, cur), [d, today, cur]);
+  const days = useMemo(() => buildSkyDays(data, d, today), [data, d, today]);
   const catStyle = (id: string | null | undefined): CSSProperties | undefined => (id && colors.get(id) ? ({ '--cc': colors.get(id) } as CSSProperties) : undefined);
 
   return (
@@ -116,7 +109,7 @@ export function Home() {
           </div>
           <Why onExplain={ui.explain} ex={view.stsExplanation} label={TERMS.safeToSpend} testId="why-sts" pill />
         </div>
-        <Timeline line={line} end={sts.horizonEnd} currency={cur} showLow={show.stsLow} />
+        <SunArc line={line} days={days} end={sts.horizonEnd} today={today} currency={cur} showLow={show.stsLow} />
           {sts.nextAfterNote && <p className="h11-note" data-testid="sts-next">{sts.nextAfterNote}</p>}
           {sts.excludedIncome.length > 0 && <p className="h11-note" data-testid="sts-excluded">{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, sts.excludedIncome.length > 1 ? `${sts.excludedIncome.length} ingresos no se cuentan porque su monto es estimado, desconocido o aún no está registrado.` : '1 ingreso no se cuenta porque su monto es estimado, desconocido o aún no está registrado.')}</p>}
         <button className="h12-afford" data-testid="home-afford" onClick={() => ui.openAfford()}>{TERMS.canIAfford}</button>

@@ -16,6 +16,7 @@ import { Field, Input } from '../src/ui/Field';
 import { Keypad } from '../src/ui/Keypad';
 import { Money } from '../src/ui/Money';
 import { Segmented } from '../src/ui/Segmented';
+import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { FONT, radius, useTheme } from '../src/ui/theme';
 import { useToast } from '../src/ui/Toast';
@@ -196,7 +197,7 @@ export default function AddScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Ground>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
         <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={() => router.back()} />
         <T variant="headline" accessibilityRole="header">{isEdit ? tr('Edit transaction', 'Editar movimiento') : prefill.occurrenceName ? tr(`Record ${prefill.occurrenceName}`, `Registrar ${prefill.occurrenceName}`) : TERMS.addTransaction}</T>
@@ -310,11 +311,11 @@ export default function AddScreen() {
         {/* Phase 12D (owner-approved): this merchant's recorded history by month */}
         {isEdit && existing!.length === 1 && existing![0]!.kind !== 'transfer' && <MerchantHistory data={data} txId={existing![0]!.id} today={today} />}
       </ScrollView>
-      <View style={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 8, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border }}>
+      <View style={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: c.border }}>
         {!linkingTx && <Keypad value={amount} onChange={setAmount} />}
         {isAdjustment && <T color="warning" accessibilityRole="alert" testID="adjustment-locked">{tr('Balance adjustments can’t be edited: changing it here would turn it into an expense or income and could flip its sign. Delete it, or use Update balance again.', 'Los ajustes de saldo no se pueden editar: cambiarlo aquí lo convertiría en gasto o ingreso y podría invertir su signo. Elimínalo o vuelve a usar Actualizar saldo.')}</T>}
         <Button title={linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')} busy={busy} disabled={isAdjustment} onPress={() => void save()} />
       </View>
-    </View>
+    </Ground>
   );
 }

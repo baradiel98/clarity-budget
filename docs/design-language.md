@@ -1,6 +1,6 @@
 # Clarity design language
 
-**Current direction: Phase 24, "Soft cards" (last section), on the layout of Phase 23, "Timeline".** Where sections disagree, the later one wins.
+**Current direction: Phase 27, "Daybreak" (last section), on the layout of Phases 23 and 24.** Where sections disagree, the later one wins.
 
 Phase 10A (2026-11-27). One design system, defined in `packages/design-system/src/tokens.ts` and used by both apps
 (web through the generated `apps/web/src/styles/tokens.css`, native through `type`, `fontSize` and the colour schemes).
@@ -1095,3 +1095,16 @@ are at least 44 px tall. Up to 760 px wide only.
 ## Phase 25b (2026-12-22): Clear bars by default
 Phones start with the Clear bars (see-through glass, floating; Phases 19f–19j). Liquid and Classic stay in Settings →
 Preferences → Bar style. This replaces "Classic is the default" from Phase 23.
+
+## Phase 27: "Daybreak" (current; web + native)
+
+- **Sky.** Every screen sits on a slowly moving sky of soft colours; at night it has stars. Six colours in Preferences, each in
+  Light, Dim and OLED. Only the sky, accent, ink and liquids change; layout, type and meaning colours do not.
+- **Glass.** A section is a clear pane with a lit top edge, 26 px corners. Inputs, menus and dialogs are near-solid so text reads.
+- **Home.** Safe to Spend stands on the sky, not in a card. Under it the sun travels from today to the end of the window: swipe,
+  tap or use the arrow keys to see a later day's projected balance. Larger dots are paydays, small ones bills, the ring the lowest day.
+- **Budget.** One tile per budget, filled with liquid to the share spent. The amount left is the figure; the words say the rest.
+- **Main action.** One dark ink button in light, white at night, with round ends. Text links use the accent.
+- **Contrast.** Text ≥ 4.5:1 on every sky colour, greys ≥ 5.5:1 on panels, icons ≥ 3:1.
+- **Motion.** The sky drifts, digits roll, liquid rises once then sways, the sun nudges twice as a hint. Reduce Motion stops all of it.
+- **Narrow phones.** Under 360 px tiles drop their icon first. Words are not broken and amounts are never cut.

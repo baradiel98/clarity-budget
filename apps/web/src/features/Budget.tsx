@@ -108,10 +108,7 @@ export function Budget() {
             <p className="t-callout muted" data-testid="budget-empty"><PieChart size={16} style={{ verticalAlign: -3, marginRight: 6 }} aria-hidden />{tr('No budgets yet. Set an amount for any category below.', 'Aún no hay presupuestos. Pon un monto a cualquier categoría abajo.')}</p>
           ) : (
             <>
-              <div className="budget-row head" aria-hidden>
-                <span>{tr('Category', 'Categoría')}</span><span>{tr('Progress', 'Progreso')}</span><span className="right">{tr('Spent', 'Gastado')}</span><span className="right">{tr('Budget', 'Presupuesto')}</span><span className="right">{tr('Left', 'Restante')}</span>
-              </div>
-              {budgeted.map((r) => <Row key={r.categoryId} r={r} />)}
+              <div className="liquid-tiles">{budgeted.map((r, i) => <Tile key={r.categoryId} r={r} i={i} />)}</div>
             </>
           )}
         </section>
@@ -165,44 +162,42 @@ export function Budget() {
     </div>
   );
 
-  function Row({ r }: { r: BudgetRow }) {
+  /** Phase 27 (owner: "Daybreak with liquid budget tiles"): a budget as a glass tile that fills as it is spent. */
+  function Tile({ r, i }: { r: BudgetRow; i: number }) {
     const pct = budgetRowPct(r);
+    const planned = view.plannedByCategory.get(r.categoryId) ?? 0;
+    return (
+      <div className={`budget-row ltile ${r.over ? 'over' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--k': Math.min(i, 8) } as CSSProperties}>
+        <span className="liquid" role="img" aria-label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)}>
+          {pct > 0 && pct < 100 && <><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg><svg className="back" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg></>}
+        </span>
+        <span className="name"><button onClick={() => open(r.categoryId)} aria-label={tr(`${r.name}: view transactions`, `${r.name}: ver movimientos`)}>{r.name}</button><span className="cat-icon"><CategoryIcon name={r.icon} size={18} /></span></span>
+        <span className="col-left">
+          {r.over ? <span key="over" className="left-text value-in"><AlertTriangle size={18} aria-hidden /> <small>{tr('Over by', 'Excedido por')}</small> <Money cents={-(r.remainingCents ?? 0)} currency={cur} animate /></span>
+            : <span key="left" className="left-text"><Money cents={r.remainingCents ?? 0} currency={cur} animate /> <small>{tr('left', 'restantes')}</small></span>}
+        </span>
+        <span className="tile-of"><span className="col-spent num"><Money cents={r.spentCents} currency={cur} /> {tr('spent of', 'gastados de')}</span> <BudgetInput key={`${r.categoryId}:${r.budgetCents}`} row={r} /></span>
+        {planned !== 0 && <span className="planned-text" data-testid={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(planned, cur))}</span>}
+      </div>
+    );
+  }
+
+  /** A category without a budget: what was spent, and a field to give it one. */
+  function Row({ r }: { r: BudgetRow }) {
     const idle = r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId); // Phase 9A: planned-only rows stay visible
     return (
       <div className={`budget-row ${idle ? 'idle' : ''}`} data-testid={`budget-${r.categoryId}`} style={colors.get(r.categoryId) ? ({ '--cc': colors.get(r.categoryId) } as CSSProperties) : undefined}>
         <span className="name">
-          {/* Phase 10J: on phones a ring around the category's circle fills as it is spent (the dot is today); the bar
-              beside it says the same for assistive technology and on wide screens */}
           <span className="bring" aria-hidden>
-            {r.budgetCents !== null && (
-              <svg className="bring-arc" viewBox="0 0 48 48" width="48" height="48">
-                <circle cx="24" cy="24" r="21" fill="none" strokeWidth="4" className="bring-track" />
-                <circle cx="24" cy="24" r="21" fill="none" strokeWidth="4" strokeLinecap="round" className={`bring-fill ${r.over ? 'over' : ''}`} stroke={r.over ? undefined : colors.get(r.categoryId)} strokeDasharray={`${Math.max(0.01, (pct / 100) * RING_C)} ${RING_C}`} transform="rotate(-90 24 24)" />
-                {isCurrent && <circle className="bring-today" r="2.2" cx={24 + 21 * Math.sin((monthPct / 100) * 2 * Math.PI)} cy={24 - 21 * Math.cos((monthPct / 100) * 2 * Math.PI)} />}
-              </svg>
-            )}
             <span className="cat-icon sm cc" style={colors.get(r.categoryId) ? ({ '--cc': colors.get(r.categoryId) } as CSSProperties) : undefined}><CategoryIcon name={r.icon} size={15} /></span>
           </span>
           <button onClick={() => open(r.categoryId)} aria-label={tr(`${r.name}: view transactions`, `${r.name}: ver movimientos`)}>{r.name}</button>
         </span>
-        <span className="col-meter">
-          {r.budgetCents !== null && (
-            <div className={`meter ${r.over ? 'over' : ''}`} role="img" aria-label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)}>
-              <span style={{ width: `${pct}%` }} />
-              {isCurrent && <i style={{ left: `${monthPct}%` }} />}
-            </div>
-          )}
-        </span>
-        <span className="right num col-spent"><span className="sr-only">{tr('Spent', 'Gastado')} </span><Money cents={r.spentCents} currency={cur} /><span className="row-word" aria-hidden> {r.budgetCents !== null ? tr('spent of', 'gastados de') : tr('spent', 'gastados')}</span></span>
+        <span className="col-meter" />
+        <span className="right num col-spent"><span className="sr-only">{tr('Spent', 'Gastado')} </span><Money cents={r.spentCents} currency={cur} /><span className="row-word" aria-hidden> {tr('spent', 'gastados')}</span></span>
         <BudgetInput key={`${r.categoryId}:${r.budgetCents}`} row={r} />
         <span className="right col-left">
-          {r.remainingCents === null ? (
-            <span className="faint">{tr('Not budgeted', 'Sin presupuesto')}</span>
-          ) : r.over ? (
-            <span key="over" className="left-text neg value-in"><AlertTriangle size={14} /> {tr('Over by', 'Excedido por')} <Money cents={-r.remainingCents} currency={cur} animate /></span>
-          ) : (
-            <span key="left" className="left-text"><Money cents={r.remainingCents} currency={cur} animate /> {tr('left', 'restantes')}</span>
-          )}
+          <span className="faint">{BUDGET_UI.notBudgeted}</span>
           {(view.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <span className="planned-text" data-testid={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(view.plannedByCategory.get(r.categoryId)!, cur))}</span>}
         </span>
       </div>
@@ -210,7 +205,7 @@ export function Budget() {
   }
 }
 
-const RING_C = 2 * Math.PI * 21;
+const WAVE = 'M0 6Q12.5 0 25 6T50 6T75 6T100 6T125 6T150 6T175 6T200 6V12H0Z';
 
 function BudgetInput({ row }: { row: BudgetRow }) {
   const data = useData();

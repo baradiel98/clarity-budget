@@ -69,7 +69,7 @@ test.describe('Upcoming rows on narrow screens', () => {
         expect(await row.locator('.title').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(14);
       }
       await expect(rows.filter({ hasText: LONG_BILL }).locator('.up-amount')).toHaveText('−$1,234,567.89');
-      const wide = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map((e) => e.tagName + "." + e.className + " " + Math.round(e.getBoundingClientRect().right) + " " + (e.textContent ?? "").slice(0, 50)));
+      const wide = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => !e.closest('.sky') /* fixed, clipped to the window, behind everything */ && e.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map((e) => e.tagName + "." + e.className + " " + Math.round(e.getBoundingClientRect().right) + " " + (e.textContent ?? "").slice(0, 50)));
       expect(wide, wide.join("\n")).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, useLiquid } from './helpers';
+import { tabLabelWorstContrast, useLiquid, DAY } from './helpers';
 
 /**
  * Phase 19d (owner: "in mobile I want the bottom bar and the top bar to look like this, very liquid, maybe we can give
@@ -54,7 +54,7 @@ test('Liquid (picked in Settings): menu circle on the left, one pill with Ask an
   expect(await css(page, '.tabbar', 'background-image')).toMatch(/^linear-gradient\(/);
   expect(await css(page, '.tabbar', 'backdrop-filter')).toMatch(/blur\(16px\) saturate\(1\.9\)$/);
   expect(await css(page, '.tabbar', 'border-radius')).toBe('999px');
-  expect(await page.locator('.tabbar .tab:not([aria-current])').first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(11, 18, 32)');
+  expect(await page.locator('.tabbar .tab:not([aria-current])').first().evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.text);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   // Chromium also bends the backdrop at the rims of the bar, the circle and the pill
   await expect.poll(() => page.locator('.tabbar, .appbar .lg-surface').evaluateAll((els) => els.map((e) => /^url\("#liquid-glass-\d+"\)/.test(getComputedStyle(e).backdropFilter)))).toEqual([true, true, true]);
@@ -86,8 +86,8 @@ test('Classic (the default since Phase 23): solid bars docked to the edges, the 
   await expect(bar.locator('.appbar-title')).toHaveText('Friday, Nov 13');
   await expect(bar.locator('.appbar-title')).toBeVisible();
   expect(await bar.locator('.ibtn').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Ask Clarity', 'More']); // Capture is in More and on Transactions' wide header
-  expect(await css(page, '.appbar', 'background-color')).toBe('rgb(36, 87, 214)'); // Phase 24: Home's blue top, white on it 6.2:1
-  expect(await css(page, '.appbar .appbar-title', 'color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.appbar', 'background-color')).toBe(DAY.light.bg); // Phase 27: the sky's own colour
+  expect(await css(page, '.appbar .appbar-title', 'color')).toBe(DAY.light.text);
   for (const b of await bar.locator('.ibtn').all()) {
     const r = (await b.boundingBox())!;
     expect([Math.round(r.width), Math.round(r.height)]).toEqual([44, 44]);
@@ -97,7 +97,7 @@ test('Classic (the default since Phase 23): solid bars docked to the edges, the 
   expect([Math.round(tb.x), Math.round(tb.width), Math.round(tb.y + tb.height)]).toEqual([0, 390, 844]); // edge to edge, on the bottom
   expect(await css(page, '.tabbar', 'border-radius')).toBe('0px');
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
+  expect(await css(page, '.tabbar', 'background-color')).toBe(DAY.light.surface);
   expect(await css(page, '.tabbar', 'background-image')).toBe('none');
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   // Add is in the top bar, at its right end
@@ -117,7 +117,7 @@ test('Classic (the default since Phase 23): solid bars docked to the edges, the 
 test('Classic in dark (Dim): the Dim surface (Phase 24), labels ≥ 4.5:1', async ({ page }) => {
   await sample(page, 390, 'dark');
   await choose(page, 'Classic');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(20, 25, 34)'); // the Dim surface #141922
+  expect(await css(page, '.tabbar', 'background-color')).toBe(DAY.dark.surface);
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
@@ -136,12 +136,12 @@ test('more contrast: both styles are solid', async ({ page }) => {
   await useLiquid(page);
   await page.emulateMedia({ contrast: 'more' });
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none');
-  for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe('rgb(255, 255, 255)');
+  for (const sel of ['.tabbar', '.appbar-menu', '.appbar-pill']) expect(await css(page, sel, 'background-color')).toBe(DAY.light.surface);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   await choose(page, 'Classic');
   expect(await css(page, '.tabbar', 'backdrop-filter')).toBe('none');
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgb(255, 255, 255)');
-  expect(await css(page, '.appbar', 'background-color')).toBe('rgb(36, 87, 214)'); // solid too: Home's blue
+  expect(await css(page, '.tabbar', 'background-color')).toBe(DAY.light.surface);
+  expect(await css(page, '.appbar', 'background-color')).toBe(DAY.light.bg); // solid too
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, useBars, useLiquid } from './helpers';
+import { tabLabelWorstContrast, useBars, useLiquid, DAY } from './helpers';
 
 /**
  * Phase 10I in Chromium (production build, sample data, Fri, Nov 13, 2026): the owner-approved "runway" direction and
@@ -31,8 +31,8 @@ test('the timeline (Phase 23: in the Safe to Spend card): described in words, pa
   await expect(rw.locator('.tl-bill')).toHaveCount(9);
   expect(await page.getByTestId('timeline-low').evaluate((e) => (e as HTMLElement).style.left)).toBe('37.5%');
   await expect(page.getByTestId('timeline-low')).not.toHaveClass(/short/); // the low point stays above zero
-  // marks sit inside the line's width, and no label leaves the card
-  const pic = (await rw.locator('.tl-pic').boundingBox())!;
+  // marks sit inside the timeline (they are centred on the path's ends, 22 px in), and no label leaves it
+  const pic = (await rw.boundingBox())!;
   for (const t of await rw.locator('.tl-pay, .tl-bill').all()) {
     const b = (await t.boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(pic.x - 1);
@@ -48,12 +48,12 @@ test('the timeline (Phase 23: in the Safe to Spend card): described in words, pa
   await expect(page.getByTestId('timeline-low')).toHaveCount(0); // once in the app: on Home
 });
 
-test('Home on phones (Phase 24): Safe to Spend, Next up, Budgets, Your bank should show; the white card; today is the page title', async ({ page }) => {
+test('Home on phones (Phase 24): Safe to Spend, Next up, Budgets, Your bank should show; Safe to Spend on the sky (Phase 27); today is the page title', async ({ page }) => {
   await sample(page);
   const ys = [];
   for (const sel of ['[data-testid="sts-group"]', '.upcoming-card', '[data-testid="home-budget"]', '[data-testid="bank-today"]']) ys.push((await page.locator(sel).boundingBox())!.y);
   expect([...ys].sort((a, b) => a - b)).toEqual(ys);
-  expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).color, getComputedStyle(e).paddingLeft])).toEqual(['rgb(255, 255, 255)', '24px', 'rgb(11, 18, 32)', '18px']); // #0B1220 on white 18.7:1
+  expect(await page.locator('[data-testid="sts-group"]').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).color, getComputedStyle(e).paddingLeft])).toEqual(['rgba(0, 0, 0, 0)', '0px', DAY.light.text, '4px']);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friday, Nov 13');
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 }); // Clear: the title is on the page
   await expect(page.locator('.appbar-title')).toHaveCount(0);

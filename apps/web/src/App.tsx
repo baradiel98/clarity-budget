@@ -4,7 +4,8 @@ import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, formatLongWeekdayDate, TERMS, tr, WHATIF_TITLE } from '@clarity/shared';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession, useStore } from './state/session';
-import { barStyleOf, dailySnapshotOps, TO_REVIEW_UI } from '@clarity/data';
+import { Sky } from './ui/Sky';
+import { barStyleOf, dailySnapshotOps, lookOf, TO_REVIEW_UI } from '@clarity/data';
 import { InsightsProvider } from './state/insights';
 import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
@@ -44,6 +45,7 @@ export function App() {
   if (phase.kind === 'error') return <StartupProblem message={phase.message} />;
   return (
     <RouterProvider>
+      <Sky />
       <Gate kind={phase.kind} />
     </RouterProvider>
   );
@@ -83,6 +85,7 @@ function Unlocked() {
   const theme = data.settings.theme;
   const darkStyle = data.settings.darkStyle ?? 'dim';
   const bars = barStyleOf(data.settings);
+  const look = lookOf(data.settings);
   // Phase 19d: Classic bars (solid, docked) are an attribute on the root; Liquid needs none. Phase 19f: so is Clear
   useEffect(() => {
     const root = document.documentElement;
@@ -97,7 +100,15 @@ function Unlocked() {
     // Phase 11A: OLED swaps in wherever the app is dark (tokens.css); Dim needs no attribute
     if (darkStyle === 'oled') root.dataset.darkStyle = 'oled';
     else delete root.dataset.darkStyle;
-  }, [theme, darkStyle]);
+    // Phase 27: the colour. It stays on the lock screen of an open tab; a fresh page starts in Daybreak (index.html).
+    root.dataset.look = look;
+    // the browser's own bar takes the sky's base colour
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const paint = () => { const bg = getComputedStyle(root).getPropertyValue('--c-bg').trim(); document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => { m.content = bg; }); };
+    paint();
+    dark.addEventListener('change', paint);
+    return () => dark.removeEventListener('change', paint);
+  }, [theme, darkStyle, look]);
   if (!data.settings.onboardingComplete || session.introActive || session.pendingRecoveryKey) return <Onboarding />;
   // Phase 7B: Ask Clarity's session history lives here, keyed to the open workspace: a lock, demo exit or restore unmounts it
   return <InsightsProvider><AskProvider key={session.phase.kind === 'ready' ? workspaceKey(session.phase.store) : 'none'}><DailySnapshot /><Shell /></AskProvider></InsightsProvider>;
