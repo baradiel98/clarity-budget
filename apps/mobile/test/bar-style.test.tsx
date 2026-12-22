@@ -49,15 +49,15 @@ const labels = (ui: Awaited<ReturnType<typeof render>>) => ui.getAllByRole('butt
 beforeEach(() => { mockData = buildDemoWorkspace('2026-11-13', Date.UTC(2026, 10, 13, 12)); });
 
 describe('bar style', () => {
-  it('Phase 23: no setting stored means Classic (the solid bar, no glass)', async () => {
+  it('Phase 25b: no setting stored means Clear (the clear glass, no solid bar)', async () => {
     expect(mockData.settings.barStyle).toBeUndefined();
     const top = await render(<TopActions title="Budget" />);
-    expect(top.queryByTestId('top-pill')).toBeNull();
-    expect(top.getByTestId('top-name')).toHaveTextContent('Budget', { exact: true });
+    expect(top.getByTestId('top-pill').props.glassEffectStyle).toBe('clear');
+    expect(top.queryByTestId('top-name')).toBeNull();
     await top.unmount();
     const bar = await render(<TabsLayout />);
-    expect(bar.getByTestId('tab-classic', { includeHiddenElements: true })).toBeTruthy();
-    expect(bar.queryByTestId('tab-clear', { includeHiddenElements: true })).toBeNull();
+    expect(bar.getByTestId('tab-clear', { includeHiddenElements: true }).props.glassEffectStyle).toBe('clear');
+    expect(bar.queryByTestId('tab-classic', { includeHiddenElements: true })).toBeNull();
     await bar.unmount();
   });
 
@@ -120,20 +120,20 @@ describe('bar style', () => {
     expect(await lensOf('light', 'liquid')).toMatchObject({ borderColor: 'rgba(255,255,255,0.8)', shadowOpacity: 0.25 });
   });
 
-  it('Preferences → Bar style switches between Classic, Liquid and Clear', async () => {
+  it('Preferences → Bar style switches between Clear, Liquid and Classic', async () => {
     const ui = await render(<Preferences />);
     const group = ui.getByLabelText('Bar style');
     const chosen = () => within(ui.getByLabelText('Bar style')).getAllByRole('radio').map((r) => r.props.accessibilityState.selected);
-    expect(chosen()).toEqual([true, false, false]); // Phase 23: Classic, first and chosen by default
+    expect(chosen()).toEqual([true, false, false]); // Phase 25b: Clear, first and chosen by default
     await act(async () => { fireEvent.press(within(group).getByText('Liquid')); });
     expect(mockData.settings.barStyle).toBe('liquid');
     expect(chosen()).toEqual([false, true, false]);
     await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Clear')); });
     expect(mockData.settings.barStyle).toBe('clear');
-    expect(chosen()).toEqual([false, false, true]);
+    expect(chosen()).toEqual([true, false, false]);
     await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Classic')); });
     expect(mockData.settings.barStyle).toBe('classic');
-    expect(chosen()).toEqual([true, false, false]);
+    expect(chosen()).toEqual([false, false, true]);
     await act(async () => { fireEvent.press(within(ui.getByLabelText('Bar style')).getByText('Liquid')); });
     expect(mockData.settings.barStyle).toBe('liquid');
     await ui.unmount();
@@ -141,7 +141,7 @@ describe('bar style', () => {
 
   it('Phase 19h: the toast is glass in the same style as the bars (clear glass in Clear, regular glass otherwise)', async () => {
     const Show = () => { const toast = useToast(); return <Pressable accessibilityRole="button" accessibilityLabel="show" onPress={() => toast({ message: 'Saved' })}><Text>show</Text></Pressable>; };
-    for (const [style, id, glass] of [[undefined, 'toast-glass', 'regular'], ['clear', 'toast-clear', 'clear'], ['liquid', 'toast-glass', 'regular']] as const) {
+    for (const [style, id, glass] of [[undefined, 'toast-clear', 'clear'], ['classic', 'toast-glass', 'regular'], ['clear', 'toast-clear', 'clear'], ['liquid', 'toast-glass', 'regular']] as const) {
       mockData = { ...mockData, settings: { ...mockData.settings, barStyle: style } };
       const ui = await render(<ToastProvider><Show /></ToastProvider>);
       await act(async () => { fireEvent.press(ui.getByLabelText('show')); });

@@ -66,8 +66,8 @@ describe('tab bar', () => {
     expect(ui.queryByTestId('tab-lens')).toBeNull();
     await ui.unmount();
     const top = await render(<TopActions />);
-    // Phase 23 (Classic, the default): Ask, More, Add; Capture is the More page's third row (below)
-    expect(top.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ask Clarity', 'More', 'Add Transaction']);
+    // Phase 25b (Clear, the default): More on the left, then Ask, Capture and Add
+    expect(top.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['More', 'Ask Clarity', 'Clarity Capture', 'Add Transaction']);
     for (const [label, path] of [['Ask Clarity', '/ask'], ['More', '/settings']] as const) {
       await act(async () => { fireEvent.press(top.getByLabelText(label)); });
       expect(router.push).toHaveBeenLastCalledWith(path);

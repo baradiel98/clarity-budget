@@ -18,6 +18,7 @@ jest.mock('../src/state/session', () => ({
 
 import Planning from '../app/(tabs)/planning';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
+import { openPlanning } from './openPlanning';
 
 /**
  * Full-balance card payments on the same day pay the card debt once (fixed 2026-11-16); mobile component test in Node
@@ -29,6 +30,7 @@ describe('Planning · full-balance card payments covered by an earlier one (mobi
 
   it('both stay listed (later purchases still owed and paid on Jan 25); the later one shows $0.00 and the note, never −$0.00; the catch-up row too', async () => {
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     const pays = ui.getAllByTestId('tl-item').filter((r) => within(r).queryByText('Card payment'));
     // today's two, then Jan 25 paying only what is charged after them (Streaming Dec 9 + Jan 9 = $30.98)
     expect(pays).toHaveLength(3);

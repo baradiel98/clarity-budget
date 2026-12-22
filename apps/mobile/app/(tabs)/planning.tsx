@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, ChevronUp, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
-import { withRecordedActivity, catchUp, nextPaydays, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
+import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { withRecordedActivity, catchUp, nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
 import { annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence } from '@clarity/engine';
 import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, relativeDay, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE, tr } from '@clarity/shared';
 import { LowPointPanel } from '../../src/features/LowPoint';
@@ -10,7 +10,7 @@ import { ForecastChart } from '../../src/ui/ForecastChart';
 import { setAddPrefill, setExplain } from '../../src/state/nav';
 import { useData, useRun, useSession, useStore } from '../../src/state/session';
 import { Button, LinkButton } from '../../src/ui/Button';
-import { Badge, Card } from '../../src/ui/Card';
+import { Badge, Card, SectionTitle } from '../../src/ui/Card';
 import { DateField } from '../../src/ui/DateField';
 import { IconBubble, ListRow } from '../../src/ui/ListRow';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
@@ -34,6 +34,29 @@ function choose(title: string, options: { label: string; destructive?: boolean; 
   }
 }
 
+/** The last row of a shortened list. */
+function More({ open, label, onPress, testID }: { open: boolean; label: string; onPress: () => void; testID: string }) {
+  const { c } = useTheme();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: c.border, marginBottom: -8, opacity: pressed ? 0.6 : 1 })}>
+      <T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{open ? PLAN_FOLD.fewer() : label}</T>
+    </Pressable>
+  );
+}
+
+/** A recurring list's heading on phones: its name, how many items and what they come to a month. */
+function SectionFold({ title, summary, open, onPress, testID }: { title: string; summary: string; open: boolean; onPress: () => void; testID: string }) {
+  const { c } = useTheme();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}, ${summary}`} onPress={onPress} hitSlop={6}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ flex: 1 }}><SectionTitle>{title}</SectionTitle><T variant="footnote" color="textSecondary">{summary}</T></View>
+      {open ? <ChevronUp size={18} color={c.textTertiary} /> : <ChevronDown size={18} color={c.textTertiary} />}
+    </Pressable>
+  );
+}
+
 export default function Planning() {
   const data = useData();
   const { today } = useSession();
@@ -47,6 +70,11 @@ export default function Planning() {
   const catById = useMemo(() => new Map(data.categories.map((x) => [x.id, x])), [data.categories]);
   const [target, setTarget] = useState(endOfMonth(today));
   const [paidOpen, setPaidOpen] = useState(false);
+  // Phones: long lists show their first rows and the recurring lists start closed; wider screens show everything
+  const phone = useWindowDimensions().width <= 760;
+  const [allDays, setAllDays] = useState(false);
+  const [allPaydays, setAllPaydays] = useState(false);
+  const [openKinds, setOpenKinds] = useState<string[]>([]);
   const paid = useMemo(() => paidThisMonth(data, today), [data, today]);
   const paidMonth = monthNameLong(parseISO(today).m);
   const windowEnd = useMemo(() => planningWindowEnd(engineInput(data, today)), [data, today]);
@@ -97,7 +125,7 @@ export default function Planning() {
     }
     return out;
   }, [ledger, forecast, scopeId, today, data.accounts, cur]);
-  const chooseScope = () => choose(LEDGER_SHOW, [{ label: LEDGER_ALL_CASH, run: () => setScope('cash') }, ...ledgerChoices.map((a) => ({ label: `${a.name}${a.archived ? ' (archived)' : ''}`, run: () => setScope(a.id) }))]);
+  const chooseScope = () => choose(LEDGER_SHOW, [{ label: LEDGER_ALL_CASH, run: () => setScope('cash') }, ...ledgerChoices.map((a) => ({ label: `${a.name}${a.archived ? tr(' (archived)', ' (archivada)') : ''}`, run: () => setScope(a.id) }))]);
 
   const occActions = (o: Occurrence, isIncome: boolean) =>
     choose(`${o.name} · ${formatShortDate(o.date)}`, o.status === 'skipped'
@@ -119,10 +147,18 @@ export default function Planning() {
   const monthly = (items: RecurringItem[]) => items.reduce((s, r) => s + (r.paused || r.amount.type === 'unknown' || r.amount.type === 'card_full_balance' ? 0 : monthlyEquivalentCents(r.schedule, r.amount.cents)), 0);
   const yearly = (items: RecurringItem[]) => items.reduce((s, r) => s + (r.paused || r.amount.type === 'unknown' || r.amount.type === 'card_full_balance' ? 0 : annualEquivalentCents(r.schedule, r.amount.cents)), 0);
 
-  const Section = ({ title, kinds, addKind }: { title: string; kinds: RecurringItem['kind'][]; addKind: RecurringItem['kind'] }) => {
+  // a plain function, not a component: a component defined here would be rebuilt on every tap and lose the screen reader's place
+  const section = ({ title, kinds, addKind }: { title: string; kinds: RecurringItem['kind'][]; addKind: RecurringItem['kind'] }) => {
     const items = group(kinds);
+    // an empty list stays open: its text says what the forecast assumes
+    const fold = phone && items.length > 0;
+    const open = !fold || openKinds.includes(addKind);
+    const total = monthly(items);
+    const summary = `${PLAN_FOLD.items(items.length)}${total > 0 ? ` · ${PLAN_FOLD.monthly(formatCents(total, cur))}` : ''}`;
+    if (!open) return <Card><SectionFold title={title} summary={summary} open={false} onPress={() => setOpenKinds((v) => [...v, addKind])} testID={`plan-fold-${addKind}`} /></Card>;
     return (
-      <Card title={title} right={<Pressable accessibilityRole="button" accessibilityLabel={tr(`Add to ${title}`, `Agregar a ${title}`)} hitSlop={10} onPress={() => { setRecurringEdit({ kind: addKind }); router.push('/recurring'); }}><Plus size={20} color={c.accent} /></Pressable>}>
+      <Card title={fold ? undefined : title} right={fold ? undefined : <Pressable accessibilityRole="button" accessibilityLabel={tr(`Add to ${title}`, `Agregar a ${title}`)} hitSlop={10} onPress={() => { setRecurringEdit({ kind: addKind }); router.push('/recurring'); }}><Plus size={20} color={c.accent} /></Pressable>}>
+        {fold && <SectionFold title={title} summary={summary} open onPress={() => setOpenKinds((v) => v.filter((x) => x !== addKind))} testID={`plan-fold-${addKind}`} />}
         {items.length === 0 ? <T color="textSecondary">{addKind === 'income' ? tr('No income added. Your forecast assumes no money coming in.', 'No hay ingresos. Tu pronóstico supone que no entra dinero.') : tr('Nothing yet.', 'Aún no hay nada.')}</T> : items.map((r, i) => {
           const next = nextScheduleDate(r.schedule, today);
           const v = recurringAmountView(r, data.transactions);
@@ -158,10 +194,29 @@ export default function Planning() {
             <Plus size={17} color={c.accent} /><T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{tr('Add paycheck', 'Agregar sueldo')}</T>
           </Pressable>
         )}
-        {monthly(items) > 0 && <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>{tr('About', 'Aprox.')} {''}<Money cents={monthly(items)} currency={cur} variant="footnote" color="textSecondary" /> {tr('a month', 'al mes')}{addKind === 'bill' ? ' · ' : ''}{addKind === 'bill' ? <Money cents={yearly(items)} currency={cur} variant="footnote" color="textSecondary" /> : null}{addKind === 'bill' ? tr(' a year', ' al año') : ''}</T>}
+        {fold && addKind !== 'income' && (
+          <Pressable accessibilityRole="button" accessibilityLabel={tr(`Add to ${title}`, `Agregar a ${title}`)} testID={`plan-add-${addKind}`} onPress={() => { setRecurringEdit({ kind: addKind }); router.push('/recurring'); }}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, borderTopWidth: 1, borderTopColor: c.border, marginTop: 4, opacity: pressed ? 0.6 : 1 })}>
+            <Plus size={17} color={c.accent} /><T color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{tr('Add', 'Agregar')}</T>
+          </Pressable>
+        )}
+        {monthly(items) > 0 && (!fold || addKind === 'bill') && <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>{tr('About', 'Aprox.')} {''}<Money cents={monthly(items)} currency={cur} variant="footnote" color="textSecondary" /> {tr('a month', 'al mes')}{addKind === 'bill' ? ' · ' : ''}{addKind === 'bill' ? <Money cents={yearly(items)} currency={cur} variant="footnote" color="textSecondary" /> : null}{addKind === 'bill' ? tr(' a year', ' al año') : ''}</T>}
       </Card>
     );
   };
+
+  /* Phase 10M: the next paydays across every paycheck, worked out from each schedule */
+  const paydaysCard = paydays.length > 0 && (
+    <Card title={tr('Next paydays', 'Próximos días de pago')} right={<T variant="footnote" color="textTertiary">{tr('Amount', 'Monto')}</T>} testID="next-paydays">
+      {(phone && !allPaydays ? paydays.slice(0, PLAN_PAYDAYS_FIRST) : paydays).map((p, i) => (
+        <View key={`${p.recurringId}|${p.date}`} testID="payday-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
+          <View style={{ flex: 1 }}><T>{formatWeekdayDate(p.date)}</T><T variant="footnote" color="textTertiary">{p.name} · <T variant="footnote" color="textTertiary" testID="payday-when">{relativeDay(p.date, today)}</T></T></View>
+          {p.basis === 'unknown' ? <T color="textTertiary">{tr('Not set', 'Sin definir')}</T> : <T color="positive" style={{ fontFamily: 'Inter_600SemiBold' }}>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" color="positive" style={{ fontFamily: 'Inter_600SemiBold' }} /></T>}
+        </View>
+      ))}
+      {phone && paydays.length > PLAN_PAYDAYS_FIRST && <More open={allPaydays} label={PLAN_FOLD.paydays(paydays.length - PLAN_PAYDAYS_FIRST)} onPress={() => setAllPaydays((v) => !v)} testID="paydays-more" />}
+    </Card>
+  );
 
   return (
     <Screen title={TERMS.tabs.planning} subtitle={tr('Income, bills and transfers that shape your forecast.', 'Ingresos, facturas y transferencias que dan forma a tu pronóstico.')}>
@@ -240,9 +295,9 @@ export default function Planning() {
         {ledger.isCard && <T variant="footnote" color="textTertiary" testID="ledger-card-note" style={{ marginBottom: 6 }}>{LEDGER_CARD_NOTE}</T>}
         {scopeId !== 'cash' && ledger.days.some((d) => d.entries.some((x) => x.coveredCents && x.basis !== 'overdrawn')) && <T variant="footnote" color="textTertiary" testID="ledger-shortfall-hint" style={{ marginBottom: 6 }}>{LEDGER_SHORTFALL_HINT(scopeName)}</T>}
         {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
-        <LowPointPanel ledger={ledger} scopeName={scopeName} onDayDetails={dayDetails} />
+        <LowPointPanel ledger={ledger} scopeName={scopeName} onDayDetails={dayDetails} fold={phone} />
         {!scheduleDays.some((d) => d.rows.length) && <T color="textSecondary">{tr('Nothing scheduled yet.', 'Aún no hay nada programado.')}</T>}
-        {scheduleDays.map((d) => (
+        {(phone && !allDays ? scheduleDays.slice(0, PLAN_DAYS_FIRST) : scheduleDays).map((d) => (
           <View key={d.date} testID="tl-day" style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 6, paddingBottom: 6 }}>
             {/* Visual V3: the date opens Day details; the end-of-day balance is the day's main figure */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -293,13 +348,15 @@ export default function Planning() {
             })}
           </View>
         ))}
+        {phone && scheduleDays.length > PLAN_DAYS_FIRST && <More open={allDays} label={PLAN_FOLD.days(scheduleDays.length - PLAN_DAYS_FIRST, formatShortDate(windowEnd))} onPress={() => setAllDays((v) => !v)} testID="tl-more" />}
       </Card>
+      {phone && paydaysCard}
 
       {/* Phase 4B.3: scheduled items a linked transaction settled this month (shared paidThisMonth); collapsed by default */}
       <Card>
         <Pressable testID="paid-toggle" accessibilityRole="button" accessibilityState={{ expanded: paidOpen }} accessibilityLabel={`${PAID_TITLE}, ${paid.entries.length === 0 ? tr('none yet', 'ninguno aún') : tr(`${paid.entries.length} item${paid.entries.length === 1 ? '' : 's'}`, `${paid.entries.length} ${paid.entries.length === 1 ? 'elemento' : 'elementos'}`)}`}
           onPress={() => setPaidOpen((v) => !v)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
-          <T variant="headline" accessibilityRole="header" style={{ flex: 1 }}>{PAID_TITLE}</T>
+          <View style={{ flex: 1 }}><SectionTitle>{PAID_TITLE}</SectionTitle></View>
           <T variant="footnote" color="textSecondary" testID="paid-count">{paid.entries.length === 0 ? tr('None yet', 'Ninguno aún') : tr(`${paid.entries.length} item${paid.entries.length === 1 ? '' : 's'}`, `${paid.entries.length} ${paid.entries.length === 1 ? 'elemento' : 'elementos'}`)}</T>
           {paidOpen ? <ChevronUp size={18} color={c.textTertiary} /> : <ChevronDown size={18} color={c.textTertiary} />}
         </Pressable>
@@ -332,20 +389,10 @@ export default function Planning() {
           </View>
         ))}
       </Card>
-      <Section title={tr('Income', 'Ingresos')} kinds={['income']} addKind="income" />
-      {/* Phase 10M: the next paydays across every paycheck, worked out from each schedule */}
-      {paydays.length > 0 && (
-        <Card title={tr('Next paydays', 'Próximos días de pago')} right={<T variant="footnote" color="textTertiary">{tr('Amount', 'Monto')}</T>} testID="next-paydays">
-          {paydays.map((p, i) => (
-            <View key={`${p.recurringId}|${p.date}`} testID="payday-row" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
-              <View style={{ flex: 1 }}><T>{formatWeekdayDate(p.date)}</T><T variant="footnote" color="textTertiary">{p.name} · <T variant="footnote" color="textTertiary" testID="payday-when">{relativeDay(p.date, today)}</T></T></View>
-              {p.basis === 'unknown' ? <T color="textTertiary">{tr('Not set', 'Sin definir')}</T> : <T color="positive" style={{ fontFamily: 'Inter_600SemiBold' }}>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" color="positive" style={{ fontFamily: 'Inter_600SemiBold' }} /></T>}
-            </View>
-          ))}
-        </Card>
-      )}
-      <Section title={tr('Bills & subscriptions', 'Facturas y suscripciones')} kinds={['bill', 'subscription']} addKind="bill" />
-      <Section title={tr('Transfers & savings', 'Transferencias y ahorro')} kinds={['transfer', 'savings']} addKind="savings" />
+      {section({ title: tr('Income', 'Ingresos'), kinds: ['income'], addKind: 'income' })}
+      {!phone && paydaysCard}
+      {section({ title: tr('Bills & subscriptions', 'Facturas y suscripciones'), kinds: ['bill', 'subscription'], addKind: 'bill' })}
+      {section({ title: tr('Transfers & savings', 'Transferencias y ahorro'), kinds: ['transfer', 'savings'], addKind: 'savings' })}
     </Screen>
   );
 }

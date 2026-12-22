@@ -19,6 +19,7 @@ jest.mock('../src/state/session', () => ({
 import Planning from '../app/(tabs)/planning';
 import { ToastProvider } from '../src/ui/Toast';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
+import { openPlanning } from './openPlanning';
 
 /**
  * Phase 14 (owner-approved combined design): Planning on mobile. Hand-checked (sample, Fri, Nov 13, 2026):
@@ -29,6 +30,7 @@ beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); });
 describe('Planning › how far away, in words', () => {
   it('next dates, paydays and the timeline days say how far away they are', async () => {
     const ui = await render(<ToastProvider><Planning /></ToastProvider>);
+    await openPlanning(ui);
     await act(async () => {});
     expect(ui.getAllByText(/next Nov 18 · In 5 days/).length).toBeGreaterThan(0);
     expect(ui.getAllByText(/next Dec 1 · In 18 days/).length).toBeGreaterThan(0);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPlanning } from './helpers';
 
 /**
  * Phase 14 (owner-approved combined design) in Chromium: Planning. Hand-checked (sample data, Fri, Nov 13, 2026):
@@ -18,6 +19,7 @@ for (const width of [390, 1280]) {
   test(`Planning › how far away, in words, and category tiles (${width} px)`, async ({ page }) => {
     await sample(page, width);
     await go(page, '/planning');
+    await openPlanning(page);
     const elec = page.locator('.item-row').filter({ hasText: 'Electricity' }).first();
     await expect(elec.getByTestId('item-next-when')).toHaveText('· In 5 days');
     await expect(elec).toContainText('next Nov 18');

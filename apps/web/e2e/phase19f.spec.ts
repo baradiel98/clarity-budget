@@ -24,7 +24,7 @@ const css = (page: Page, sel: string, prop: string) => page.locator(sel).first()
 async function choose(page: Page, label: 'Liquid' | 'Clear' | 'Classic') {
   await go(page, '/settings');
   const group = page.getByRole('group', { name: 'Bar style' });
-  await expect(group.getByRole('button')).toHaveText(['Classic', 'Liquid', 'Clear']);
+  await expect(group.getByRole('button')).toHaveText(['Clear', 'Liquid', 'Classic']);
   await group.getByRole('button', { name: label }).click();
   await expect(group.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
   await go(page, '/');

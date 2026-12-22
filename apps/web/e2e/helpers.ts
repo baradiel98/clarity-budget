@@ -92,14 +92,23 @@ export async function tabLabelWorstContrast(page: Page): Promise<number> {
   });
 }
 
-/** Phase 23: Classic is the default bar style; tests about the glass look pick Liquid first (Settings → Bar style). */
-export async function useLiquid(page: Page) {
+/** Phase 25b: Clear is the default bar style; tests about another one pick it first (Settings → Bar style). */
+export async function useBars(page: Page, name: 'Clear' | 'Liquid' | 'Classic') {
   const back = await page.evaluate(() => location.pathname);
   const go = (p: string) => page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, p);
   await go('/settings');
-  const liquid = page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: 'Liquid' });
-  await liquid.click();
-  await expect(liquid).toHaveAttribute('aria-pressed', 'true');
+  const b = page.getByRole('group', { name: /^(Bar style|Estilo de barras)$/ }).getByRole('button', { name: { Clear: /^(Clear|Transparente)$/, Liquid: /^(Liquid|Líquido)$/, Classic: /^(Classic|Clásico)$/ }[name] });
+  await b.click();
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
   await go(back);
-  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBeUndefined();
+  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe(name === 'Liquid' ? undefined : name.toLowerCase());
+}
+export const useLiquid = (page: Page) => useBars(page, 'Liquid');
+
+/** Planning on phones starts short (Phase 25): open everything a test looks inside. Wide screens have no folds. */
+export async function openPlanning(page: Page) {
+  for (const id of ['low-point-toggle', 'tl-more', 'paydays-more', 'plan-fold-income', 'plan-fold-bills', 'plan-fold-transfers']) {
+    const b = page.getByTestId(id);
+    if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') { await b.click(); await expect(b).toHaveAttribute('aria-expanded', 'true'); }
+  }
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPlanning } from './helpers';
 
 /**
  * Phase 6C: what leads to the lowest point, in Planning, through the real UI in Chromium (production build). Sample data,
@@ -82,6 +83,7 @@ for (const [w, scheme] of [[320, 'light'], [390, 'dark'], [834, 'light'], [1440,
   test(`${w}px ${scheme}: the explanation fits; items and amounts stay inside the panel`, async ({ page }) => {
     await planning(page, w, scheme);
     const p = page.getByTestId('low-point');
+    await openPlanning(page);
     await p.getByText(/^Show the 6 items/).click();
     await expect(p.getByTestId('low-point-item')).toHaveCount(6);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

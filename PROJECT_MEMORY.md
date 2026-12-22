@@ -2039,7 +2039,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   What-if tints and left the sticky heading unpainted. Scope such resets.
 - **[Mistake, fixed]** `innerText` of a figure inside the closed Balance details is empty, so a before/after comparison passes on
   nothing. In e2e tests call `openDetails(page)` or read `textContent` and check its value.
-- **[Known limitation]** Planning is still long on phones (about 5,000 px); not redesigned beyond the new look.
+- **[Superseded by Phase 25]** Planning was still long on phones (5,784 px).
 - **[Verified] Checks (2026-12-21):** typechecks (root, web, mobile), lint; vitest 1,475; mobile jest 68 suites / 378; full web
   Playwright 569 passed, 10 skipped, 8 failed: 7 tests that still expected the old layout or raced a closing dialog, and one
   real overflow (long Spanish welcome buttons at 320 px). All fixed and those files re-run green; the full run was not
@@ -2064,6 +2064,28 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Verified] Checks (2026-12-22):** typechecks (root, web, mobile), lint; vitest 1,475; mobile jest 68 suites / 378; full web
   Playwright 583 passed, 10 skipped, 0 failed; iOS and Android bundles export. New: `e2e/phase24.spec.ts`.
 - **[Needs verification]** Real iPhone and Android, Safari, screen readers: docs/device-test-script.md §2o (NOT RUN).
+
+## Phase 25 (2026-12-22): shorter Planning on phones (web + native)
+- **Owner request:** "Shorten Planning", then "Finish Planning" after a web preview. Display only: no change to calculations,
+  schema, backup format or security.
+- **[Confirmed decision]** Up to 760 px wide: the next 3 days and 3 paydays show, then "11 more days through Dec 31" / "3 more
+  paydays"; Income, Bills & subscriptions and Transfers & savings start closed with their item count and monthly total; "What
+  leads to the lowest point" starts closed but opens at once on a projected shortfall. An empty list stays open (its text says
+  what the forecast assumes). Wider screens show everything. Trade-off accepted: one more tap to edit a bill from Planning.
+- **[Implementation]** Counts and words: `packages/data/src/planningPhone.ts`. In tests, `openPlanning` (web `e2e/helpers.ts`,
+  native `test/openPlanning.ts`) opens every fold.
+- **[Verified fact]** Sample data at 390 px: web 5,784 → 2,754 px; native 5,105 (all open) → 2,279 px.
+- **[Mistake, fixed]** A component defined inside another component is rebuilt on every state change (a screen reader can lose
+  its place). Planning's lists are now a plain function.
+- **[Needs verification]** Real phones, Safari, screen readers: docs/device-test-script.md §2p (NOT RUN).
+
+## Phase 25b (2026-12-22): Clear is the default bar style again (web phones + native)
+- **[Confirmed decision, owner]** "I want the Clear Liquid glass to be default." No `barStyle` stored means Clear, so it is also
+  what the app starts in after its data was erased. Supersedes Phase 23's Classic default. A stored choice is kept.
+- **[Implementation]** Only `barStyleOf` and the option order (Clear, Liquid, Classic) in `packages/data/src/barStyle.ts`; no
+  schema change. Phase 23's phone header with the screen's title in it exists only in Classic; in Clear the title is on the page.
+- **[Known limitation]** Clear has no blur by the owner's choice (19f), so page text can show through behind the tab names.
+- **[Lesson]** Tests about one bar style must choose it (`useBars` in web `e2e/helpers.ts`), never rely on the default.
 
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).

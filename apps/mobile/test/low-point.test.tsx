@@ -23,6 +23,7 @@ import { router } from 'expo-router';
 import Planning from '../app/(tabs)/planning';
 import { takeExplain } from '../src/state/nav';
 import { insightsWorkspace } from '../../../packages/insights/test/fixtures/workspace';
+import { openPlanning } from './openPlanning';
 
 /**
  * Phase 6C on mobile (component tests in Node; not a simulator or a device). Hand-worked sample figures: see
@@ -38,6 +39,7 @@ describe('Planning · what leads to the lowest point (mobile)', () => {
     const sts = computeSafeToSpend(engineInput(mockData, mockToday)).cents;
     const dash = JSON.stringify(buildDashboard(engineInput(mockData, mockToday)));
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     const p = ui.getByTestId('low-point');
     expect(within(p).getByTestId('low-point-headline')).toHaveTextContent('Lowest projected balance: $2,621.42 on Tue, Dec 1');
     expect(within(p).getByTestId('low-point-start')).toHaveTextContent('Start of today: $2,871.23 · 6 items through Tue, Dec 1');
@@ -63,11 +65,14 @@ describe('Planning · what leads to the lowest point (mobile)', () => {
     mockToday = '2027-01-10';
     const ui = await render(<Planning />);
     expect(ui.getByTestId('low-point-headline')).toHaveTextContent('Projected to be $1,094.98 below zero on Sun, Jan 10');
+    expect(ui.getByTestId('low-point-fold').props.accessibilityState.expanded).toBe(true); // Phase 25: open at once
+    expect(ui.getAllByTestId('low-point-largest').length).toBeGreaterThan(0);
   });
 
   it('one account follows the scope; a card has nothing to explain', async () => {
     const sheet = pick('Everyday Checking');
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     await act(async () => { fireEvent.press(ui.getByTestId('ledger-scope')); });
     const chk = mockData.accounts.find((a) => a.name === 'Everyday Checking')!;
     const ledger = buildDailyLedger(engineInput(mockData, mockToday), { kind: 'account', accountId: chk.id });
@@ -88,6 +93,7 @@ describe('Planning · what leads to the lowest point (mobile)', () => {
     mockData = { ...d, accounts: d.accounts.map((a) => (a.id === eur.id ? { ...a, spendable: true } : a)), recurring: [...d.recurring, bill] };
     const sheet = pick('Euro Account');
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     await act(async () => { fireEvent.press(ui.getByTestId('ledger-scope')); });
     const p = ui.getByTestId('low-point');
     expect(p).toHaveTextContent('Euro Account', { exact: false });
@@ -101,6 +107,7 @@ describe('Planning · what leads to the lowest point (mobile)', () => {
     const chk = mockData.accounts.find((a) => a.name === 'Everyday Checking')!;
     mockData = { ...mockData, accounts: [chk], transactions: [], recurring: [], exceptions: [] };
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     expect(ui.getByTestId('low-point-empty')).toHaveTextContent('Nothing is scheduled through', { exact: false });
     expect(ui.queryByTestId('low-point-headline')).toBeNull();
   });

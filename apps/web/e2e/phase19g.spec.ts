@@ -47,16 +47,20 @@ async function dragToBudget(page: Page) {
   await page.mouse.move(budget.x + budget.width / 2, y, { steps: 8 });
 }
 
-test('Classic is the default bar style (Phase 23; Clear was, from 19g); a stored choice is kept', async ({ page }) => {
+test('Clear is the default bar style (Phase 25b, owner); another choice sticks; starting over with nothing saved is Clear again', async ({ page }) => {
   await sample(page);
-  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('classic');
+  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('clear');
   await go(page, '/settings');
   const group = page.getByRole('group', { name: 'Bar style' });
-  await expect(group.getByRole('button')).toHaveText(['Classic', 'Liquid', 'Clear']);
-  await expect(group.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(group.getByRole('button')).toHaveText(['Clear', 'Liquid', 'Classic']);
+  await expect(group.getByRole('button', { name: 'Clear' })).toHaveAttribute('aria-pressed', 'true');
   await expect(group.getByRole('button', { name: 'Liquid' })).toHaveAttribute('aria-pressed', 'false');
-  await expect(group.getByRole('button', { name: 'Clear' })).toHaveAttribute('aria-pressed', 'false');
-  await pickClear(page);
+  await expect(group.getByRole('button', { name: 'Classic' })).toHaveAttribute('aria-pressed', 'false');
+  await group.getByRole('button', { name: 'Classic' }).click();
+  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('classic');
+  await go(page, '/budget');
+  expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('classic');
+  await sample(page); // a fresh budget: nothing stored
   expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('clear');
 });
 

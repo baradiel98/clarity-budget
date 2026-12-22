@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openPlanning } from './helpers';
 
 /**
  * Visual V3: Planning reads as a ledger. Each day's date opens Day details (no separate link per day); the end-of-day
@@ -90,6 +91,7 @@ for (const w of [320, 390]) {
   test(`${w}px: each ··· stays on its item's row, beside the amount, without overlapping text or figures; the menu fits`, async ({ page }) => {
     await sample(page, w);
     await go(page, '/planning');
+    await openPlanning(page);
     const rows = page.getByTestId('tl-item');
     const n = await rows.count();
     expect(n).toBeGreaterThan(10);
@@ -141,6 +143,7 @@ test('dense day with a long name, and a day that dips below zero: whole figures,
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await go(page, '/planning');
+  await openPlanning(page);
   // Dec 1: $4,071.42 − $1,450.00 − $1,234.56 = $1,386.86 (no money in, so the lowest is the end: not repeated)
   const dec1 = day(page, 'Tue, Dec 1');
   await expect(dec1.getByTestId('tl-day-end')).toContainText('$1,386.86');

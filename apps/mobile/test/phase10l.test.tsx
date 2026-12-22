@@ -140,7 +140,8 @@ describe('tab bar', () => {
     // centres 35, 110, 186, 252: x = 150 is 40 from Transactions and 36 from Budget
     expect([0, 34, 100, 150, 190, 300].map((x) => nearestTab(x, tabs))).toEqual([0, 0, 1, 2, 2, 3]);
   });
-  it('Liquid: scrolling down slides the tabs away (no longer pressable or read out); Classic (the default) stays put', async () => {
+  it('Liquid: scrolling down slides the tabs away (no longer pressable or read out); Classic stays put', async () => {
+    mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'classic' } };
     const classic = await render(<TabsLayout />);
     await act(async () => { tabBar.report(100, false); tabBar.report(400, false); });
     expect(classic.getByTestId('tab-capsule').props.pointerEvents).toBe('auto');

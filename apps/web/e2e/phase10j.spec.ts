@@ -131,8 +131,12 @@ test('the low point on the timeline: under its ring where it fits, never over To
       const others = await page.locator('.tl .tl-bot:not(.tl-lowest)').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
       return others.filter(([x, y, ww, h]) => b.x < x! + ww! && x! < b.x + b.width && b.y < y! + h! && y! < b.y + b.height).length;
     }, { message: `${w}` }).toBe(0);
-    const [b, ring] = [(await low.boundingBox())!, (await page.getByTestId('timeline-low').boundingBox())!];
-    expect(b.y, `${w}`).toBeGreaterThan(ring.y + ring.height);
-    if (w >= 768) expect(Math.abs(b.x + b.width / 2 - (ring.x + ring.width / 2)), `${w}`).toBeLessThan(3); // centred on its ring
+    // measured together, once the new width has been laid out
+    const gap = () => page.evaluate(() => {
+      const [b, r] = ['sts-low', 'timeline-low'].map((id) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect());
+      return { below: b!.y - r!.bottom, off: Math.abs(b!.x + b!.width / 2 - (r!.x + r!.width / 2)) };
+    });
+    await expect.poll(async () => (await gap()).below, { message: `${w}` }).toBeGreaterThan(0);
+    if (w >= 768) await expect.poll(async () => (await gap()).off, { message: `${w}` }).toBeLessThan(3); // centred on its ring
   }
 });

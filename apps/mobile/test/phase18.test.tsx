@@ -62,6 +62,7 @@ describe('tab bar (Phase 23)', () => {
 
   it('the solid bar draws no pill at rest; Add is in the header, 44 pt, and opens Add Transaction', async () => {
     mockTabIndex = 2;
+    mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'classic' } };
     const ui = await render(<TabsLayout />);
     // the lens appears once the tabs report their size, at the current tab's width
     expect(ui.queryByTestId('tab-lens', { includeHiddenElements: true })).toBeNull();

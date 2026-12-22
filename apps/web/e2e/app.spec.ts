@@ -145,7 +145,11 @@ test.describe('security and storage', () => {
       return JSON.stringify([await all('rows'), await all('meta')]);
     });
     expect(dump.length).toBeGreaterThan(500);
-    expect(dump).not.toMatch(/Trader|4321|Rent|Paycheck|Checking|120000/);
+    expect(dump).not.toMatch(/Trader|Paycheck|Checking|120000/);
+    // the stored text is base64: decode it and look in the bytes (a four-letter word can turn up by chance in base64 itself)
+    const bytes = JSON.stringify(JSON.parse(dump), (_k, v) => (typeof v === 'string' && v.length >= 16 && /^[A-Za-z0-9+/]+={0,2}$/.test(v) ? Buffer.from(v, 'base64').toString('latin1') : v));
+    expect(bytes).not.toBe(dump);
+    expect(bytes).not.toMatch(/Trader|4321|Rent|Paycheck|Checking|120000/);
     await page.getByLabel('Passphrase', { exact: true }).fill('wrong passphrase!');
     await page.getByRole('button', { name: 'Unlock' }).click();
     await expect(page.getByText('That passphrase is not correct.')).toBeVisible();

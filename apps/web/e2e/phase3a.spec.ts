@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails } from './helpers';
+import { openDetails, openPlanning } from './helpers';
 import { NO_DATA_ROWS_MESSAGE } from '@clarity/import';
 
 const PHONES = [320, 360, 390, 430];
@@ -48,6 +48,7 @@ test.describe('1. Planning on phones', () => {
       await go(page, '/planning');
       const tl = page.getByTestId('timeline');
       await expect(tl).toBeVisible();
+      await openPlanning(page);
       await noSideScroll(page);
       const r = await tl.evaluate((t) => {
         const card = t.closest('.card')!.getBoundingClientRect();

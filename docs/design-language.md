@@ -1085,3 +1085,13 @@ Owner's reference: Copilot Money's app. Order, words and figures are Phase 23's;
 - **Budgets on Home:** a ring per budget (spent share, the category's colour; red when over), the amount left, the name. Three across.
 - **Transactions on phones:** icon, name, then date and category.
 - **Not used:** emojis or illustrations.
+
+## Phase 25 (2026-12-22): Planning on phones
+Long lists show their first three rows, then a full-width blue row that says how many more there are and closes them again
+("Show fewer"). A list you edit rarely is one closed card: its name, the item count and the monthly total. Warnings, the lowest
+balance and what is not included are never inside a closed fold; the low-point explanation opens itself on a shortfall. Folds
+are at least 44 px tall. Up to 760 px wide only.
+
+## Phase 25b (2026-12-22): Clear bars by default
+Phones start with the Clear bars (see-through glass, floating; Phases 19f–19j). Liquid and Classic stay in Settings →
+Preferences → Bar style. This replaces "Classic is the default" from Phase 23.

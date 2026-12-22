@@ -58,6 +58,7 @@ describe('Light, Dim and OLED', () => {
 
   it('the blue top (Phase 24) is on Home only, does not take touches, and turns the header blue with white on it', async () => {
     mockData = buildDemoWorkspace('2026-11-13', Date.UTC(2026, 10, 13));
+    mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'classic' } };
     const plain = await render(<ThemeProvider preference="light"><Screen title="Budget"><Text>x</Text></Screen></ThemeProvider>);
     expect(plain.queryByTestId('hero-top')).toBeNull();
     expect(style(plain.getByTestId('top-actions')).backgroundColor).toBe('#F5F7FB');

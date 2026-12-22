@@ -346,6 +346,14 @@ Use a test workspace with a small CSV statement (fictional payees).
 4. Transactions: each row has a coloured icon, the name, the date and category, and the amount. VoiceOver / TalkBack also says the account.
 5. Scroll each tab quickly: no stutter from the card shadows (note the phone model if there is any).
 
+## 2p. Planning, shorter (about 4 minutes; NOT RUN)
+1. Planning shows the next three days on your schedule, then "N more days through …". Tap it: the rest appear; "Show fewer" closes them. The page does not jump.
+2. Next paydays: three, then "N more paydays".
+3. Income, Bills & subscriptions, Transfers & savings: one line each with a count and a monthly total. Open Bills, edit one, save: the list is still open.
+4. What leads to the lowest point: closed; it opens on a tap. If your forecast goes below zero it is already open.
+5. If you never chose a Bar style, the bars are Clear glass. Scroll Home and Transactions: the tab names stay readable over any content.
+6. VoiceOver / TalkBack: each fold says its name, "collapsed" or "expanded", and keeps its place after a double tap.
+
 ## 3. Desktop web only
 | # | Step | Expected |
 |---|---|---|

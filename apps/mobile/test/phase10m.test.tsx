@@ -26,6 +26,7 @@ import { Onboarding } from '../src/features/Onboarding';
 import { ToastProvider } from '../src/ui/Toast';
 import { provider } from '../src/platform/crypto';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
+import { openPlanning } from './openPlanning';
 
 /**
  * Phase 10M on mobile (component tests in Node; not a simulator or a device). Sample data, today Fri, Nov 13, 2026.
@@ -105,6 +106,7 @@ describe('Two paychecks (mobile)', () => {
     mockData = withWife();
     (router.push as jest.Mock).mockClear();
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     const rows = within(ui.getByTestId('next-paydays')).getAllByTestId('payday-row');
     const want: [RegExp, RegExp, string][] = [
       [/Nov 19/, /Paycheck/, '$1,860.00'], [/Nov 20/, /Wife’s paycheck/, '$1,450.00'], [/Dec 3/, /Paycheck/, '$1,860.00'],

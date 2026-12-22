@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { openPlanning } from './helpers';
 import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import type { TableName } from '@clarity/shared';
@@ -139,6 +140,7 @@ test.describe('M3: target size (WCAG 2.2 SC 2.5.8, automated check)', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await go(page, '/planning');
+    await openPlanning(page);
     const summary = page.locator('.insight-why summary').filter({ hasText: /in date order/ });
     await expect(summary).toBeVisible();
     const box = (await summary.boundingBox())!;

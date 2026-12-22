@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, toDashboard, openPlanning } from './helpers';
 
 /**
  * Phase 10A in Chromium (production build): the readability foundation and the motion rules.
@@ -151,6 +151,7 @@ test.describe('Phase 10A motion rules', () => {
   test('a disclosure opens with its natural height and is fully readable when open', async ({ page }) => {
     await sample(page, 390, 'light', false);
     await go(page, '/planning');
+    await openPlanning(page);
     const details = page.locator('details.insight-why').first();
     const summary = details.locator('summary');
     const t = await details.evaluate((d) => getComputedStyle(d, '::details-content').transitionProperty);

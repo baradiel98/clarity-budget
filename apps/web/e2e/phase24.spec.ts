@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { useBars } from './helpers';
 
 /**
  * Phase 24 (owner: "Finish the new look"): white cards on a pale ground, category icons on a tint of their colour, budget
@@ -20,6 +21,7 @@ const top = (page: Page) => page.locator('.main').evaluate((e) => getComputedSty
 test('the blue top is on Home only, in both themes; the phone header is blue there with white on it', async ({ page }) => {
   for (const [scheme, blue] of [['light', 'rgb(36, 87, 214)'], ['dark', 'rgb(31, 72, 184)']] as const) {
     await sample(page, 390, { scheme });
+    await useBars(page, 'Classic'); // the solid header is Classic's
     expect(await top(page)).toContain(`linear-gradient(${blue} 0px`);
     expect(await page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(blue);
     for (const sel of ['.appbar-title', '.appbar .ibtn']) expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
@@ -27,7 +29,7 @@ test('the blue top is on Home only, in both themes; the phone header is blue the
       await go(page, path);
       await expect(page.locator('.home11')).toHaveCount(0);
       expect(await top(page), path).toBe('none');
-      expect(await page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor), path).not.toBe(blue);
+      await expect.poll(() => page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor), { message: path }).not.toBe(blue);
     }
   }
 });

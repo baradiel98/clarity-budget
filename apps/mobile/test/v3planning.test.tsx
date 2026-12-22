@@ -22,6 +22,7 @@ import { router } from 'expo-router';
 import Planning from '../app/(tabs)/planning';
 import { takeExplain } from '../src/state/nav';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
+import { openPlanning } from './openPlanning';
 
 /**
  * Visual V3 on mobile (component tests in Node; not a simulator or a device). Sample data, today Fri, Nov 13, 2026.
@@ -42,6 +43,7 @@ describe('Planning · V3 ledger layout (mobile)', () => {
     const before = JSON.stringify(mockData);
     const sts = computeSafeToSpend(engineInput(mockData, SAMPLE_TODAY)).cents;
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     expect(ui.getAllByTestId('tl-day-end').map((e) => e.props.accessibilityLabel)).toEqual(ENDS.map((v) => `Projected balance at end of day: ${v}`));
     expect(ui.queryAllByText('Day details')).toHaveLength(0);
     expect(ui.getAllByTestId('day-details')).toHaveLength(ENDS.length);
@@ -60,6 +62,7 @@ describe('Planning · V3 ledger layout (mobile)', () => {
 
   it('start and lowest come from the same ledger as Day details; the lowest only where Day details shows it', async () => {
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     const days = ui.getAllByTestId('tl-day');
     const ranges = ui.getAllByTestId('tl-day-range');
     expect(days).toHaveLength(ENDS.length);
@@ -74,6 +77,7 @@ describe('Planning · V3 ledger layout (mobile)', () => {
   it('items show their basis as text, one row each with the actions on it; What if… is on the forecast card', async () => {
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => undefined);
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     const rows = ui.getAllByTestId('tl-item');
     const elec = rows.find((r) => within(r).queryByText('Electricity'))!;
     expect(within(elec).getByTestId('tl-status')).toHaveTextContent('Estimated');
@@ -91,6 +95,7 @@ describe('Planning · V3 ledger layout (mobile)', () => {
     let pick = 'Everyday Checking';
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((opts, cb) => cb(opts.options.indexOf(pick)));
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     await act(async () => { fireEvent.press(ui.getByTestId('ledger-scope')); });
     expect(ui.getByLabelText('Day details: Wed, Nov 18, Everyday Checking')).toBeTruthy();
     expect(ui.getAllByTestId('tl-day-range')[1]!.props.accessibilityLabel).toBe('Start of day: $2,871.23');

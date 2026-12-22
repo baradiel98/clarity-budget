@@ -22,6 +22,7 @@ import { router } from 'expo-router';
 import Planning from '../app/(tabs)/planning';
 import { takeExplain } from '../src/state/nav';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
+import { openPlanning } from './openPlanning';
 
 /**
  * Phase 5A.1 on mobile (component tests in Node; not a simulator or a device). Sample data, today Fri, Nov 13, 2026, plus a
@@ -39,6 +40,7 @@ describe('Planning · a payment Savings can only partly cover (mobile)', () => {
   it("Savings' own balance, the badge, and the explanation; all spendable cash unchanged", async () => {
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((opts, cb) => cb(opts.options.indexOf('Savings')));
     const ui = await render(<Planning />);
+    await openPlanning(ui);
     // all spendable cash first: Nov 20 ends at $4,639.83 − $800.00 = $3,839.83 (the part Savings can't cover)
     await act(async () => { fireEvent.press(ui.getByLabelText('Day details: Fri, Nov 20, All spendable cash')); });
     const cash = takeExplain()!;
