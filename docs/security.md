@@ -221,7 +221,8 @@ Nothing here clears the browser cache or service worker, which hold only the app
 - It restores on any platform with the passphrase current **at backup time**, or with the recovery key.
 - Restore decrypts everything before replacing anything, so a damaged backup or wrong passphrase never destroys existing data. Tested.
 - Plain CSV export is available behind an explicit "not encrypted" warning. Cells are escaped against spreadsheet formula injection.
-- A backup counts only once the person says they have the file (web 11B, phone 11C). On the phone, the encrypted copy given to the share sheet stays in the app's cache until they answer or make another; it needs the passphrase or recovery key like any backup.
+- A backup counts only once the person says they have the file (web 11B, phone 11C).
+- **Phone: copies given to the share sheet** (encrypted backup and CSV, Phase 11D) stay in the app's private cache for one hour after the sheet closes, because no platform says when the receiving app has finished reading. They are then removed the next time Clarity checks (at start, on return, each minute while open), and at once by Delete all data. The CSV copy is not encrypted, so for that hour, or until Clarity is next opened, it is readable to anyone who can read the app's private storage.
 - Reminders appear after 14 days or 50 new transactions without a backup.
 
 ## Web hardening

@@ -11,21 +11,7 @@ jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }), SafeAreaView: ({ children }: any) => children }));
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() }, Stack: { Screen: () => null }, usePreventRemove: jest.fn(), useNavigation: () => ({ addListener: () => () => undefined }), useFocusEffect: () => undefined }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
-const mockDisk = new Map<string, string>();
-let mockFull = false;
-jest.mock('expo-file-system', () => {
-  class File {
-    name: string;
-    constructor(dir: unknown, name?: string) { this.name = name ?? String(dir); }
-    get uri() { return `file:///cache/${this.name}`; }
-    get exists() { return mockDisk.has(this.name); }
-    create() { if (mockDisk.has(this.name)) throw new Error('exists'); mockDisk.set(this.name, ''); }
-    write(t: string) { mockDisk.set(this.name, mockFull ? t.slice(0, 10) : t); }
-    async text() { return mockDisk.get(this.name)!; }
-    delete() { if (!mockDisk.delete(this.name)) throw new Error('missing'); }
-  }
-  return { File, Paths: { cache: { list: () => [...mockDisk.keys()].map((n) => new File(null, n)) } } };
-});
+jest.mock('expo-file-system', () => require('./fakeDisk'));
 /** What the person does with the sheet. The real module answers the same (nothing) for all of them. */
 let mockSheet: (uri: string) => Promise<void>;
 let mockAvailable = true;
@@ -45,12 +31,13 @@ jest.mock('../src/state/session', () => {
 
 import Backup from '../app/manage/backup';
 import { provider } from '../src/platform/crypto';
+import { contents, disk, names, resetDisk } from './fakeDisk';
 
 jest.setTimeout(120_000);
 const PASS = 'river otter lantern';
 const QUESTION = 'Check that you have the file';
 beforeEach(async () => {
-  mockDisk.clear(); mockFull = false; mockAvailable = true; mockShare.mockClear(); mockToast.mockClear();
+  resetDisk(); mockAvailable = true; mockShare.mockClear(); mockToast.mockClear();
   mockSheet = async () => undefined;
   mockStore = (await WorkspaceStore.create(new MemoryAdapter('phone'), provider, PASS, { withRecoveryKey: false, now: Date.now() })).store;
 });
@@ -77,13 +64,13 @@ describe('phone backup', () => {
     expect(ui.getByText(QUESTION)).toBeTruthy();
     expect(last()).toBeNull();
     expect(ui.getByText(/No backup yet\./)).toBeTruthy();
-    expect(mockDisk.size).toBe(1); // Android: the chosen app may still be reading the file
+    expect(names()).toHaveLength(1); // Android: the chosen app may still be reading the file
     await press(ui, 'I have the file');
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(last()).not.toBeNull();
     expect(mockToast).toHaveBeenCalledWith({ message: 'Backup recorded' });
     expect(ui.queryByText(QUESTION)).toBeNull();
-    expect(mockDisk.size).toBe(0);
+    expect(names()).toHaveLength(1); // Phase 11D: an answer doesn’t say the other app is done; removed an hour later (phase11d-export)
   });
 
   it('a cancelled share looks the same to the app; "It didn’t save" records nothing, says so, and it can be tried again', async () => {
@@ -92,8 +79,10 @@ describe('phone backup', () => {
     await press(ui, 'It didn’t save');
     expect(last()).toBeNull();
     expect(ui.getByTestId('backup-problem')).toHaveTextContent(/^Nothing was recorded\./);
-    expect(mockDisk.size).toBe(0);
+    const [first] = [...disk.files.keys()];
     await save(ui);
+    expect(disk.files.has(first!)).toBe(true); // Phase 11D: trying again leaves the first copy alone
+    expect(names()).toHaveLength(2);
     expect(mockShare).toHaveBeenCalledTimes(2);
     expect(ui.getByText(QUESTION)).toBeTruthy();
     expect(ui.queryByTestId('backup-problem')).toBeNull();
@@ -106,14 +95,14 @@ describe('phone backup', () => {
       expect(ui.getByTestId('backup-problem')).toHaveTextContent(text);
       expect(ui.queryByText(QUESTION)).toBeNull();
       expect(last()).toBeNull();
-      expect(mockDisk.size).toBe(0);
+      expect(names()).toEqual([]);
     };
     mockSheet = async () => { throw new Error('Another share request is being processed now.'); };
     await refused(/^The backup couldn’t be saved\. Nothing was recorded\. Try again/);
     mockShare.mockClear();
     mockAvailable = false;
     await refused(/This phone can’t share files from Clarity\.$/);
-    mockAvailable = true; mockFull = true;
+    mockAvailable = true; disk.full = true;
     await refused(/^The backup couldn’t be saved\. Nothing was recorded\./);
     expect(mockShare).not.toHaveBeenCalled(); // an incomplete file is never offered
   });
@@ -129,7 +118,7 @@ describe('phone backup', () => {
   it('the shared file is the same encrypted format and restores with the passphrase', async () => {
     await mockStore.apply(createAccount(mockStore.ctx(Date.now(), '2026-11-13'), { name: 'Everyday', type: 'checking', currentBalanceCents: 12345 } as never).ops);
     let file = '';
-    mockSheet = async (uri) => { file = mockDisk.get(uri.split('/').pop()!)!; };
+    mockSheet = async (uri) => { file = contents(uri); };
     const ui = await render(<Backup />);
     await save(ui);
     expect(file).not.toContain('Everyday');

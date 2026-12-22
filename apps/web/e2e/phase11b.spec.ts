@@ -376,12 +376,17 @@ test.describe('4. statement import after an update in another tab', () => {
   });
 
   test('a temporary failure: Try again reads the same file without choosing it again', async ({ page }) => {
-    // the reader fails when the page opens and again when the file is read, then works
-    await page.addInitScript(() => { const R = window.Worker; let failures = 2; window.Worker = function (u: string | URL, o?: WorkerOptions) { const bad = failures > 0 && String(u).includes('import.worker'); if (bad) failures--; return new R(bad ? '/assets/gone.js' : u, o); } as unknown as typeof Worker; });
+    // the reader fails when the page opens and when the file is read, until the test lets it work (Phase 11D: a fixed count of two
+    // failures depended on whether the first had arrived when the file was chosen; if not, Try again met the second one)
+    await page.addInitScript(() => { const R = window.Worker; const w = window as Window & { readerWorks?: boolean }; window.Worker = function (u: string | URL, o?: WorkerOptions) { return new R(!w.readerWorks && String(u).includes('import.worker') ? '/assets/gone.js' : u, o); } as unknown as typeof Worker; });
     await start(page);
     await go(page, '/import');
     await page.getByTestId('import-file').setInputFiles(csv);
-    await problem(page).getByRole('button', { name: 'Try again' }).click({ timeout: 20_000 });
+    await problem(page).getByRole('button', { name: 'Try again' }).click({ timeout: 20_000 }); // still failing: the message again, not an endless wait
+    await expect(page.getByText('Reading…')).toHaveCount(0);
+    await expect(problem(page)).toBeVisible();
+    await page.evaluate(() => { (window as Window & { readerWorks?: boolean }).readerWorks = true; });
+    await problem(page).getByRole('button', { name: 'Try again' }).click();
     await review(page);
     await page.getByTestId('commit-import').click();
     await expect(page.getByTestId('import-result')).toHaveText('7 new transactions imported');

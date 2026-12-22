@@ -83,6 +83,27 @@ describe('SQLiteAdapter conditional delete (Phase 9K)', () => {
     await expect(WorkspaceStore.unlock(disk, web, { passphrase: PASS })).resolves.toBeTruthy();
   });
 
+  it('Phase 11D: a restore interrupted at any write leaves the current workspace exactly as it was; then it restores', async () => {
+    const other = await WorkspaceStore.create(new SQLiteAdapter('r1.db'), web, 'the other passphrase', { withRecoveryKey: false, now: NOW });
+    await other.store.apply(onboard(other.store.ctx(NOW, TODAY), { checkingBalanceCents: 31_400 }));
+    const { text } = await other.store.makeBackupFile('android', NOW);
+    const disk = new SQLiteAdapter('r2.db');
+    const { store } = await WorkspaceStore.create(disk, web, PASS, { withRecoveryKey: false, now: NOW });
+    await store.apply(onboard(store.ctx(NOW, TODAY), { checkingBalanceCents: 50_000 }));
+    const db = dbs.get('r2.db')!;
+    const before = JSON.stringify([[...db.meta], [...db.rows]]);
+    const rows = JSON.parse(text).rows.length as number;
+    for (const at of [0, 3, 3 + Math.floor(rows / 2), 3 + rows]) { // the revision, the first record, half way, the key slots
+      Object.assign(db, { failAfter: at, writes: 0 });
+      await expect(WorkspaceStore.restoreBackup(disk, web, text, { passphrase: 'the other passphrase' })).rejects.toThrow('disk full');
+      expect(JSON.stringify([[...db.meta], [...db.rows]])).toBe(before);
+    }
+    db.failAfter = null;
+    expect((await WorkspaceStore.unlock(disk, web, { passphrase: PASS })).data.accounts.map((a) => a.openingBalanceCents)).toEqual([50_000]);
+    const back = await WorkspaceStore.restoreBackup(disk, web, text, { passphrase: 'the other passphrase' });
+    expect(back.data).toEqual((await WorkspaceStore.unlock(new SQLiteAdapter('r1.db'), web, { passphrase: 'the other passphrase' })).data);
+  });
+
   it('a normal delete removes the workspace and the file; onboarding a new workspace afterwards works', async () => {
     const disk = new SQLiteAdapter('d3.db');
     const { store } = await WorkspaceStore.create(disk, web, PASS, { withRecoveryKey: false, now: NOW });

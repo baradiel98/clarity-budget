@@ -250,7 +250,8 @@ html body .demo-banner .btn { height: 28px !important; border-radius: 999px !imp
    Highlight in App.tsx) */
 html body .sidebar .brand { font-weight: 700 !important; font-size: 17px !important; letter-spacing: -0.01em !important; }
 html body .nav-track { position: relative; display: flex; flex-direction: column; gap: 2px; }
-html body .nav-thumb { border-radius: 10px; background: color-mix(in srgb, var(--c-accent) 10%, transparent); }
+/* Phase 11D: no CSS transition of its own. The reduced-motion rule for every element gives one of 1 ms, which made it slide for a frame */
+html body .nav-thumb { border-radius: 10px; background: color-mix(in srgb, var(--c-accent) 10%, transparent); transition: none !important; }
 html body .nav-track .nav-item[aria-current='page'] { background: transparent !important; }
 html body .nav-track .nav-item { position: relative; z-index: 1; }
 html body .nav-item[aria-current='page'] { font-weight: 600 !important; }

@@ -2,7 +2,7 @@
 
 Nothing below could be tested in the development container: it has no iPhone or Android simulator, and no Safari or Edge. A platform is **not** considered supported until this script passes on it. Record results in the table at the end. Use a test passphrase and fictional numbers.
 
-## QA status at a glance (updated 2026-11-16; §2e added 2026-12-05)
+## QA status at a glance (updated 2026-12-22)
 Only what is listed as done has evidence. Everything else has **not been performed**. Browser automation is not device testing.
 
 | Kind of testing | Status | Evidence / where |
@@ -17,6 +17,69 @@ Only what is listed as done has evidence. Everything else has **not been perform
 | TalkBack (Android) | **NOT PERFORMED** | §2 M10, §2b M23, §2c A1–A3, §2d WA1–WA4 |
 
 **How to record a result:** write PASS or FAIL in the Status column (or the Results table), with the device, OS version, date and tester. For a FAIL, note what you saw. Never mark a step PASS from a browser test.
+
+## Release check: start here (Phase 11D; NOT RUN on any device)
+The shortest set of steps that must pass before relying on Clarity. The numbered sections further down are the full tests.
+
+**Before you start**
+- Use only a **test vault** with made-up numbers. Never use your real vault, and never do these steps in a browser or app that holds your
+  only copy of real data (R8 and H7 delete everything there). A Private tab is not a substitute: it forgets everything when closed.
+- Test vault: passphrase `river otter lantern`, one checking account with $1,200.00, next payday, one bill.
+- Note the version: website, Settings → Privacy & data → App version. Phases 11B to 11D are on the website only after they are pushed.
+- After each step write PASS or FAIL with the device, system version and date. **Any "Fail if" is a FAIL**, even if a retry works; write down what you saw.
+- **Stop and don't use real data** if S4, S6, S7, H4, H6, A4 or A6 fails: those protect your data.
+
+### iPhone, Safari
+| # | Do | Expected | Fail if | Status |
+|---|---|---|---|---|
+| S1 | Open the site in Safari → Get started; create the test vault with a recovery key | Recovery key shown, then Home with your figures | The page stays blank, or a figure differs from what you typed | NOT RUN |
+| S2 | Tap Lock, then unlock with the passphrase | "Unlocking…", then Home at once | A blank page for more than about a second, or wrong figures even briefly | NOT RUN |
+| S3 | Close the tab, swipe Safari away, reopen the site, unlock | Same accounts and Safe to Spend | The welcome screen appears, or anything is missing | NOT RUN |
+| S4 | Add Transaction: $6.50, "Coffee", Save. Close Safari fully, reopen, unlock | Coffee is there once; Safe to Spend is $6.50 lower than before | It is missing, there twice, or the figure is off | NOT RUN |
+| S5 | Settings → Encrypted backup → Download backup | "Check that you have the file"; Last backup has **not** changed | It says the backup is saved or recorded before you answer | NOT RUN |
+| S6 | Files app → Downloads: find `clarity-<date>.claritybackup`; its size is more than 0. In Clarity tap I have the file | Last backup shows the time the file was made | No file, an empty file, or a page of text opened instead | NOT RUN |
+| S7 | Write down Safe to Spend. Add another $10.00 expense. Settings → Restore a backup: choose the file, passphrase, restore | Figures equal the ones you wrote down; the $10.00 expense is gone | The file can't be picked (greyed out), it doesn't open, or a figure differs | NOT RUN |
+| S8 | Download backup again but cancel Safari's question. Tap It didn’t save | "Nothing was recorded"; Last backup unchanged | Last backup changes | NOT RUN |
+| S9 | Two tabs, both unlocked. Add $5.00 in tab 1, go to tab 2 | Tab 2 shows the new Safe to Spend within a moment | The old figure stays without a message | NOT RUN |
+| S10 | Tab 2: Add Transaction, type an amount and merchant, don't save. Tab 1: add $1.00. Back to tab 2 | "These numbers are out of date…" under the form's title; your typing is still there; nothing is covered, also with the keyboard open | Typing lost, a field or button covered, or no message | NOT RUN |
+| S11 | In that form tap Save | It is refused with a message, and tab 1's $1.00 is still there | Tab 1's change disappears | NOT RUN |
+| S12 | Settings → Lock automatically after: 1 minute of inactivity. Switch to another app for longer than that, return | The lock screen, with no figures visible first | Figures are visible before or instead of the lock screen | NOT RUN |
+| S13 | Start Add Transaction, switch apps for 10 seconds, return | The form and typing are still there | The form is gone | NOT RUN |
+| S14 | Import Statement with a small CSV file: read, review, import | The rows appear once | "Reading…" never ends, or rows appear twice | NOT RUN |
+| S15 | When "A new version of Clarity is ready." appears: Later. Next time, with a half-filled Add Transaction open: Reload | Later hides it for this visit. Reload first warns that you would lose what you haven't saved | It reloads by itself, or the typing goes without a warning | NOT RUN |
+
+### iPhone, Home Screen app
+| # | Do | Expected | Fail if | Status |
+|---|---|---|---|---|
+| H1 | Safari: check that you have the backup from S6. Share → Add to Home Screen → Add. Open Clarity from its icon | It opens without Safari's bars | The icon is missing or it opens inside Safari | NOT RUN |
+| H2 | Look at the first screen | **Write down which:** the welcome screen (separate data) or the lock screen (shared data). Both can be normal | An error or a blank page | NOT RUN |
+| H3 | Add a $2.00 expense in one of the two, then look in the other | Separate: only in one. Shared: in both. Must match H2 | It doesn't match H2 | NOT RUN |
+| H4 | If H2 was empty: Restore a backup with the S6 file and passphrase | Same figures as in Safari when that backup was made | The file can't be picked, or a figure differs | NOT RUN |
+| H5 | Settings → Security → Unlock with passkey → Set up. Lock, unlock with Face ID. Lock again, cancel Face ID | Face ID opens the same data; after cancelling, the passphrase works | You can't get in with the passphrase | NOT RUN |
+| H6 | Download backup in the Home Screen app, find it in Files, answer; restore it once | As S5 to S7 | As S5 to S7. Look closely: some iOS versions handle downloads differently in Home Screen apps | NOT RUN |
+| H7 | Settings → Delete all data, then restore the H6 file. Set up Face ID again | Everything returns; the old passkey no longer opens it | Data missing, or the old passkey still opens it | NOT RUN |
+| H8 | Add $3.00, swipe the app away, reopen, unlock. Repeat after restarting the phone and after a day | $3.00 is there each time | Anything is missing | NOT RUN |
+| H9 | Lock automatically after: 1 minute. Leave the app for 2 minutes, return | The lock screen, no figures first | Figures visible first | NOT RUN |
+| H10 | VoiceOver on: unlock, Home, Add Transaction, the message from S10 | Everything is read, and Show latest can be reached inside the form | A button has no name, or you can't leave a form | NOT RUN |
+
+### Android phone app
+Needs an installed build: docs/phone-builds.md. (For the website in Chrome on Android, repeat S1 to S15; files are in Downloads.)
+"App info" is Android's Settings → Apps → Clarity → Storage & cache.
+
+| # | Do | Expected | Fail if | Status |
+|---|---|---|---|---|
+| A1 | Create the test vault; add "Café Ñandú" $6.50. Backup & export → Export CSV → Export → Google Drive | The upload finishes; the file opens with the right names, accents and amounts | Empty, cut short, "file not found", or accents broken | NOT RUN |
+| A2 | Repeat A1 with Gmail (leave the draft open 5 minutes before sending), with Files or your phone's file manager, and with a slow connection (Drive) | The whole file arrives every time | Any attachment is missing or empty | NOT RUN |
+| A3 | Export CSV, then close the sheet without choosing. Then export again | "Clarity can’t see whether … was saved or sent"; the second export works | It says the file was saved, or the button stays disabled | NOT RUN |
+| A4 | Save encrypted backup → Drive. Find it, tap I have the file. Restore that file on this phone, then on the website | Last backup changes only after the answer; the same figures in both places | It changes earlier, the file doesn't restore, or a figure differs | NOT RUN |
+| A5 | Save encrypted backup, close the sheet, tap It didn’t save | "Nothing was recorded"; Last backup unchanged; Home still reminds | Last backup changes | NOT RUN |
+| A6 | Open the share sheet for a backup, then swipe Clarity away. Reopen and unlock | All data is there; Last backup unchanged; a new backup works | Data missing, or a backup is recorded | NOT RUN |
+| A7 | Note the cache size in App info after A1 to A6. Leave Clarity closed for over an hour, open it (don't unlock), wait a minute, look again | The cache is smaller: the shared copies are gone. The files in Drive and Gmail still open | It grows with every export, or a file you sent stops opening | NOT RUN |
+| A8 | Lock automatically after: 1 min. Leave for 2 minutes, return; also look at the app switcher | Locked; the switcher shows the logo, not figures | Figures visible | NOT RUN |
+| A9 | Export a CSV, then Delete all data. Look at App info | The app is empty; no exported copy is left in the cache | Data is still shown | NOT RUN |
+
+On an **iPhone with the phone app** repeat A1 to A9 with Save to Files, iCloud Drive and Mail (iPhone Storage replaces App info), and turn on
+Face ID in Security. For the bars: Clear style, light and dark, scroll a large dark or white button behind the tabs; all five names stay easy to read.
 
 ## Which version am I running? (hosted web app)
 The web app works offline, so a phone or browser can keep showing the version it saved earlier. After a deploy:
@@ -402,28 +465,5 @@ This replaces every earlier step that expects a blue top, a blue or white Safe t
 | 29d | Budget, Where it went: Planned, Spent, Left; open "more categories" | A category keeps its colour; amounts line up; the ring sweeps in once |
 | 29e | Reduce Motion on, repeat 29c and 29d | Both charts are drawn at once |
 
-## Phase 11B: backups, two tabs, import and Home Screen (NOT RUN on a device)
-Use a test vault only. Run in Safari, then again from the Home Screen icon.
-1. Settings → Backup & export → Download backup. "Check that you have the file" appears and Last backup does not change yet.
-2. Look for the `.claritybackup` file in the Files app. Found: I have the file, and Last backup shows the time. Not found: It didn’t save,
-   and nothing is recorded.
-3. Restore a backup → Choose backup file: can the file be picked (not greyed out)? Restore it and compare Safe to Spend.
-4. Safari, two tabs, both unlocked: add an expense in one. The other shows the new Safe to Spend when you return to it.
-5. The same with Add Transaction half filled in the second tab: the out-of-date message shows and the typing stays.
-6. Import Statement with a CSV file: it reads, reviews and imports.
-7. Privacy Center → On iPhone: follow the three steps. Does the Home Screen app open empty, or with the Safari data? Write down which.
-8. Leave the app in the background for an hour, return, add a transaction, close the app fully and reopen: is it still there?
-
-## Phase 11C: phone app backup, bars and messages (NOT RUN on a device)
-Phone app (test vault only), on iPhone and on Android:
-1. Backup & export → Save encrypted backup → Save to Files. "Check that you have the file" appears; Last backup has not changed. Open Files:
-   is the file there and not empty? Tap I have the file: Last backup shows the time.
-2. Again, but close the share sheet without choosing. Tap It didn’t save: "Nothing was recorded", and Last backup is unchanged.
-3. Android: choose Google Drive on a slow connection. Is the uploaded file complete? Restore it on the web.
-4. Leave the app from the share sheet until it locks. After unlocking, nothing was recorded; Home still reminds.
-5. Clear bar style, light and dark: scroll a large dark or white button behind the tabs. Are all five names easy to read?
-
-Website, Safari and Home Screen:
-6. Unlock: the page appears at once, not after a pause.
-7. Two tabs, Add Transaction half filled in one: the out-of-date message sits under the form's title and covers nothing, also with the keyboard open.
-8. VoiceOver: the message is announced and Show latest can be reached inside the form.
+## Phases 11B and 11C
+Their steps are now in "Release check: start here" near the top.

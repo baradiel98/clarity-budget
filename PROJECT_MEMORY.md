@@ -2217,8 +2217,8 @@ No change to calculations, transactions, encryption, vault or backup format. No 
   same profile). Dialogs still enter with Motion's Zoom, so under the fake clock a new page's dialog can be invisible for a while.
 - **[Implementation]** The page fade is CSS only (`page-in`, 220 ms, 8 px). It had been doubled by Motion since Phase 17.
 - **[Confirmed decision] Phone backup asks, as the web does.** `expo-sharing` 58 resolves the same way for saved, sent and cancelled (iOS drops
-  `completed`; Android ignores the result). `shareBackupFile` checks the written copy, and keeps it until the person answers, because on
-  Android the chosen app may still be reading it. `exportBackup` (records at once) is used only by tests.
+  `completed`; Android ignores the result). The written copy is checked, and it outlives the sheet, because on
+  Android the chosen app may still be reading it (lifetime: see 11D). `exportBackup` (records at once) is used only by tests.
 - **[Implementation] Clear bar:** light tint 64 % (was 52 %); dark keeps 52 % and dims only what shows through (`brightness(0.5)`).
 - **[Rule] Contrast on see-through surfaces is measured from the screen** (`tabLabelContrast`, e2e/helpers.ts): backdrop painted behind, names
   hidden, worst pixel of each name's box. Lowest now 4.66:1 (Lagoon, light, over black); before 2.50:1 (Lagoon, dark, over white).
@@ -2226,6 +2226,27 @@ No change to calculations, transactions, encryption, vault or backup format. No 
   so it covers no field and is inside the dialog's focus order. The update banner waits while it shows.
 - **CSV:** "Your browser was asked to download …", never "saved".
 - **Tests:** `e2e/phase11c.spec.ts` (12; 9 fail on d53e282), `apps/mobile/test/phase11c-backup.test.tsx` (5; 4 fail on d53e282).
-- **[Known limitation]** The phone's CSV export still deletes its copy when the sheet closes (it is not encrypted), so on Android a slow app
-  might miss it, and a sharing error there shows no message. Phone tab names on Apple's glass can't be measured without a device.
+- **[Superseded by 11D]** The phone's CSV export deleted its copy when the sheet closed.
+- **[Known limitation]** Phone tab names on Apple's glass can't be measured without a device.
 - **[Proposal]** `Directory.pickDirectoryAsync` (already in `expo-file-system`) could save straight to a chosen folder and check the file.
+
+## Phase 11D (2026-12-22): reliability verification and phone export safety
+No change to calculations, encryption, vault, backup or CSV format. No new dependency.
+- **[Verified in the installed source] Sharing tells nothing.** `expo-sharing` 58 resolves when the sheet or chooser closes, the same for saved,
+  sent and cancelled; on Android that can be before the chosen app has opened the file. Only a failure to open the sheet is reported.
+- **[Confirmed rule] Shared copies are removed by age, never because the sheet closed or the person answered** (`platform/sharedFiles.ts`): each in
+  its own folder `cache/shared/<time>/`, kept one hour after the sheet closes, removed at start, on return, each minute while open (also
+  locked) and before the next share; all at once by Delete all data. CSV and backup use the same path.
+- **[Known limitation]** An app still reading after an hour loses the file. The CSV copy is not encrypted: it stays in the app's private storage
+  for that hour, or until Clarity next opens.
+- **[Verified] Reduced motion:** the `*` rule gives every element a 1 ms transition, also ones without any. The sidebar highlight slid for a frame
+  because of it, and `phase10b` "selection motion" failed under load (38 of 60 on 11C, 6 of 60 on 11B). `.nav-thumb` now has none; the
+  unchanged test passed 150 of 150. The same rule shortens animations to 1 ms, so a new page started see-through; `.main-inner` now has
+  `animation-name: none` with reduced motion (`phase17` failed once in a full run because of it).
+- **[Rule]** Something that must be instant with reduced motion needs `none`, not the 1 ms default.
+- **[Lesson]** Don't explain a failing test by "timing" until a frame trace shows the cause. Two explanations here (fake clock, sampling) were incomplete.
+- **[Lesson]** A test that fails something "twice, then works" depends on order. `phase11b` "a temporary failure" now switches the reader back on itself.
+- **[Implementation] Reload with unsaved work** (open dialog or `[data-draft]`) asks first: "Reloading loses what you haven’t saved here."
+- **[Verified] Restore** is all or nothing in both apps, also when storage fails part way (tests stop it at several writes).
+- **Tests:** `e2e/phase11d.spec.ts` (6), `apps/mobile/test/phase11d-export.test.tsx` (11), one more in `sqlite-identity`.
+- **Device checklist:** docs/device-test-script.md, "Release check: start here". NOT RUN.

@@ -5,6 +5,7 @@ import { buildDemoWorkspace, CommandError, localizeWorkspace, MemoryAdapter, Sta
 import { localISODate, TABLES, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 import { biometricSupport, disableBiometric, enableBiometric, isBiometricEnabled, readBiometricKey, type BiometricSupport } from '../platform/biometrics';
 import { provider } from '../platform/crypto';
+import { removeSharedFiles } from '../platform/sharedFiles';
 import { SQLiteAdapter } from '../platform/sqliteAdapter';
 import { userActivity, idleExpired, idleRemainingMs } from './activity';
 import { captureStore } from './capture';
@@ -109,12 +110,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [phase, lock]);
 
   // Lock after leaving the app for longer than the grace period; hide content in the app switcher.
+  // Phase 11D: at start, on return and each minute, locked or not, also remove shared copies older than an hour.
   useEffect(() => {
+    removeSharedFiles();
     const sub = AppState.addEventListener('change', (s: AppStateStatus) => {
       setAppActive(s === 'active');
       const p = phaseRef.current;
       if (s === 'background') backgroundedAt.current = Date.now();
       if (s === 'active') {
+        removeSharedFiles();
         setToday(localISODate(new Date()));
         const now = Date.now();
         const minutes = p.kind === 'ready' ? p.store.data.settings.autoLockMinutes : 0;
@@ -124,7 +128,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         backgroundedAt.current = null;
       }
     });
-    const tick = setInterval(() => setToday(localISODate(new Date())), 60_000);
+    const tick = setInterval(() => {
+      setToday(localISODate(new Date()));
+      removeSharedFiles();
+    }, 60_000);
     return () => {
       sub.remove();
       clearInterval(tick);
@@ -261,6 +268,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setPhase(w ? { kind: 'locked', workspace: w } : { kind: 'welcome' });
           return 'changed';
         }
+        removeSharedFiles(true); // exported copies are the person's data too
         await disableBiometric();
         setBio((b) => ({ ...b, enabled: false }));
         setPhase({ kind: 'welcome' });

@@ -553,6 +553,7 @@ tr.fresh > td:first-child { animation-name: fresh; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+  .main-inner { animation-name: none !important; } /* Phase 11D: even 1 ms of the page's fade can be one see-through frame */
   /* spinners still need to read as "working": slow, continuous */
   .spinner, .auth-spinner { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
 }
