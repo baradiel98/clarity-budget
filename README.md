@@ -34,7 +34,7 @@ Desktop web:
 npm run dev -w @clarity/web
 ```
 
-Mobile, using the Expo Go app (Face ID needs a development build):
+Mobile, using the Expo Go app (on an iPhone this needs a paid Apple Developer membership; to install the app itself, see `docs/phone-builds.md`):
 
 ```bash
 cd apps/mobile && npx expo start

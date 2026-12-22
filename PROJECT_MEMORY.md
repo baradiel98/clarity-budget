@@ -2087,6 +2087,17 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
 - **[Known limitation]** Clear has no blur by the owner's choice (19f), so page text can show through behind the tab names.
 - **[Lesson]** Tests about one bar style must choose it (`useBars` in web `e2e/helpers.ts`), never rely on the default.
 
+## Phone builds (2026-12-22)
+- **Owner request:** "Set up phone builds". Supersedes "no EAS setup for now" (Phase 5A notes). Guide: `docs/phone-builds.md`.
+- **[Implementation]** `apps/mobile/eas.json`: `preview` (internal; Android APK) and `production` (store; build number counts up on
+  Expo). No new dependency; no `development` profile, because expo-dev-client is not installed.
+- **[Verified fact]** Expo's own checker accepts eas.json; `expo prebuild` generates both native projects; expo-doctor 18/20 (the
+  other two could not reach Expo's servers from here).
+- **[Verified fact, Expo docs]** On an iPhone, Expo Go, development builds and ad hoc builds all need the paid Apple Developer Program.
+- **[Needs verification]** No cloud build has run: it needs the owner's Expo login.
+- **[Open question]** Permanent app ID before any store upload (now `app.clarity.budget.dev`). Apple's encryption answer is the
+  owner's to give.
+
 ## Queued owner requests (2026-12-06)
 - **"Your bank should show today":** done in Phase 19c (below).
 - **Spanish (confirmed request):** "available in 2 languages … EVERYTHING the landing page too". **Owner decisions:**

@@ -55,7 +55,7 @@ Then open http://localhost:4173 in Chrome, Edge and Safari (macOS).
 cd apps/mobile && npx expo start
 ```
 
-Scan the QR code. Expo Go covers everything except Face ID on iPhone.
+Scan the QR code. On an iPhone, installing Expo Go now needs a paid Apple Developer membership, and it can't do Face ID.
 
 **Mobile, development build (needed for Face ID; recommended before release):**
 
@@ -63,7 +63,7 @@ Scan the QR code. Expo Go covers everything except Face ID on iPhone.
 cd apps/mobile && npx expo run:ios
 ```
 
-This needs a Mac with Xcode. Alternatively, `eas build --profile development` needs a free Expo account.
+This needs a Mac with Xcode. To install the app without one, follow docs/phone-builds.md (cloud builds).
 
 ## 1. Every platform
 | # | Step | Expected |
