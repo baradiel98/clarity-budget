@@ -1,7 +1,7 @@
-import { TrendingDown } from 'lucide-react';
+import { ChevronDown, TrendingDown } from 'lucide-react';
 import { LOW_CARD, LOW_SCHEDULED_SOURCE, LOW_NO_DROP, LOW_NOTHING, LOW_TITLE, type LowPointContributor, type LowPointView } from '@clarity/insights';
 import { formatWeekdayDate, LEDGER_DAY_LABEL, tr } from '@clarity/shared';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useUi } from '../state/ui';
 
 /**
@@ -10,8 +10,11 @@ import { useUi } from '../state/ui';
  * Phase 10E: Planning computes the view once; the low point itself is the screen's statement, so the panel starts with
  * what leads to it.
  */
-export function LowPointPanel({ v, scopeName, onDayDetails }: { v: LowPointView; scopeName: string; onDayDetails: (date: string) => void }) {
+export function LowPointPanel({ v, scopeName, onDayDetails, fold = false }: { v: LowPointView; scopeName: string; onDayDetails: (date: string) => void; /** phones: closed until asked for, except on a projected shortfall */ fold?: boolean }) {
   const ui = useUi();
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const canFold = fold && v.state === 'ready';
+  const open = !canFold || (chosen ?? v.low!.shortfall);
   const byDay = useMemo(() => {
     const m = new Map<string, LowPointContributor[]>();
     for (const c of v.contributors) m.set(c.date, [...(m.get(c.date) ?? []), c]);
@@ -21,12 +24,18 @@ export function LowPointPanel({ v, scopeName, onDayDetails }: { v: LowPointView;
     <section className="low-point" aria-labelledby="lp-h" data-testid="low-point">
       <div className="low-point-head">
         <span className="cat-icon" aria-hidden><TrendingDown size={16} /></span>
-        <h3 className="t-headline" id="lp-h">{LOW_TITLE} <span className="muted t-footnote">· {scopeName}</span></h3>
+        <h3 className="t-headline" id="lp-h">
+          {canFold ? (
+            <button type="button" className="paid-toggle" aria-expanded={open} aria-controls="lp-body" onClick={() => setChosen(!open)} data-testid="low-point-toggle">
+              <span>{LOW_TITLE}</span><ChevronDown size={16} className={`chev ${open ? 'open' : ''}`} aria-hidden />
+            </button>
+          ) : <>{LOW_TITLE} <span className="muted t-footnote">· {scopeName}</span></>}
+        </h3>
       </div>
-      {v.state !== 'ready' ? (
+      {!open ? null : v.state !== 'ready' ? (
         <p className="t-callout muted" data-testid="low-point-empty">{v.state === 'card' ? LOW_CARD : v.state === 'nothing_scheduled' ? LOW_NOTHING(v.throughText, v.startText) : LOW_NO_DROP(v.throughText, v.startText)}</p>
       ) : (
-        <>
+        <div id="lp-body" className="low-point-body">
           <p className="t-footnote muted" data-testid="low-point-start">{tr(`Start of today: ${v.startText} · ${v.contributors.length} item${v.contributors.length === 1 ? '' : 's'} through ${v.low!.dateText}`, `Inicio de hoy: ${v.startText} · ${v.contributors.length} elemento${v.contributors.length === 1 ? '' : 's'} hasta el ${v.low!.dateText}`)}</p>
           {v.largest.map((l) => <p key={l} className="t-callout" data-testid="low-point-largest">{l}</p>)}
           <details className="insight-why">
@@ -59,7 +68,7 @@ export function LowPointPanel({ v, scopeName, onDayDetails }: { v: LowPointView;
             {v.notCounted.length > 0 && <p className="hint" data-testid="low-point-not-counted">{tr(`Listed but not counted before then: ${v.notCounted.map((x) => x.label).join(', ')}.`, `Se muestra pero no se cuenta antes de esa fecha: ${v.notCounted.map((x) => x.label).join(', ')}.`)}</p>}
           </details>
           {v.notes.map((n) => <p key={n} className="hint" data-testid="low-point-note">{n}</p>)}
-        </>
+        </div>
       )}
     </section>
   );

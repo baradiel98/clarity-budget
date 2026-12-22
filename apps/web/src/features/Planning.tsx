@@ -5,7 +5,7 @@ import {
   catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
   type RecurringInput,
-  nextPaydays, previewScheduleDates,
+  nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, previewScheduleDates,
 } from '@clarity/data';
 import {
   annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence,
@@ -42,6 +42,10 @@ function statusText(u: { status: Occurrence['status'] | 'scheduled_tx'; isIncome
 }
 import { WarningList } from '../ui/WarningList';
 import { fitChars } from '../ui/fit';
+import { useMedia } from '../lib/media';
+
+/** Phones: long lists show their first rows and the recurring lists start closed; wider screens show everything. */
+const PHONE = '(max-width: 760px)';
 
 type Group = 'income' | 'bills' | 'transfers';
 const GROUP_KINDS: Record<Group, RecurringKind[]> = { income: ['income'], bills: ['bill', 'subscription'], transfers: ['transfer', 'savings'] };
@@ -64,6 +68,10 @@ export function Planning() {
   const [occAction, setOccAction] = useState<{ occ: Occurrence; action: 'move' | 'override' } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [paidOpen, setPaidOpen] = useState(false);
+  const phone = useMedia(PHONE);
+  const [allDays, setAllDays] = useState(false);
+  const [allPaydays, setAllPaydays] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Group[]>([]);
   // Actions menu (menu button pattern): focus moves into it, arrows move between items, Escape closes
   // and returns focus to the ··· button, Tab or a click outside closes it.
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
@@ -192,6 +200,21 @@ export function Planning() {
     setMenu(null);
   };
 
+  const paydaysCard = paydays.length > 0 && (
+    <section className="card tcard" aria-labelledby="h-paydays" data-testid="next-paydays">
+      <div className="thead"><h2 className="t" id="h-paydays">{tr('Next paydays', 'Próximos días de pago')}</h2><span className="c">{tr('Amount', 'Monto')}</span></div>
+      {(phone && !allPaydays ? paydays.slice(0, PLAN_PAYDAYS_FIRST) : paydays).map((p) => (
+        <div className="tr" key={`${p.recurringId}|${p.date}`}>
+          <span className="n">{formatWeekdayDate(p.date)}<small>{p.name} · <span data-testid="payday-when">{relativeDay(p.date, today)}</span></small></span>
+          <span className="c num pos">{p.basis === 'unknown' ? <span className="q">{tr('Not set', 'Sin definir')}</span> : <>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" /></>}</span>
+        </div>
+      ))}
+      {phone && paydays.length > PLAN_PAYDAYS_FIRST && (
+        <button type="button" className="plan-more" aria-expanded={allPaydays} onClick={() => setAllPaydays((v) => !v)} data-testid="paydays-more">{allPaydays ? PLAN_FOLD.fewer() : PLAN_FOLD.paydays(paydays.length - PLAN_PAYDAYS_FIRST)}</button>
+      )}
+    </section>
+  );
+
   return (
     <div>
       <PageHero
@@ -306,11 +329,11 @@ export function Planning() {
             </Collapsible.Content>
           </Collapsible.Root>
           {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
-          <LowPointPanel v={low} scopeName={scopeName} onDayDetails={dayDetails} />
+          <LowPointPanel v={low} scopeName={scopeName} onDayDetails={dayDetails} fold={phone} />
           {!timeline.some((d) => d.items.length) && <div className="empty"><div>{tr('Nothing scheduled yet.', 'Aún no hay nada programado.')}</div></div>}
           {timeline.length > 0 && (
             <div className="list" data-testid="timeline">
-              {timeline.map((d) => {
+              {(phone && !allDays ? timeline.slice(0, PLAN_DAYS_FIRST) : timeline).map((d) => {
                 const ld = ledgerDay.get(d.date);
                 // the lowest point is shown only where Day details shows it: below both the start and the end (not for cards)
                 const low = ld && !isCard && ld.entries.length > 0 && ld.lowCents < Math.min(ld.startCents, ld.endCents) ? ld.lowCents : null;
@@ -374,6 +397,9 @@ export function Planning() {
               })}
             </div>
           )}
+          {phone && timeline.length > PLAN_DAYS_FIRST && (
+            <button type="button" className="plan-more" aria-expanded={allDays} onClick={() => setAllDays((v) => !v)} data-testid="tl-more">{allDays ? PLAN_FOLD.fewer() : PLAN_FOLD.days(timeline.length - PLAN_DAYS_FIRST, formatShortDate(horizon))}</button>
+          )}
         </section>
 
         <div className="stack" style={{ alignContent: 'start' }}>
@@ -384,46 +410,52 @@ export function Planning() {
             <div className="t-footnote muted">{tr(`Projected available cash at the end of ${formatShortDate(onDate.date)}.`, `Efectivo disponible proyectado al final del ${formatShortDate(onDate.date)}.`)}</div>
             <button className="btn-link" style={{ marginTop: 8 }} onClick={() => ui.explain(onDate.explanation)}>{TERMS.whyThisNumber}</button>
           </section>
+          {phone && paydaysCard}
           <PaidSection />
-          {(['income', 'bills', 'transfers'] as Group[]).map((g) => (
+          {(['income', 'bills', 'transfers'] as Group[]).map((g) => {
+            // an empty list stays open: its text says what the forecast assumes
+            const foldable = phone && items(g).length > 0;
+            const open = !foldable || openGroups.includes(g);
+            const name = g === 'income' ? tr('Income', 'Ingresos') : g === 'bills' ? tr('Bills & subscriptions', 'Facturas y suscripciones') : tr('Transfers & savings', 'Transferencias y ahorro');
+            const addKind = g === 'income' ? 'income' : g === 'bills' ? 'bill' : 'savings';
+            return (
             <Fragment key={g}>
             <section className="card" aria-labelledby={`g-${g}`}>
-              <div className="card-head">
-                <h2 className="card-title" id={`g-${g}`}>{g === 'income' ? tr('Income', 'Ingresos') : g === 'bills' ? tr('Bills & subscriptions', 'Facturas y suscripciones') : tr('Transfers & savings', 'Transferencias y ahorro')}</h2>
-                <button className="btn btn-ghost btn-sm" onClick={() => setEdit({ kind: g === 'income' ? 'income' : g === 'bills' ? 'bill' : 'savings' })}><Plus size={14} /> {tr('Add', 'Agregar')}</button>
-              </div>
-              {items(g).length === 0 ? (
+              {foldable ? (
+                <h2 className="card-title paid-head" id={`g-${g}`}>
+                  <button type="button" className="paid-toggle plan-fold" aria-expanded={open} aria-controls={`gl-${g}`} onClick={() => setOpenGroups((v) => (v.includes(g) ? v.filter((x) => x !== g) : [...v, g]))} data-testid={`plan-fold-${g}`}>
+                    <span>{name}<small>{PLAN_FOLD.items(items(g).length)}{totals(g).m > 0 ? ` · ${PLAN_FOLD.monthly(formatCents(totals(g).m, cur))}` : ''}</small></span>
+                    <ChevronDown size={16} className={`chev ${open ? 'open' : ''}`} aria-hidden />
+                  </button>
+                </h2>
+              ) : (
+                <div className="card-head">
+                  <h2 className="card-title" id={`g-${g}`}>{name}</h2>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setEdit({ kind: addKind })}><Plus size={14} /> {tr('Add', 'Agregar')}</button>
+                </div>
+              )}
+              {!open ? null : items(g).length === 0 ? (
                 <div className="t-callout muted">{g === 'income' ? tr('No income added. Your forecast assumes no money coming in.', 'No hay ingresos. Tu pronóstico supone que no entra dinero.') : g === 'bills' ? tr('No bills yet.', 'Aún no hay facturas.') : tr('No scheduled transfers. Add a savings transfer or a card payment.', 'No hay transferencias programadas. Agrega una transferencia a ahorro o un pago de tarjeta.')}</div>
               ) : (
-                <>
+                <div id={`gl-${g}`}>
                   <div className="list">
                     {items(g).map((r) => <ItemRow key={r.id} r={r} />)}
                   </div>
                   {g === 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: 'income' })} data-testid="add-paycheck"><Plus size={16} /> {tr('Add paycheck', 'Agregar sueldo')}</button>}
-                  {totals(g).m > 0 && (
+                  {foldable && g !== 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: addKind })} data-testid={`plan-add-${g}`}><Plus size={16} /> {tr('Add', 'Agregar')}</button>}
+                  {totals(g).m > 0 && (!foldable || g === 'bills') && (
                     <div className="row between t-footnote muted" style={{ borderTop: '1px solid var(--c-border)', paddingTop: 10 }}>
                       <span>{tr('About', 'Aprox.')} <Money cents={totals(g).m} currency={cur} /> {tr('a month', 'al mes')}</span>
                       {g === 'bills' && <span><Money cents={totals(g).a} currency={cur} /> {tr('a year', 'al año')}</span>}
                     </div>
                   )}
-                </>
+                </div>
               )}
             </section>
-            {g === 'income' && (
-              paydays.length > 0 && (
-            <section className="card tcard" aria-labelledby="h-paydays" data-testid="next-paydays">
-              <div className="thead"><h2 className="t" id="h-paydays">{tr('Next paydays', 'Próximos días de pago')}</h2><span className="c">{tr('Amount', 'Monto')}</span></div>
-              {paydays.map((p) => (
-                <div className="tr" key={`${p.recurringId}|${p.date}`}>
-                  <span className="n">{formatWeekdayDate(p.date)}<small>{p.name} · <span data-testid="payday-when">{relativeDay(p.date, today)}</span></small></span>
-                  <span className="c num pos">{p.basis === 'unknown' ? <span className="q">{tr('Not set', 'Sin definir')}</span> : <>{p.basis !== 'fixed' ? '≈' : ''}<Money cents={p.cents} currency={cur} sign="always" /></>}</span>
-                </div>
-              ))}
-            </section>
-              )
-            )}
+            {g === 'income' && !phone && paydaysCard}
             </Fragment>
-          ))}
+            );
+          })}
         </div>
       </div>
 

@@ -107,7 +107,7 @@ html body .home11 :is(.g11-link, .btn-link) { font-size: 15px; font-weight: 600;
 .bal-details[open] > summary .chev { transform: rotate(180deg); }
 
 /* the "+ Add …" row of a list, outside the old table cards too */
-html body .main .card > .tadd { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--c-accent); font: 600 15px/20px var(--font-sans); cursor: pointer; text-align: left; }
+html body .main .card:not(.tcard) .tadd { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: var(--c-accent); font: 600 15px/20px var(--font-sans); cursor: pointer; text-align: left; }
 html body .main .tcard :is(.thead, .trow, .tr, .tadd) { padding-left: 0; padding-right: 0; }
 html body .main table :is(th, td):first-child { padding-left: 0 !important; }
 html body .main table :is(th, td):last-child { padding-right: 0 !important; }

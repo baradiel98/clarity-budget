@@ -73,3 +73,23 @@ html:root body .main :is(.page-head, .page-actions) .btn-secondary { background:
   html:root body .main .g11:not(.h12-hero) :is(.g11-row, .g11-pad, .rv-row) { padding-left: 10px; padding-right: 10px; }
   html:root body .home11 .nx-row { gap: 8px; } html:root body .home11 .nx-row .nx-day { width: 32px; } html:root body .home11 .nx-left { font-size: 14px; }
 }
+
+/* ── Planning on phones: folds and "more" rows ── */
+html:root body .main .plan-more { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--c-border); background: none; color: var(--c-accent); font: 600 15px/20px var(--font-sans); text-align: left; cursor: pointer; }
+.plan-more:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 8px; }
+.plan-fold { min-height: 44px; justify-content: space-between; }
+.plan-fold small { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--c-text-secondary); }
+.low-point-body { display: grid; gap: 8px; min-width: 0; }
+@media (max-width: 760px) {
+  .low-point:has(> .low-point-head .paid-toggle) { border: 0; padding: 0; margin: 0; border-top: 1px solid var(--c-border); padding-block: 4px; }
+  .low-point-head:has(.paid-toggle) { align-items: center; } .low-point-head:has(.paid-toggle) .cat-icon { display: none; } .low-point-head:has(.paid-toggle) h3 { flex: 1; margin: 0; }
+  .low-point-head .paid-toggle { min-height: 44px; justify-content: space-between; font-size: 15px; }
+  .low-point-body { padding-bottom: 12px; }
+}
+@media (max-width: 760px) {
+  html:root body .main .card > .paid-head { margin: 0 !important; }
+  html:root body .main .card:has(> .paid-head):not(:is(.card, .tile) *) { padding-block: 12px !important; }
+  html:root body .main .card > .paid-head .paid-toggle { min-height: 44px; }
+  html:root body .main .plan-grid .card, html:root body .main .plan-grid .stack { margin-bottom: 0; }
+  html:root body .main .card:has(> .plan-more:last-child):not(:is(.card, .tile) *) { padding-bottom: 6px !important; }
+}

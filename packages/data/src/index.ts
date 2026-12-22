@@ -25,4 +25,5 @@ export * from './netWorth';
 export * from './household';
 export * from './barStyle';
 export * from './homeTimeline';
+export * from './planningPhone';
 export * from './localize';
