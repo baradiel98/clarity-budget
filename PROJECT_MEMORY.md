@@ -2342,6 +2342,14 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** A paused WAAPI animation past its end is not in `getAnimations()`; to record the page frame by frame, finish it first.
 - **[Open]** Not checked on a real phone or in Safari.
 
+## Phase 35 (2026-12-23): the spending ring answers a tap (web + phone, local)
+- **[Owner]** Approved after the Scrolltide review: tap a colour of "Where it went" and see that category in the centre.
+- **[Implementation]** A tap on a colour or on a category's row puts its name, amount and share in the centre and fades the other pieces; the same again, or the centre, brings the total back. The choice stays on Planned, Spent and Left where the category is there too. Web: a mouse shows it on the way over. The rows are buttons, for the keyboard and screen readers; the drawing stays hidden from them.
+- **[Implementation]** `ringPick` and `ringHit` in `packages/data/src/ringParts.ts` serve both apps. One surface takes the taps, and a piece narrower than 16° counts as hit within 8° of its middle, or a 1% category could not be tapped. No calculation changed.
+- **[Lesson]** A press in React Native's browser preview has `offsetX`, not `locationX`; without a place it was read as the last piece. A press without a place now changes nothing.
+- **[Licence]** scrolltide.co is a paid library whose terms forbid recreating its components with AI without a plan. Nothing in Clarity comes from it; do not imitate its components.
+- **[Open]** Not checked on a real phone or in Safari.
+
 ## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, local, not pushed)
 - **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
 - **[Implementation]** Glass shows by what it does to the picture behind it: at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.

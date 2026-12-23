@@ -1,14 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import * as Haptics from 'expo-haptics';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { REPORTS_UI, RING_SHOWN, ringNumbers, ringParts, type SpendingShare, type WeekSpending } from '@clarity/data';
+import { REPORTS_UI, RING_SHOWN, RING_UI, ringHit, ringNumbers, ringParts, ringPick, type SpendingShare, type WeekSpending } from '@clarity/data';
 import { formatCents, formatShortDate, formatWeekdayDate, tr } from '@clarity/shared';
 import { Money } from './Money';
 import { T } from './Text';
 import { rgba, useTheme } from './theme';
 import { FoldArrow, Unfold } from './Unfold';
 import { VIZ } from './viz';
-import { AnimatedCircle, MOTION, useDrawIn, useReveal } from './motion';
+import { AnimatedCircle, MOTION, useDrawIn, useFollow, useReveal } from './motion';
 
 /**
  * Phase 10L: the web's charts on the phone (apps/web/src/ui/WeekBars.tsx, SpendingRing.tsx). Each draws
@@ -67,19 +68,31 @@ export function WeekBars({ week, colors, names, currency }: { week: WeekSpending
 const R = 80;
 const RW = 26;
 const RC = 2 * Math.PI * R;
+/** The drawing's size on the screen. */
+const RING = 232;
+
+/** One piece of the ring; it steps back while another is chosen (the web's `data-dim`). */
+function Seg({ dim, ...circle }: { dim: boolean } & ComponentProps<typeof AnimatedCircle>) {
+  const strokeOpacity = useFollow(dim ? 0.28 : 1, { duration: 160, native: false });
+  return <AnimatedCircle testID="ring-seg" {...circle} strokeOpacity={strokeOpacity} />;
+}
 
 /**
  * "Where it went": the month's purchases by category as a ring, spending in the centre, the list in words below. Phase 29
  * (the web's ui/SpendingRing.tsx): even segments with equal gaps, the five largest in a small set of colours, the rest as
  * one grey part, one line per category. `base` is the Spent tab's categories: each keeps its colour on every tab.
+ * Phase 35: a tap on a colour or a row puts that category in the centre; the same again, or the centre, brings the total back.
  */
 export function SpendingRing({ share, base, currency, monthName, centre, pctOf = tr('of purchases', 'de las compras'), note }: { share: SpendingShare; base: readonly (string | null)[]; currency: string; monthName: string; /** Phase 10M: reused by the Planned and Left tabs */ centre?: string; pctOf?: string; note?: string }) {
-  const { c, scheme } = useTheme();
+  const { c, scheme, well } = useTheme();
   const v = VIZ[scheme];
   const [more, setMore] = useState(false);
+  const [kept, setKept] = useState<string | null>(null);
   const rv = useReveal();
   const draw = useDrawIn({ duration: MOTION.sweep, native: false, start: rv.seen }); // Phase 21b/c: the segments sweep in (web ring-sweep) once in view
   const { parts, rest } = ringParts(share.slices, share.purchasesCents);
+  const pick = ringPick(share.slices, share.purchasesCents, kept);
+  const choose = (key: string) => { const next = key === 'centre' || key === kept ? null : key; if (next !== kept) { void Haptics.selectionAsync(); setKept(next); } };
   const numbers = ringNumbers(share.slices.map((s) => s.id), base);
   const color = (id: string | null) => v.ring[numbers.get(id)! - 1]!;
   const gap = parts.length > 1 ? 3 : 0;
@@ -94,42 +107,52 @@ export function SpendingRing({ share, base, currency, monthName, centre, pctOf =
     </>
   );
   const tight = useWindowDimensions().width < 360; // the smallest phones: keep words whole
-  const box = { flexDirection: 'row', alignItems: 'center', gap: tight ? 7 : 12, minHeight: 44, paddingVertical: 6 } as const;
+  const box = { flexDirection: 'row', alignItems: 'center', gap: tight ? 7 : 12, minHeight: 44, paddingVertical: 6, marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 14 } as const;
   const said = (name: string, pct: number, cents: number) => `${name}, ${pct > 0 ? pct : '<1'}% ${pctOf}, ${formatCents(cents, currency)}`;
   const row = (s: SpendingShare['slices'][number], mark: string, small = false) => (
-    <View key={s.id ?? 'none'} testID={`ring-${s.id ?? 'none'}`} accessible accessibilityLabel={said(s.name, s.pct, s.cents)} style={[box, small && { paddingLeft: 24 }]}>{line(<T style={{ fontSize: 15, lineHeight: 20 }}>{s.name}</T>, s.pct, s.cents, mark, small)}</View>
+    <Pressable key={s.id ?? 'none'} testID={`ring-${s.id ?? 'none'}`} accessibilityRole="button" accessibilityState={{ selected: kept === (s.id ?? 'none') }} accessibilityLabel={said(s.name, s.pct, s.cents)} onPress={() => choose(s.id ?? 'none')} style={[box, small && { marginLeft: 14 }, pick?.key === (s.id ?? 'none') && { backgroundColor: well }]}>{line(<T style={{ fontSize: 15, lineHeight: 20 }}>{s.name}</T>, s.pct, s.cents, mark, small)}</Pressable>
   );
-  const moreName = rest ? tr(`${rest.count} more categories`, `${rest.count} categorías más`) : '';
+  const moreName = rest ? RING_UI.more(rest.count) : '';
   return (
     <View testID="spending-ring">
       <View ref={rv.ref} onLayout={rv.onLayout} style={{ alignItems: 'center', justifyContent: 'center', marginTop: 16, marginBottom: 14 }}>
         {/* only the drawing is hidden from screen readers; the total in its centre is read */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Svg width={232} height={232} viewBox="0 0 200 200">
+        <Svg width={RING} height={RING} viewBox="0 0 200 200">
           {parts.map((s) => {
             const len = (s.cents / share.purchasesCents) * RC, dash = Math.max(0.8, len - gap);
             // each segment's path starts at its own angle, so its dash can grow from there (offset dash → 0)
-            const el = <AnimatedCircle key={s.key} testID="ring-seg" cx={100} cy={100} r={R} fill="none" stroke={s.rest ? v.rest : color(s.id)} strokeWidth={RW} strokeLinecap="butt" strokeDasharray={`${dash} ${RC}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [dash, 0] })} transform={`rotate(${-90 + ((offset + gap / 2) / RC) * 360} 100 100)`} />;
+            const el = <Seg key={s.key} dim={pick !== null && pick.part !== s.key} cx={100} cy={100} r={R} fill="none" stroke={s.rest ? v.rest : color(s.id)} strokeWidth={RW} strokeLinecap="butt" strokeDasharray={`${dash} ${RC}`} strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [dash, 0] })} transform={`rotate(${-90 + ((offset + gap / 2) / RC) * 360} 100 100)`} />;
             offset += len;
             return el;
           })}
         </Svg>
         </View>
         <View style={{ position: 'absolute', alignItems: 'center' }} accessible testID="ring-centre">
-          <Money cents={share.spendingCents} currency={currency} variant="title2" testID="ring-total" maxFontSizeMultiplier={1.1} style={{ fontFamily: 'Inter_700Bold', fontSize: mid, lineHeight: 28 }} />
-          <T variant="footnote" maxFontSizeMultiplier={1.1} color="textSecondary">{centre ?? tr(`spent in ${monthName}`, `gastado en ${monthName}`)}</T>
+          {pick && <T variant="footnote" testID="ring-pick" numberOfLines={2} maxFontSizeMultiplier={1.1} style={{ maxWidth: 140, textAlign: 'center', fontFamily: 'Inter_600SemiBold' }}>{pick.name}</T>}
+          <Money cents={pick ? pick.cents : share.spendingCents} currency={currency} variant="title2" testID="ring-total" maxFontSizeMultiplier={1.1} style={{ fontFamily: 'Inter_700Bold', fontSize: mid, lineHeight: 28 }} />
+          <T variant="footnote" maxFontSizeMultiplier={1.1} color="textSecondary">{pick ? `${pick.pct > 0 ? pick.pct : '<1'}% ${pctOf}` : centre ?? tr(`spent in ${monthName}`, `gastado en ${monthName}`)}</T>
         </View>
+        {/* one surface over the drawing takes the taps; screen readers have the rows, which do the same */}
+        <Pressable testID="ring-touch" accessible={false} importantForAccessibility="no" style={{ position: 'absolute', width: RING, height: RING }}
+          onPress={(e) => {
+            // where in the drawing; a browser calls it offsetX and offsetY
+            const n = e.nativeEvent as typeof e.nativeEvent & { offsetX: number; offsetY: number };
+            const k = ringHit(parts, share.purchasesCents, (n.locationX ?? n.offsetX) / (RING / 2) - 1, (n.locationY ?? n.offsetY) / (RING / 2) - 1);
+            if (k) choose(k);
+          }} />
       </View>
       {share.slices.slice(0, parts.length - (rest ? 1 : 0)).map((s) => row(s, color(s.id)))}
       {rest && (
         <>
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel={said(moreName, rest.pct, rest.cents)} onPress={() => setMore((x) => !x)} testID="ring-more" style={box}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel={said(moreName, rest.pct, rest.cents)} onPress={() => setMore((x) => !x)} testID="ring-more" style={[box, pick?.key === 'rest' && { backgroundColor: well }]}>
             {line(<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T style={{ flexShrink: 1, fontSize: 15, lineHeight: 20 }}>{moreName}</T><FoldArrow open={more} color={c.textSecondary} /></View>, rest.pct, rest.cents, v.rest)}
           </Pressable>
           <Unfold open={more}>{() => share.slices.slice(RING_SHOWN).map((s) => row(s, v.rest, true))}</Unfold>
         </>
       )}
-      <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>
+      <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>{RING_UI.hint}</T>
+      <T variant="footnote" color="textSecondary" style={{ marginTop: 4 }}>
         {note ?? `${share.refundsCents > 0 ? `${REPORTS_UI.reconcile(formatCents(share.purchasesCents, currency), formatCents(share.refundsCents, currency), formatCents(share.spendingCents, currency))}. ` : ''}${tr('Recorded spending only, budgeted or not. Shares are of purchases.', 'Solo gastos registrados, con o sin presupuesto. Los porcentajes son de las compras.')}`}
       </T>
     </View>

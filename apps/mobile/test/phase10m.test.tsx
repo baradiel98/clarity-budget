@@ -183,6 +183,30 @@ describe('Two paychecks (mobile)', () => {
 });
 
 describe('Budget ring tabs (mobile)', () => {
+  // Phase 35. November clockwise from the top: Rent to 302.8 degrees, Groceries to 327.2, …, the other two from 352.8 (see phase35-ring.spec.ts)
+  it('a tap on a colour or a row puts the category in the centre; the same again, or the centre, brings the total back', async () => {
+    mockData = sample();
+    const ui = await render(<BudgetScreen />);
+    const centre = () => ui.getByTestId('ring-centre');
+    const tap = (deg: number, r = 0.85) => act(async () => { fireEvent.press(ui.getByTestId('ring-touch'), { nativeEvent: { locationX: 116 * (1 + Math.sin((deg * Math.PI) / 180) * r), locationY: 116 * (1 - Math.cos((deg * Math.PI) / 180) * r) } }); });
+    expect(centre()).toHaveTextContent('$1,723.73spent in November', { exact: true });
+    await tap(315);
+    expect(centre()).toHaveTextContent('Groceries$116.457% of purchases', { exact: true });
+    expect(ui.getByTestId('ring-cat_groceries').props.accessibilityState).toMatchObject({ selected: true });
+    await tap(357);
+    expect(centre()).toHaveTextContent('2 more categories$34.482% of purchases', { exact: true });
+    await act(async () => { fireEvent.press(ui.getByTestId('ring-touch'), { nativeEvent: {} }); }); // a press without a place changes nothing
+    expect(centre()).toHaveTextContent(/2 more categories/);
+    await tap(0, 0);
+    expect(centre()).toHaveTextContent('$1,723.73spent in November', { exact: true });
+    await act(async () => { fireEvent.press(ui.getByTestId('ring-cat_housing')); });
+    expect(centre()).toHaveTextContent('Rent & mortgage$1,450.0084% of purchases', { exact: true });
+    await act(async () => { fireEvent.press(ui.getByTestId('ring-tab-planned')); }); // rent has no budget
+    expect(centre()).toHaveTextContent('$960.00budgeted', { exact: true });
+    await act(async () => { fireEvent.press(ui.getByTestId('ring-tab-spent')); });
+    await act(async () => { fireEvent.press(ui.getByTestId('ring-cat_housing')); });
+    expect(centre()).toHaveTextContent('$1,723.73spent in November', { exact: true });
+  });
   it('Spent by default; Planned and Left show the budgets on the same ring', async () => {
     mockData = sample();
     const ui = await render(<BudgetScreen />);
