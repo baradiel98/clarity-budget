@@ -2,6 +2,7 @@ import { FILM_BACK_MS, FILM_BEATS, FILM_EASE, FILM_FILL, FILM_MS, FILM_PLACE, FI
 import { formatShortDate, monthNameLong, tr } from '@clarity/shared';
 import { Play, Square } from 'lucide-react';
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Money } from '../ui/Money';
 
 const R = 78, C = 2 * Math.PI * R;
@@ -23,7 +24,7 @@ type Filled = keyof typeof FILM_FILL;
  * other cards are pictures of the app, hidden from screen readers and there only while it plays. Stop, or a tap anywhere on
  * it, takes the camera straight back from wherever it is.
  */
-export function StarterFilm({ film, currency, mode, onMode, run, children }: { film: Film; currency: string; mode: FilmMode; onMode: (m: FilmMode) => void; /** Which showing this is: each fills its cards anew. */ run: number; children: ReactNode }) {
+export function StarterFilm({ film, currency, mode, onMode, run, slot, children }: { film: Film; currency: string; mode: FilmMode; onMode: (m: FilmMode) => void; /** Which showing this is: each fills its cards anew. */ run: number; /** Where the page keeps the tour's button: with its other buttons. */ slot: HTMLElement | null; children: ReactNode }) {
   const board = useRef<HTMLDivElement>(null);
   const from = useRef('none');
   const set = useRef(onMode);
@@ -107,10 +108,10 @@ export function StarterFilm({ film, currency, mode, onMode, run, children }: { f
           )}
         </div>
       </div>
-      {/* one control in one place, under the picture: it never covers a card, and keeps its focus as it changes */}
-      <button type="button" className="film-btn" onClick={(e) => (mode === 'playing' ? halt(e) : go('playing'))}>
+      {/* one control in one place, among the page's buttons: it never covers a card, and keeps its focus as it changes */}
+      {slot && createPortal(<button type="button" className="film-btn" onClick={(e) => (mode === 'playing' ? halt(e) : go('playing'))}>
         {mode === 'playing' ? <Square size={13} fill="currentColor" aria-hidden /> : <Play size={14} fill="currentColor" aria-hidden />}{mode === 'playing' ? FILM_UI.stop : FILM_UI.play}
-      </button>
+      </button>, slot)}
     </div>
   );
 }

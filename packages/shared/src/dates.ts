@@ -175,6 +175,7 @@ export function formatLongWeekdayDate(date: ISODate): string {
 }
 
 /** Phase 23: "Fri"; Spanish "vie" (the small word over a day's number). */
+export const weekdayLong = (date: ISODate): string => WEEKDAYS_LONG[weekday(date)]!;
 export const weekdayShort = (date: ISODate): string => WEEKDAYS_SHORT[weekday(date)]!;
 
 /** "September 2025"; Spanish "septiembre de 2025" */

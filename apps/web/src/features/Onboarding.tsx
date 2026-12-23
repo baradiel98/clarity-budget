@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { countedOutflows, engineInput, onboard, type OnboardingInput } from '@clarity/data';
 import { buildDashboard, scheduleDates } from '@clarity/engine';
-import { addDays, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, parseBalanceEntry, formatMonthYear, formatShortDate, formatWeekdayDate, monthNameLong, parseAmountInput, parseISO, type ISODate, type Schedule, TERMS, tr } from '@clarity/shared';
+import { addDays, formatCents, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, parseBalanceEntry, formatShortDate, formatWeekdayDate, monthNameLong, parseAmountInput, parseISO, type ISODate, type Schedule, TERMS, tr, weekdayLong } from '@clarity/shared';
 import { Plus, X } from 'lucide-react';
 import { useData, useRun, useSession } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
 import { Field } from '../ui/Field';
 import { Money } from '../ui/Money';
+import { Orb } from '../ui/Orb';
+import { EntryTop } from './EntryStep';
 import { RecoveryKeyStep } from './RecoveryKey';
 import { Spinner } from '../ui/Spinner';
 import { Unfold } from '../ui/Unfold';
@@ -104,120 +106,137 @@ export function Onboarding() {
     else setStep(3);
   };
 
-  const Steps = ({ n }: { n: number }) => (
-    <div className="steps" aria-hidden>
-      {[0, 1, 2, 3, 4].map((i) => <span key={i} className={i <= n ? 'on' : ''} />)}
-    </div>
-  );
-
   if (step === 3 && dash) {
     const m = parseISO(session.today).m;
     const low = dash.lowestThroughMonthEnd;
     const counted = countedOutflows(dash);
     return (
-      <div className="center-screen">
-        <div className="panel">
-          <Steps n={4} />
-          <p className="t-overline muted" style={{ margin: 0 }}>{tr('Your first overview', 'Tu primer resumen')}</p>
-          <h1 className="t-display" style={{ margin: '4px 0 20px' }}>{tr(`Here's your ${monthNameLong(m)}.`, `Este es tu ${monthNameLong(m)}.`)}</h1>
-          <div className="stack">
-            <div>
-              <div className="t-footnote muted">{tr('Projected month-end balance', 'Saldo proyectado a fin de mes')}</div>
-              <div className="t-hero" data-testid="overview-month-end"><Money cents={dash.monthEnd.cents} currency={cur} /></div>
+      <div className="en">
+        <EntryTop step={6} />
+        <div className="en-w en-head"><h1>{tr(`Here's your ${monthNameLong(m)}.`, `Este es tu ${monthNameLong(m)}.`)}</h1></div>
+        <div className="en-sky en-full">
+          <Orb>
+            <span className="orb-k">{tr('Projected month-end balance', 'Saldo proyectado a fin de mes')}</span>
+            <b className="orb-v" data-testid="overview-month-end" style={len(formatCents(dash.monthEnd.cents, cur))}><Money cents={dash.monthEnd.cents} currency={cur} /></b>
+          </Orb>
+        </div>
+        <div className="en-w en-ground">
+          <dl className="en-facts">
+            <div><dt>{TERMS.lowestBalance}</dt><dd className={low.cents < 0 ? 'neg' : ''}><Money cents={low.cents} currency={cur} /></dd></div>
+            <div><dt>{tr('Lowest point', 'Punto más bajo')}</dt><dd>{formatShortDate(low.date)}</dd></div>
+            <div><dt>{tr('Safe to Spend', 'Disponible para gastar')}</dt><dd className={dash.safeToSpend.cents < 0 ? 'neg' : ''}><Money cents={dash.safeToSpend.cents} currency={cur} /></dd></div>
+          </dl>
+          <p className="en-say">{dash.lowestThroughMonthEnd.explanation.summary}</p>
+          {counted.items.length > 0 && (
+            <div className="en-card en-counted" data-testid="overview-counted">
+              <div className="en-cap">{tr(`Counted in Safe to Spend through ${formatShortDate(counted.until)}`, `Contado en Disponible para gastar hasta el ${formatShortDate(counted.until)}`)}</div>
+              <ul>
+                {counted.items.map((u) => (
+                  <li key={u.id} className="en-row"><span>{u.label}<small>{formatShortDate(u.date)}</small></span><b className="num"><Money cents={u.cents} currency={cur} sign="always" /></b></li>
+                ))}
+              </ul>
+              {counted.more > 0 && <div className="en-cap">{tr(`and ${counted.more} more`, `y ${counted.more} más`)}</div>}
             </div>
-            <div className="facts" style={{ marginTop: 0 }}>
-              <div><div className="k">{TERMS.lowestBalance}</div><div className={`v ${low.cents < 0 ? 'neg' : ''}`}><Money cents={low.cents} currency={cur} /></div></div>
-              <div><div className="k">{tr('Lowest point', 'Punto más bajo')}</div><div className="v">{formatShortDate(low.date)}</div></div>
-              <div><div className="k">{tr('Safe to Spend', 'Disponible para gastar')}</div><div className={`v ${dash.safeToSpend.cents < 0 ? 'neg' : ''}`}><Money cents={dash.safeToSpend.cents} currency={cur} /></div></div>
-            </div>
-            <p className="t-callout muted" style={{ margin: 0 }}>{dash.lowestThroughMonthEnd.explanation.summary}</p>
-            {counted.items.length > 0 && (
-              <div data-testid="overview-counted">
-                <div className="t-footnote muted">{tr(`Counted in Safe to Spend through ${formatShortDate(counted.until)}`, `Contado en Disponible para gastar hasta el ${formatShortDate(counted.until)}`)}</div>
-                <ul className="up-later-list">
-                  {counted.items.map((u) => (
-                    <li key={u.id}><span className="up-later-date">{formatShortDate(u.date)}</span><span className="up-later-name">{u.label}</span><span className="num"><Money cents={u.cents} currency={cur} sign="always" /></span></li>
-                  ))}
-                </ul>
-                {counted.more > 0 && <div className="t-footnote muted">{tr(`and ${counted.more} more`, `y ${counted.more} más`)}</div>}
-              </div>
-            )}
-            {dash.warnings.filter((w) => w.id.startsWith('unknown:')).map((w) => (
-              <div key={w.id} className="callout">{w.title}. {w.detail}</div>
-            ))}
-          </div>
-          <div className="dialog-foot">
-            <button className="btn btn-primary btn-lg" onClick={session.finishIntro} autoFocus data-testid="go-dashboard">
-              {tr('Go to my dashboard', 'Ir a mi panel')}
-            </button>
-          </div>
+          )}
+          {dash.warnings.filter((w) => w.id.startsWith('unknown:')).map((w) => (
+            <div key={w.id} className="callout">{w.title}. {w.detail}</div>
+          ))}
+          <button className="en-go" onClick={session.finishIntro} autoFocus data-testid="go-dashboard">{tr('Go to my dashboard', 'Ir a mi panel')}</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="center-screen" data-unsaved={step > 0 || balance.trim() ? 'reload' : undefined}>
-      <form className="panel" onSubmit={(e) => { e.preventDefault(); if (step === 2) void finish(!skipBill); else next(); }}>
-        <Steps n={step + 1} />
-        {step === 0 && (
-          <>
-            <p className="muted t-callout" data-testid="onb-today" style={{ margin: 0 }}>{tr(`Today, ${formatWeekdayDate(session.today)}`, `Hoy, ${formatWeekdayDate(session.today)}`)}</p>
-            <h1 className="t-title1">{tr('How much is in your checking account today?', '¿Cuánto hay hoy en tu cuenta de cheques?')}</h1>
-            <p className="muted t-callout">{tr('Balance by day starts from this amount. You can add savings, cash and cards later.', 'El saldo por día empieza con este monto. Puedes agregar ahorros, efectivo y tarjetas después.')}</p>
-            <Field label={tr('Current checking balance', 'Saldo actual de la cuenta de cheques')} hint={BALANCE_ENTRY_SHORT} error={errors.balance}>
-              {(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed autoFocus />}
-            </Field>
+    <form className="en" data-unsaved={step > 0 || balance.trim() ? 'reload' : undefined} onSubmit={(e) => { e.preventDefault(); if (step === 2) void finish(!skipBill); else next(); }}>
+      <EntryTop step={step + 3} busy={busy}
+        {...(step > 0 ? { onBack: () => setStep(step - 1) } : {})}
+        {...(step === 1 ? { onSkip: () => { setPays([newPay(session.today, 1, 'none')]); setErrors({}); setStep(2); } } : step === 2 ? { onSkip: () => { setSkipBill(true); void finish(false); } } : {})} />
+      {step === 0 && (
+        <>
+          <div className="en-w en-head en-ask1">
+            <h1>{tr('How much is in your checking account today?', '¿Cuánto hay hoy en tu cuenta de cheques?')}</h1>
+            <p>{tr('Balance by day starts from this amount. You can add savings, cash and cards later.', 'El saldo por día empieza con este monto. Puedes agregar ahorros, efectivo y tarjetas después.')}</p>
+          </div>
+          <div className="en-sky en-full en-ask">
+            <Orb>
+              <div className="en-amt" style={len(balance)}>
+                <Field label={tr('Current checking balance', 'Saldo actual de la cuenta de cheques')} hint={BALANCE_ENTRY_SHORT} error={errors.balance}>
+                  {(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed autoFocus />}
+                </Field>
+              </div>
+              <small data-testid="onb-today">{tr(`Today, ${formatWeekdayDate(session.today)}`, `Hoy, ${formatWeekdayDate(session.today)}`)}</small>
+            </Orb>
+          </div>
+          <div className="en-w en-ground">
             {/* Phase 4B.1: the full explanation on request (a disclosure; the text itself is unchanged) */}
-            <button type="button" className="btn-link" aria-expanded={balanceMore} aria-controls="balance-more" data-testid="balance-more-toggle" onClick={() => setBalanceMore((v) => !v)}>{BALANCE_ENTRY_MORE}</button>
-            <Unfold open={balanceMore}><p className="hint" id="balance-more" data-testid="balance-more">{BALANCE_ENTRY_HINT}</p></Unfold>
-          </>
-        )}
-        {step === 1 && (
-          <>
-            <h1 className="t-title1">{tr('When do you get paid?', '¿Cuándo te pagan?')}</h1>
-            <p className="muted t-callout">{tr('Add each paycheck that goes into this account. If you share it with a partner, add theirs too. Skip anything you\'re not sure about.', 'Agrega cada sueldo que llega a esta cuenta. Si la compartes con tu pareja, agrega también el suyo. Omite lo que no tengas claro.')}</p>
-            <div className="stack">
-              {pays.map((p, i) => (
-                <PayCard key={p.key} p={p} index={i} many={pays.length > 1} today={session.today} cur={cur} errors={errors}
-                  onChange={(patch) => setPay(p.key, patch)}
-                  onRemove={pays.length > 1 ? () => setPays((xs) => xs.filter((x) => x.key !== p.key)) : undefined} />
-              ))}
-              {pays.length < 4 && (
-                <button type="button" className="btn btn-secondary add-pay" onClick={() => setPays((xs) => [...xs, newPay(session.today, Math.max(...xs.map((x) => x.key)) + 1)])}>
-                  <Plus size={16} /> {tr('Add another paycheck', 'Agregar otro sueldo')}
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <h1 className="t-title1">{tr('Any big bill coming up?', '¿Viene alguna factura grande?')}</h1>
-            <p className="muted t-callout">{tr('Optional. Rent, a loan or a card payment is a good start. You can add the rest later.', 'Opcional. La renta, un préstamo o un pago de tarjeta son un buen comienzo. Puedes agregar el resto después.')}</p>
+            <button type="button" className="en-link" aria-expanded={balanceMore} aria-controls="balance-more" data-testid="balance-more-toggle" onClick={() => setBalanceMore((v) => !v)}>{BALANCE_ENTRY_MORE}</button>
+            <Unfold open={balanceMore}><p className="en-say" id="balance-more" data-testid="balance-more">{BALANCE_ENTRY_HINT}</p></Unfold>
+            <button type="submit" className="en-go">{tr('Continue', 'Continuar')}</button>
+          </div>
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <div className="en-w en-head">
+            <h1>{tr('When do you get paid?', '¿Cuándo te pagan?')}</h1>
+            <p>{tr('Add each paycheck that goes into this account.', 'Agrega cada sueldo que llega a esta cuenta.')}</p>
+          </div>
+          <div className={`en-pays ${pays.length > 1 ? 'en-w' : ''}`}>
+            {pays.map((p, i) => (
+              <PayCard key={p.key} p={p} index={i} many={pays.length > 1} today={session.today} cur={cur} errors={errors}
+                onChange={(patch) => setPay(p.key, patch)}
+                onRemove={pays.length > 1 ? () => setPays((xs) => xs.filter((x) => x.key !== p.key)) : undefined} />
+            ))}
+          </div>
+          <div className={`en-w en-ground ${pays.length > 1 || pays[0]?.freq === 'none' ? '' : 'en-on'}`}>
+            {pays.length < 4 && (
+              <button type="button" className="en-link en-add" onClick={() => setPays((xs) => [...xs, newPay(session.today, Math.max(...xs.map((x) => x.key)) + 1)])}>
+                <Plus size={18} aria-hidden /> {tr('Add another paycheck', 'Agregar otro sueldo')}
+              </button>
+            )}
+            <button type="submit" className="en-go">{tr('Continue', 'Continuar')}</button>
+          </div>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <div className="en-w en-head">
+            <h1>{tr('Any big bill coming up?', '¿Viene alguna factura grande?')}</h1>
+            <p>{tr('Optional. Rent, a loan or a card payment is a good start. You can add the rest later.', 'Opcional. La renta, un préstamo o un pago de tarjeta son un buen comienzo. Puedes agregar el resto después.')}</p>
+          </div>
+          <div className="en-sky en-date">
+            {!skipBill && <Orb><DayField label={tr('Due date', 'Fecha de vencimiento')} value={billDate} error={errors.billDate} onChange={setBillDate} /></Orb>}
+          </div>
+          <div className="en-w en-ground">
             {!skipBill && (
-              <div className="form-grid">
-                <Field label={tr('Name', 'Nombre')} error={errors.billName} className="full">{(id) => <input id={id} className="input" value={billName} onChange={(e) => setBillName(e.target.value)} />}</Field>
-                <Field label={tr('Amount', 'Monto')} error={errors.billAmount}>{(id) => <AmountInput id={id} value={billAmount} onChange={setBillAmount} currency={cur} />}</Field>
-                <Field label={tr('Due date', 'Fecha de vencimiento')} error={errors.billDate}>{(id) => <input id={id} className="input" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} />}</Field>
-                <label className="check full"><input type="checkbox" checked={billMonthly} onChange={(e) => setBillMonthly(e.target.checked)} /> {tr('Repeats every month', 'Se repite cada mes')}</label>
+              <div className="en-card">
+                <Field label={tr('Name', 'Nombre')} error={errors.billName} className="en-f">{(id) => <input id={id} className="input" value={billName} onChange={(e) => setBillName(e.target.value)} />}</Field>
+                <Field label={tr('Amount', 'Monto')} error={errors.billAmount} className="en-f">{(id) => <AmountInput id={id} value={billAmount} onChange={setBillAmount} currency={cur} />}</Field>
+                <label className="en-row"><span>{tr('Repeats every month', 'Se repite cada mes')}</span><input type="checkbox" className="en-sw" checked={billMonthly} onChange={(e) => setBillMonthly(e.target.checked)} /></label>
               </div>
             )}
-            {errors.form && <p className="error-text">{errors.form}</p>}
-          </>
-        )}
-        <div className="dialog-foot">
-          {step > 0 && <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>{tr('Back', 'Atrás')}</button>}
-          <span className="spacer" />
-          {step === 1 && <button type="button" className="btn btn-ghost" onClick={() => { setPays([newPay(session.today, 1, 'none')]); setErrors({}); setStep(2); }}>{tr('Skip', 'Omitir')}</button>}
-          {step === 2 && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setSkipBill(true); void finish(false); }}>{tr('Skip', 'Omitir')}</button>}
-          <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>{step === 2 ? (busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('See my overview', 'Ver mi resumen')) : tr('Continue', 'Continuar')}</button>
-        </div>
-        <p className="hint" style={{ marginTop: 16 }}>{tr(`${formatMonthYear(session.today)} · Everything stays on this device.`, `${formatMonthYear(session.today)} · Todo se queda en este dispositivo.`)}</p>
-      </form>
-    </div>
+            {errors.form && <p className="error-text" role="alert">{errors.form}</p>}
+            <button type="submit" className="en-go" disabled={busy} aria-busy={busy}>{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('See my overview', 'Ver mi resumen')}</button>
+          </div>
+        </>
+      )}
+    </form>
   );
 }
+
+/** How wide an amount is, in digits (a comma, a point or a sign is about half of one), so that it always fits inside the sun (entry.css). */
+const len = (text: string) => ({ '--len': Math.max(3.5, [...text].reduce((n, c) => n + (/[\d$]/.test(c) ? 1 : 0.55), 0)) }) as CSSProperties;
+
+/** A day as the sun shows it: its number and name, and the date field itself under them. */
+function DayField({ label, value, min, error, onChange }: { label: string; value: ISODate; min?: ISODate; error?: string | undefined; onChange: (v: ISODate) => void }) {
+  return (
+    <Field label={label} error={error} className="en-day">
+      {(id) => <><DayWords date={value} /><input id={id} className="input" type="date" min={min} value={value} onChange={(e) => onChange(e.target.value)} /></>}
+    </Field>
+  );
+}
+const DayWords = ({ date }: { date: ISODate }) => <><b className="orb-d" aria-hidden>{date ? parseISO(date).d : '–'}</b><em aria-hidden>{date ? `${weekdayLong(date)}, ${monthNameLong(parseISO(date).m)}` : ''}</em></>;
 
 interface PayDraft {
   key: number;
@@ -259,39 +278,60 @@ function PayCard({ p, index, many, today, cur, errors, onChange, onRemove }: {
 }) {
   const dates = upcoming(p, today);
   const group = many ? p.name.trim() || tr(`Paycheck ${index + 1}`, `Sueldo ${index + 1}`) : tr('Paycheck', 'Sueldo');
-  return (
-    <div className={`pay-card ${many ? 'many' : ''}`} role="group" aria-label={group}>
-      {many && (
-        <div className="pay-card-head">
-          <Field label={tr('Name', 'Nombre')} error={errors[`${p.key}.name`]} hint={index > 0 ? tr('For example “Partner’s paycheck” or “Second job”.', 'Por ejemplo “Sueldo de mi pareja” o “Segundo trabajo”.') : undefined} className="grow">
-            {(id) => <input id={id} className="input" value={p.name} onChange={(e) => onChange({ name: e.target.value })} />}
-          </Field>
-          {onRemove && <button type="button" className="icon-btn" aria-label={tr(`Remove ${group}`, `Quitar ${group}`)} onClick={onRemove}><X size={16} /></button>}
-        </div>
-      )}
-      <ChoiceGrid legend={tr('How often', 'Frecuencia')} name={`freq-${p.key}`} value={p.freq} options={FREQS()} onChange={(freq) => onChange({ freq })} />
-      {p.freq === 'none' ? (
-        <div className="callout">{tr('No problem. Clarity won\'t assume this income. You can add it later in Planning.', 'No hay problema. Clarity no supondrá este ingreso. Puedes agregarlo después en Planificación.')}</div>
-      ) : (
+  const often = <ChoiceGrid legend={tr('How often', 'Frecuencia')} name={`freq-${p.key}`} value={p.freq} options={FREQS()} onChange={(freq) => onChange({ freq })} />;
+  const twice = p.freq === 'twice' && <ChoiceGrid legend={tr('Paydays', 'Días de pago')} name={`twice-${p.key}`} value={p.twice} options={[{ value: '1-15', label: tr('1st and 15th', 'El 1 y el 15') }, { value: '15-last', label: tr('15th and last day', 'El 15 y el último día') }]} onChange={(twice) => onChange({ twice })} />;
+  const none = <div className="callout">{tr('No problem. Clarity won\'t assume this income. You can add it later in Planning.', 'No hay problema. Clarity no supondrá este ingreso. Puedes agregarlo después en Planificación.')}</div>;
+  const preview = dates.length > 0 && (
+    <p className={many ? 'en-say' : 'sr-only'} data-testid="pay-preview">
+      <span>{tr('Upcoming paydays', 'Próximos días de pago')}</span> {dates.map((d) => formatWeekdayDate(d)).join(' · ')}
+    </p>
+  );
+  const amount = (
+    <>
+      <Field label={tr('Usual paycheck amount (optional)', 'Monto habitual del sueldo (opcional)')} className="en-f" error={errors[`${p.key}.amount`]} hint={p.varies ? tr('It will be shown as “amount unknown” and not counted until you add an amount.', 'Se mostrará como “monto desconocido” y no se contará hasta que agregues un monto.') : tr('After taxes: what actually arrives in your account.', 'Después de impuestos: lo que de verdad llega a tu cuenta.')}>
+        {(id) => <AmountInput id={id} value={p.varies ? '' : p.amount} onChange={(amount) => onChange({ amount })} currency={cur} disabled={p.varies} />}
+      </Field>
+      <label className="en-row"><span>{tr('It varies', 'Varía')}</span><input type="checkbox" className="en-sw" checked={p.varies} onChange={(e) => onChange({ varies: e.target.checked })} /></label>
+    </>
+  );
+  const nextPay = { label: tr('Next payday', 'Próximo día de pago'), error: errors[`${p.key}.nextPay`] };
+
+  // several paychecks: one card each. One paycheck: its next payday is the sun, the two after it are on their way
+  if (many) return (
+    <div className="en-card en-pay" role="group" aria-label={group}>
+      <div className="en-pay-head">
+        <Field label={tr('Name', 'Nombre')} error={errors[`${p.key}.name`]} hint={index > 0 ? tr('For example “Partner’s paycheck” or “Second job”.', 'Por ejemplo “Sueldo de mi pareja” o “Segundo trabajo”.') : undefined}>
+          {(id) => <input id={id} className="input" value={p.name} onChange={(e) => onChange({ name: e.target.value })} />}
+        </Field>
+        {onRemove && <button type="button" className="en-back" aria-label={tr(`Remove ${group}`, `Quitar ${group}`)} onClick={onRemove}><X size={18} aria-hidden /></button>}
+      </div>
+      {often}
+      {p.freq === 'none' ? none : (
         <>
-          {p.freq === 'twice' ? (
-            <ChoiceGrid legend={tr('Paydays', 'Días de pago')} name={`twice-${p.key}`} value={p.twice} options={[{ value: '1-15', label: tr('1st and 15th', 'El 1 y el 15') }, { value: '15-last', label: tr('15th and last day', 'El 15 y el último día') }]} onChange={(twice) => onChange({ twice })} />
-          ) : (
-            <Field label={tr('Next payday', 'Próximo día de pago')} error={errors[`${p.key}.nextPay`]}>
-              {(id) => <input id={id} className="input" type="date" min={today} value={p.nextPay} onChange={(e) => onChange({ nextPay: e.target.value })} />}
-            </Field>
-          )}
-          {dates.length > 0 && (
-            <p className="pay-preview" data-testid="pay-preview">
-              <span>{tr('Upcoming paydays', 'Próximos días de pago')}</span> {dates.map((d) => formatWeekdayDate(d)).join(' · ')}
-            </p>
-          )}
-          <Field label={tr('Usual paycheck amount (optional)', 'Monto habitual del sueldo (opcional)')} error={errors[`${p.key}.amount`]} hint={p.varies ? tr('It will be shown as “amount unknown” and not counted until you add an amount.', 'Se mostrará como “monto desconocido” y no se contará hasta que agregues un monto.') : tr('After taxes: what actually arrives in your account.', 'Después de impuestos: lo que de verdad llega a tu cuenta.')}>
-            {(id) => <AmountInput id={id} value={p.varies ? '' : p.amount} onChange={(amount) => onChange({ amount })} currency={cur} disabled={p.varies} />}
-          </Field>
-          <label className="check"><input type="checkbox" checked={p.varies} onChange={(e) => onChange({ varies: e.target.checked })} /> {tr('It varies', 'Varía')}</label>
+          {twice || <Field {...nextPay} className="en-f">{(id) => <input id={id} className="input" type="date" min={today} value={p.nextPay} onChange={(e) => onChange({ nextPay: e.target.value })} />}</Field>}
+          {preview}
+          {amount}
         </>
       )}
+    </div>
+  );
+  return (
+    <div className="en-pay1" role="group" aria-label={group}>
+      <div className="en-w en-body">{often}{twice}{p.freq === 'none' && none}</div>
+      <div className={`en-sky ${p.freq === 'none' ? 'en-low' : 'en-date'}`}>
+        {p.freq === 'none' ? <Orb /> : (
+          <>
+            <Orb>
+              {p.freq === 'twice'
+                ? <div className="en-day"><span className="orb-k">{nextPay.label}</span><DayWords date={dates[0] ?? ''} /></div>
+                : <DayField {...nextPay} min={today} value={p.nextPay} onChange={(nextPay) => onChange({ nextPay })} />}
+            </Orb>
+            <div className="en-later" aria-hidden>{dates.slice(1).map((d) => <span key={d}><i />{formatShortDate(d)}</span>)}</div>
+            {preview}
+          </>
+        )}
+      </div>
+      {p.freq !== 'none' && <div className="en-w en-band"><div className="en-card">{amount}</div></div>}
     </div>
   );
 }

@@ -14,7 +14,7 @@ const contrast = (page: Page, name: string) => page.getByRole('button', { name }
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`the starter page (${scheme}): one blue button and the sun on the first screen, at every width`, async ({ page }) => {
+  test(`the starter page (${scheme}): one main button and the sun on the first screen, at every width`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await open(page);
     for (const w of WIDTHS) {
@@ -29,7 +29,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const [note, start] = [(await page.getByTestId('sky-day').boundingBox())!, (await page.getByRole('button', { name: 'Get started' }).boundingBox())!];
       expect(note.y + note.height, `the sun and its note at ${w}`).toBeLessThanOrEqual(start.y);
     }
-    expect(await page.getByRole('button', { name: 'Get started' }).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(37, 89, 219)');
+    expect(await page.getByRole('button', { name: 'Get started' }).evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(scheme === 'light' ? 'rgb(16, 26, 61)' : 'rgb(255, 255, 255)'); // Phase 44: ink on the ground, as on every setup page
     expect(await contrast(page, 'Get started')).toBeGreaterThanOrEqual(4.5);
   });
 }
@@ -70,7 +70,7 @@ test('the starter page opens still; the tour plays on a tap, ends on the live ca
   await page.setViewportSize({ width: 390, height: 664 });
   await page.addInitScript(() => {
     const seen: number[] = ((window as unknown as { seen: number[] }).seen = []);
-    const f = () => { const d = document.querySelector<HTMLElement>('.sun')?.dataset.day; if (d !== undefined && Number(d) !== seen.at(-1)) seen.push(Number(d)); requestAnimationFrame(f); };
+    const f = () => { const d = document.querySelector<HTMLElement>('[data-testid=sun]')?.dataset.day; if (d !== undefined && Number(d) !== seen.at(-1)) seen.push(Number(d)); requestAnimationFrame(f); };
     requestAnimationFrame(f);
   });
   const sun = page.getByTestId('sun'), film = page.getByTestId('starter-film'), seen = () => page.evaluate(() => (window as unknown as { seen: number[] }).seen);

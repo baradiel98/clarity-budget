@@ -35,7 +35,7 @@ test.describe('Phase 4A: Safe to Spend counts the rent due Dec 1, and the user c
     // first overview
     const counted = page.getByTestId('overview-counted');
     await expect(counted).toContainText('Counted in Safe to Spend through Dec 31');
-    await expect(counted).toContainText('Dec 1Rent−$1,400.00');
+    await expect(counted).toContainText('RentDec 1−$1,400.00'); // Phase 44: the name, its date under it
     await page.getByTestId('go-dashboard').click();
     // dashboard
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$450.25');
@@ -62,7 +62,7 @@ test.describe('Phase 4A: Safe to Spend counts the rent due Dec 1, and the user c
 
   test('paid $2,100 on Nov 20 (before the rent): the paycheck covers it, and the rent is still listed', async ({ page }) => {
     await onboardWithRent(page, { pay: '2100' });
-    await expect(page.getByTestId('overview-counted')).toContainText('Dec 1Rent−$1,400.00');
+    await expect(page.getByTestId('overview-counted')).toContainText('RentDec 1−$1,400.00');
     await page.getByTestId('go-dashboard').click();
     await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,850.25');
     const later = page.getByTestId('upcoming-later');

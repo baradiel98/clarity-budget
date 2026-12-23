@@ -2363,6 +2363,18 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
+## Phase 44 (2026-12-23): the entry, one sun (web only, owner-approved, local, not pushed)
+- **[Owner]** "I dont like how it looks design wise" (the paycheck step), "Show me more design options for the starter screen", "And the pages for starter? Like the questions, can you also redesign?", then "Build the sun or moon style" (drawing E).
+- **[Implementation]** `styles/entry.css` holds all of it. The starter page (`Welcome`, `WelcomePreview`, `ui/BigSun`) and the setup pages (passphrase, recovery key, balance, paychecks, bill, first overview; also Restore a backup, which was not drawn) share the brand's blue sky, one sun (the moon in dark, `ui/Orb`), and the ground with the buttons. `EntryTop` is the top row: Back, how far along (6), Skip.
+- **[Unchanged]** The questions, their order, what is saved, validation, field labels and the tour's cards and times. The lock screen and Settings' recovery key dialog keep their look.
+- **[Decision]** The main button is ink (white in dark), as inside the app; it was blue on the starter page. The test in `phase29.spec.ts` says so.
+- **[Decision]** On the starter page a swipe across the big sun shows a later day's projected balance, as before, but the paydays, bills and low point are no longer marked there (Home has them). `ui/useSunDay.ts` is the one place for how the day moves; Home's arc uses it too.
+- **[Decision]** Words left out: the starter's second sentence, "Your first overview", "Everything stays on this device" under each question, and the partner sentence on the paycheck page (Add another paycheck is there). Every security warning is whole.
+- **[Implementation]** One paycheck: its next payday is the sun and the two after it are small ones. Two or more: a card each. Each page is seen from its top (`EntryTop` scrolls there), also after a scrolled one.
+- **[Rule]** `light-dark()` is for colours only. Around a whole gradient Safari's engine refuses it (`CSS.supports` false in WebKitGTK 2.52) and nothing is drawn; put it inside the gradient, or choose dark as `tokens.css` does.
+- **[Mistake, fixed]** Reduce Motion's global rule (`transition-duration: 1ms` on everything) makes every property a transition, font size included: a longer balance was drawn one frame in its old size, out over the sun. Text whose size follows typing needs `transition-property: none`. Found only because a test failed some of the time; repeat such a test before calling it noise.
+- **[Open]** The phone app keeps its own starter and setup pages. Not checked on a real iPhone or Android.
+
 ## Phase 43 (2026-12-23): a budget from a PDF (web only, owner-approved, local, not pushed)
 - **Confirmed decision (owner):** build the PDF budget reader and add PDF.js. Budget → **Start from a PDF** → `/budget/pdf`. Every line is shown with a suggested category and monthly amount; only ticked lines are saved, together, with one Undo.
 - **Rules, not AI. On the device:** `budgetPdf.worker.ts` holds both halves of `pdfjs-dist` (legacy build, for older browsers) and gets bytes only. It is loaded for the first file, and is left out of the offline cache (`globIgnores`), so it needs a connection the first time.
