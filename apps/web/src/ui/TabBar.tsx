@@ -143,7 +143,8 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
   // as the tab it passes. A finger that comes down elsewhere does not pull it over in one jump: the distance eases away.
   const raf = useRef(0);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
-  const inBar = (clientX: number) => clientX - barRef.current!.getBoundingClientRect().left - barRef.current!.clientLeft;
+  /** A finger's place from the bar's inner left side, in the bar's own px: it swells a little while it is touched. */
+  const inBar = (clientX: number) => { const bar = barRef.current!, r = bar.getBoundingClientRect(); return (clientX - r.left) / (r.width / bar.offsetWidth || 1) - bar.clientLeft; };
   const follow = () => {
     cancelAnimationFrame(raf.current);
     const d = drag.current, g = geoRef.current;
@@ -151,7 +152,8 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
     const left = lensCatchUp(performance.now() - d.since), at = inBar(d.x);
     setDragged(nearest(at)); // React does nothing while this stays the same tab
     put(lensAt(at + d.off * left, g.x.map((x, i) => ({ x, w: g.w[i]! })), LENS_MIN), true);
-    if (d.off && left > 0) raf.current = requestAnimationFrame(follow);
+    // until the slider has caught up and the bar has finished swelling: both move it under a finger that rests
+    if (performance.now() - d.since < 420) raf.current = requestAnimationFrame(follow);
   };
   const onDown = (e: React.PointerEvent) => {
     if (!e.isPrimary || e.button !== 0) return;

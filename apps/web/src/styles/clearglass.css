@@ -9,6 +9,10 @@
   --pane-lit: rgb(255 255 255 / calc(0.14 + 0.24 * var(--day, 1))); --pane-side: rgb(255 255 255 / calc(0.05 + 0.09 * var(--day, 1)));
   --pane-edge: inset 0 0 0 1px var(--pane-side), inset 0.5px 1px 1px var(--pane-side), inset -0.5px -1px 1px var(--pane-lit), inset 0 -10px 12px -11px var(--pane-lit);
   --pane-fall: 0 10px 20px -8px rgb(28 25 48 / calc(0.3 + 0.32 * var(--night, 0))), 0 2px 6px -2px rgb(28 25 48 / calc(0.12 + 0.2 * var(--night, 0))); }
+/* the bottom bar: day, night. `brightness` is also BRIGHT in ui/glassBar.ts */
+:root { --bar-tint: rgb(250 252 255 / 0.5); --bar-pill: rgb(24 28 62 / 0.11); --bar-frost: blur(3px) saturate(150%) brightness(1.04); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bar-tint: rgb(104 110 132 / 0.36); --bar-pill: rgb(6 8 20 / 0.42); --bar-frost: blur(3px) saturate(140%) brightness(0.5); } }
+:root[data-theme='dark'] { --bar-tint: rgb(104 110 132 / 0.36); --bar-pill: rgb(6 8 20 / 0.42); --bar-frost: blur(3px) saturate(140%) brightness(0.5); }
 /* By night a star seen sharply beside an amount reads as a point or a minus sign: on Budget the stars are soft. (A blur behind every pane did the same, at the cost of dropped frames while scrolling.) */
 :root:has(.clear-glass) .sky > b::before, :root:has(.clear-glass) .sky > b::after { background-image: radial-gradient(circle at 9% 12%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 24% 34%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 38% 9%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 57% 27%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 71% 14%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 88% 38%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 16% 62%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 81% 66%, rgb(255 255 255 / 0.3), transparent 5px); }
 html:root:not(#cg) body .main .clear-glass .card:not(:has(> .liquid-tiles)) { background: var(--pane) !important; border-color: transparent !important; background-origin: border-box !important; box-shadow: var(--pane-edge), var(--pane-fall) !important; }
@@ -26,14 +30,19 @@ html:root:not(#cg) body .clear-glass .ltile::after { content: ''; position: abso
 @media (max-width: 900px) {
   /* the top buttons: the same clear pane, softened a little, because the page's words pass behind them */
   :root:not([data-bars='classic']):not(#cg):not(#cg2):has(.clear-glass) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) calc(30% + 10% * var(--night, 0)), transparent); --lq-border: transparent; --lq-blur: blur(5px) saturate(120%) brightness(calc(1.04 - 0.44 * var(--night, 0))); --lq-rim: var(--pane-edge); --lq-shadow: var(--pane-fall); }
-  html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] { background: none !important; border-color: transparent !important; backdrop-filter: none !important; box-shadow: 0 12px 24px -8px rgb(28 25 48 / calc(0.38 + 0.36 * var(--night, 0))), 0 2px 8px -2px rgb(28 25 48 / calc(0.14 + 0.2 * var(--night, 0))) !important; }
-  html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] .tab-lens { background: none !important; box-shadow: none !important; }
+  /* The bottom bar, after the owner's recording of iOS's own (2026-12-23, "make it like that"): frosted glass with the page soft
+     behind it and a flat tinted pill. `color` of the lens is the pill's; ui/glassBar.ts draws it, the bent rim and the lens it rises into. */
+  html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] { background: var(--bar-tint) !important; border-color: transparent !important; backdrop-filter: var(--bar-frost) !important;
+    box-shadow: 0 8px 24px -8px rgb(28 25 48 / calc(0.24 + 0.3 * var(--night, 0))) !important; transition: transform 360ms var(--tab-ease), opacity 260ms ease, scale 300ms var(--tab-ease); } /* write backdrop-filter once: with the -webkit- one beside it the build keeps only that */
+  html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp][data-lifted] { scale: 1.03; }
+  html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] .tab-lens { top: 4px; bottom: 4px; scale: none; color: var(--bar-pill); background: none !important; box-shadow: none !important; }
   .tabbar:has(> .glass-bar) .tab { position: relative; z-index: 1; }
   .tabbar[data-crisp][data-pictured] .tab { opacity: 0; }
   html:root:not(#cg):not(#cg2) body .tabbar[data-crisp] .tab { scale: none; } /* the lens itself enlarges what is under it */
 }
 /* always out of the bar's flow: its drawing size must never be able to push the bar bigger */
-.glass-bar { display: block; position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); border-radius: inherit; pointer-events: none; animation: glass-in 160ms ease-out; }
+/* 20 px bigger than the bar all round (PAD): the lens stands out over its edge */
+.glass-bar { display: block; position: absolute; inset: -21px; width: calc(100% + 42px); height: calc(100% + 42px); pointer-events: none; animation: glass-in 160ms ease-out; }
 @media (min-width: 901px) { .glass-bar { display: none; } }
 @keyframes strip-in { from { opacity: 0; } }
 @keyframes glass-in { from { opacity: 0; } }

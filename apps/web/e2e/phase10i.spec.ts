@@ -164,11 +164,11 @@ test.describe('the slider under a finger (Phase 33)', () => {
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y! }] });
     const mid = async (name: string) => { const b = (await nav(page).getByRole('link', { name }).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
     const lens = () => page.locator('.tab-lens').evaluate((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; });
-    /** Where the slider's middle is at every frame until `stop`. */
+    /** Where the slider's middle is along the bar at every frame until `steps`, in the bar's own px: the whole bar swells under a finger. */
     const watch = () => page.evaluate(() => {
       const w = window as unknown as { seen: number[]; on: boolean };
       w.seen = []; w.on = true;
-      const f = () => { const r = document.querySelector('.tab-lens')!.getBoundingClientRect(); w.seen.push(r.left + r.width / 2); if (w.on) requestAnimationFrame(f); };
+      const f = () => { const bar = document.querySelector<HTMLElement>('.tabbar')!, b = bar.getBoundingClientRect(), r = document.querySelector('.tab-lens')!.getBoundingClientRect(); w.seen.push((r.left + r.width / 2 - b.left) / (b.width / bar.offsetWidth)); if (w.on) requestAnimationFrame(f); };
       f();
     });
     const steps = () => page.evaluate(() => { const w = window as unknown as { seen: number[]; on: boolean }; w.on = false; return w.seen.slice(1).map((v, i) => v - w.seen[i]!); });

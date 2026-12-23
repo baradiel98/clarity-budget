@@ -57,7 +57,9 @@ test('the same glass on every tab, one drawing that stays; Liquid and Classic ke
   for (const name of ['Transactions', 'Budget', 'Planning', 'Reports', 'Home']) {
     await bar(page).getByRole('link', { name }).click();
     await expect(bar(page).getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
-    expect(await barAlone(page), name).toEqual({ crisp: true, canvas: true, frost: 'none' });
+    const now = await barAlone(page);
+    expect(now, name).toMatchObject({ crisp: true, canvas: true });
+    expect(now.frost, name).toContain('blur(3px)'); // the page stays soft behind the names, as on iOS (owner's recording)
     await expect(page.locator('.glass-bar[data-first]')).toHaveCount(1);
   }
   for (const style of ['Liquid', 'Classic']) {
@@ -193,7 +195,7 @@ test('without WebGL2, and with more contrast, the bar stays the stylesheet’s o
   await other.close();
 });
 
-test('a chosen tab: the bubble sets off at once, without waiting for the page, and the page being left does not jump up', async ({ page }) => {
+test('a chosen tab: the pill sets off at once, without waiting for the page, and the page being left does not jump up', async ({ page }) => {
   await open(page, '/reports');
   await page.evaluate(() => window.scrollTo(0, 300));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
@@ -220,25 +222,60 @@ test('a chosen tab: the bubble sets off at once, without waiting for the page, a
   await expect.poll(apart).toBeLessThan(1);
 });
 
-test('the bubble is a drop: drawn out while it travels, and back to its own shape and the whole name when it has landed', async ({ page }) => {
-  await page.addInitScript(() => {
-    const G = WebGL2RenderingContext.prototype, place = G.getUniformLocation, one = G.uniform1f, names = new WeakMap<object, string>(), sway: number[] = [];
-    (window as unknown as { __sway: number[] }).__sway = sway;
-    G.getUniformLocation = function (p, n) { const l = place.call(this, p, n); if (l) names.set(l, n); return l; };
-    G.uniform1f = function (l, v) { if (l && names.get(l) === 'uSway') sway.push(v); one.call(this, l, v); };
-  });
+/** What the drawing was told at each frame. */
+const listen = (page: Page) => page.addInitScript(() => {
+  const G = WebGL2RenderingContext.prototype, place = G.getUniformLocation, one = G.uniform1f, four = G.uniform4fv, names = new WeakMap<object, string>(), told = { lift: [] as number[], lens: [] as number[][] };
+  (window as unknown as { __told: typeof told }).__told = told;
+  G.getUniformLocation = function (p, n) { const l = place.call(this, p, n); if (l) names.set(l, n); return l; };
+  G.uniform1f = function (l, v) { if (l && names.get(l) === 'uLift') told.lift.push(v); one.call(this, l, v); };
+  G.uniform4fv = function (this: WebGL2RenderingContext, l: WebGLUniformLocation | null, v: Float32List) { if (l && names.get(l) === 'uLens') told.lens.push([...v]); four.call(this, l, v); } as typeof four;
+});
+const told = (page: Page) => page.evaluate(() => (window as unknown as { __told: { lift: number[]; lens: number[][] } }).__told);
+
+test('as in the owner’s recording: a pill at rest; under a finger the bar swells and the pill rises into a lens taller than the bar; let go, it sinks back on the chosen tab', async ({ page }) => {
+  await listen(page);
   await open(page, '/');
-  const sway = () => page.evaluate(() => (window as unknown as { __sway: number[] }).__sway);
-  await expect.poll(async () => (await sway()).at(-1)).toBe(0);
-  await bar(page).locator('a[href="/reports"]').click();
-  await expect.poll(async () => Math.max(...await sway())).toBeGreaterThan(0.3); // to the right
-  await expect.poll(async () => (await sway()).at(-1)).toBe(0);
+  await expect.poll(async () => (await told(page)).lift.at(-1)).toBe(0);
+  const rest = (await bar(page).boundingBox())!, pill = (await told(page)).lens.at(-1)!;
+  expect(pill[3]! * 2).toBeLessThan(rest.height - 6); // inside the bar, with a margin
+  await page.mouse.move(rest.x + pill[0]!, rest.y + rest.height / 2);
+  await page.mouse.down();
+  await expect.poll(async () => (await told(page)).lift.at(-1)!).toBeGreaterThan(0.95);
+  await expect.poll(async () => (await told(page)).lens.at(-1)![3]! * 2).toBeGreaterThan(rest.height + 6); // stands out above and below
+  await expect.poll(async () => (await bar(page).boundingBox())!.width / rest.width).toBeGreaterThan(1.02);
+  await expect(bar(page)).toHaveAttribute('data-pictured', '');
+  const swollen = (await bar(page).boundingBox())!;
+  expect(swollen.x).toBeGreaterThanOrEqual(0);
+  expect(swollen.x + swollen.width).toBeLessThanOrEqual(390);
+  await page.mouse.up();
+  await expect.poll(async () => (await told(page)).lift.at(-1)).toBe(0);
   await expect(bar(page)).not.toHaveAttribute('data-pictured'); // the names are real, sharp text again
-  await bar(page).locator('a[href="/"]').click();
-  await expect.poll(async () => Math.min(...await sway())).toBeLessThan(-0.3); // and to the left
+  await expect(bar(page)).not.toHaveAttribute('data-lifted');
+  // a tap elsewhere: up, over and down again
+  const before = (await told(page)).lift.length;
+  await bar(page).locator('a[href="/reports"]').click();
+  await expect.poll(async () => Math.max(...(await told(page)).lift.slice(before))).toBeGreaterThan(0.6);
+  await expect.poll(async () => (await told(page)).lift.at(-1)).toBe(0);
+  const off = await page.evaluate((x) => { const b = document.querySelector('.tabbar')!.getBoundingClientRect(), t = document.querySelector('.tabbar a[href="/reports"]')!.getBoundingClientRect(); return Math.abs(b.left + x - t.left - t.width / 2); }, (await told(page)).lens.at(-1)![0]!);
+  expect(off).toBeLessThan(1);
 });
 
-test('on black (OLED) the chosen tab still shows: its bubble is lighter than the bar beside it, on every tab', async ({ page }) => {
+test('Reduce Motion: no lens and no swelling, the pill is simply on the chosen tab', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await listen(page);
+  await open(page, '/');
+  const rest = (await bar(page).boundingBox())!;
+  await page.mouse.move(rest.x + 40, rest.y + rest.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(rest.x + 40 + i * 12, rest.y + rest.height / 2);
+  expect((await bar(page).boundingBox())!.width).toBe(rest.width);
+  await page.mouse.up();
+  await expect(page).not.toHaveURL(/\/$/);
+  await page.waitForTimeout(300);
+  expect(Math.max(...(await told(page)).lift)).toBe(0);
+});
+
+test('on black (OLED) the chosen tab still shows: its pill is darker than the bar beside it, on every tab', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await open(page, '/');
   await page.evaluate(() => document.documentElement.setAttribute('data-dark-style', 'oled'));
@@ -253,7 +290,7 @@ test('on black (OLED) the chosen tab still shows: its bubble is lighter than the
         const b = document.querySelector('.tabbar')!.getBoundingClientRect(), l = document.querySelector('.tab-lens')!.getBoundingClientRect(), k = img.width / b.width;
         const light = (x: number) => { const p = at.getImageData(Math.round(x * k), Math.round((b.height / 2 - 6) * k), 3, 3).data; let s = 0; for (let i = 0; i < p.length; i += 4) { const f = (v: number) => (v / 255) ** 2.2; s += 0.2126 * f(p[i]!) + 0.7152 * f(p[i + 1]!) + 0.0722 * f(p[i + 2]!); } return s / 9; };
         const left = l.left - b.left, right = left + l.width, beside = left > 24 ? left - 7 : right + 6;
-        return (light(left > 24 ? left + 11 : right - 12) + 0.05) / (light(beside) + 0.05);
+        return (light(beside) + 0.05) / (light(left > 24 ? left + 11 : right - 12) + 0.05);
       }, shot);
     }, { message: to }).toBeGreaterThan(1.08);
   }
