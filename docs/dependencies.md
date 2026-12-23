@@ -66,3 +66,6 @@ No new dependency. Spanish input for Ask and Capture uses fixed phrase tables in
 
 ## Phase 21 (references refresh)
 No new dependency. Web: CSS only (`refresh.css`) plus lucide icons already installed. Native: `react-native-svg` (already installed) for the gauges and the dashed guide. Phase 21b native motion: React Native's built-in `Animated` only.
+
+## Phase 43 (a budget from a PDF)
+`pdfjs-dist` 6 (Mozilla, Apache-2.0), web only, owner-approved. Used for the words and form fields of a PDF, inside `apps/web/src/features/budgetPdf.worker.ts`: no drawing, no network, no scripts from the file. It is its own file (about 1.8 MB before compression), fetched when someone chooses a PDF and never part of the main bundle or the offline cache. Its licence is served at `/licenses/pdfjs-dist.txt`. `@napi-rs/canvas` comes along as its optional dependency for Node; nothing in the site uses it.

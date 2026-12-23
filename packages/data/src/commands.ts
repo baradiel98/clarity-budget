@@ -2,7 +2,7 @@ import { LOOK_IDS } from './look';
 import {
   addDays, defaultCategories, diffDays, formatCents, formatShortDate, localISODate, MATCH_AMOUNT_NOTE, MATCH_PARTIAL_RETURN_LABEL, MATCH_PARTIAL_RETURN_NOTE, RETURN_ROW_TEXT, MATCH_RETURN_LABEL, MATCH_RETURN_NOTE, MATCH_FEE_LABEL, MATCH_FEE_NOTE, MATCH_NOT_FEE, MATCH_PENDING_NOTE, MATCH_POSTED_NOTE, MATCH_TRANSFER_NOTE, STATEMENT_RETURN_ROW_TEXT, FEE_BLOCKED_BY_RETURNS, type Account, type AccountType, type Cents, type Category, type ID, type ISODate, type ImportBatch,
   type MappingProfile, type OccurrenceException, type Provenance, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type Settings,
-  type Split, type Transaction, type TxKind, type TxStatus, type WeekendRule, type WorkspaceData, tr, getLocale } from '@clarity/shared';
+  type Split, type Transaction, type TxKind, type TxStatus, type WeekendRule, type WorkspaceData, tr, getLocale, localizedCategory } from '@clarity/shared';
 import { accountBalance, balanceAsOfDate, expandOccurrences, inclusionProblem, occurrenceEligible, occurrenceEvidence, occurrenceLinkProblem, paymentReturnStatus, suggestOccurrenceLink, type OccurrenceSuggestion, pendingMatches, pendingPartialMatches, postedBalance, validateTransaction, validateTransferPair, type InclusionProblem, type Occurrence, type ValidationIssue } from '@clarity/engine';
 import { candidateLabel, feeOfLeg, findExactDuplicate, findMatchCandidates, findReturnCandidates, returnedBlocksFee, sameSnapshot, snapshotOf, statementReturnOptions, type CandidateSnapshot, type ImportCandidate, type ImportSettings, type MatchCandidate, type ReconciliationPreview, type StatementReturnOption } from '@clarity/import';
 import { applyOps as applyLocal, type Op } from './ops';
@@ -1024,6 +1024,33 @@ export function updateCategory(ctx: Ctx, id: ID, patch: Partial<Pick<Category, '
     if (c.kind !== 'expense') fail(tr('Only spending categories can have a budget.', 'Solo las categorías de gasto pueden tener presupuesto.'), 'budget');
   }
   return [{ t: 'put', table: 'categories', value: { ...c, ...patch, updatedAt: ctx.now } }];
+}
+
+/**
+ * Phase 43: the budgets a person approved from a PDF, saved together (one Undo). Lines for the same category are added up;
+ * a new category is made once for each name, and a name that already exists means that category. Replaces those
+ * categories' budgets and touches no others.
+ */
+export function applyBudgetPlan(ctx: Ctx, lines: readonly { target: { categoryId: ID } | { newName: string }; cents: Cents }[]): Op[] {
+  if (lines.length === 0) fail(tr('Choose at least one line.', 'Elige al menos una línea.'), 'budget');
+  const sums = new Map<string, { target: { categoryId: ID } | { newName: string }; cents: Cents }>();
+  for (const l of lines) {
+    if (!Number.isSafeInteger(l.cents) || l.cents < 0) fail(tr('Enter a budget of zero or more.', 'Ingresa un presupuesto de cero o más.'), 'budget');
+    let target = l.target;
+    if ('newName' in target) {
+      const name = target.newName.trim().toLowerCase();
+      const same = ctx.data.categories.find((c) => !c.archived && c.kind === 'expense' && (c.name.toLowerCase() === name || localizedCategory(c).name.toLowerCase() === name));
+      if (same) target = { categoryId: same.id };
+    }
+    const key = 'newName' in target ? `new:${target.newName.trim().toLowerCase()}` : target.categoryId;
+    const before = sums.get(key);
+    sums.set(key, { target: before?.target ?? target, cents: (before?.cents ?? 0) + l.cents });
+  }
+  return [...sums.values()].flatMap(({ target, cents }): Op[] => {
+    if (!('newName' in target)) return updateCategory(ctx, target.categoryId, { budgetCents: cents });
+    const { category } = createCategory(ctx, { name: target.newName, kind: 'expense' });
+    return [{ t: 'put', table: 'categories', value: { ...category, budgetCents: cents } }];
+  });
 }
 
 // ───────────────────────── import ─────────────────────────

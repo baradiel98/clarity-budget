@@ -1,0 +1,28 @@
+/* ───────── Phase 43: a budget from a PDF ───────── */
+.pdf-back { margin-bottom: 14px; }
+.budget-pdf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--c-border); }
+.pdf-review .card-title { margin: 0; outline: none; } .pdf-review .card > .t-callout { margin: 4px 0 0; }
+.pdf-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 4px; overflow-wrap: anywhere; }
+.pdf-note { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; margin: 12px 0 0; font-size: var(--fs-md); line-height: var(--lh-md); } .pdf-note svg { margin-top: 3px; }
+.pdf-note.good svg { color: var(--c-positive); } .pdf-note.warn svg { color: var(--c-warning); }
+.pdf-column { max-width: 320px; margin: 16px 0 0; }
+.pdf-lines, .pdf-plan { list-style: none; margin: 8px 0 0; padding: 0; }
+.pdf-line { display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(200px, 260px); gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--c-border); }
+.pdf-lines > :first-child, .pdf-plan > :first-child { border-top: 0; }
+.pdf-line.plain { grid-template-columns: minmax(0, 1fr) auto; }
+.pdf-pick { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; align-content: center; cursor: pointer; }
+.pdf-pick input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--c-accent); cursor: pointer; }
+.pdf-name { display: grid; min-width: 0; overflow-wrap: anywhere; } .pdf-name strong { font-weight: 600; }
+.pdf-line small, .pdf-plan small { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+.pdf-cat { display: grid; gap: 4px; min-width: 0; } .pdf-cat .select { width: 100%; }
+.pdf-line.off .pdf-name strong { font-weight: 500; color: var(--c-text-secondary); }
+.pdf-plan > li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--c-border); }
+.pdf-sum { font-size: var(--fs-md); }
+.pdf-review section > .btn { margin-top: 16px; }
+@media (max-width: 760px) {
+  .pdf-line:not(.plain) { grid-template-columns: minmax(0, 1fr) 128px; gap: 8px 12px; align-items: center; } /* the name and its amount, then the category in full */
+  .pdf-cat { grid-column: 1 / -1; }
+  .pdf-review section > .btn { width: 100%; }
+}
+@media (max-width: 360px) { .pdf-line:not(.plain) { grid-template-columns: minmax(0, 1fr) 112px; gap: 8px; } .pdf-pick { gap: 8px; }
+}

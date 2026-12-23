@@ -100,6 +100,8 @@ export default defineConfig(({ command }) => {
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
+        // Phase 43: the PDF reader (over 1 MB) is fetched when someone uses it, not with every new version
+        globIgnores: ['**/budgetPdf.worker-*.js'],
         navigateFallback: '/index.html',
         // Never cache anything that is not a same-origin app asset.
         runtimeCaching: [],

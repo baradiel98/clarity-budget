@@ -6,3 +6,4 @@ export * from './categorize';
 export * from './pipeline';
 export * from './matching';
 export * from './statementReturns';
+export * from './budgetPdf';

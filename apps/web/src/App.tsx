@@ -24,6 +24,7 @@ import { AddTransactionDialog } from './features/AddTransaction';
 import { QuickAddDialog } from './features/QuickAdd';
 import { AffordDialog } from './features/Afford';
 import { Budget } from './features/Budget';
+import { BUDGET_PDF_TITLE, BudgetFromPdf } from './features/BudgetFromPdf';
 import { CapturePage } from './features/Capture';
 import { Home } from './features/Home';
 import { ImportPage } from './features/Import';
@@ -148,6 +149,7 @@ function screenTitle(path: string, today: string): string {
   switch (path) {
     case '/transactions': return TERMS.tabs.transactions;
     case '/budget': return DESTINATIONS.budget.title;
+    case '/budget/pdf': return BUDGET_PDF_TITLE();
     case '/planning': return TERMS.tabs.planning;
     case '/reports': return DESTINATIONS.reports.title;
     case '/transactions/review': return TO_REVIEW_UI.title;
@@ -222,6 +224,7 @@ function Shell() {
   if (path === '/transactions') page = <Transactions key={search} />;
   else if (path === '/transactions/review') page = <ToReview />;
   else if (path === '/budget') page = <Budget />;
+  else if (path === '/budget/pdf') page = <BudgetFromPdf />;
   else if (path === '/capture') page = <CapturePage />;
   else if (path === '/planning') page = <Planning />;
   else if (path === '/balance') page = <BalanceDay />;

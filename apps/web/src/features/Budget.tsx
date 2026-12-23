@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, PieChart } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, FileUp, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
@@ -112,6 +112,7 @@ export function Budget() {
               <div className="liquid-tiles">{budgeted.map(tile)}</div>
             </>
           )}
+          <div className="budget-pdf"><span className="t-callout">{tr('Have a budget in a PDF?', '¿Tienes un presupuesto en PDF?')}</span><button className="btn btn-secondary btn-sm" onClick={() => navigate('/budget/pdf')} data-testid="budget-pdf"><FileUp size={15} aria-hidden /> {tr('Start from a PDF', 'Empezar desde un PDF')}</button></div>
         </section>
 
         <section className="card" aria-labelledby="h-unbudgeted">

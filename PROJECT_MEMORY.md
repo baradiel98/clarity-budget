@@ -2363,7 +2363,17 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 42 (2026-12-23): one version of everything (web + phone, local, not pushed)
+## Phase 43 (2026-12-23): a budget from a PDF (web only, owner-approved, local, not pushed)
+- **Confirmed decision (owner):** build the PDF budget reader and add PDF.js. Budget → **Start from a PDF** → `/budget/pdf`. Every line is shown with a suggested category and monthly amount; only ticked lines are saved, together, with one Undo.
+- **Rules, not AI. On the device:** `budgetPdf.worker.ts` holds both halves of `pdfjs-dist` (legacy build, for older browsers) and gets bytes only. It is loaded for the first file, and is left out of the offline cache (`globIgnores`), so it needs a connection the first time.
+- **Where things are:** reading `packages/import/src/budgetPdf.ts` (words with positions in, lines and columns out; no PDF.js there); matching `packages/capture/src/budgetMatch.ts`; saving `applyBudgetPlan` in `packages/data/src/commands.ts`.
+- **Rules worth keeping:** a column named budget/planned comes before actual; of twelve months, this month's. Weekly/yearly amounts become monthly. Income, savings and card payments are left out with the reason. A category the person does not have is never guessed. The PDF's own total is compared, and a difference is said.
+- **Mistake not to repeat:** "the nearest heading" put amounts under the wrong month, because spreadsheets align words left and numbers right. Order when every column is filled; else the heading above; else the one before it.
+- PDF.js posts its own messages on the worker's channel; the client ignores what is not `ready`/`ok`.
+- **Does not do (known):** scans and photos (no text), password-protected files, bank *statements* in PDF (Import still says so), due dates into Planning, converting currencies. Not in the phone app.
+- Never tested with a real person's PDF, only made-up ones. Ask for a made-up copy, never for the real file.
+
+## Phase 42 (2026-12-23): one version of everything (web + phone, live since `062ef7f`)
 - **[Owner]** "Yes, combine it with the 7 older commits", after being told: keep the new Settings, the own tab icons and the tappable ring, drop the rejected glass. The new bottom bar "feels right".
 - **[Implementation]** Built from the live version plus Phase 41, with only those three taken over. `phase-1` keeps the seven older commits in its history; their glass is not in the files any more.
 - **[Superseded, removed]** Phases 36, 38 (its glass) and 39: `glass.css`, `liquid.css`, `ui/Glass.tsx`, `ui/lensGlass.ts`, the pebble buttons, grooves and switches, and the Liquid Glass kit with Tailwind CSS, its packages, demo page and skill files. Nothing in the app used the kit any more. It can be brought back from commit `d8ae170`.
@@ -2372,7 +2382,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed, live too]** In Spanish on a computer the plus of the sidebar's main button was squeezed to nothing (`.sidebar-add svg`).
 - **[Fixed, live too]** "Fix the problem": a main button that is switched off was dark on dark, and the second kind was faded to 45 %. Both are now flat grey, unlike any button that works, with words at 4.5:1 or more in all six colours (`daybreak.css`, measured in `phase37-settings.spec.ts`).
 
-## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, local, not pushed)
+## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, live since `062ef7f`)
 - **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
 - **[Implementation]** Glass shows by what it does to the picture behind it: at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.
 - **[Rule]** The strips stay at 7 px or less and an empty tile has none: they must never read as money spent. The liquid's top stands exactly at the share spent; tests measure it from the tile's bottom edge.
