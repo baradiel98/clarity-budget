@@ -1,0 +1,22 @@
+/* Tailwind CSS v4, for the Liquid Glass kit (src/components/liquid-glass) and nothing else.
+   - No preflight: its reset would restyle every screen Clarity already has. The kit's own controls get the part they
+     count on, below.
+   - Utilities only from the kit and the page that shows it, so no class name of Clarity's own turns into a utility. */
+@layer theme, base, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../components/liquid-glass';
+@source '../glass-demo';
+
+/* dark: follows Clarity's Appearance setting, and the device where it is System */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) { @slot; }
+  @media (prefers-color-scheme: dark) { &:where(html:not([data-theme='light']), html:not([data-theme='light']) *) { @slot; } }
+}
+
+/* Preflight's rules for a button and what is in it, for the kit's controls only */
+@layer base {
+  :where([data-glass-host], [data-glass-host] *) { box-sizing: border-box; border: 0 solid; }
+  :where(button[data-glass-host], [data-glass-host] button) { margin: 0; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; background: transparent; border-radius: 0; }
+  :where([data-glass-host] svg) { display: block; flex-shrink: 0; }
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false
+  },
+  "include": [
+    "src/components/liquid-glass",
+    "src/glass-demo"
+  ],
+  "exclude": []
+}
