@@ -29,6 +29,9 @@ html:root body .main { --c-surface-muted: var(--glass-well); }
 html:root body .main table.data th:not(.whatif-after) { background: transparent; }
 html:root body .main .statement.plain { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 4px !important; }
 html:root body .btn-primary:not(.btn-link, :disabled), html:root body .appbar-add { background: var(--cta) !important; color: var(--cta-text) !important; }
+/* switched off: flat and grey, sunk into the pane, with words that can still be read (4.5:1). The main button's grey was
+   see-through over its own accent colour, so it was dark on dark; the second one was faded to 45 %. */
+html:root body .btn:is(.btn-primary, .btn-secondary):disabled:not(.btn-link) { background: light-dark(rgb(28 25 48 / 0.09), rgb(6 8 20 / 0.34)) !important; border-color: transparent !important; color: var(--c-text-secondary) !important; box-shadow: none !important; opacity: 1; }
 html:root body .main .btn:not(.btn-link, .btn-sm, .icon-btn) { border-radius: 26px !important; }
 html:root body .main .btn-sm:not(.btn-link) { border-radius: 18px !important; }
 html:root body .main :is(.btn-secondary, .btn-glass, .icon-btn, .month-pick) { background: var(--glass-well) !important; border-color: var(--glass-line) !important; }

@@ -185,3 +185,40 @@ test('a section slides in without making the page wider than the phone, at any m
   });
   expect(seen).toEqual({ most: 320, slid: true });
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`${scheme}: buttons that are switched off look flat, and their words keep 4.5:1 in all six colours (measured on the screen)`, async ({ page }) => {
+    await sample(page, 390, scheme);
+    await go(page, '/settings#preferences');
+    const looks = await page.locator('.looks button').allInnerTexts();
+    expect(looks).toHaveLength(6);
+    for (const [i, look] of looks.entries()) {
+      await go(page, '/settings#preferences');
+      await page.locator('.looks button').nth(i).click();
+      await go(page, '/settings#backup');
+      const works = await page.getByRole('button', { name: 'Export CSV' }).evaluate((e) => getComputedStyle(e).backgroundColor);
+      for (const name of ['Download backup', 'Restore']) {
+        const button = page.getByRole('button', { name, exact: true });
+        await expect(button).toBeDisabled();
+        const style = await button.evaluate((e) => { const c = getComputedStyle(e); return { color: c.color, fill: c.backgroundColor, image: c.backgroundImage, shadow: c.boxShadow, opacity: c.opacity }; });
+        expect(style).toMatchObject({ image: 'none', shadow: 'none', opacity: '1' });
+        expect(style.fill).not.toBe(works); // not mistaken for one that works
+        await button.evaluate((e) => e.style.setProperty('color', 'transparent', 'important'));
+        const shot = (await button.screenshot()).toString('base64');
+        await button.evaluate((e) => e.style.removeProperty('color'));
+        const lowest = await page.evaluate(async ([png, color]) => {
+          const im = new Image(); im.src = `data:image/png;base64,${png}`; await im.decode();
+          const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+          const x = c.getContext('2d')!; x.drawImage(im, 0, 0);
+          const d = x.getImageData(16, 8, im.width - 32, im.height - 16).data;
+          const lum = (v: number[]) => { const [r, g, b] = v.map((n) => { const y = n / 255; return y <= 0.04045 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+          const t = lum(color!.match(/[\d.]+/g)!.slice(0, 3).map(Number));
+          let low = 99;
+          for (let k = 0; k < d.length; k += 4) { const b = lum([d[k]!, d[k + 1]!, d[k + 2]!]); low = Math.min(low, (Math.max(b, t) + 0.05) / (Math.min(b, t) + 0.05)); }
+          return low;
+        }, [shot, style.color] as const);
+        expect(lowest, `${look}: ${name}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+}

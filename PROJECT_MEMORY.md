@@ -2370,7 +2370,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Owner]** Tab icons: "the non filled". **[Implementation]** Five icons of our own in `packages/design-system/src/navIcons.ts`, for both apps through `NavIcon`: a house whose doorway is the rising sun, money out and in, a tile with its liquid, sunrise, three months.
 - **[Lesson]** Tests that press something in Settings open its section first (`section()` and `SETTINGS` in `e2e/helpers.ts`).
 - **[Fixed, live too]** In Spanish on a computer the plus of the sidebar's main button was squeezed to nothing (`.sidebar-add svg`).
-- **[Open]** On the live site too: a main button that is switched off (Download backup in the sample data) is dark on dark. Not changed without the owner's word.
+- **[Fixed, live too]** "Fix the problem": a main button that is switched off was dark on dark, and the second kind was faded to 45 %. Both are now flat grey, unlike any button that works, with words at 4.5:1 or more in all six colours (`daybreak.css`, measured in `phase37-settings.spec.ts`).
 
 ## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, local, not pushed)
 - **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
