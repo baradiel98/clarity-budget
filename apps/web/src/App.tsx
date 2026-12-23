@@ -330,7 +330,7 @@ function Shell() {
         glass={liquid}
         clear={clear}
         tabs={NAV.slice(0, 5).map((n) => ({ to: n.to, node: tab(n) }))}
-        onPick={navigate}
+        onPick={(to) => navigate(to, { soft: true })}
       />
 
       {/* Phase 30: a plain Add opens Quick add; anything prefilled, and an empty workspace, the full form */}

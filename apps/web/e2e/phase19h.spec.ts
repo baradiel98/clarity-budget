@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withoutWebGL2 } from './helpers';
 
 /**
  * Phase 19h (owner: "use the same liquid glass you used for the bottom bar on the whole app where buttons or pills are
@@ -42,6 +43,7 @@ const read = (page: Page) => page.evaluate(() => {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`${scheme}: Reports' Period control is the bar's glass in Clear and in Liquid; Classic keeps the solid track`, async ({ page }) => {
+    await withoutWebGL2(page); // Phase 41: with WebGL2 the Clear bar is drawn and has no CSS material to compare with (clear-glass.spec.ts)
     await sample(page, scheme);
     for (const style of ['Clear', 'Liquid'] as const) {
       await choose(page, style);

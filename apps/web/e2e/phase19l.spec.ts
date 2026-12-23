@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { FROST, LENS, tabLabelWorstContrast } from './helpers';
+import { FROST, LENS, tabLabelWorstContrast, withoutWebGL2 } from './helpers';
 
 /**
  * Phase 19l (owner: "in OLED you cannot see which one is chosen when you use Clear liquid glass"). On OLED the older
@@ -27,6 +27,7 @@ async function pick(page: Page, group: 'Bar style' | 'Dark style', label: string
 const lens = '.tabbar .tab-lens';
 
 test('OLED + Clear: the frost and the accent’s pill (Phase 27), so the chosen tab shows on black; Liquid unchanged', async ({ page }) => {
+  await withoutWebGL2(page); // Phase 41: the drawn Clear bar on black is checked by its pixels in clear-glass.spec.ts
   await sample(page);
   await pick(page, 'Bar style', 'Clear');
   // Dim first

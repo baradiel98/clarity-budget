@@ -2355,6 +2355,11 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Implementation]** Behind the bar on other screens: every glass panel (`PANES`, the same list as daybreak.css) and the plain colours on them (`SHAPES`: icons' discs, charts' bars, dark buttons). A new kind of coloured shape has to be added to `SHAPES`, or it vanishes under the bar.
 - **[Verification]** After WebKitGTK checks, end `MiniBrowser`: one left open took two of four cores and made a test of Home time out.
 - **[Lesson]** `data.test.ts` "storage holds only ciphertext" failed once because the clock contained 4321, the sample amount. Nothing readable was stored; the test now leaves times out.
+- **[Owner]** "Its still a bit laggy … can the chosen bubble look more natural and liquid?" (2026-12-23). Local, waiting for the owner's look on a phone.
+- **[Mistake, fixed]** The rest of the lag was not the drawing: the bubble stood still until the whole next page was built. Now `TabBar` marks the tab as `picked` at once, and the page is built behind it (`navigate(to, { soft: true })`, a React transition; it goes to the top together with its page). On a processor slowed 4 times the bubble sets off after 34 to 77 ms (was 146 to 289).
+- **[Rule]** A finger on the bar never renders React at each move: `put()` writes the slider's place directly and tells the drawing (`GlassBar.aim`). The bar's own glass is kept as a picture (`BAR_FRAGMENT`) and drawn again only when something behind it moves.
+- **[Implementation]** The bubble is a drop: two circles with a tight, bellied skin, moved by springs (`swim()`), drawn out behind while it travels, with a small wobble when it lands. Under a finger it is exactly at the finger. Its light is wide and soft in the glass's own colour: no white line, no gloss, hardly any rainbow. Reduce Motion: it is there at once, no stretch.
+- **[Rule]** The tests of the Clear bar's CSS material (19f, 19g, 19h, 19l) run without WebGL2, where that material is the fallback; the drawn bar is checked by its pixels in `clear-glass.spec.ts`, black (OLED) included.
 - **[Rejected by the owner]** The white-lined glass of Phase 40, below.
 
 ## Phase 40 (2026-12-23): clear glass on the Budget screen (web, local, **rejected by the owner**)

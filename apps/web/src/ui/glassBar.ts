@@ -63,13 +63,12 @@ in vec2 a; uniform vec2 uSize; out vec2 v;
 void main() { v = vec2(a.x, 1. - a.y) * uSize; gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
 
 // Everything is in CSS px from the bar's top left corner.
-const FRAGMENT = `#version 300 es
+/* The bar's own glass. It does not depend on the bubble, so it is drawn only when the page behind it is, and kept. */
+const BAR_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
-uniform vec2 uSize; uniform float uNight, uPx, uMove, uInk;
-uniform vec4 uLens, uName; uniform sampler2D uPage, uNames;
+uniform vec2 uSize; uniform float uNight; uniform sampler2D uPage;
 const float REACH = ${REACH}.;
-
 vec3 behind(vec2 p) { return texture(uPage, (p + REACH) / (uSize + 2. * REACH)).rgb; }
 float box(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 vec2 slope(vec2 p, vec2 half_, float r) {
@@ -97,40 +96,79 @@ vec3 bar(vec2 p) {
   c = rich(c, mix(1.25, 1.1, uNight)); c = mix(c, vec3(1.), .14 * (1. - uNight)) * mix(1., .82, uNight);
   return edge(readable(c, .32, .17), n, d, mix(.6, .45, uNight));
 }
-vec4 names(vec2 p) { return texture(uNames, p / uSize) * uInk * step(0., p.x) * step(p.x, uSize.x); }
+void main() { o = vec4(bar(vec2(v.x, uSize.y - v.y)), 1.); }`;
 
+/* The bubble: a drop of water on the bar. uDrop is its middle and half its width and height; uSway how far it is stretched, to
+   the right (+) or the left (-): the end in front stays round and full, the end behind draws out thinner. */
+const FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 v; out vec4 o;
+uniform vec2 uSize; uniform float uNight, uPx, uMove, uInk, uSway;
+uniform vec4 uDrop, uName; uniform vec3 uTab[5]; uniform sampler2D uGlass, uNames;
+vec3 bar(vec2 p) { return texture(uGlass, p / uSize).rgb; }
+float box(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+// Tab names keep their contrast: by day the glass is never darker, by night never lighter, than they need. It eases into
+// that limit, so edges stay visible inside it.
+vec3 readable(vec3 c, float day, float night) {
+  vec3 l = pow(max(c, 0.), vec3(2.2)); float y = dot(l, vec3(.2126, .7152, .0722));
+  if (uNight < .5) { float to = day + log(1. + exp((y - day) * 16.)) / 16.; l = mix(l, vec3(1.), clamp((to - y) / max(1. - y, .001), 0., 1.)); }
+  else l *= night * (1. - exp(-y / night)) / max(y, .001);
+  return pow(l, vec3(1. / 2.2));
+}
+vec3 rich(vec3 c, float s) { return clamp(mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, s), 0., 1.); }
+// the names as they were painted, each moved to where its tab is now
+vec4 names(vec2 p) {
+  for (int i = 0; i < 5; i++) { float x = p.x - uTab[i].x; if (abs(x) < uTab[i].z) return texture(uNames, vec2(uTab[i].y + x, p.y) / uSize) * uInk; }
+  return vec4(0.);
+}
+// Two circles, a full one in front and a smaller one behind, with a skin drawn tight around both and bellied out a little, as
+// surface tension does: no part of it is a straight line.
+float drop(vec2 p) {
+  float s = abs(uSway), R = uDrop.w * (1. - .05 * s), wide = uDrop.z * (1. + .2 * s), h = max(2. * (wide - R), 1.), r = max(R * (1. - .36 * s), R - .8 * h);
+  p.x *= uSway < 0. ? -1. : 1.;
+  float across = p.x / wide; p.x = wide - R - p.x - .1 * s * wide; p.y = abs(p.y); // from the front circle's middle, backwards
+  float b = (R - r) / h, a = sqrt(1. - b * b), k = dot(p, vec2(a, -b)), d;
+  if (k < 0.) d = length(p) - R; else if (k > a * h) d = length(p - vec2(h, 0.)) - r; else d = dot(p, vec2(b, a)) - R;
+  return d - 1.8 * (max(0., 1. - across * across) - .45);
+}
 void main() {
   float cover = 1. - smoothstep(-uPx, uPx, box(v - uSize * .5, uSize * .5, uSize.y * .5));
   if (cover <= 0.) { o = vec4(0.); return; }
-  vec2 q = v - uLens.xy; float r = min(uLens.w, uLens.z), d = uLens.z > 0. ? box(q, uLens.zw, r) : 1e3;
+  vec2 q = v - uDrop.xy; float r = uDrop.w, d = r > 0. ? drop(q) : 1e3;
   vec4 word = names(v);
   vec3 outside = bar(v);
-  float fall = 1. - smoothstep(-6., 18., box(q - vec2(1., 7.), uLens.zw - 3., r));
-  if (uLens.z > 0.) outside *= 1. - fall * fall * mix(.2, .5, uNight);
+  if (r > 0. && d < 40.) {
+    float fall = 1. - smoothstep(-8., 15., drop(q - vec2(1., 6.)));
+    outside *= 1. - fall * fall * mix(.2, .5, uNight);
+  }
   outside = outside * (1. - word.a) + word.rgb;
   vec3 c = outside;
   if (d < uPx) {
-    vec2 n = slope(q, uLens.zw, r);
-    float t = clamp(1. + d / (r * .72), 0., 1.), reach = pow(clamp(1. + d / (r * .95), 0., 1.), 1.8);
-    // at rest only the rim bends; on the move the bend reaches in and takes the icon with it, and the light splits (sideways mostly: the bar is low, and
-    // a strong pull upwards smears the icon)
-    float k = mix(pow(t, 2.6) * 1.75, reach * .8, uMove) * 26., split = .05 + .15 * uMove;
-    vec2 from = uLens.xy + q / 1.06;
+    vec2 n = vec2(drop(q + vec2(.75, 0.)) - drop(q - vec2(.75, 0.)), drop(q + vec2(0., .75)) - drop(q - vec2(0., .75)));
+    n /= max(length(n), .001);
+    float t = clamp(1. + d / (r * .8), 0., 1.), reach = pow(clamp(1. + d / (r * .95), 0., 1.), 1.8);
+    // at rest the bend grows from the middle out, as a drop's surface does; on the move it takes the icon with it, and the light
+    // splits a little (sideways mostly: the bar is low, and a strong pull upwards smears the icon)
+    float k = mix(pow(t, 2.3) * 1.75, reach * .8, uMove) * 26., split = .03 + .04 * uMove; // water hardly splits light
+    vec2 from = uDrop.xy + q / 1.06;
     vec3 light = vec3(0.), ink = vec3(0.), hold = vec3(0.), sum = vec3(0.);
     for (int s = 0; s < 7; s++) {
       float f = float(s) / 6.; vec3 w = max(vec3(0.), 1. - abs(vec3(f) - vec3(.14, .5, .86)) * 2.7);
       float by = 1. + split * (f - .5) * 2.;
-      vec4 m = names(uLens.xy + q / mix(1., 1.06, uMove) - n * vec2(1., .22) * k * mix(.05, 1., uMove) * by);
-      light += w * bar(from - n * k * by); ink += w * m.rgb; hold += w * m.a; sum += w;
+      light += w * bar(from - n * k * by); sum += w;
+      if (uInk > 0.) { vec4 m = names(uDrop.xy + q / mix(1., 1.06, uMove) - n * vec2(1., .16) * k * mix(.05, .5, uMove) * by); ink += w * m.rgb; hold += w * m.a; }
     }
     light /= sum; ink /= sum; hold /= sum;
     light = readable(light * mix(1.02, 1.2, uNight), .34, .16);
-    light = mix(light, vec3(1.), mix(.24, .07, uNight));
+    light = mix(light, vec3(1.), mix(.26, .08, uNight) * (1. - .45 * t * t));
+    // Light goes in at the top left, where the drop is a little darker, and gathers inside the lower right. Wide and soft, in the
+    // glass's own colour: no line around it, no gloss (owner).
+    float lit = dot(n, vec2(-.42, -.91)), line = mix(1., smoothstep(0., 4., box(v - uName.xy, uName.zw, 1.)), uNight);
+    float shade = exp(d / 9.) * smoothstep(-.35, 1., lit), pool = exp(-pow((d + 5.) / 6.5, 2.)) * smoothstep(-.1, 1., -lit), skin = exp(-pow((d + .5) / 1.1, 2.));
+    light *= 1. - mix(.1, .22, uNight) * shade - mix(.05, .08, uNight) * skin;
+    light = mix(light, clamp(rich(light, 1.2) * mix(1.12, 1.5, uNight) + .07, 0., 1.), pool * mix(.85, .6, uNight) * line);
     light = light * (1. - hold) + ink;
-    // by night the bright line goes out where it would cross the current name (long names on small phones)
-    float line = mix(1., smoothstep(0., 3., box(v - uName.xy, uName.zw, 1.)), uNight);
-    light = edge(light, n, d, mix(1.1, .9, uNight) * line);
-    c = mix(light, outside * .94, smoothstep(-uPx, uPx, d));
+    c = mix(light, outside * .97, smoothstep(-uPx, uPx, d));
   }
   o = vec4(clamp(c, 0., 1.) * cover, cover);
 }`;
@@ -188,10 +226,17 @@ const rgb = (css: string) => rgba(css).slice(0, 3);
 interface Look { read: number; pane: boolean; skip: boolean; round: number; top: number[]; bottom: number[]; liquid: HTMLElement | null; deep: number[]; foam: number[]; waves: SVGElement[] }
 
 /** Draws the bar's glass into `canvas`, which lies under the tabs of `bar`. `lost` is called if the browser takes the drawing away. */
-export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost: () => void): () => void {
+export interface GlassBar {
+  /** Where the bubble belongs, in px from the bar's inner left side: its left side and its width. `held`: it is under a finger, and is there at once. */
+  aim(place: { x: number; w: number } | null, held: boolean): void;
+  /** A finger is on the bar: the bubble swells a little. */
+  press(down: boolean): void;
+  stop(): void;
+}
+export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost: () => void): GlassBar {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
-  const glass = gl && build(gl, VERTEX, FRAGMENT), scene = gl && build(gl, SCENE_VERTEX, SCENE_FRAGMENT), names = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  if (!gl || !glass || !scene || !names) { lost(); return () => {}; }
+  const glass = gl && build(gl, VERTEX, FRAGMENT), own = gl && build(gl, VERTEX, BAR_FRAGMENT), scene = gl && build(gl, SCENE_VERTEX, SCENE_FRAGMENT), names = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!gl || !glass || !own || !scene || !names) { lost(); return { aim() {}, press() {}, stop() {} }; }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
@@ -202,22 +247,28 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     const at = new Map<string, WebGLUniformLocation | null>();
     return (name: string) => { if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name)); return at.get(name) ?? null; };
   };
-  const u = places(glass), su = places(scene);
+  const u = places(glass), bu = places(own), su = places(scene);
   gl.useProgram(glass);
-  const [behind] = ['uPage', 'uNames'].map((name, i) => {
+  const [behind, , kept] = ['uPage', 'uNames', 'uGlass'].map((name, i) => {
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     for (const [k, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, value);
-    gl.uniform1i(u(name), i);
+    if (i) gl.uniform1i(u(name), i);
     return texture;
   });
-  const board = gl.createFramebuffer();
+  gl.useProgram(own);
+  gl.uniform1i(bu('uPage'), 0);
+  const board = gl.createFramebuffer(), shelf = gl.createFramebuffer();
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const pictures = new Map<string, HTMLImageElement>();
   let until = 0, raf = 0, timer = 0, last = 0, gone = false, scrolled = 0;
-  let lensX: number | null = null, pace = 0, inked = '';
+  let pace = 0, inked = '', keptW = 0, keptH = 0;
+  // the bubble: where it belongs, where it is and how fast it goes; how far it is stretched (`sway`) and swollen (`swell`)
+  let goal: { x: number; w: number } | null = null, held = false, pressed = false, at: { x: number; w: number } | null = null, speed = 0;
+  const sway = { is: 0, by: 0 }, swell = { is: 0, by: 0 };
+  let painted: { mid: number; half: number }[] = [], faces: { read: number; of: { svg: SVGElement | null; tint: string; label: HTMLElement | null; css: CSSStyleDeclaration | null; text: string }[] } = { read: -1e9, of: [] };
   let shapes: HTMLElement[] = [], listed = -1e9, laid = -1e9, sceneW = 0, sceneH = 0;
   let tokens = { read: -1e9, night: false, sky: [] as number[], strength: 0 };
   let looks = new WeakMap<HTMLElement, Look>();
@@ -286,8 +337,20 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     gl.disable(gl.BLEND);
+    // the bar's glass over it, kept for as long as nothing behind it moves
+    gl.useProgram(own);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shelf);
+    if (keptW !== canvas.width || keptH !== canvas.height) {
+      keptW = canvas.width; keptH = canvas.height;
+      gl.activeTexture(gl.TEXTURE2);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, keptW, keptH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, kept!, 0);
+    }
+    gl.viewport(0, 0, keptW, keptH);
+    gl.uniform2f(bu('uSize'), box.width, box.height);
+    gl.uniform1f(bu('uNight'), tokens.night ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(glass);
   };
 
@@ -305,56 +368,82 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     }
     return img;
   };
-  /** The tabs' icons and names, for the lens to bend while it moves: painted and handed over only when they are not as they were. False until every icon is ready. */
-  const layNames = (box: DOMRect, scale: number, W: number, H: number): boolean => {
-    const tabs = [...bar.querySelectorAll<HTMLElement>('.tab')].map((tab) => {
-      const svg = tab.querySelector('svg'), label = tab.querySelector<HTMLElement>('.tab-label'), css = label && getComputedStyle(label), range = document.createRange();
-      if (label) range.selectNodeContents(label);
-      return { svg, tint: svg ? getComputedStyle(svg).color : '', i: svg?.getBoundingClientRect(), css, text: label?.textContent ?? '', t: label ? range.getBoundingClientRect() : undefined };
-    });
-    const near = (n = 0) => Math.round(n * 2), key = tabs.map((t) => [t.tint, t.css?.color, t.css?.fontWeight, t.text, near((t.i?.left ?? 0) - box.left), near((t.i?.top ?? 0) - box.top), near((t.t?.left ?? 0) - box.left)].join()).join('|') + W;
-    if (key === inked) return true;
-    if (names.canvas.width !== W || names.canvas.height !== H) { names.canvas.width = W; names.canvas.height = H; }
-    names.setTransform(1, 0, 0, 1, 0, 0);
-    names.clearRect(0, 0, W, H);
-    names.setTransform(scale, 0, 0, scale, 0, 0);
-    for (const { svg, tint, i, css, text, t } of tabs) {
-      if (svg && i) {
+  /** The tabs' icons and names, for the bubble to bend: painted and handed over once. After that the chip moves each to where its tab is. False until every icon is ready. */
+  const layNames = (box: DOMRect, scale: number, W: number, H: number, now: number): boolean => {
+    if (now - faces.read > 300) faces = { read: now, of: [...bar.querySelectorAll<HTMLElement>('.tab')].map((tab) => {
+      const svg = tab.querySelector('svg'), label = tab.querySelector<HTMLElement>('.tab-label');
+      return { svg, tint: svg ? getComputedStyle(svg).color : '', label, css: label && getComputedStyle(label), text: label?.textContent ?? '' };
+    }) };
+    const key = faces.of.map((f) => [f.tint, f.css?.color, f.css?.fontWeight, f.text].join()).join('|') + `${W},${H}`;
+    const words = faces.of.map((f) => { const r = f.label?.getBoundingClientRect(), i = f.svg?.getBoundingClientRect(); return r && i ? { r, i, mid: i.left + i.width / 2 - box.left } : null; });
+    if (key !== inked) {
+      if (names.canvas.width !== W || names.canvas.height !== H) { names.canvas.width = W; names.canvas.height = H; }
+      names.setTransform(1, 0, 0, 1, 0, 0);
+      names.clearRect(0, 0, W, H);
+      names.setTransform(scale, 0, 0, scale, 0, 0);
+      painted = [];
+      for (const [n, { svg, tint, css, text }] of faces.of.entries()) {
+        const t = words[n];
+        if (!t || !svg || !css) continue;
         const img = picture(svg, tint);
         if (!img.complete || !img.naturalWidth) return false;
-        names.drawImage(img, i.left - box.left, i.top - box.top, i.width, i.height);
-      }
-      if (css && t) {
+        names.drawImage(img, t.i.left - box.left, t.i.top - box.top, t.i.width, t.i.height);
         names.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`; names.fillStyle = css.color; names.textBaseline = 'alphabetic';
         names.letterSpacing = css.letterSpacing === 'normal' ? '0px' : css.letterSpacing;
         const m = names.measureText(text), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
-        names.fillText(text, t.left - box.left, t.top - box.top + (t.height - up - down) / 2 + up);
+        names.fillText(text, t.mid - m.width / 2, t.r.top - box.top + (t.r.height - up - down) / 2 + up);
+        painted.push({ mid: t.mid, half: Math.max(t.i.width, m.width) / 2 + 1.5 });
       }
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, names.canvas);
+      inked = key;
     }
-    gl.activeTexture(gl.TEXTURE1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, names.canvas);
-    inked = key;
+    gl.uniform3fv(u('uTab'), Array.from({ length: 5 }, (_, i) => [words[i]?.mid ?? -9e3, painted[i]?.mid ?? 0, painted[i]?.half ?? 0]).flat());
     return true;
+  };
+
+  /** One step of a spring towards `to`: `beat` is how long it takes, `ease` 1 stops dead and less swings past. */
+  const spring = (s: { is: number; by: number }, to: number, beat: number, ease: number, dt: number) => {
+    const w = (2 * Math.PI) / beat;
+    s.by += (w * w * (to - s.is) - 2 * ease * w * s.by) * dt;
+    s.is += s.by * dt;
+  };
+  /** Moves the bubble on by `dt` seconds. True while it is still on its way or wobbling. */
+  const swim = (dt: number): boolean => {
+    if (!goal) { at = null; speed = 0; return false; }
+    if (!at || still.matches) { at = { ...goal }; speed = sway.is = sway.by = swell.is = swell.by = 0; return false; }
+    if (held) { // exactly under the finger
+      speed += ((goal.x + goal.w / 2 - at.x - at.w / 2) / dt - speed) * (1 - Math.exp(-dt / 0.04));
+      at = { ...goal };
+    }
+    const mid = { is: at.x + at.w / 2, by: speed }, steps = Math.ceil(dt / 0.004), h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      if (!held) { spring(mid, goal.x + goal.w / 2, 0.34, 0.88, h); at.w += (goal.w - at.w) * (1 - Math.exp(-h * 16)); }
+      spring(sway, Math.max(-1, Math.min(1, (held ? speed : mid.by) / 1000)), 0.3, 0.42, h);
+      spring(swell, held ? 1 : pressed ? 0.55 : 0, 0.34, 0.45, h);
+    }
+    if (!held) { at.x = mid.is - at.w / 2; speed = mid.by; }
+    if (!held && Math.abs(goal.x - at.x) + Math.abs(goal.w - at.w) < 0.1 && Math.abs(speed) < 3 && Math.abs(sway.is) + Math.abs(swell.is) < 0.004 && Math.abs(sway.by) + Math.abs(swell.by) < 0.05) { at = { ...goal }; speed = sway.is = sway.by = swell.is = swell.by = 0; return false; }
+    return held ? Math.abs(speed) > 3 || Math.abs(sway.by) + Math.abs(swell.by) > 0.05 : true;
   };
 
   const draw = (now: number) => {
     const box = bar.getBoundingClientRect();
     if (!box.width || box.top > innerHeight || gl.isContextLost()) return;
-    const dt = Math.min(0.05, Math.max(0.004, (now - last) / 1000)); last = now;
+    const dt = Math.min(0.032, Math.max(0.004, (now - last) / 1000)); last = now; // after a pause the bubble goes on from where it was, it does not leap
     // twice as sharp as px is as sharp as bent glass can be seen, also on phones with three dots per px
     const scale = Math.min(2, devicePixelRatio || 1), W = Math.round(box.width * scale), H = Math.round(box.height * scale);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); }
-    // while only the lens moves, the page behind (its slow sky and waves) is brought up to date some 20 times a second
-    if (now - scrolled < 200 || now - laid > 45) { layPage(box, now); laid = now; }
+    // while only the lens moves, the page behind (its slow sky and waves) is brought up to date some 10 times a second
+    if (now - scrolled < 200 || now - laid > 90) { layPage(box, now); laid = now; }
 
-    // the lens, and how fast it is going
-    const lens = bar.querySelector<HTMLElement>('.tab-lens')?.getBoundingClientRect();
-    const x = lens ? lens.left - box.left + lens.width / 2 : null;
-    const speed = x === null || lensX === null || still.matches ? 0 : Math.min(1, Math.abs(x - lensX) / dt / 520);
-    pace += (speed - pace) * (1 - Math.exp(-dt / (speed > pace ? 0.03 : 0.16)));
+    if (swim(dt)) until = Math.max(until, now + 80);
+    const fast = Math.min(1, Math.abs(speed) / 700);
+    pace += (fast - pace) * (1 - Math.exp(-dt / (fast > pace ? 0.03 : 0.09)));
     if (pace < 0.01) pace = 0; else until = Math.max(until, now + 80);
-    lensX = x;
-    const pictured = (pace > 0 || bar.classList.contains('dragging')) && !still.matches && layNames(box, scale, W, H);
+    const lens = at && bar.querySelector<HTMLElement>('.tab-lens');
+    // the names are painted once ahead, so that the first slide does not wait for them
+    const moving = (pace > 0 || held) && !still.matches, pictured = (moving || !inked) && !still.matches && layNames(box, scale, W, H, now) && moving;
     if (pictured !== bar.hasAttribute('data-pictured')) bar.toggleAttribute('data-pictured', pictured);
 
     gl.uniform2f(u('uSize'), box.width, box.height);
@@ -362,7 +451,9 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     gl.uniform1f(u('uNight'), tokens.night ? 1 : 0);
     gl.uniform1f(u('uMove'), pace);
     gl.uniform1f(u('uInk'), pictured ? 1 : 0);
-    gl.uniform4fv(u('uLens'), lens ? [x!, lens.top - box.top + lens.height / 2, lens.width / 2, lens.height / 2] : [0, 0, 0, 0]);
+    const tall = lens ? lens.offsetHeight / 2 : 0, big = 1 + 0.1 * swell.is;
+    gl.uniform1f(u('uSway'), Math.max(-1.1, Math.min(1.1, sway.is)));
+    gl.uniform4fv(u('uDrop'), at && lens ? [bar.clientLeft + at.x + at.w / 2, bar.clientTop + lens.offsetTop + tall, (at.w / 2) * big, Math.min(tall * big, box.height / 2 - 2)] : [0, 0, 0, 0]);
     const name = bar.querySelector<HTMLElement>('.tab[aria-current] .tab-label')?.getBoundingClientRect();
     gl.uniform4fv(u('uName'), name ? [name.left - box.left + name.width / 2, name.top - box.top + name.height / 2, name.width / 2 + 1, name.height / 2] : [-9e3, 0, 1, 1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -394,7 +485,10 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   still.addEventListener('change', onTheme);
   canvas.addEventListener('webglcontextlost', onLost);
   wake(2600); // the tiles are filling
-  return () => {
+  return {
+    aim(place, now) { goal = place && { x: place.x, w: place.w }; if (held && !now && at && Math.abs(speed) < 30) speed = 0; held = now; wake(300); },
+    press(down) { pressed = down; wake(300); },
+    stop() {
     gone = true;
     cancelAnimationFrame(raf); clearTimeout(timer);
     size.disconnect(); themes.disconnect();
@@ -406,5 +500,6 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     canvas.removeEventListener('webglcontextlost', onLost);
     bar.removeAttribute('data-pictured');
     gl.getExtension('WEBGL_lose_context')?.loseContext(); // iPhones allow few of these at once
+    },
   };
 }

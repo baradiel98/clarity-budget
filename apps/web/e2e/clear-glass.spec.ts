@@ -192,3 +192,69 @@ test('without WebGL2, and with more contrast, the bar stays the stylesheet’s o
   expect(await p.locator('.budget-row.ltile').first().evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('none'); // a solid tile
   await other.close();
 });
+
+test('a chosen tab: the bubble sets off at once, without waiting for the page, and the page being left does not jump up', async ({ page }) => {
+  await open(page, '/reports');
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
+  const seen = await page.evaluate(() => new Promise<{ aimedFirst: boolean; oldPageAt: number[]; newPageAt: number }>((done) => {
+    const old = document.querySelector('.main-inner'), lens = document.querySelector<HTMLElement>('.tab-lens')!, was = lens.style.transform, oldPageAt: number[] = [];
+    document.querySelector<HTMLElement>('.tabbar a[href="/planning"]')!.click();
+    let aimedFirst = false;
+    const watch = new MutationObserver(() => { if (lens.style.transform !== was && document.querySelector('.main-inner') === old) aimedFirst = true; });
+    watch.observe(lens, { attributes: true });
+    const look = () => {
+      if (document.querySelector('.main-inner') === old) { oldPageAt.push(window.scrollY); requestAnimationFrame(look); return; }
+      watch.disconnect();
+      done({ aimedFirst, oldPageAt, newPageAt: window.scrollY });
+    };
+    requestAnimationFrame(look);
+  }));
+  expect(seen.aimedFirst).toBe(true);
+  for (const y of seen.oldPageAt) expect(y).toBe(300);
+  expect(seen.newPageAt).toBe(0);
+  await expect(page).toHaveURL(/\/planning$/);
+  await page.goBack();
+  await expect(bar(page).locator('a[href="/reports"]')).toHaveAttribute('aria-current', 'page');
+  const apart = () => page.evaluate(() => { const c = (e: Element) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }; return Math.abs(c(document.querySelector('.tab-lens')!) - c(document.querySelector('.tabbar a[href="/reports"]')!)); });
+  await expect.poll(apart).toBeLessThan(1);
+});
+
+test('the bubble is a drop: drawn out while it travels, and back to its own shape and the whole name when it has landed', async ({ page }) => {
+  await page.addInitScript(() => {
+    const G = WebGL2RenderingContext.prototype, place = G.getUniformLocation, one = G.uniform1f, names = new WeakMap<object, string>(), sway: number[] = [];
+    (window as unknown as { __sway: number[] }).__sway = sway;
+    G.getUniformLocation = function (p, n) { const l = place.call(this, p, n); if (l) names.set(l, n); return l; };
+    G.uniform1f = function (l, v) { if (l && names.get(l) === 'uSway') sway.push(v); one.call(this, l, v); };
+  });
+  await open(page, '/');
+  const sway = () => page.evaluate(() => (window as unknown as { __sway: number[] }).__sway);
+  await expect.poll(async () => (await sway()).at(-1)).toBe(0);
+  await bar(page).locator('a[href="/reports"]').click();
+  await expect.poll(async () => Math.max(...await sway())).toBeGreaterThan(0.3); // to the right
+  await expect.poll(async () => (await sway()).at(-1)).toBe(0);
+  await expect(bar(page)).not.toHaveAttribute('data-pictured'); // the names are real, sharp text again
+  await bar(page).locator('a[href="/"]').click();
+  await expect.poll(async () => Math.min(...await sway())).toBeLessThan(-0.3); // and to the left
+});
+
+test('on black (OLED) the chosen tab still shows: its bubble is lighter than the bar beside it, on every tab', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await open(page, '/');
+  await page.evaluate(() => document.documentElement.setAttribute('data-dark-style', 'oled'));
+  for (const to of ['/', '/transactions', '/budget', '/planning', '/reports']) {
+    await bar(page).locator(`a[href="${to}"]`).click();
+    await expect(bar(page).locator(`a[href="${to}"]`)).toHaveAttribute('aria-current', 'page');
+    await expect.poll(async () => {
+      const shot = (await bar(page).screenshot()).toString('base64');
+      return page.evaluate(async (data) => {
+        const img = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])), at = new OffscreenCanvas(img.width, img.height).getContext('2d')!;
+        at.drawImage(img, 0, 0);
+        const b = document.querySelector('.tabbar')!.getBoundingClientRect(), l = document.querySelector('.tab-lens')!.getBoundingClientRect(), k = img.width / b.width;
+        const light = (x: number) => { const p = at.getImageData(Math.round(x * k), Math.round((b.height / 2 - 6) * k), 3, 3).data; let s = 0; for (let i = 0; i < p.length; i += 4) { const f = (v: number) => (v / 255) ** 2.2; s += 0.2126 * f(p[i]!) + 0.7152 * f(p[i + 1]!) + 0.0722 * f(p[i + 2]!); } return s / 9; };
+        const left = l.left - b.left, right = left + l.width, beside = left > 24 ? left - 7 : right + 6;
+        return (light(left > 24 ? left + 11 : right - 12) + 0.05) / (light(beside) + 0.05);
+      }, shot);
+    }, { message: to }).toBeGreaterThan(1.08);
+  }
+});

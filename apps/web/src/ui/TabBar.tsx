@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { lensCatchUp, lensAt } from '@clarity/data';
-import { attachGlassBar, clearGlassWanted, useClearPanes } from './glassBar';
+import { attachGlassBar, clearGlassWanted, useClearPanes, type GlassBar } from './glassBar';
 import { attachLiquidGlass, CLEAR_GLASS } from './liquidGlass';
 
 /** The slider is never narrower than this while it is moved, so it stays easy to see on short names. */
@@ -28,11 +28,13 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
   // Phase 18b: every tab's width is worked out here (not left to the browser), so the tabs, the current name and the lens
   // all move on one curve, and the lens is always exactly as wide as the current tab (its full name always fits)
   const [geo, setGeo] = useState<{ x: number[]; w: number[]; pad: number; inner: number } | null>(null);
-  // while a finger slides: the tab under it, and the slider's place. `off` is how far from the slider the finger came down
-  const [dragged, setDragged] = useState<{ under: number; x: number; w: number } | null>(null);
+  // while a finger slides: the tab under it (the slider's place goes straight to the slider, see `put`). `off` is how far from the slider the finger came down
+  const [dragged, setDragged] = useState<number | null>(null);
+  // the tab just chosen: the slider sets off at once, while its page is still being built
+  const [picked, setPicked] = useState<number | null>(null);
   const drag = useRef<{ id: number; x0: number; x: number; off: number; since: number | null } | null>(null);
   const suppressClick = useRef(false);
-  const active = tabs.findIndex((t) => t.to === path || (t.to !== '/' && path.startsWith(t.to)));
+  const active = picked ?? tabs.findIndex((t) => t.to === path || (t.to !== '/' && path.startsWith(t.to)));
 
   const geoRef = useRef(geo);
   geoRef.current = geo;
@@ -105,14 +107,34 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
   }, [glass]);
-  useEffect(() => setHidden(false), [path]);
+  useEffect(() => { setHidden(false); setPicked(null); }, [path]);
+  useEffect(() => { const back = () => setPicked(null); window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back); }, []);
 
   // The Clear style's glass, the same on every screen (owner, 2026-12-23: sliding from Home "doesnt have the same animation")
   const panes = useClearPanes();
   const [failed, setFailed] = useState(false);
   const glassRef = useRef<HTMLCanvasElement>(null);
   const drawn = glass && clear && panes && !failed && clearGlassWanted();
-  useEffect(() => (drawn && barRef.current && glassRef.current ? attachGlassBar(barRef.current, glassRef.current, () => setFailed(true)) : undefined), [drawn]);
+  const drawing = useRef<GlassBar | null>(null);
+  const aimed = useRef<[{ x: number; w: number } | null, boolean]>([null, false]);
+  useEffect(() => {
+    if (!drawn || !barRef.current || !glassRef.current) return;
+    const bar = drawing.current = attachGlassBar(barRef.current, glassRef.current, () => setFailed(true));
+    bar.aim(...aimed.current);
+    return () => { drawing.current = null; bar.stop(); };
+  }, [drawn]);
+
+  const lensRef = useRef<HTMLElement>(null);
+  /** Puts the slider somewhere without React: rendering the bar again at every move of a finger made it lag. */
+  // Phase 19g fix: the stylesheet enlarges the lens with `scale`, which applies after the slide and would scale the slide
+  // distance too (the bubble drifted ~46 px right at 1.28). The origin is set to the lens's own centre after the slide, so
+  // scaling grows it in place.
+  const put = (place: { x: number; w: number } | null, held: boolean) => {
+    aimed.current = [place, held];
+    drawing.current?.aim(place, held);
+    if (!place || !lensRef.current) return;
+    Object.assign(lensRef.current.style, { transform: `translateX(${place.x}px)`, transformOrigin: `${place.x + place.w / 2}px 50%`, width: `${place.w}px` });
+  };
 
   // Phase 16c: rim refraction on the bar (Chromium only; elsewhere the stylesheet's glass stays as is)
   useEffect(() => (glass && !drawn && barRef.current ? attachLiquidGlass(barRef.current, clear ? CLEAR_GLASS : {}) : undefined), [glass, clear, drawn]);
@@ -127,12 +149,14 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
     const d = drag.current, g = geoRef.current;
     if (!d || d.since === null || !g || !barRef.current) return;
     const left = lensCatchUp(performance.now() - d.since), at = inBar(d.x);
-    setDragged({ under: nearest(at), ...lensAt(at + d.off * left, g.x.map((x, i) => ({ x, w: g.w[i]! })), LENS_MIN) });
+    setDragged(nearest(at)); // React does nothing while this stays the same tab
+    put(lensAt(at + d.off * left, g.x.map((x, i) => ({ x, w: g.w[i]! })), LENS_MIN), true);
     if (d.off && left > 0) raf.current = requestAnimationFrame(follow);
   };
   const onDown = (e: React.PointerEvent) => {
     if (!e.isPrimary || e.button !== 0) return;
     suppressClick.current = false; // a slide by touch is not followed by a click: this press is a new one and counts
+    drawing.current?.press(true);
     drag.current = { id: e.pointerId, x0: e.clientX, x: e.clientX, off: 0, since: null };
   };
   const onMove = (e: React.PointerEvent) => {
@@ -148,7 +172,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
     }
     follow(); // at once: waiting for the next frame left it a step behind the finger
   };
-  const stop = () => { drag.current = null; cancelAnimationFrame(raf.current); setDragged(null); };
+  const stop = () => { drawing.current?.press(false); drag.current = null; cancelAnimationFrame(raf.current); setDragged(null); };
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
@@ -157,39 +181,48 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
     stop();
     if (!slid) return;
     suppressClick.current = true; // the release is the choice; ignore the click a mouse sends after it
-    onPick(tabs[i]!.to);
+    pick(i);
+  };
+  const pick = (i: number) => {
+    const { to } = tabs[i]!;
+    onPick(to);
+    if (window.location.pathname === to) setPicked(to === path ? null : i); // not when the page asked to stay (unsaved words)
+  };
+  /** A tap or Enter on a tab: chosen here, so that the slider need not wait for the page. Clicks that open a new window stay the link's. */
+  const onTab = (e: React.MouseEvent) => {
+    if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    const i = [...barRef.current!.querySelectorAll('.tab')].findIndex((t) => t.contains(e.target as Node));
+    if (i < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    pick(i);
   };
 
   // Phase 19g: while dragging, the tab under the finger is marked so the Clear style can magnify it under the bubble
-  const under = dragged ? dragged.under : -1;
+  const under = dragged ?? -1;
   useEffect(() => {
     barRef.current?.querySelectorAll<HTMLElement>('.tab').forEach((t, i) => t.toggleAttribute('data-under-lens', i === under));
   }, [under]);
 
   // while dragging, the lens is where `follow` put it; otherwise it sits on the current tab (none on pages that are not tabs)
-  // Phase 19g fix: the stylesheet enlarges the lens with `scale`, which applies after the slide and would scale the slide
-  // distance too (the bubble drifted ~46 px right at 1.28). The origin is set to the lens's own centre after the slide, so
-  // scaling grows it in place.
-  const place = (x: number, w: number) => ({ transform: `translateX(${x}px)`, transformOrigin: `${x + w / 2}px 50%`, width: w });
-  const lensStyle = !geo ? null
-    : dragged ? place(dragged.x, dragged.w)
-    : active >= 0 && geo.w[active] ? place(geo.x[active]!, geo.w[active]!) : null;
+  const home = geo && active >= 0 && geo.w[active] ? { x: geo.x[active]!, w: geo.w[active]! } : null;
+  useLayoutEffect(() => { if (dragged === null) put(home, false); });
 
   return (
     <nav ref={navRef} className={`tabnav ${hidden ? 'tabs-hidden' : ''}`} aria-label={label} onFocus={() => setHidden(false)}>
       <div
         ref={barRef}
-        className={`tabbar ${dragged ? 'dragging' : ''}`}
+        className={`tabbar ${dragged !== null ? 'dragging' : ''}`}
         data-crisp={drawn ? '' : undefined}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={(e) => { if (drag.current?.id === e.pointerId) stop(); }}
         onDragStart={(e) => e.preventDefault()} // links would otherwise start a native drag and cancel the pointer
-        onClickCapture={(e) => { if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); e.stopPropagation(); } }}
+        onClickCapture={onTab}
       >
         {drawn && <canvas ref={glassRef} className="glass-bar" aria-hidden />}
-        {lensStyle && <i className="tab-lens" aria-hidden style={lensStyle} />}
+        {(home || dragged !== null) && <i ref={lensRef} className="tab-lens" aria-hidden />}
         {tabs.map((t) => <span key={t.to} style={{ display: 'contents' }}>{t.node}</span>)}
       </div>
     </nav>
