@@ -1,6 +1,6 @@
 import { LockKeyhole } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Image, Pressable, View } from 'react-native';
+import { Alert, Image, Pressable, useWindowDimensions, View } from 'react-native';
 import { WorkspaceStore } from '@clarity/data';
 import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
 import { pickTextFile } from '../platform/files';
@@ -23,6 +23,7 @@ export function Welcome() {
 function Steps() {
   const session = useSession();
   const { c, scheme } = useTheme();
+  const low = useWindowDimensions().height < 700; // the smallest phones: a little tighter, so the note under the sun shows
   const [how, setHow] = useState(false);
   const [step, setStep] = useState<'welcome' | 'passphrase' | 'restore'>('welcome');
   const [pass, setPass] = useState('');
@@ -60,34 +61,42 @@ function Steps() {
   }
 
   return (
-    <Panel>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Image source={require('../../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 9 }} accessibilityIgnoresInvertColors accessibilityElementsHidden importantForAccessibility="no" />
-        <T style={{ fontSize: 19, lineHeight: 26, letterSpacing: -0.4, fontFamily: 'Inter_700Bold' }}>Clarity</T>
-      </View>
-      <View style={{ gap: 12, marginTop: 6 }}>
-        <T variant="display" accessibilityRole="header" maxFontSizeMultiplier={1.2} style={{ fontSize: 42, lineHeight: 46, letterSpacing: -1.6, fontFamily: 'Inter_700Bold' }}>{tr('Understand your money.\nPrivately.', 'Entiende tu dinero.\nEn privado.')}</T>
-        <T color="textSecondary" style={{ fontSize: 18, lineHeight: 26 }}>{tr('See what’s safe to spend and what’s coming next.', 'Ve cuánto puedes gastar y lo que viene.')}</T>
-      </View>
-      <View style={{ gap: 8, marginTop: 4 }}>
-        <Button title={tr('Get started', 'Comenzar')} onPress={() => setStep('passphrase')} style={{ minHeight: 56, borderRadius: 28 }} />
-        <Button title={tr('Explore sample data', 'Explorar datos de ejemplo')} kind="secondary" onPress={() => void session.startDemo()} style={{ borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.7)' }} />
-        <Button title={tr('Restore a backup', 'Restaurar una copia de seguridad')} kind="ghost" onPress={() => setStep('restore')} />
-      </View>
-      <View>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: how }} onPress={() => setHow((x) => !x)} testID="welcome-privacy" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
-          <LockKeyhole size={18} color={c.text} />
-          <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{tr('Encrypted on this phone. No account, no bank login.', 'Cifrado en este teléfono. Sin cuenta ni acceso a tu banco.')}</T>
-          <FoldArrow open={how} color={c.text} />
+    <Panel footer={(
+      <>
+        <Button title={tr('Get started', 'Comenzar')} onPress={() => setStep('passphrase')} style={{ minHeight: low ? 48 : 52, borderRadius: 26 }} />
+        <Button title={tr('Explore sample data', 'Explorar datos de ejemplo')} kind="secondary" onPress={() => void session.startDemo()} style={{ minHeight: low ? 48 : 52, borderRadius: 26, borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.7)' }} />
+      </>
+    )}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 44, marginTop: -12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Image source={require('../../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 9 }} accessibilityIgnoresInvertColors accessibilityElementsHidden importantForAccessibility="no" />
+          <T style={{ fontSize: 19, lineHeight: 26, letterSpacing: -0.4, fontFamily: 'Inter_700Bold' }}>Clarity</T>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => setStep('restore')} style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center' }}>
+          <T style={{ fontSize: 15, lineHeight: 19, textAlign: 'right', fontFamily: 'Inter_600SemiBold' }}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</T>
         </Pressable>
-        <Unfold open={how}>{() => (
-          <View style={{ gap: 8, paddingLeft: 28, paddingTop: 4 }}>
-            {[tr('No server holds your finances.', 'Ningún servidor guarda tus finanzas.'), tr('Add transactions yourself or import a statement file.', 'Agrega movimientos tú mismo o importa un archivo de estado de cuenta.'),
-              `${tr('Encrypted with your passphrase.', 'Cifrado con tu frase de contraseña.')} ${tr('Unlock with Face ID or fingerprint once set up.', 'Desbloquea con Face ID o huella digital una vez configurado.')}`, NO_SYNC_NOTICE].map((t) => <T key={t} color="textSecondary" style={{ fontSize: 15, lineHeight: 21 }}>{t}</T>)}
-          </View>
-        )}</Unfold>
       </View>
-      <WelcomePreview />
+      {/* Phase 34, as the website: the words, then the sun on the open sky; the two ways in stay at the bottom */}
+      <View style={{ flexGrow: 1, justifyContent: 'center', gap: low ? 4 : 14, marginTop: low ? -18 : 0 }}>
+        <View style={{ gap: low ? 4 : 8 }}>
+          <T variant="display" accessibilityRole="header" maxFontSizeMultiplier={1.2} style={{ fontSize: low ? 30 : 36, lineHeight: low ? 33 : 40, letterSpacing: -1.4, textAlign: 'center', fontFamily: 'Inter_700Bold' }}>{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</T>
+          <T color="textSecondary" style={{ fontSize: low ? 16 : 17, lineHeight: low ? 21 : 24, paddingHorizontal: 16, textAlign: 'center' }}>{tr('See what’s safe to spend and what’s coming next.', 'Ve cuánto puedes gastar y lo que viene.')}</T>
+        </View>
+        <WelcomePreview low={low} />
+        <View>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: how }} onPress={() => setHow((x) => !x)} testID="welcome-privacy" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+            <LockKeyhole size={18} color={c.text} />
+            <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{tr('Encrypted on this phone. No account, no bank login.', 'Cifrado en este teléfono. Sin cuenta ni acceso a tu banco.')}</T>
+            <FoldArrow open={how} color={c.text} />
+          </Pressable>
+          <Unfold open={how}>{() => (
+            <View style={{ gap: 8, paddingLeft: 28, paddingTop: 4 }}>
+              {[tr('No server holds your finances.', 'Ningún servidor guarda tus finanzas.'), tr('Add transactions yourself or import a statement file.', 'Agrega movimientos tú mismo o importa un archivo de estado de cuenta.'),
+                `${tr('Encrypted with your passphrase.', 'Cifrado con tu frase de contraseña.')} ${tr('Unlock with Face ID or fingerprint once set up.', 'Desbloquea con Face ID o huella digital una vez configurado.')}`, NO_SYNC_NOTICE].map((t) => <T key={t} color="textSecondary" style={{ fontSize: 15, lineHeight: 21 }}>{t}</T>)}
+            </View>
+          )}</Unfold>
+        </View>
+      </View>
     </Panel>
   );
 }

@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
-import { HOME_UI, SKY_UI, type HomeTimeline, type SkyDay } from '@clarity/data';
+import { HOME_UI, SKY_UI, skyRiseAt, skyRiseDay, type FilmMode, type HomeTimeline, type SkyDay } from '@clarity/data';
 import { formatCents, formatShortDate, formatWeekdayDate, type CurrencyCode, type ISODate } from '@clarity/shared';
 import { reduceMotion, useFollow } from './motion';
 import { RollDigits } from './RollDigits';
@@ -28,11 +28,12 @@ export const dayAt = (from: number, dx: number, step: number, last: number) => M
  * control. Paydays are the large green dots, bills and transfers the small ones, the ring is the lowest point. Marks come
  * from `buildHomeTimeline`, balances from `buildSkyDays`.
  */
-export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimeline; days: SkyDay[]; end: ISODate; currency: CurrencyCode; showLow: boolean }) {
+export function SunArc({ line, days, end, currency, showLow, tour, low: short }: { line: HomeTimeline; days: SkyDay[]; end: ISODate; currency: CurrencyCode; showLow: boolean; /** The starter page's tour: it starts from today, and when it has played the sun rises. Any touch takes over. */ tour?: FilmMode; /** The starter page on a short phone: no room is kept for a second line of the note. */ low?: boolean }) {
   const { c, p, scheme } = useTheme();
   const [w, setW] = useState(320);
   const [picked, setPicked] = useState(0);
   const last = Math.max(0, days.length - 1);
+  const starter = tour !== undefined;
   const i = Math.min(picked, last);
   const day = days[i];
   const pct = last ? (i / last) * 100 : 0;
@@ -43,7 +44,8 @@ export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimel
   now.current = { i, last, step: (w - 2 * EDGE) / Math.max(1, last) };
   const from = useRef({ i: 0, dx: 0 });
   const pressed = useRef<{ x: number; i: number } | null>(null);
-  const go = (n: number) => { if (n !== now.current.i) { void Haptics.selectionAsync(); setPicked(n); } };
+  const [touched, setTouched] = useState(false);
+  const go = (n: number) => { setTouched(true); if (n !== now.current.i) { void Haptics.selectionAsync(); setPicked(n); } };
   const goRef = useRef(go);
   goRef.current = go;
   const pan = useMemo(() => {
@@ -68,6 +70,20 @@ export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimel
   const along = useFollow(pct, { native: true, duration: 380, easing: GLIDE });
   const left = along.interpolate({ inputRange: [0, 100], outputRange: [EDGE, w - EDGE] });
   const top = along.interpolate({ inputRange: STOPS, outputRange: HEIGHTS });
+  useEffect(() => { if (tour === 'playing') { setPicked(0); setTouched(false); } }, [tour]);
+  // the rise, as on the web: a touch ends it where it is; with Reduce Motion there is none
+  useEffect(() => {
+    if (tour !== 'done' || touched || !last) return;
+    let live = true, id = 0;
+    void reduceMotion().then((still) => {
+      if (!live || still) return;
+      const to = skyRiseDay(line, last);
+      let t0: number | null = null;
+      const step = (t: number) => { if (!live) return; const n = skyRiseAt(t - (t0 ??= t), to); setPicked(n); if (n < to) id = requestAnimationFrame(step); };
+      id = requestAnimationFrame(step);
+    });
+    return () => { live = false; cancelAnimationFrame(id); };
+  }, [tour, touched, last, line]);
   const spin = useRef(new Animated.Value(0)).current;
   const nudge = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -77,11 +93,11 @@ export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimel
       if (!live || still) return;
       const step = (toValue: number, duration: number) => Animated.timing(nudge, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
       runs.push(Animated.loop(Animated.timing(spin, { toValue: 1, duration: 26_000, easing: Easing.linear, useNativeDriver: true })));
-      runs.push(Animated.sequence([Animated.delay(1200), step(24, 450), step(-3, 450), step(0, 300)])); // "you can move me", once
+      if (!starter) runs.push(Animated.sequence([Animated.delay(1200), step(24, 450), step(-3, 450), step(0, 300)])); // "you can move me", once
       runs.forEach((r) => r.start());
     });
     return () => { live = false; runs.forEach((r) => r.stop()); };
-  }, [spin, nudge]);
+  }, [spin, nudge, starter]);
 
   const low = `${HOME_UI.lowest(line.low.date)} ${formatCents(line.low.cents, currency)}`;
   const drop = w < 300 || low.length > 26; // no room between "Today" and the last day: its own line
@@ -133,7 +149,7 @@ export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimel
             accessibilityValue={{ text: day ? `${title}: ${balance}. ${i === 0 ? '' : SKY_UI.day(day, currency)}`.trim() : '' }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             onAccessibilityAction={(e) => goRef.current(Math.max(0, Math.min(last, i + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
-            onPressIn={(e) => { pressed.current = { x: e.nativeEvent.locationX, i }; }}
+            onPressIn={(e) => { setTouched(true); pressed.current = { x: e.nativeEvent.locationX, i }; }}
             onPress={(e) => {
               // a quick flick can end before it counts as a swipe: it still moves the sun from where it was, never to the finger
               const at = e.nativeEvent.locationX, p0 = pressed.current, dx = p0 ? at - p0.x : 0;
@@ -143,7 +159,7 @@ export function SunArc({ line, days, end, currency, showLow }: { line: HomeTimel
             style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 170 }} />
         )}
       </View>
-      {day && <T variant="callout" color="textSecondary" testID="sky-day" style={{ minHeight: 40, marginTop: 10, fontSize: 14, lineHeight: 20 }}>{i === 0 ? SKY_UI.hint : <><T variant="callout" style={{ fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20 }}>{SKY_UI.day(day, currency)}</T> {SKY_UI.projected}</>}</T>}
+      {day && <T variant="callout" color="textSecondary" testID="sky-day" style={{ minHeight: short ? 20 : 40, marginTop: starter ? 4 : 10, fontSize: 14, lineHeight: 20, ...(starter ? { textAlign: 'center' } : {}) }}>{i === 0 ? SKY_UI.hint : tour === 'done' && !touched ? `${SKY_UI.projected}\n${SKY_UI.hint}` : <><T variant="callout" style={{ fontFamily: 'Inter_600SemiBold', fontSize: 14, lineHeight: 20 }}>{SKY_UI.day(day, currency)}</T> {SKY_UI.projected}</>}</T>}
     </>
   );
 }

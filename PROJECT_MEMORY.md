@@ -2328,3 +2328,16 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Implementation]** Phone: the lens is two views, one that travels (native driver) and one whose width changes (JS). One view can't have both.
 - **[Lesson]** Place it in the move handler itself; waiting for the next animation frame left it a step or two behind the finger about 1 time in 24 (caught by `phase19g`).
 - **[Open]** Not checked on a real phone.
+
+## Phase 34 (2026-12-23): the starter page and its tour (web + phone, local)
+- **[Owner]** "Can you make it better?", and an animation like a recording of a dashboard that builds itself under a moving camera. Decided: it plays **on a tap**, on the current blue sky, with the sample data unchanged.
+- **[Rejected by the owner]** The separate Apple-style preview's look ("its enough with the animated video"); Play beside the figure and Stop over the cards ("placed strangely"). It is one button, centred under the picture, that changes between "Play a short tour" and "Stop the tour" and never moves.
+- **[Implementation]** Order: name and Restore a backup, the words, Safe to Spend with its sun on the open sky, the tour's button, Get started, Explore sample data, privacy. **[Superseded]** Phase 29's card layout and its tab order.
+- **[Implementation]** Cards, places and every time are in `packages/data/src/starterFilm.ts`; figures come from the same builders as Home, Budget and Reports. Web: `features/StarterFilm.tsx` (WAAPI camera, CSS pieces). Phone: the same file name, one clock on
+  the animation thread, the ring's drawing on JS. React Native `Animated` only. The sun rises (`skyRiseDay`) only after a tour that played to its end.
+- **[Rule]** The page opens still. Stop, or a tap on the picture, goes back from where the camera is; from the keyboard at once. No tour under Reduce Motion. The other three cards are hidden from screen readers.
+- **[Business rule]** On the first days of a month there is too little spent for a ring: the month before is shown and named ("spent in November").
+- **[Layout]** 390 × 664 is full: Explore sample data ends at 661. Anything added above it pushes it off the first screen.
+- **[Lesson]** React Native's jest setup ends every native animation after 16 ms; `realAnimationThread()` in `test/phase29.test.tsx` keeps its real length.
+- **[Lesson]** A paused WAAPI animation past its end is not in `getAnimations()`; to record the page frame by frame, finish it first.
+- **[Open]** Not checked on a real phone or in Safari.

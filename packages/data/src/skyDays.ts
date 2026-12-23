@@ -1,5 +1,6 @@
 import { buildDailyLedger, type Dashboard } from '@clarity/engine';
 import { formatCents, tr, type Cents, type CurrencyCode, type ISODate, type WorkspaceData } from '@clarity/shared';
+import type { HomeTimeline } from './homeTimeline';
 import { engineInput } from './selectors';
 
 /**
@@ -41,3 +42,17 @@ export const SKY_UI = {
   day: (day: SkyDay, currency: CurrencyCode) => day.items.length === 0 ? SKY_UI.nothing
     : [...day.items.slice(0, 2).map((x) => SKY_UI.item(x, currency)), ...(day.items.length > 2 ? [tr(`${day.items.length - 2} more`, `${day.items.length - 2} más`)] : [])].join(' · '),
 };
+
+/** Phase 34: the starter page's tour ends with the sun rising, so it is seen to move. It waits, then takes this long. */
+export const SKY_RISE = { wait: 250, ms: 2600 };
+/** Where it stops: the payday nearest the middle of the period, or the middle when there is none. */
+export function skyRiseDay(line: Pick<HomeTimeline, 'paydays'>, last: number): number {
+  const mid = last / 2;
+  const days = line.paydays.map((m) => Math.round((m.pct / 100) * last)).filter((n) => n > 0);
+  return days.reduce((best, n) => (Math.abs(n - mid) < Math.abs(best - mid) ? n : best), days[0] ?? Math.round(mid));
+}
+/** The day it is on `ms` after the page was drawn: slow at both ends, never backwards. */
+export function skyRiseAt(ms: number, to: number): number {
+  const t = Math.max(0, Math.min(1, (ms - SKY_RISE.wait) / SKY_RISE.ms));
+  return Math.round(to * t * t * (3 - 2 * t));
+}

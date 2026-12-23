@@ -109,13 +109,13 @@ test('desktop table: hover, selected and new rows keep their tint; rows never sh
 });
 
 for (const [lang, w] of [['en', 320], ['en', 390], ['es', 320], ['es', 390], ['es', 1440]] as const) {
-  test(`welcome (${lang}, ${w}px): every button stays inside its card`, async ({ page }) => {
+  test(`welcome (${lang}, ${w}px): every button stays inside the page, and no name is cut`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem('clarity.language', l), lang);
     await page.setViewportSize({ width: w, height: 844 });
     await page.goto('/');
-    const more = page.locator('.welcome-more');
+    const more = page.locator('.wl');
     await expect(more).toBeVisible();
-    const out = await more.evaluate((e) => { const c = e.parentElement!.getBoundingClientRect(); return [...e.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < c.left - 0.5 || r.right > c.right + 0.5 || b.scrollWidth > b.clientWidth; }).length; });
+    const out = await more.evaluate((e) => { const c = e.getBoundingClientRect(); return [...e.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < c.left - 0.5 || r.right > c.right + 0.5 || b.scrollWidth > b.clientWidth; }).length; });
     expect(out).toBe(0);
     expect(await noSideways(page)).toBe(0);
   });

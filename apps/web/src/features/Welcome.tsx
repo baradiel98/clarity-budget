@@ -75,30 +75,30 @@ export function Welcome() {
 
   return (
     <main className="wl">
-      <header className="wl-brand"><img src="/favicon.svg" alt="" /><span>Clarity</span></header>
-      <div className="wl-grid">
-        <div className="wl-main">
-          <h1>{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</h1>
-          <p className="wl-sub">{tr('See what’s safe to spend and what’s coming next.', 'Ve cuánto puedes gastar y lo que viene.')}</p>
-          {session.notice && <p className="callout" role="status" data-testid="welcome-notice">{session.notice}</p>}
-          <div className="wl-acts">
-            <button className="btn btn-lg btn-block wl-start" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
-            <div className="welcome-more">
-              <button className="btn btn-block wl-demo" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
-              <button className="btn btn-block wl-restore" onClick={() => setStep('restore')}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
-            </div>
-          </div>
-          <details className="wl-private" data-testid="welcome-privacy">
-            <summary><LockKeyhole size={18} aria-hidden /><span>{tr('Encrypted on this device. No account, no bank login.', 'Cifrado en este dispositivo. Sin cuenta ni acceso a tu banco.')}</span><ChevronDown size={18} aria-hidden className="chev" /></summary>
-            <ul>
-              <li>{tr('There is no server holding your finances.', 'Ningún servidor guarda tus finanzas.')}</li>
-              <li>{tr('You add transactions yourself or import a statement file.', 'Tú agregas los movimientos o importas un archivo de estado de cuenta.')}</li>
-              <li>{tr('Encrypted with your passphrase. Only you can unlock it.', 'Cifrado con tu frase de contraseña. Solo tú puedes desbloquearlo.')}</li>
-              <li>{NO_SYNC_NOTICE}</li>
-            </ul>
-          </details>
+      <header className="wl-top">
+        <span className="wl-brand"><img src="/favicon.svg" alt="" /><span>Clarity</span></span>
+        <button className="btn wl-restore" onClick={() => setStep('restore')}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
+      </header>
+      <div className="wl-say">
+        <h1>{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</h1>
+        <p className="wl-sub">{tr('See what’s safe to spend and what’s coming next.', 'Ve cuánto puedes gastar y lo que viene.')}</p>
+        {session.notice && <p className="callout" role="status" data-testid="welcome-notice">{session.notice}</p>}
+      </div>
+      <WelcomePreview />
+      <div className="wl-end">
+        <div className="wl-acts">
+          <button className="btn btn-lg btn-block wl-start" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
+          <button className="btn btn-lg btn-block wl-demo" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
         </div>
-        <WelcomePreview />
+        <details className="wl-private" data-testid="welcome-privacy">
+          <summary><LockKeyhole size={18} aria-hidden /><span>{tr('Encrypted on this device. No account, no bank login.', 'Cifrado en este dispositivo. Sin cuenta ni acceso a tu banco.')}</span><ChevronDown size={18} aria-hidden className="chev" /></summary>
+          <ul>
+            <li>{tr('There is no server holding your finances.', 'Ningún servidor guarda tus finanzas.')}</li>
+            <li>{tr('You add transactions yourself or import a statement file.', 'Tú agregas los movimientos o importas un archivo de estado de cuenta.')}</li>
+            <li>{tr('Encrypted with your passphrase. Only you can unlock it.', 'Cifrado con tu frase de contraseña. Solo tú puedes desbloquearlo.')}</li>
+            <li>{NO_SYNC_NOTICE}</li>
+          </ul>
+        </details>
       </div>
     </main>
   );

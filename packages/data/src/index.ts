@@ -30,6 +30,7 @@ export * from './barStyle';
 export * from './look';
 export * from './skyDays';
 export * from './tabLens';
+export * from './starterFilm';
 export * from './homeTimeline';
 export * from './planningPhone';
 export * from './localize';
