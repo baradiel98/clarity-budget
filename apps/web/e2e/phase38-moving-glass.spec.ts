@@ -157,6 +157,33 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+test('main buttons take a newly chosen colour at once, also when the kit’s glass draws them', async ({ page }) => {
+  test.slow();
+  await graphicsChip(page);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await sample(page);
+  const add = page.locator('.sidebar-add');
+  await expect.poll(() => add.evaluate((b) => b.hasAttribute('data-glass-ready')), { timeout: 20_000 }).toBe(true);
+  await page.locator('.sidebar').getByRole('link', { name: 'Settings' }).click();
+  await section(page, 'Preferences');
+  /** How far the drawn face is from the look's own button colour (the largest of red, green and blue). */
+  const off = () => add.evaluate((b) => {
+    const c = b.querySelector('canvas')!, flat = document.createElement('canvas');
+    flat.width = flat.height = 1;
+    const x = flat.getContext('2d', { willReadFrequently: true })!;
+    const px = () => [...x.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    x.drawImage(c, c.width * 0.45, c.height * 0.45, c.width * 0.1, c.height * 0.1, 0, 0, 1, 1);
+    const drawn = px();
+    x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--cta');
+    x.fillRect(0, 0, 1, 1);
+    return Math.max(...px().map((v, i) => Math.abs(v - drawn[i]!)));
+  });
+  for (const look of ['Clear sky', 'Lagoon', 'Blurple', 'Daybreak']) {
+    await page.locator('.looks').getByText(look, { exact: true }).click(); // the pointer stays there, away from the button
+    await expect.poll(off, { message: look }).toBeLessThanOrEqual(14);
+  }
+});
+
 test('the kit’s demonstration page is not part of the app that is published', async ({ request }) => {
   expect(await (await request.get('/glass.html')).text()).not.toContain('glass-demo');
   expect(await (await request.get('/glass.html')).text()).not.toContain('Liquid Glass kit');

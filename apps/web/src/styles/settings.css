@@ -75,10 +75,10 @@ html:root:not(#set) body .set-cats span.cat-icon.cc.cc { width: 34px; height: 34
   /* inside a section, its own name is the title; the screen's stays for assistive technology */
   html:root:not(#set) body .page-head.set-inside { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .set-head h2 { font-size: 26px; line-height: 32px; letter-spacing: -0.02em; }
-  /* a section comes in from the side its row pointed to; the list comes back from the other */
+  /* a section comes in from the side its row pointed to; the list comes back from the other. Less than the page's 16 px margin, or the page is wider than the phone meanwhile */
   .set-detail { animation: set-in 240ms var(--ease-out); } .settings-nav { animation: set-back 240ms var(--ease-out); }
 }
-@keyframes set-in { from { opacity: 0; transform: translateX(22px); } }
+@keyframes set-in { from { opacity: 0; transform: translateX(14px); } }
 @keyframes set-back { from { opacity: 0; transform: translateX(-14px); } }
 @media (max-width: 700px) {
   /* the control goes under its text, in line with it */

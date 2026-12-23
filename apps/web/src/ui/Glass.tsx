@@ -42,6 +42,11 @@ class OnlyAFace extends Component<{ children: ReactNode }, { failed: boolean }> 
  */
 const ARRIVED = 900;
 let warm = false;
+/** The kit reads a button's colour again when light turns dark, but it doesn't know Clarity's six looks: tell it (its own `glass-measure` event). */
+function followLook() {
+  new MutationObserver(() => document.querySelectorAll('[data-glass-ready]').forEach((b) => b.dispatchEvent(new Event('glass-measure'))))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-look', 'data-dark-style'] });
+}
 let chip: boolean | undefined;
 function hasGraphicsChip(): boolean {
   if (chip !== undefined) return chip;
@@ -60,7 +65,7 @@ export function GlassFace() {
   useEffect(() => {
     if (show || solid || chip === false) return;
     let idle = 0;
-    const open = () => { if (hasGraphicsChip()) { warm = true; setShow(true); } };
+    const open = () => { if (!hasGraphicsChip()) return; if (!warm) followLook(); warm = true; setShow(true); };
     const t = setTimeout(() => { if (window.requestIdleCallback) idle = window.requestIdleCallback(open, { timeout: 2000 }); else open(); }, ARRIVED);
     return () => { clearTimeout(t); if (idle) window.cancelIdleCallback(idle); };
   }, [show, solid]);

@@ -2388,3 +2388,9 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Rejected]** The kit's clear glass and its page-turn sweep: both keep pictures of the page, amounts included.
 - **[Superseded]** Phase 27's accent-tinted pill: the pill is clear glass with a raised rim.
 - **[Open]** The button glass's start on a real graphics chip was not measured. Not checked in Safari, on a real phone or with a screen reader.
+
+## Pre-release fixes (2026-12-23, web only, local)
+- **[Fixed]** Opening a Settings section made the page 6 px wider than a phone for about 0.3 s: the slide-in began 22 px away, more than the page's 16 px margin. It is 14 px now. **[Rule]** A sideways entrance starts less than the page's margin away.
+- **[Fixed]** With the kit's glass on the main buttons, a newly chosen look left them in the old colour until pointed at: the kit follows `data-theme`, not `data-look`. `Glass.tsx` now sends it the kit's own `glass-measure` event. No kit file changed.
+- **[Lesson]** This machine has no graphics chip, so the kit's glass never runs in ordinary tests: anything about it needs `graphicsChip()` in `phase38-moving-glass.spec.ts`.
+- **[Open]** The kit's start-up pause on a real graphics chip (4 to 6 s when forced without one). The owner's private preview page shows it on their own device.

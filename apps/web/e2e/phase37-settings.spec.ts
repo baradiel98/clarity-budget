@@ -164,3 +164,23 @@ for (const width of [320, 390, 768, 1280]) {
     if (width === 1280) expect((await page.locator('.sidebar-add svg').boundingBox())!.width).toBe(16);
   });
 }
+
+test('a section slides in without making the page wider than the phone, at any moment', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await page.evaluate(() => { history.pushState({}, '', '/settings'); dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible();
+  const seen = await page.evaluate(async () => {
+    const wide: number[] = [];
+    let slid = false;
+    document.querySelector<HTMLAnchorElement>('.settings-nav a[href*="accounts"]')!.click();
+    for (const end = performance.now() + 600; performance.now() < end;) {
+      await new Promise(requestAnimationFrame);
+      wide.push(document.documentElement.scrollWidth);
+      if (document.getAnimations().some((a) => (a as CSSAnimation).animationName === 'set-in')) slid = true;
+    }
+    return { most: Math.max(...wide), slid };
+  });
+  expect(seen).toEqual({ most: 320, slid: true });
+});
