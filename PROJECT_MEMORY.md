@@ -2342,12 +2342,13 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** A paused WAAPI animation past its end is not in `getAnimations()`; to record the page frame by frame, finish it first.
 - **[Open]** Not checked on a real phone or in Safari.
 
-## Phase 41 (2026-12-23): glass "A" on the Budget screen (web, local, waiting for the owner's word on the working preview)
+## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, local, not pushed)
 - **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
 - **[Implementation]** Glass shows by what it does to the picture behind it: richer colours (`--pane-see`), and at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.
 - **[Rule]** The strips stay at 7 px or less and an empty tile has none: they must never read as money spent. The liquid's top stands exactly at the share spent; tests measure it from the tile's bottom edge.
 - **[Implementation]** The bar (`ui/glassBar.ts`) bends like a thick drop: up to 70 px, starting near its middle. Its edges take the glass's own colour (`edge()`), never white.
 - **[Lesson]** The tiles' thin strips are left out of what the bar bends: bent a second time they became loose lines behind the names.
+- **[Owner]** "Yes": the bar feels right from every tab in the working preview.
 - **[Mistake, fixed]** The bar was glass on Budget only, so a slide that began on Home still had the old bar (owner: "scrolling to the right from Home doesnt have the same animation"). The bar is the same thing on every screen, so its glass is too: in the Clear style (the default). Liquid and Classic keep their own bars; without WebGL2 Clear is the frosted bar it was. The panes of the other screens are not changed: that is still the owner's to decide.
 - **[Implementation]** Behind the bar on other screens: every glass panel (`PANES`, the same list as daybreak.css) and the plain colours on them (`SHAPES`: icons' discs, charts' bars, dark buttons). A new kind of coloured shape has to be added to `SHAPES`, or it vanishes under the bar.
 - **[Verification]** After WebKitGTK checks, end `MiniBrowser`: one left open took two of four cores and made a test of Home time out.
