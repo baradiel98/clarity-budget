@@ -10,9 +10,9 @@
   --pane-edge: inset 0 0 0 1px var(--pane-side), inset 0.5px 1px 1px var(--pane-side), inset -0.5px -1px 1px var(--pane-lit), inset 0 -10px 12px -11px var(--pane-lit);
   --pane-fall: 0 10px 20px -8px rgb(28 25 48 / calc(0.3 + 0.32 * var(--night, 0))), 0 2px 6px -2px rgb(28 25 48 / calc(0.12 + 0.2 * var(--night, 0))); }
 /* the bottom bar: day, night. `brightness` is also BRIGHT in ui/glassBar.ts */
-:root { --bar-tint: rgb(250 252 255 / 0.5); --bar-pill: rgb(24 28 62 / 0.11); --bar-frost: blur(3px) saturate(150%) brightness(1.04); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bar-tint: rgb(104 110 132 / 0.36); --bar-pill: rgb(6 8 20 / 0.42); --bar-frost: blur(3px) saturate(140%) brightness(0.5); } }
-:root[data-theme='dark'] { --bar-tint: rgb(104 110 132 / 0.36); --bar-pill: rgb(6 8 20 / 0.42); --bar-frost: blur(3px) saturate(140%) brightness(0.5); }
+:root { --bar-tint: rgb(250 252 255 / 0.62); --bar-pill: rgb(24 28 62 / 0.085); --bar-frost: blur(3px) saturate(150%) brightness(1.04); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bar-tint: rgb(104 110 132 / 0.36); --bar-pill: rgb(6 8 20 / 0.42); --bar-frost: blur(3px) saturate(140%) brightness(0.43); } }
+:root[data-theme='dark'] { --bar-tint: rgb(104 110 132 / 0.36); --bar-pill: rgb(6 8 20 / 0.42); --bar-frost: blur(3px) saturate(140%) brightness(0.43); }
 /* By night a star seen sharply beside an amount reads as a point or a minus sign: on Budget the stars are soft. (A blur behind every pane did the same, at the cost of dropped frames while scrolling.) */
 :root:has(.clear-glass) .sky > b::before, :root:has(.clear-glass) .sky > b::after { background-image: radial-gradient(circle at 9% 12%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 24% 34%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 38% 9%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 57% 27%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 71% 14%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 88% 38%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 16% 62%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 81% 66%, rgb(255 255 255 / 0.3), transparent 5px); }
 html:root:not(#cg) body .main .clear-glass .card:not(:has(> .liquid-tiles)) { background: var(--pane) !important; border-color: transparent !important; background-origin: border-box !important; box-shadow: var(--pane-edge), var(--pane-fall) !important; }
@@ -35,6 +35,8 @@ html:root:not(#cg) body .clear-glass .ltile::after { content: ''; position: abso
   html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] { background: var(--bar-tint) !important; border-color: transparent !important; backdrop-filter: var(--bar-frost) !important;
     box-shadow: 0 8px 24px -8px rgb(28 25 48 / calc(0.24 + 0.3 * var(--night, 0))) !important; transition: transform 360ms var(--tab-ease), opacity 260ms ease, scale 300ms var(--tab-ease); } /* write backdrop-filter once: with the -webkit- one beside it the build keeps only that */
   html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp][data-lifted] { scale: 1.03; }
+  /* never wider than the screen */
+  @media (max-width: 359px), (min-width: 600px) { html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp][data-lifted] { scale: 1.015; } }
   html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] .tab-lens { top: 4px; bottom: 4px; scale: none; color: var(--bar-pill); background: none !important; box-shadow: none !important; }
   .tabbar:has(> .glass-bar) .tab { position: relative; z-index: 1; }
   .tabbar[data-crisp][data-pictured] .tab { opacity: 0; }

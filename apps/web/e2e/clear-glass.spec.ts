@@ -260,6 +260,22 @@ test('as in the owner’s recording: a pill at rest; under a finger the bar swel
   expect(off).toBeLessThan(1);
 });
 
+for (const width of [320, 360, 430, 600, 900]) test(`${width} px: the bar under a finger is never wider than the screen, and nor is its drawing at rest`, async ({ page }) => {
+  await open(page, '/');
+  await page.setViewportSize({ width, height: 844 });
+  const drawing = () => page.locator('.glass-bar').evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+  await expect.poll(drawing).toEqual([0, width]);
+  const rest = (await bar(page).boundingBox())!;
+  await page.mouse.move(rest.x + 40, rest.y + rest.height / 2);
+  await page.mouse.down();
+  await expect.poll(async () => (await bar(page).boundingBox())!.width / rest.width).toBeGreaterThan(1.0145);
+  await page.waitForTimeout(350);
+  const swollen = (await bar(page).boundingBox())!;
+  expect(swollen.x).toBeGreaterThanOrEqual(0);
+  expect(swollen.x + swollen.width).toBeLessThanOrEqual(width);
+  await page.mouse.up();
+});
+
 test('Reduce Motion: no lens and no swelling, the pill is simply on the chosen tab', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await listen(page);

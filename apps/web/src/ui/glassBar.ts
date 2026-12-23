@@ -19,10 +19,10 @@ const SOLID = '(prefers-reduced-transparency: reduce), (prefers-contrast: more),
 /** How far outside the bar the picture reaches (px): what the rim bends in. */
 const REACH = 56;
 const PULSE = 160;
-/** Room around the bar for the lens (px); `.glass-bar` in clearglass.css is as much bigger. */
+/** Room around the bar for the lens (px); `.glass-bar` in clearglass.css is as much bigger. At the sides it ends with the screen. */
 const PAD = 20;
 /** How much the frost lightens or darkens the page, by day and by night: `brightness()` of the bar in clearglass.css. */
-const BRIGHT = { day: 1.04, night: 0.5 };
+const BRIGHT = { day: 1.04, night: 0.43 };
 /** What a screen is made of: the same list as daybreak.css's glass panels, and the budget tiles. */
 const PANES = ':is(.main, .to-review) :is(.card, .tile, .g11, .tcard, .statement, .tx-list-wrap, .table-wrap, .ltile)';
 /** The plain colours on them that would be missed behind the glass: icons' discs, charts' bars, dark buttons. */
@@ -64,8 +64,8 @@ void main() {
 }`;
 
 const VERTEX = `#version 300 es
-in vec2 a; uniform vec2 uSize; out vec2 v;
-void main() { v = vec2(a.x, 1. - a.y) * (uSize + ${2 * PAD}.) - ${PAD}.; gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
+in vec2 a; uniform vec2 uSize, uPad; out vec2 v;
+void main() { v = vec2(a.x, 1. - a.y) * (uSize + 2. * uPad) - uPad; gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
 
 // Everything is in CSS px from the bar's top left corner, before the bar swells. Colours are premultiplied: where nothing is drawn, the stylesheet's frost shows.
 const FRAGMENT = `#version 300 es
@@ -220,6 +220,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const pictures = new Map<string, HTMLImageElement>();
   let until = 0, raf = 0, timer = 0, last = 0, gone = false, scrolled = 0;
+  let sides = -1, wide = -1;
   let inked = '', worded = -1, wordy = 0;
   // the pill: where it belongs, where it is and how fast it goes; how far it has risen into the lens, and how much its speed flattens it
   let goal: { x: number; w: number } | null = null, held = false, pressed = false, touched = false, at: { x: number; w: number } | null = null, speed = 0;
@@ -415,8 +416,9 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     const box = measure();
     if (!box.width || box.top > innerHeight || gl.isContextLost()) return;
     const dt = Math.min(0.032, Math.max(0.004, (now - last) / 1000)); last = now; // after a pause it goes on from where it was, it does not leap
-    const scale = Math.min(3, devicePixelRatio || 1), W = Math.round((box.width + 2 * PAD) * scale), H = Math.round((box.height + 2 * PAD) * scale);
+    const scale = Math.min(3, devicePixelRatio || 1), side = Math.max(0, Math.min(PAD, bar.offsetLeft)), W = Math.round((box.width + 2 * side) * scale), H = Math.round((box.height + 2 * PAD) * scale);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); }
+    if (side !== sides || box.width !== wide) { sides = side; wide = box.width; canvas.style.left = `${-side - bar.clientLeft}px`; canvas.style.width = `${wide + 2 * side}px`; }
     // while only the lens moves, the page behind (its slow sky and waves) is brought up to date some 10 times a second
     if (now - scrolled < 200 || now - laid > 90) { layPage(box, now); laid = now; }
     // its words come back once it stands still
@@ -435,6 +437,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
 
     if (now - material.read > 300) material = { read: now, tint: rgba(getComputedStyle(bar).backgroundColor), fill: lens ? rgba(getComputedStyle(lens).color) : [0, 0, 0, 0] };
     gl.uniform2f(u('uSize'), box.width, box.height);
+    gl.uniform2f(u('uPad'), side, PAD);
     gl.uniform1f(u('uPx'), 0.6 / scale + 0.1);
     gl.uniform1f(u('uNight'), tokens.night ? 1 : 0);
     gl.uniform1f(u('uBright'), tokens.night ? BRIGHT.night : BRIGHT.day);
