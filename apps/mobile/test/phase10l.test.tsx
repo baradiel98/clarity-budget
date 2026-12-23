@@ -1,4 +1,5 @@
 import { act, fireEvent, render, within } from '@testing-library/react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { buildDemoWorkspace } from '@clarity/data';
 import { lookScheme } from '@clarity/design-system';
 import type { WorkspaceData } from '@clarity/shared';
@@ -10,11 +11,12 @@ jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: any) => children }));
 jest.mock('expo-router', () => {
   const ROUTES = ['index', 'transactions', 'budget', 'planning', 'reports', 'settings'].map((name) => ({ key: `${name}-k`, name }));
-  const Tabs = ({ tabBar }: { tabBar: (p: unknown) => unknown }) => tabBar({ state: { index: 0, routes: ROUTES }, navigateToTab: jest.fn() });
+  const Tabs = ({ tabBar }: { tabBar: (p: unknown) => unknown }) => tabBar({ state: { index: 0, routes: ROUTES }, navigateToTab: mockGoTab });
   Tabs.Screen = () => null;
   return { router: { back: jest.fn(), push: jest.fn() }, Tabs, Stack: { Screen: () => null } };
 });
 let mockData: WorkspaceData;
+const mockGoTab = jest.fn();
 jest.mock('../src/state/session', () => ({
   useData: () => mockData,
   useSession: () => ({ today: '2026-11-13', phase: { kind: 'ready', demo: false }, biometric: { enabled: false, label: '' } }),
@@ -147,6 +149,66 @@ describe('tab bar', () => {
     const tabs = [{ x: 5, w: 60 }, { x: 65, w: 90 }, { x: 155, w: 62 }, { x: 217, w: 70 }];
     // centres 35, 110, 186, 252: x = 150 is 40 from Transactions and 36 from Budget
     expect([0, 34, 100, 150, 190, 300].map((x) => nearestTab(x, tabs))).toEqual([0, 0, 1, 2, 2, 3]);
+  });
+  it('the slider stays under the finger as wide as the tab it passes, and settles on a tab also when that is the open one (Phase 33)', async () => {
+    mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'clear' } };
+    mockGoTab.mockClear();
+    // with Reduce Motion nothing is animated, so every place can be read (an animated one lives on the phone's native side)
+    const calm = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const ui = await render(<TabsLayout />);
+    await act(async () => { await Promise.resolve(); });
+    const tabs = [[4, 50], [54, 90], [144, 80], [224, 90], [314, 60]] as const; // Home is open; middles 29, 99, 184, 269, 344
+    for (const [i, t] of ui.getAllByRole('tab').entries()) await fireEvent(t, 'layout', { nativeEvent: { layout: { x: tabs[i]![0], y: 0, width: tabs[i]![1], height: 52 } } });
+    const row = () => ui.getByTestId('tab-row').props as Record<string, (e: unknown) => unknown>;
+    let t = 0, was = 0;
+    const touch = (pageX: number, start = false) => {
+      const before = start ? pageX : was, then = t;
+      t += 16; was = pageX;
+      const one = { touchActive: true, startPageX: pageX, startPageY: 700, startTimeStamp: 16, currentPageX: pageX, currentPageY: 700, currentTimeStamp: t, previousPageX: before, previousPageY: 700, previousTimeStamp: then };
+      return { nativeEvent: { touches: [{}], changedTouches: [{}], pageX, pageY: 700 }, touchHistory: { touchBank: [one], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: t }, persist: () => undefined, currentTarget: 1, target: 1 };
+    };
+    /** The middle of the slider in the row (its box is 200 wide) and its width. */
+    const lens = () => {
+      const pill = ui.getByTestId('tab-lens', { includeHiddenElements: true });
+      const move = Object.assign({}, ...(StyleSheet.flatten(pill.parent!.props.style).transform as object[])) as { translateX: number };
+      return [Math.round(move.translateX + 100), Math.round(StyleSheet.flatten(pill.props.style).width as number)];
+    };
+    const LEFT = 11; // the row starts 11 pt from the screen's edge
+    expect(lens()).toEqual([29, 50]);
+    const slide = async (...xs: number[]) => {
+      await act(async () => {
+        row().onStartShouldSetResponderCapture!(touch(xs[0]! + LEFT, true));
+        const move = touch(xs[1]! + LEFT);
+        row().onMoveShouldSetResponderCapture!(move); // counts the movement, as React Native does before it asks
+        expect(row().onMoveShouldSetResponder!(move)).toBe(true);
+        row().onResponderGrant!(touch(xs[1]! + LEFT));
+      });
+      for (const x of xs.slice(2)) await act(async () => { row().onResponderMove!(touch(x + LEFT)); });
+    };
+    const lift = () => act(async () => { row().onResponderRelease!(touch(was)); });
+    // where two tabs of different width meet it neither jumps nor turns back
+    await slide(29, 45, 140);
+    const a = lens();
+    await act(async () => { row().onResponderMove!(touch(143 + LEFT)); });
+    const b = lens();
+    expect([a[0], b[0]]).toEqual([140, 143]);
+    expect(Math.abs(b[1]! - a[1]!)).toBeLessThanOrEqual(1);
+    await act(async () => { row().onResponderMove!(touch(184 + LEFT)); });
+    expect(lens()).toEqual([184, 80]);
+    await lift();
+    expect(mockGoTab).toHaveBeenCalledTimes(1);
+    expect(mockGoTab).toHaveBeenCalledWith(expect.stringMatching(/budget/));
+    // Home is still the open tab here (the router is a stand-in): let go over it, and the slider goes back onto it
+    await slide(29, 45, 48);
+    expect(lens()[0]).toBe(48);
+    await lift();
+    expect(mockGoTab).toHaveBeenCalledTimes(1);
+    expect(lens()).toEqual([29, 50]);
+    // a touch the system takes away puts it back too
+    await slide(29, 60, 200);
+    await act(async () => { row().onResponderTerminate!(touch(200 + LEFT)); });
+    expect(lens()).toEqual([29, 50]);
+    calm.mockResolvedValue(false);
   });
   it('Liquid: scrolling down slides the tabs away (no longer pressable or read out); Classic stays put', async () => {
     mockData = { ...mockData, settings: { ...mockData.settings, barStyle: 'classic' } };

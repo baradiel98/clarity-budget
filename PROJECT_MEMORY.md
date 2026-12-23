@@ -2319,3 +2319,12 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Verified] Causes:** left and top were animated separately, so a big change of day cut straight across the sky (up to 107 px off its path); and a flick whose movement came only with the release was read as a tap, which could send it backwards.
 - **[Lesson]** React Native's PanResponder starts `dx` at 0 when it takes the touch, so a fast swipe lost what the finger had already moved. SunArc.tsx keeps that part (`from.dx`).
 - **[Rule]** One value moves, its place along the path (web: the registered `--sun-at` in daybreak.css; phone: `along` in SunArc.tsx), and both coordinates come from it. The curve is written in SunArc.tsx and daybreak.css: change both. It stops at the finger's day; it does not coast on after the finger lifts.
+
+## Phase 33b (2026-12-22): the bottom bar's slider (web + phone)
+- **[Owner]** "The bottom bar slider seems buggy when we move it around."
+- **[Verified] Causes, web:** after a slide by touch the next tap was ignored (a flag waited for a click that touch never sends), a slide that started a little up or down before going sideways was given to the page and dropped (`touch-action` is now `none` on the bar), and a finger that came down away from the slider made it leap (95 px in one frame; now 37 at most).
+  **Phone:** it jerked backwards where two tabs of different width meet, leapt to the finger, stayed between tabs when let go over the open one, and read the bar style of its first render.
+- **[Implementation]** Both apps use `packages/data/src/tabLens.ts`: centred under the finger, its width going over from tab to tab, and a first distance that eases away in 260 ms. **[Superseded]** Phase 19i's 140 ms glide behind the finger and the fixed 64 px width.
+- **[Implementation]** Phone: the lens is two views, one that travels (native driver) and one whose width changes (JS). One view can't have both.
+- **[Lesson]** Place it in the move handler itself; waiting for the next animation frame left it a step or two behind the finger about 1 time in 24 (caught by `phase19g`).
+- **[Open]** Not checked on a real phone.

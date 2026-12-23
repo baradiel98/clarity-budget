@@ -29,6 +29,7 @@ export * from './household';
 export * from './barStyle';
 export * from './look';
 export * from './skyDays';
+export * from './tabLens';
 export * from './homeTimeline';
 export * from './planningPhone';
 export * from './localize';

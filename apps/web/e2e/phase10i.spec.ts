@@ -154,3 +154,58 @@ test('no sideways scroll on Home and Transactions at 320–1440 px in both theme
     }
   }
 });
+
+test.describe('the slider under a finger (Phase 33)', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('it stays under the finger, never jumps, and the tap after a slide counts', async ({ page }) => {
+    await sample(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y! }] });
+    const mid = async (name: string) => { const b = (await nav(page).getByRole('link', { name }).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const lens = () => page.locator('.tab-lens').evaluate((e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; });
+    /** Where the slider's middle is at every frame until `stop`. */
+    const watch = () => page.evaluate(() => {
+      const w = window as unknown as { seen: number[]; on: boolean };
+      w.seen = []; w.on = true;
+      const f = () => { const r = document.querySelector('.tab-lens')!.getBoundingClientRect(); w.seen.push(r.left + r.width / 2); if (w.on) requestAnimationFrame(f); };
+      f();
+    });
+    const steps = () => page.evaluate(() => { const w = window as unknown as { seen: number[]; on: boolean }; w.on = false; return w.seen.slice(1).map((v, i) => v - w.seen[i]!); });
+
+    // from Home, along every tab, to between Planning and Reports; it drifts upwards as a thumb does
+    const home = await mid('Home'), plan = await mid('Planning');
+    await watch();
+    await touch('touchStart', home.x, home.y);
+    for (let i = 1; i <= 50; i++) { await touch('touchMove', home.x + ((plan.x + 12 - home.x) * i) / 50, home.y - i / 3); await page.waitForTimeout(8); }
+    await expect.poll(async () => Math.abs((await lens()) - (plan.x + 12))).toBeLessThan(1);
+    const along = await steps();
+    expect(Math.min(...along)).toBeGreaterThan(-0.6); // never backwards
+    await touch('touchEnd');
+    await expect(page.getByRole('heading', { level: 1, name: 'Planning' })).toBeVisible();
+    await expect.poll(async () => Math.abs((await lens()) - (await mid('Planning')).x)).toBeLessThan(0.6);
+
+    // the very next tap opens its tab
+    const budget = await mid('Budget');
+    await page.touchscreen.tap(budget.x, budget.y);
+    await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
+
+    // a finger that comes down far from the slider: it glides over instead of leaping
+    await expect.poll(async () => Math.abs((await lens()) - (await mid('Budget')).x)).toBeLessThan(0.6);
+    const h = await mid('Home'), far = (await lens()) - h.x;
+    await watch();
+    await touch('touchStart', h.x, h.y);
+    await touch('touchMove', h.x + 10, h.y);
+    await expect.poll(async () => Math.abs((await lens()) - (h.x + 10))).toBeLessThan(3); // Home is at the end: the slider stops at the row's edge
+    const over = await steps();
+    expect(over.filter((d) => d < -0.5).length).toBeGreaterThan(4);
+    expect(Math.max(...over.map(Math.abs))).toBeLessThan(far * 0.6);
+    // back over the tab that is open: nothing opens, and the slider rests on it
+    const b = await mid('Budget');
+    await touch('touchMove', b.x + 14, b.y);
+    await touch('touchEnd');
+    await expect.poll(async () => Math.abs((await lens()) - (await mid('Budget')).x)).toBeLessThan(0.6);
+    await page.touchscreen.tap(h.x, h.y);
+    await expect(nav(page).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  });
+});

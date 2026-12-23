@@ -4,7 +4,7 @@ import { BarChart3, CalendarRange, House, PieChart, ReceiptText } from 'lucide-r
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { barStyleOf } from '@clarity/data';
+import { barStyleOf, lensCatchUp, lensAt } from '@clarity/data';
 import { DESTINATIONS, TERMS } from '@clarity/shared';
 import { takeReturnPath } from '../../src/state/language';
 import { demoBanner } from '../../src/state/demo';
@@ -50,6 +50,8 @@ export default function TabsLayout() {
 }
 
 type Rect = { x: number; w: number };
+/** The box the lens travels in: wider than any tab. And the narrowest the lens gets while it is moved. */
+const LENS_BOX = 200, LENS_MIN = 56;
 
 /**
  * The capsule: tap a tab, or press and slide left or right to move the lens and let go to open the tab under it.
@@ -88,8 +90,12 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   // the lens: measured tab rectangles; it sits on the current tab, or follows the finger while dragging
   const rects = useRef<Rect[]>([]);
   const [measured, setMeasured] = useState(0);
+  // Phase 33: the lens is a fixed box that travels (its middle is the lens's middle) with the pill inside it, whose width
+  // changes. Two views, because the first moves on the native driver (smooth while a page loads) and a width can't.
   const lensX = useRef(new Animated.Value(0)).current;
-  const [lensW, setLensW] = useState(0);
+  const lensW = useRef(new Animated.Value(0)).current;
+  const [placed, setPlaced] = useState(false);
+  const slidingRef = useRef(false);
   // Phase 19i: the lens grows a little while dragging and shrinks back, eased (it used to jump between sizes)
   const [dragging, setDragging] = useState(false);
   const lensScale = useRef(new Animated.Value(1)).current;
@@ -100,30 +106,64 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
   const BAR_LEFT = classic ? 0 : EDGE + 1;
   const place = (r: Rect | undefined, animate: boolean) => {
     if (!r) return;
-    setLensW(r.w);
-    if (animate && !still) Animated.spring(lensX, { toValue: r.x, useNativeDriver: true, speed: 18, bounciness: 6 }).start();
-    else lensX.setValue(r.x);
+    const x = r.x + r.w / 2 - LENS_BOX / 2;
+    if (animate && placed && !still) {
+      Animated.spring(lensX, { toValue: x, useNativeDriver: true, speed: 18, bounciness: 0 }).start();
+      Animated.spring(lensW, { toValue: r.w, useNativeDriver: false, speed: 18, bounciness: 0 }).start();
+    } else { lensX.stopAnimation(); lensW.stopAnimation(); lensX.setValue(x); lensW.setValue(r.w); }
+    setPlaced(true);
   };
-  useEffect(() => { if (active >= 0) place(rects.current[active], true); }, [active, measured]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (active >= 0 && !slidingRef.current) place(rects.current[active], true); }, [active, measured]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (i: number) => { const r = routes[i]; if (r) { void Haptics.selectionAsync(); navigateToTab(r.key); } };
+  // A slide: the lens stays under the finger, as wide as the tab it passes; a finger that came down elsewhere does not pull it
+  // over in one jump, the distance eases away (packages/data tabLens.ts, as on the web). Kept current for the one PanResponder.
+  const finger = useRef<{ x: number; off: number; since: number } | null>(null);
+  const raf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const DRAG_SCALE = bars === 'clear' ? 1.12 : 1.06;
+  const follow = () => {
+    cancelAnimationFrame(raf.current);
+    const f = finger.current, tabs = rects.current;
+    if (!f || !tabs.length) return;
+    const left = lensCatchUp(Date.now() - f.since), at = lensAt(f.x - BAR_LEFT + f.off * left, tabs, LENS_MIN);
+    lensX.setValue(at.x + at.w / 2 - LENS_BOX / 2);
+    lensW.setValue(at.w);
+    if (f.off && left > 0) raf.current = requestAnimationFrame(follow);
+  };
+  const slideBy = {
+    start: (x: number) => {
+      const r = rects.current[active];
+      slidingRef.current = true;
+      lensX.stopAnimation(); lensW.stopAnimation();
+      setPlaced(true);
+      finger.current = { x, off: r && !still ? r.x + r.w / 2 - (x - BAR_LEFT) : 0, since: Date.now() };
+      grow(DRAG_SCALE);
+      follow();
+    },
+    move: (x: number) => { if (finger.current) { finger.current.x = x; follow(); } },
+    /** Settles on the tab under the finger, also when that is the page already open; `null` when the touch was taken away. */
+    end: (x: number | null) => {
+      cancelAnimationFrame(raf.current);
+      finger.current = null;
+      slidingRef.current = false;
+      grow(1);
+      const i = x === null || !rects.current.length ? active : nearestTab(x - BAR_LEFT, rects.current);
+      if (i >= 0) place(rects.current[i], true);
+      else setPlaced(false);
+      if (x !== null && i >= 0 && i !== active) pick(i);
+    },
+  };
+  const slideRef = useRef(slideBy);
+  slideRef.current = slideBy;
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-    onPanResponderGrant: () => { growRef.current(DRAG_SCALE); },
-    onPanResponderMove: (_e, g) => {
-      const tabs = rects.current; if (!tabs.length) return;
-      const x = g.moveX - BAR_LEFT;
-      const w = tabs[nearestTab(x, tabs)]!.w;
-      lensX.setValue(Math.max(tabs[0]!.x, Math.min(x - w / 2, tabs[tabs.length - 1]!.x)));
-    },
-    onPanResponderRelease: (_e, g) => { growRef.current(1); pickRef.current(nearestTab(g.moveX - BAR_LEFT, rects.current)); },
-    onPanResponderTerminate: () => { growRef.current(1); },
+    onPanResponderGrant: (e) => slideRef.current.start(e.nativeEvent.pageX),
+    onPanResponderMove: (_e, g) => slideRef.current.move(g.moveX),
+    onPanResponderRelease: (_e, g) => slideRef.current.end(g.moveX),
+    onPanResponderTerminationRequest: () => false, // once it slides, the page does not take the finger back
+    onPanResponderTerminate: () => slideRef.current.end(null),
   })).current;
-  const pickRef = useRef(pick);
-  pickRef.current = pick;
-  const DRAG_SCALE = bars === 'clear' ? 1.12 : 1.06;
-  const growRef = useRef(grow);
-  growRef.current = grow;
 
   const slide = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -148,19 +188,21 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
           style={{ opacity: slide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [0, 110] }) }] }}
         >
           <Surface classic={classic} clear={bars === 'clear'} bottom={insets.bottom}>
-            <View {...pan.panHandlers} style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', paddingVertical: 6, paddingHorizontal: tight ? (classic ? 0 : 6) : 4 }} accessibilityRole="tablist">
-              {active >= 0 && lensW > 0 && (
-                <Animated.View pointerEvents="none" testID="tab-lens"
-                  style={{ position: 'absolute', top: 6, bottom: 6, left: 0, width: lensW, borderRadius: 999,
+            <View {...pan.panHandlers} testID="tab-row" style={{ flex: 1, flexDirection: 'row', alignItems: 'stretch', paddingVertical: 6, paddingHorizontal: tight ? (classic ? 0 : 6) : 4 }} accessibilityRole="tablist">
+              {placed && (active >= 0 || dragging) && (
+                <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 6, bottom: 6, left: 0, width: LENS_BOX, alignItems: 'center',
+                  // Phase 19i: while dragging it keeps its resting look (no glossy bubble) and only grows, eased
+                  transform: [{ translateX: lensX }, { scale: lensScale }] }}>
+                <Animated.View testID="tab-lens"
+                  style={{ flex: 1, width: lensW, borderRadius: 999,
                     // Phase 19f: Clear in dark has a dark lens with a light rim (owner's iOS 26 reference). Phase 19j (owner's two
                     // references: "the chosen one to be seen at least a bit"): Clear's lens is a near-black pill in dark (72 %)
                     // and a 14 % accent pill in light, so the chosen tab reads at a glance.
                     backgroundColor: classic ? (dragging ? c.accentSoft : 'transparent') : // Classic: only while a finger slides along the bar
                        dark ? (bars === 'clear' ? 'rgba(0,0,0,0.72)' : 'rgba(255,255,255,0.14)') : bars === 'clear' ? rgba(c.accent, 0.14) : mixHex(c.accent, '#FFFFFF', 0.08),
                     borderWidth: classic ? 0 : 1, borderColor: dark ? (bars === 'clear' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.10)') : bars === 'clear' ? rgba(c.accent, 0.18) : 'rgba(255,255,255,0.8)',
-                    shadowColor: c.accent, shadowOpacity: dark || classic || bars === 'clear' ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
-                    // Phase 19i: while dragging it keeps its resting look (no glossy bubble) and only grows, eased
-                    transform: [{ translateX: lensX }, { scale: lensScale }] }} />
+                    shadowColor: c.accent, shadowOpacity: dark || classic || bars === 'clear' ? 0 : 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }} />
+                </Animated.View>
               )}
               {routes.map((r, i) => {
                 const name = r.name as keyof typeof ICONS;

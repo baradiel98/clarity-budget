@@ -115,20 +115,34 @@ test('Liquid keeps its own drag lens: 1.08, no magnified tab', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
 });
 
-test('Phase 19i: with motion allowed, the lens glides behind the finger and grows eased (Clear and Liquid)', async ({ page }) => {
+test('with motion allowed, the lens stays right under the finger and grows eased (Clear and Liquid; Phase 33, before: 140 ms behind it)', async ({ page }) => {
   await sample(page);
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
   for (const style of ['Clear', 'Liquid'] as const) {
     await go(page, '/settings');
     await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: style }).click();
     await go(page, '/');
+    await page.waitForTimeout(500); // the tabs take 380 ms to reach their widths: aim at where Budget ends up
     await dragToBudget(page);
     const t = await bar(page).locator('.tab-lens').evaluate((e) => {
       const cs = getComputedStyle(e);
       const props = cs.transitionProperty.split(', '), durs = cs.transitionDuration.split(', ');
       return Object.fromEntries(props.map((p, i) => [p, durs[i]]));
     });
-    expect(t, style).toMatchObject({ transform: '0.14s', 'transform-origin': '0.14s', scale: '0.24s' });
+    expect(t, style).toEqual({ scale: '0.24s' }); // it grows eased; its place has no delay of its own
+    await expect.poll(() => lensOffset(page), style).toBeLessThan(1);
+    // once it is there, every further move has it under the finger by the next frames, not later
+    const home = (await bar(page).getByRole('link', { name: 'Home' }).boundingBox())!, b = (await bar(page).getByRole('link', { name: 'Budget' }).boundingBox())!;
+    await page.waitForTimeout(300); // the first glide (260 ms) is over
+    for (const by of [-40, 30, 0]) {
+      await page.mouse.move(b.x + b.width / 2 + by, home.y + home.height / 2);
+      const off = await page.evaluate(async (x) => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const l = document.querySelector('.tabnav .tab-lens')!.getBoundingClientRect();
+        return Math.abs(l.x + l.width / 2 - x);
+      }, b.x + b.width / 2 + by);
+      expect(off, `${style} ${by}`).toBeLessThan(1);
+    }
     await page.mouse.up();
     await expect(page.getByRole('heading', { level: 1, name: 'Budget' })).toBeVisible();
   }

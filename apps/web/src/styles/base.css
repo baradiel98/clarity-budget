@@ -1957,7 +1957,7 @@ body { background: linear-gradient(180deg, var(--wash) 0, var(--c-bg) 330px) no-
   .tabnav .tabbar { position: relative; height: 64px; border-radius: 22px; padding: 5px; grid-template-columns: repeat(5, auto); justify-content: space-between;
     background: var(--tabbar-fill) !important; -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.04); backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 14px 34px rgba(20, 40, 80, 0.18) !important;
-    touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms; }
+    touch-action: none; /* a slide that drifts up or down stays a slide; it used to be taken by the page and dropped */ user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms; }
   .tabnav .tabbar .tab { -webkit-user-drag: none; position: relative; z-index: 1; background: none !important; box-shadow: none !important; border-radius: 17px; padding: 0 8px; min-width: 48px; min-height: 54px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--c-text-tertiary); transition: color 160ms; }
   .tabnav .tabbar .tab[aria-current='page'] { color: var(--c-accent); }
   .tab-lens { position: absolute; top: 5px; bottom: 5px; left: 0; z-index: 0; border-radius: 17px; pointer-events: none; background: var(--lens-fill);
