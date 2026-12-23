@@ -78,7 +78,7 @@ test('Budget tiles (Phase 27): the liquid fills to the share spent (26% for Groc
   await go(page, '/budget');
   const row = page.getByTestId('budget-cat_groceries');
   const fill = row.locator('.liquid');
-  const share = async () => { const [t, f] = [(await row.boundingBox())!, (await fill.boundingBox())!]; return ((f.height) / (t.height - 2)) * 100; }; // inside the tile's 1 px border
+  const share = async () => { const [t, f] = [(await row.boundingBox())!, (await fill.boundingBox())!]; return ((t.y + t.height - f.y) / t.height) * 100; }; // where the liquid's top stands (the clear glass shows a thin strip of sky under it)
   await expect(fill).toHaveRole('img');
   await expect(fill).toHaveAccessibleName('26% of budget spent');
   expect(await share()).toBeCloseTo(26, 0); // $116.45 of $450.00

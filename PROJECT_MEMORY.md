@@ -2342,6 +2342,17 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** A paused WAAPI animation past its end is not in `getAnimations()`; to record the page frame by frame, finish it first.
 - **[Open]** Not checked on a real phone or in Safari.
 
+## Phase 41 (2026-12-23): glass "A" on the Budget screen (web, local, waiting for the owner's word on the working preview)
+- **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
+- **[Implementation]** Glass shows by what it does to the picture behind it: richer colours (`--pane-see`), and at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.
+- **[Rule]** The strips stay at 7 px or less and an empty tile has none: they must never read as money spent. The liquid's top stands exactly at the share spent; tests measure it from the tile's bottom edge.
+- **[Implementation]** The bar (`ui/glassBar.ts`) bends like a thick drop: up to 70 px, starting near its middle. Its edges take the glass's own colour (`edge()`), never white.
+- **[Lesson]** The tiles' thin strips are left out of what the bar bends: bent a second time they became loose lines behind the names.
+- **[Mistake, fixed]** The bar was glass on Budget only, so a slide that began on Home still had the old bar (owner: "scrolling to the right from Home doesnt have the same animation"). The bar is the same thing on every screen, so its glass is too: in the Clear style (the default). Liquid and Classic keep their own bars; without WebGL2 Clear is the frosted bar it was. The panes of the other screens are not changed: that is still the owner's to decide.
+- **[Implementation]** Behind the bar on other screens: every glass panel (`PANES`, the same list as daybreak.css) and the plain colours on them (`SHAPES`: icons' discs, charts' bars, dark buttons). A new kind of coloured shape has to be added to `SHAPES`, or it vanishes under the bar.
+- **[Verification]** After WebKitGTK checks, end `MiniBrowser`: one left open took two of four cores and made a test of Home time out.
+- **[Rejected by the owner]** The white-lined glass of Phase 40, below.
+
 ## Phase 40 (2026-12-23): clear glass on the Budget screen (web, local, **rejected by the owner**)
 - **[Rejected by the owner]** "The glass is still not how I want it", after seeing it. **[Reasonable inference, not the owner's words]** It draws a white line around every pane; the Sketch reference has none (the glass shows by its bend and richer colour), and the uiNerd reference has no bar at all, only a lens. A picture of both ideas (A: glass bar, B: no bar) is with the owner; nothing of it is built.
 - **[Owner]** "Keep daybreak", then "Yes" to a before/after picture in which only the glass of Budget changes. Built from the live version (`97ce55d`) on the branch `daybreak-glass`; `phase-1` has seven commits of its own to bring together with it later.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LENS } from './helpers';
+import { LENS, withoutWebGL2 } from './helpers';
 
 /**
  * Phase 19g (owner: "Make Clear the default and build the drag bubble").
@@ -66,6 +66,7 @@ test('Clear is the default bar style (Phase 25b, owner); another choice sticks; 
 });
 
 test('Clear: dragging grows the lens a little, keeps it matte and magnifies the tab under it; letting go settles it', async ({ page }) => {
+  await withoutWebGL2(page);
   await sample(page);
   await pickClear(page);
   // resting: the light Clear pill, no magnified tab
@@ -94,10 +95,6 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await expect(bar(page).locator('.tab[data-under-lens]')).toHaveCount(0);
   await expect.poll(() => lensCss(page, 'scale')).toBe('none');
   expect(await tabScale(page, 'Budget')).toBe('none');
-  // on Budget the bar's glass draws the lens (owner, 2026-12-23); on every other screen it is the pill it was
-  await expect(bar(page).locator('canvas.glass-bar')).toHaveCount(1);
-  expect(await lensCss(page, 'background-color')).toBe('rgba(0, 0, 0, 0)');
-  await bar(page).getByRole('link', { name: 'Home' }).click();
   await expect.poll(() => lensCss(page, 'background-color')).toBe(LENS.light);
 });
 

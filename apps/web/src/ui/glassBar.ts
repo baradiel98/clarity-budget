@@ -1,5 +1,5 @@
 /**
- * Clear glass for the phone's bottom bar on the Budget screen (owner, 2026-12-23: "Keep daybreak", then yes to this glass).
+ * Clear glass for the phone's bottom bar, on every screen in the Clear bar style (owner, 2026-12-23: "I like the A").
  *
  * What is behind the bar stays crisp and bends around its rim, and the lens on the current tab bends it once more. While the
  * lens slides it also takes the icons and names under it into its rim.
@@ -18,6 +18,11 @@ const SOLID = '(prefers-reduced-transparency: reduce), (prefers-contrast: more),
 /** How far outside the bar the picture reaches (px): what the rim bends in. */
 const REACH = 56;
 const PULSE = 100;
+/** What a screen is made of: the same list as daybreak.css's glass panels, and the budget tiles. */
+const PANES = ':is(.main, .to-review) :is(.card, .tile, .g11, .tcard, .statement, .tx-list-wrap, .table-wrap, .ltile)';
+/** The plain colours on them that would be missed behind the glass: icons' discs, charts' bars, dark buttons. */
+const SHAPES = '.main :is(.cat-icon.cc, .wk-col > i, .wkb-now > i, .wkb-was > i, .bar-pair > .bar, .btn-primary, .h12-afford)';
+const COLOURS = /(?:rgba?|color)\([^)]*\)/g;
 
 const VERTEX = `#version 300 es
 in vec2 a; uniform vec2 uSize; out vec2 v;
@@ -55,20 +60,18 @@ vec3 readable(vec3 c, float day, float night) {
   else l *= night * (1. - exp(-y / night)) / max(y, .001);
   return pow(l, vec3(1. / 2.2));
 }
-// a bright line along the edge, strongest where the light comes from and where it leaves
-float rim(vec2 n, float d) {
-  float band = smoothstep(-2.4, -.9, d) * (1. - smoothstep(-.7, .4, d)), wide = smoothstep(-13., 0., d), lit = dot(n, vec2(-.53, -.85));
-  return band * (.24 + .76 * pow(abs(lit), 1.6)) + wide * wide * .2 * pow(max(lit, 0.), 2.);
+vec3 rich(vec3 c, float s) { return clamp(mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, s), 0., 1.); }
+// The edge catches light in the glass's own colour, never as a white line (owner): most where the light comes in and where it leaves.
+vec3 edge(vec3 c, vec2 n, float d, float k) {
+  float e = (d + .9) / .8, lit = dot(n, vec2(-.5, -.86));
+  return mix(c, clamp(rich(c, 1.25) * 1.35 + .16, 0., 1.), clamp(exp(-e * e) * (max(lit, 0.) * .9 + max(-lit, 0.) * .7 + .12) * k, 0., 1.));
 }
 vec3 bar(vec2 p) {
   vec2 half_ = uSize * .5, q = p - half_; float r = half_.y, d = box(q, half_, r); vec2 n = slope(q, half_, r);
-  float t = clamp(1. + d / r, 0., 1.), k = t * t * t * 40.;
-  vec3 c = vec3(behind(p - n * k * .86).r, behind(p - n * k).g, behind(p - n * k * 1.16).b);
-  c = mix(c, mix(vec3(1.), uSky[0], uNight), mix(.14, .05, uNight));
-  c = readable(c, .32, .17);
-  c *= mix(.965, 1.03, smoothstep(-half_.y, half_.y, q.y));
-  c = mix(c, vec3(1.), rim(n, d) * mix(.95, .34, uNight));
-  return c * (1. - .1 * smoothstep(-9., 0., d) * max(dot(n, vec2(.5, .86)), 0.));
+  float k = pow(clamp(1. + d / (r * .94), 0., 1.), 2.6) * 70.; // a thick drop: the bend starts near the middle and is strong at the edge
+  vec3 c = vec3(behind(p - n * k * .95).r, behind(p - n * k).g, behind(p - n * k * 1.05).b);
+  c = rich(c, mix(1.25, 1.1, uNight)); c = mix(c, vec3(1.), .14 * (1. - uNight)) * mix(1., .82, uNight);
+  return edge(readable(c, .32, .17), n, d, mix(.6, .45, uNight));
 }
 vec4 names(vec2 p) { return texture(uNames, p / uSize) * step(0., p.x) * step(p.x, uSize.x); }
 
@@ -84,28 +87,26 @@ void main() {
   vec3 c = outside;
   if (d < uPx) {
     vec2 n = slope(q, uLens.zw, r);
-    float t = clamp(1. + d / (r * .5), 0., 1.), reach = pow(clamp(1. + d / (r * .95), 0., 1.), 1.8);
+    float t = clamp(1. + d / (r * .72), 0., 1.), reach = pow(clamp(1. + d / (r * .95), 0., 1.), 1.8);
     // at rest only the rim bends; on the move the bend reaches in and takes the icon with it, and the light splits (sideways mostly: the bar is low, and
     // a strong pull upwards smears the icon)
-    float k = mix(t * t * t * .8, reach * .8, uMove) * 26., split = .07 + .15 * uMove;
+    float k = mix(pow(t, 2.6) * 1.75, reach * .8, uMove) * 26., split = .05 + .15 * uMove;
     vec2 from = uLens.xy + q / 1.06;
     vec3 light = vec3(0.), ink = vec3(0.), hold = vec3(0.), sum = vec3(0.);
     for (int s = 0; s < 7; s++) {
       float f = float(s) / 6.; vec3 w = max(vec3(0.), 1. - abs(vec3(f) - vec3(.14, .5, .86)) * 2.7);
       float by = 1. + split * (f - .5) * 2.;
-      vec4 m = names(v - n * vec2(1., .22) * k * mix(.12, 1., uMove) * by);
+      vec4 m = names(v - n * vec2(1., .22) * k * mix(.05, 1., uMove) * by);
       light += w * bar(from - n * k * by); ink += w * m.rgb; hold += w * m.a; sum += w;
     }
     light /= sum; ink /= sum; hold /= sum;
     light = readable(light * mix(1.02, 1.2, uNight), .34, .16);
-    light *= mix(.9, 1.05, smoothstep(-uLens.w, uLens.w, q.y));
-    light = mix(light, vec3(1.), mix(.3, .07, uNight));
+    light = mix(light, vec3(1.), mix(.24, .07, uNight));
     light = light * (1. - hold) + ink;
     // by night the bright line goes out where it would cross the current name (long names on small phones)
     float line = mix(1., smoothstep(0., 3., box(v - uName.xy, uName.zw, 1.)), uNight);
-    light = mix(light, vec3(1.), min(1., rim(n, d) * mix(1.25, .8, uNight) * line));
-    light *= 1. - .16 * smoothstep(-11., 0., d) * max(dot(n, vec2(.5, .86)), 0.);
-    c = mix(light, outside * .82, smoothstep(-uPx, uPx, d));
+    light = edge(light, n, d, mix(1.1, .9, uNight) * line);
+    c = mix(light, outside * .94, smoothstep(-uPx, uPx, d));
   }
   o = vec4(clamp(c, 0., 1.) * cover, cover);
 }`;
@@ -194,13 +195,24 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     page.clearRect(0, 0, W, H);
     page.setTransform(scale, 0, 0, scale, (REACH - box.left) * scale, (REACH - box.top) * scale); // from here on, in the window's own px
     const near = (r: DOMRect) => r.width > 0 && r.bottom > box.top - REACH && r.top < box.bottom + REACH;
-    for (const pane of document.querySelectorAll<HTMLElement>('.main .card, .main .ltile')) {
+    for (const pane of document.querySelectorAll<HTMLElement>(`${PANES}, ${SHAPES}`)) {
       const r = pane.getBoundingClientRect();
       if (!near(r) || pane.querySelector(':scope > .liquid-tiles')) continue;
-      const round = parseFloat(getComputedStyle(pane).borderTopLeftRadius) || 0;
+      const look = getComputedStyle(pane), glass = look.backgroundImage.match(COLOURS), clear = /^(transparent|rgba\(.*, 0\))$/.test(look.backgroundColor);
+      if (clear && !glass) continue; // not a pane of its own
+      let tone: string | CanvasGradient = look.backgroundColor;
+      if (clear && glass) { tone = page.createLinearGradient(0, r.top, 0, r.bottom); tone.addColorStop(0, glass[0]!); tone.addColorStop(1, glass.at(-1)!); }
+      const round = Math.min(parseFloat(look.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+      if (!pane.matches(PANES)) { page.fillStyle = tone; page.beginPath(); page.roundRect(r.left, r.top, r.width, r.height, round); page.fill(); continue; }
+      const shade = `rgb(28 25 48 / ${night ? 0.5 : 0.22})`; // the pane's shadow, only outside it
+      page.save();
+      page.beginPath(); page.rect(box.left - REACH, box.top - REACH, w, h); page.roundRect(r.left, r.top, r.width, r.height, round); page.clip('evenodd');
+      page.shadowColor = shade; page.shadowBlur = 20 * scale; page.shadowOffsetY = 10 * scale; page.fillStyle = shade;
+      page.beginPath(); page.roundRect(r.left + 6, r.top + 6, r.width - 12, r.height - 12, round); page.fill();
+      page.restore();
       page.save();
       page.beginPath(); page.roundRect(r.left, r.top, r.width, r.height, round); page.clip();
-      page.fillStyle = `rgb(255 255 255 / ${night ? 0.04 : 0.1})`; page.fillRect(r.left, r.top, r.width, r.height);
+      page.fillStyle = tone; page.fillRect(r.left, r.top, r.width, r.height);
       const liquid = pane.querySelector<HTMLElement>(':scope > .liquid');
       if (liquid) {
         const l = liquid.getBoundingClientRect(), deep = getComputedStyle(pane).getPropertyValue('--lq').trim();
@@ -215,12 +227,10 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
         if (back) wave(back, 0.45);
         const fill = page.createLinearGradient(0, l.top, 0, l.bottom);
         fill.addColorStop(0, top); fill.addColorStop(1, deep || top);
-        page.fillStyle = fill; page.fillRect(l.left, l.top, l.width, l.height);
+        page.fillStyle = fill; page.fillRect(r.left, l.top, r.width, r.bottom - l.top); // without the tile's own thin strips: bent once more they become loose lines behind the names
         if (fr) wave(fr, 1);
       }
       page.restore();
-      page.strokeStyle = `rgb(255 255 255 / ${night ? 0.35 : 0.85})`; page.lineWidth = 1.5;
-      page.beginPath(); page.roundRect(r.left + 0.75, r.top + 0.75, r.width - 1.5, r.height - 1.5, Math.max(0, round - 0.75)); page.stroke();
     }
     send(0, page.canvas);
   };
@@ -310,6 +320,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     if (gone || document.hidden) return;
     const now = performance.now();
     draw(now);
+    if (!bar.offsetWidth) return; // wide screens have no bottom bar: wait until its size changes
     if (now < until) raf = requestAnimationFrame(frame);
     else if (!still.matches) { clearTimeout(timer); timer = window.setTimeout(() => { raf ||= requestAnimationFrame(frame); }, PULSE); }
   };

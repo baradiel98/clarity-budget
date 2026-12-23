@@ -174,3 +174,9 @@ export async function leaveAnyway(page: Page, question: RegExp, leave: () => Pro
   await expect.poll(() => asked).toEqual([expect.stringMatching(question)]);
   page.off('dialog', onDialog);
 }
+
+/** The Clear bar as a browser without WebGL2 has it: the frosted bar. With WebGL2 its glass is drawn (clear-glass.spec.ts). */
+export const withoutWebGL2 = (page: Page) => page.addInitScript(() => {
+  const own = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return k === 'webgl2' ? null : (own as (...x: unknown[]) => unknown).call(this, k, ...a); } as typeof own;
+});

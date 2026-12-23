@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, DAY, FROST, LENS } from './helpers';
+import { tabLabelWorstContrast, DAY, FROST, LENS, withoutWebGL2 } from './helpers';
 
 /**
  * Phase 19f (owner, with an iOS 26 screenshot: "is very glass, the one you have is matte, you can add it as an extra
@@ -33,6 +33,7 @@ async function choose(page: Page, label: 'Liquid' | 'Clear' | 'Classic') {
 }
 
 test('Clear: same shapes as Liquid, lightly frosted glass (Phase 27), readable names; switching back restores Liquid', async ({ page }) => {
+  await withoutWebGL2(page);
   await sample(page);
   await choose(page, 'Clear');
   expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('clear');
@@ -67,12 +68,12 @@ test('Clear: same shapes as Liquid, lightly frosted glass (Phase 27), readable n
 
   await choose(page, 'Liquid');
   expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBeUndefined();
-  // Budget's clear glass stays half a second, while the lens slides away (clear-glass.spec.ts)
   await expect.poll(() => css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.62)');
   expect(await css(page, '.tabbar .tab', 'text-shadow')).toBe('none');
 });
 
 test('Clear in dark: lightly frosted glass, the accent’s pill, bright names', async ({ page }) => {
+  await withoutWebGL2(page);
   await sample(page, 'dark');
   await choose(page, 'Clear');
   expect(await css(page, '.tabbar', 'background-color')).toBe(FROST.dark);

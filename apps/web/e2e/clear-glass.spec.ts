@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { withoutWebGL2 } from './helpers';
 
-/** Clear glass on the Budget screen (owner, 2026-12-23). Only the material changes, and only there. Sample data, phone size. */
+/** Clear glass: Budget's panes, and the phone's bottom bar on every screen (owner, 2026-12-23). Only the material changes. Sample data, phone size. */
 const go = (page: Page, to: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, to);
 async function open(page: Page, path = '/budget') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
@@ -14,12 +15,13 @@ const barAlone = (page: Page) => page.evaluate(() => { const b = document.queryS
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`${scheme}: every tab name keeps 4.5:1 on the drawn glass, wherever the page is behind it`, async ({ page }) => {
+for (const scheme of ['light', 'dark'] as const) for (const path of ['/', '/transactions', '/budget', '/planning', '/reports']) {
+  test(`${scheme}, ${path}: every tab name keeps 4.5:1 on the drawn glass, wherever the page is behind it`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    await open(page);
+    await open(page, path);
     await expect(bar(page)).toHaveAttribute('data-crisp', '');
-    const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    await page.waitForTimeout(500);
+    const height = Math.min(2100, await page.evaluate(() => document.documentElement.scrollHeight - innerHeight));
     const names = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.tabbar .tab-label')].map((l) => ({ name: l.textContent!, color: getComputedStyle(l).color })));
     let worst = { name: '', ratio: 99 };
     for (let y = height; y >= 0; y -= 150) { // upwards, so the bar stays
@@ -48,29 +50,34 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('only on Budget: other screens keep the bar they had, and coming back brings the glass again', async ({ page }) => {
+test('the same glass on every tab, one drawing that stays; Liquid and Classic keep the bars they had', async ({ page }) => {
   await open(page, '/');
-  expect(await barAlone(page)).toMatchObject({ crisp: false, canvas: false });
-  await bar(page).getByRole('link', { name: 'Budget' }).click();
   await expect(page.locator('.glass-bar')).toHaveCount(1);
-  expect((await barAlone(page)).frost).toBe('none');
-  // while the glass clears away, the names are the real ones: they never go with it
-  const seen = page.evaluate(() => new Promise<{ going: number; hidden: number }>((done) => {
-    const n = { going: 0, hidden: 0 }, end = performance.now() + 1500;
-    const look = () => {
-      if (document.querySelector('.glass-bar.going')) { n.going++; if ([...document.querySelectorAll('.tabbar .tab')].some((t) => getComputedStyle(t).opacity !== '1')) n.hidden++; }
-      if (performance.now() < end) requestAnimationFrame(look); else done(n);
-    };
-    look();
-  }));
-  await bar(page).getByRole('link', { name: 'Planning' }).click();
-  const fade = await seen;
-  expect(fade.going).toBeGreaterThan(0);
-  expect(fade.hidden).toBe(0);
-  await expect(page.locator('.glass-bar')).toHaveCount(0);
-  await expect.poll(async () => (await barAlone(page)).frost).toContain('blur');
-  await bar(page).getByRole('link', { name: 'Budget' }).click();
-  await expect(page.locator('.glass-bar')).toHaveCount(1);
+  await page.locator('.glass-bar').evaluate((c) => { (c as HTMLElement).dataset.first = ''; });
+  for (const name of ['Transactions', 'Budget', 'Planning', 'Reports', 'Home']) {
+    await bar(page).getByRole('link', { name }).click();
+    await expect(bar(page).getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+    expect(await barAlone(page), name).toEqual({ crisp: true, canvas: true, frost: 'none' });
+    await expect(page.locator('.glass-bar[data-first]')).toHaveCount(1);
+  }
+  for (const style of ['Liquid', 'Classic']) {
+    await go(page, '/settings');
+    await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: style }).click();
+    for (const path of ['/', '/budget']) { await go(page, path); await expect.poll(() => barAlone(page), `${style} ${path}`).toMatchObject({ crisp: false, canvas: false }); }
+  }
+});
+
+for (const [from, dir, lands] of [['/', 1, 'transactions'], ['/reports', -1, 'planning']] as const) test(`sliding from ${from} bends the names exactly as it does from Budget`, async ({ page }) => {
+  await open(page, from);
+  await page.waitForTimeout(600);
+  const r = (await bar(page).locator('.tab[aria-current]').boundingBox())!, x = r.x + r.width / 2, y = r.y + r.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(x + dir * i * 9, y);
+  await expect(bar(page)).toHaveAttribute('data-pictured', '');
+  await page.mouse.up();
+  await expect(page).toHaveURL(new RegExp(`/${lands}$`));
+  await expect(bar(page)).toHaveAttribute('data-crisp', '');
 });
 
 test('sliding the lens bends pictures of the names, then the real ones are back; letting go opens the tab', async ({ page }) => {
@@ -90,8 +97,30 @@ test('sliding the lens bends pictures of the names, then the real ones are back;
 test('by night no sharp star shows through a pane, where it could be read as part of an amount', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page);
-  await expect(page.locator('.clear-glass .budget-row.ltile').first()).toHaveCSS('backdrop-filter', 'blur(4px)');
-  await expect(page.locator('.clear-glass .card:not(:has(> .liquid-tiles))').first()).toHaveCSS('backdrop-filter', 'blur(4px)');
+  await expect(page.locator('.clear-glass .budget-row.ltile').first()).toHaveCSS('backdrop-filter', /^blur\(4px\)/);
+  await expect(page.locator('.clear-glass .card:not(:has(> .liquid-tiles))').first()).toHaveCSS('backdrop-filter', /^blur\(4px\)/);
+});
+
+test('no white outlines, and the bent strips stay thin: the liquid still stands exactly as high as the share spent', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  const tiles = await page.locator('.clear-glass .budget-row.ltile').evaluateAll((els) => els.map((el) => {
+    const r = el.getBoundingClientRect(), l = el.querySelector('.liquid')!.getBoundingClientRect(), pct = Number(el.style.getPropertyValue('--f'));
+    return { pct, border: getComputedStyle(el).borderTopWidth, rise: ((r.bottom - l.top) / r.height) * 100, above: parseFloat(getComputedStyle(el, '::before').borderTopWidth), below: r.bottom - l.bottom, shown: getComputedStyle(el, '::before').display !== 'none',
+      white: [...getComputedStyle(el, '::after').boxShadow.matchAll(/rgba\(255, 255, 255, ([\d.]+)\)/g)].map((m) => Number(m[1])) };
+  }));
+  expect(tiles.length).toBeGreaterThan(3);
+  for (const t of tiles) {
+    expect(t.border).toBe('0px');
+    expect(Math.abs(t.rise - t.pct)).toBeLessThan(1);
+    expect(t.above).toBeGreaterThan(0);
+    expect(t.above).toBeLessThanOrEqual(7);
+    if (t.pct > 0 && t.pct < 100) expect(t.below).toBeGreaterThan(0); else expect(t.below).toBe(0); // all liquid, or none
+    expect(t.shown).toBe(t.pct > 0); // nothing spent: no liquid anywhere
+    expect(t.below).toBeLessThanOrEqual(7.1);
+    expect(t.white.length).toBeGreaterThan(0);
+    expect(Math.max(...t.white)).toBeLessThan(0.45); // it was 0.98
+  }
 });
 
 test('Safari, which does not know prefers-reduced-transparency, gets the glass too, and the bar keeps its size', async ({ page }) => {
@@ -126,7 +155,7 @@ test('Reduce Motion: drawn once and then left alone', async ({ page }) => {
 });
 
 test('without WebGL2, and with more contrast, the bar stays the stylesheet’s own', async ({ page, browser }) => {
-  await page.addInitScript(() => { const own = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return k === 'webgl2' ? null : (own as (...x: unknown[]) => unknown).call(this, k, ...a); } as typeof own; });
+  await withoutWebGL2(page);
   await open(page);
   await page.waitForTimeout(300);
   expect(await barAlone(page)).toMatchObject({ crisp: false, canvas: false });

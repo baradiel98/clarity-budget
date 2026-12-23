@@ -88,7 +88,7 @@ test.describe('on a phone', () => {
     await expect(g).toContainText('$116.45 spent of');
     const input = g.getByLabel('Monthly budget for Groceries');
     await expect(input).toHaveValue('450.00');
-    const fill = () => g.evaluate((el) => el.querySelector('.liquid')!.getBoundingClientRect().height / el.clientHeight);
+    const fill = () => g.evaluate((el) => (el.getBoundingClientRect().bottom - el.querySelector('.liquid')!.getBoundingClientRect().top) / el.clientHeight);
     await expect.poll(fill).toBeCloseTo(0.26, 1); // 116.45 / 450.00
     // 116.45 of 100.00 is over by 16.45, and the tile is full
     await input.fill('100');
