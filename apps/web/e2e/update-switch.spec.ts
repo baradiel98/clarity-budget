@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, PASS, toDashboard, toTransactions } from './helpers';
+import { addExpense, fresh, onboard, PASS, toDashboard, toTransactions, section } from './helpers';
 
 /**
  * A real version change: the built app served as version "1111111", then as "2222222" on the same address, with the real
@@ -146,6 +146,7 @@ test('Settings: Check for updates finds the new version and says it is ready; no
   await installed(page);
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await page.getByRole('link', { name: /Settings/ }).first().click();
+  await section(page, 'Privacy & data');
   const check = page.getByRole('button', { name: 'Check for updates' });
   await check.click();
   await expect(page.getByText('You have the latest version.')).toBeVisible();

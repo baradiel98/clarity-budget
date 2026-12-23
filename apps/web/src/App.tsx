@@ -1,4 +1,6 @@
-import { BarChart3, CalendarRange, Home as HomeIcon, Menu, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { Menu, Landmark, Lightbulb, Lock, MessageSquareText, Plus, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import type { NavIconName } from '@clarity/design-system';
+import { NavIcon } from './ui/NavIcon';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, formatLongWeekdayDate, TERMS, tr, WHATIF_TITLE } from '@clarity/shared';
@@ -132,13 +134,13 @@ function DailySnapshot() {
 }
 
 // Phase 20: labels are getters, so they are read in the current language at render
-const NAV = [
-  { to: '/', get label() { return TERMS.tabs.home; }, icon: HomeIcon, key: '1' },
-  { to: '/transactions', get label() { return TERMS.tabs.transactions; }, icon: ReceiptText, key: '2' },
-  { to: '/budget', get label() { return DESTINATIONS.budget.title; }, icon: PieChart, key: '3' },
-  { to: '/planning', get label() { return TERMS.tabs.planning; }, icon: CalendarRange, key: '4' },
-  { to: '/reports', get label() { return DESTINATIONS.reports.title; }, icon: BarChart3, key: '5' },
-  { to: '/settings', get label() { return TERMS.tabs.settings; }, icon: SettingsIcon, key: '6' },
+const NAV: { to: string; label: string; icon: NavIconName | null; key: string }[] = [
+  { to: '/', get label() { return TERMS.tabs.home; }, icon: 'home', key: '1' },
+  { to: '/transactions', get label() { return TERMS.tabs.transactions; }, icon: 'transactions', key: '2' },
+  { to: '/budget', get label() { return DESTINATIONS.budget.title; }, icon: 'budget', key: '3' },
+  { to: '/planning', get label() { return TERMS.tabs.planning; }, icon: 'planning', key: '4' },
+  { to: '/reports', get label() { return DESTINATIONS.reports.title; }, icon: 'reports', key: '5' },
+  { to: '/settings', get label() { return TERMS.tabs.settings; }, icon: null, key: '6' },
 ];
 
 /** Phase 23: the phone top bar's title, the same words as each screen's h1. */
@@ -236,12 +238,12 @@ function Shell() {
 
   const item = (n: (typeof NAV)[number]) => (
     <Link key={n.to} to={n.to} className="nav-item">
-      <n.icon size={17} strokeWidth={1.9} /> {n.label} <kbd aria-hidden="true">{n.key}</kbd>
+      {n.icon ? <NavIcon name={n.icon} size={18} /> : <SettingsIcon size={17} strokeWidth={1.9} />} {n.label} <kbd aria-hidden="true">{n.key}</kbd>
     </Link>
   );
   const tab = (n: (typeof NAV)[number]) => (
     <Link key={n.to} to={n.to} className="tab" aria-label={n.label} title={n.label}>
-      <n.icon size={21} strokeWidth={1.9} aria-hidden />
+      {n.icon && <NavIcon name={n.icon} />}
       <span className="tab-label">{n.label}</span>
     </Link>
   );

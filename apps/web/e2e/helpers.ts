@@ -127,7 +127,7 @@ export const tabLabelWorstContrast = async (page: Page): Promise<number> => Math
 export async function useBars(page: Page, name: 'Clear' | 'Liquid' | 'Classic') {
   const back = await page.evaluate(() => location.pathname);
   const go = (p: string) => page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, p);
-  await go('/settings');
+  await go('/settings#preferences');
   const b = page.getByRole('group', { name: /^(Bar style|Estilo de barras)$/ }).getByRole('button', { name: { Clear: /^(Clear|Transparente)$/, Liquid: /^(Liquid|Líquido)$/, Classic: /^(Classic|Clásico)$/ }[name] });
   await b.click();
   await expect(b).toHaveAttribute('aria-pressed', 'true');
@@ -180,3 +180,13 @@ export const withoutWebGL2 = (page: Page) => page.addInitScript(() => {
   const own = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return k === 'webgl2' ? null : (own as (...x: unknown[]) => unknown).call(this, k, ...a); } as typeof own;
 });
+
+/** Phase 37: Settings is a list and one section at a time; every screen check covers the list and all eight. */
+export const SETTINGS = ['/settings', ...['accounts', 'household', 'categories', 'preferences', 'security', 'backup', 'imports', 'data'].map((s) => `/settings#${s}`)];
+/** Opens a section from the list as a person would (on a phone, back to the list first). */
+export async function section(page: Page, name: 'Accounts' | 'Household' | 'Categories' | 'Preferences' | 'Security' | 'Backup & export' | 'Import history' | 'Privacy & data') {
+  const link = page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name });
+  if (!(await link.isVisible())) await page.getByRole('main').getByRole('button', { name: 'Settings', exact: true }).click();
+  await link.click();
+  await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+}

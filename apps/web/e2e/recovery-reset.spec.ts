@@ -42,7 +42,7 @@ test('recovery-key session: errors and cancel change nothing; then the new passp
   await page.getByRole('button', { name: 'Use passphrase instead' }).click();
   await unlockWithKey(page, key);
 
-  await go(page, '/settings');
+  await go(page, '/settings#security');
   const row = page.getByTestId('recovery-reset-row');
   await expect(row).toContainText(RESET_HINT);
   await row.getByRole('button', { name: 'Set new passphrase' }).click();
@@ -82,14 +82,14 @@ test('recovery-key session: errors and cancel change nothing; then the new passp
   await unlockBtn(page).click();
   await monthEndShown(page, monthEnd);
   // and a passphrase session has no recovery-only option
-  await go(page, '/settings');
+  await go(page, '/settings#security');
   await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible();
   await expect(page.getByTestId('recovery-reset-row')).toHaveCount(0);
   await page.getByRole('button', { name: 'Lock' }).click();
 
   // the real thing
   await unlockWithKey(page, key);
-  await go(page, '/settings');
+  await go(page, '/settings#security');
   await page.getByTestId('recovery-reset-row').getByRole('button', { name: 'Set new passphrase' }).click();
   await keyField.fill(key);
   await dlg.getByLabel('Passphrase', { exact: true }).fill(NEW);
@@ -121,7 +121,7 @@ test('the usual Change passphrase still needs the current passphrase', async ({ 
   await lockedVault(page);
   await passField(page).fill(PASS);
   await unlockBtn(page).click();
-  await go(page, '/settings');
+  await go(page, '/settings#security');
   await page.getByRole('button', { name: 'Change', exact: true }).click();
   const dlg = page.getByRole('dialog', { name: 'Change passphrase' });
   await dlg.getByLabel('Current passphrase').fill('not the passphrase');

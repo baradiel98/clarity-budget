@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { MemoryAdapter, onboard as firstData, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
-import { fresh, onboard, PASS, TODAY, toDashboard, toTransactions, openFullForm } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, toTransactions, openFullForm, section } from './helpers';
 
 /** Phase 13A: the four defects of the 12C audit. Two tabs editing one record; restore; and a saved unlock that can't be removed. */
 const go = (p: Page, path: string) => p.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
@@ -90,7 +90,7 @@ test('a scheduled item and an account: the refusal is shown and the other tab’
   await expect(a.getByRole('dialog')).toHaveCount(0);
   await expect(a.locator('main')).toContainText('Rent and water');
 
-  const account = async (p: Page) => { await go(p, '/settings'); await p.getByRole('button', { name: /^Edit .*Checking/ }).click(); await expect(p.getByRole('dialog')).toBeVisible(); };
+  const account = async (p: Page) => { await go(p, '/settings#accounts'); await p.getByRole('button', { name: /^Edit .*Checking/ }).click(); await expect(p.getByRole('dialog')).toBeVisible(); };
   await account(a);
   await a.getByRole('dialog').getByRole('checkbox').first().click();
   await account(b);
@@ -176,12 +176,13 @@ test('Delete all data says when a remembered device could not be removed, and re
 
 test('Forget this device and a restore tell the truth when the browser refuses', async ({ page }) => {
   await remember(page);
-  await go(page, '/settings');
+  await go(page, '/settings#security');
   await refuseKeys(page);
   await page.getByRole('button', { name: 'Forget this device' }).click();
   await expect(page.locator('.toast-host')).toContainText('it is still on');
   await expect(page.getByTestId('device-row')).toContainText('Remembered until');
-  await page.getByRole('button', { name: /^Restore/ }).first().click();
+  await section(page, 'Backup & export');
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
   await chooseBackup(page, await backupText());
   await page.getByRole('dialog').locator('input').last().fill('copper meadow violin');
   await page.getByRole('button', { name: 'Replace data on this device' }).click();

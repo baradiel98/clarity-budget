@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fresh } from './helpers';
+import { fresh, section } from './helpers';
 
 test('Settings shows the build version and can check for updates', async ({ page }) => {
   await fresh(page);
@@ -7,6 +7,7 @@ test('Settings shows the build version and can check for updates', async ({ page
   expect(id).toMatch(/^[0-9a-f]{7}$|^\d{4}-/);
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await page.getByRole('link', { name: /Settings/ }).first().click();
+  await section(page, 'Privacy & data');
   await expect(page.getByTestId('app-version')).toHaveText(`Version ${id}`);
   await page.getByRole('button', { name: 'Check for updates' }).click();
   // Same build on the server, so either "latest" or (if the worker is still installing) "downloading".

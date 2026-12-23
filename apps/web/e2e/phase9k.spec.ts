@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { fresh, onboard, PASS, TODAY, toDashboard } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, section } from './helpers';
 
 /**
  * Phase 9K: Delete data is one conditional IndexedDB transaction (only the workspace the tab or lock screen holds), with
@@ -69,6 +69,7 @@ async function opens(context: BrowserContext, pass: string): Promise<boolean> {
 }
 const settings = async (p: Page) => {
   await p.getByRole('link', { name: 'Settings' }).click();
+  await section(p, 'Preferences');
   await expect(p.getByLabel('Minimum cash reserve')).toBeVisible();
 };
 async function newWorkspace(p: Page, pass: string, balance: string) {
@@ -94,6 +95,7 @@ async function otherBackup(browser: Browser, pass: string, balance: string) {
   await newWorkspace(o, pass, balance);
   await o.getByTestId('go-dashboard').click();
   await settings(o);
+  await section(o, 'Backup & export');
   const dl = o.waitForEvent('download');
   await o.getByTestId('backup-btn').click();
   const file = { name: 'other.claritybackup', mimeType: 'application/json', buffer: readFileSync(await (await dl).path()) };
@@ -102,6 +104,7 @@ async function otherBackup(browser: Browser, pass: string, balance: string) {
 }
 async function restore(p: Page, file: { name: string; mimeType: string; buffer: Buffer }, pass: string) {
   await settings(p);
+  await section(p, 'Backup & export');
   await p.getByRole('button', { name: 'Restore', exact: true }).click();
   const dlg = p.getByRole('dialog', { name: 'Restore a backup' });
   const chooser = p.waitForEvent('filechooser');
@@ -113,6 +116,7 @@ async function restore(p: Page, file: { name: string; mimeType: string; buffer: 
 }
 async function startDelete(p: Page) {
   await settings(p);
+  await section(p, 'Privacy & data');
   await p.getByRole('button', { name: 'Delete', exact: true }).click();
   await p.getByLabel('Type DELETE to confirm').fill('DELETE');
   await p.getByRole('button', { name: 'Delete permanently' }).click();
@@ -153,6 +157,7 @@ test.describe('conditional delete across tabs', () => {
     await a.getByLabel('Minimum cash reserve').fill('15');
     await a.getByLabel('Minimum cash reserve').blur();
     await expect.poll(() => hook<number>(a, 'held')).toBeGreaterThan(0);
+    await section(a, 'Privacy & data');
     await a.getByRole('button', { name: 'Delete', exact: true }).click();
     await a.getByLabel('Type DELETE to confirm').fill('DELETE');
     await a.getByRole('button', { name: 'Delete permanently' }).click();

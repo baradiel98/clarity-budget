@@ -1,5 +1,5 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { mayLeave } from './unsaved';
+import { mayLeave, mayLeaveDialog } from './unsaved';
 
 /** Minimal history router (no dependency). `search` carries filters, e.g. /transactions?category=cat_groceries. */
 interface Loc {
@@ -28,7 +28,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const onPop = () => {
       if (returning) { returning = false; return; }
       const to = position() ?? number(at + 1);
-      if (window.location.pathname !== shown.current && !mayLeave(true)) {
+      if (!(window.location.pathname !== shown.current ? mayLeave(true) : mayLeaveDialog())) {
         returning = true;
         window.history.go(at - to);
         return;
@@ -43,7 +43,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const navigate = useCallback<Navigate>((to, how) => {
-    if (to === window.location.pathname + window.location.search) return;
+    if (to === window.location.pathname + window.location.search + window.location.hash) return;
     const path = new URL(to, window.location.href).pathname;
     if (path !== window.location.pathname && !mayLeave(false)) return;
     window.history.pushState({ at: (position() ?? 0) + 1 }, '', to);

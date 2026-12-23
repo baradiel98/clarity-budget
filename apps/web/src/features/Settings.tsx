@@ -1,12 +1,13 @@
-import { Archive, ArchiveRestore, ChevronRight, Download, FileClock, Fingerprint, KeyRound, Landmark, Lock, Pencil, Plus, RefreshCw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, Users, type LucideIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Archive, ArchiveRestore, Banknote, ChevronLeft, ChevronRight, CreditCard, Download, FileClock, FileSpreadsheet, Fingerprint, FlaskConical, KeyRound, Landmark, LifeBuoy, Lock, MonitorSmartphone, Pencil, PiggyBank, Plus, RefreshCw, RotateCcw, Scale, ShieldCheck, SlidersHorizontal, Tags, Trash2, Upload, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { passkeySupport } from '../platform/passkey';
 import { accountUsage, BAR_STYLE_UI, barStyleOf, LOOK_UI, lookOf, adjustBalance, archiveAccount, markTransactionPosted, previewBalanceUpdate, archiveBalanceReview, archiveTargets, createAccount, createCategory, describeUsage, exportTransactionsCsv, addPerson, householdPeople, HOUSEHOLD_UI, ownerName, PAUSE_NOTE, removePerson, renamePerson, updateAccount, updateCategory, updateSettings, SchemaTooNewError, WorkspaceChangedError, WorkspaceStore, type ArchivePlan, type BackupReceipt } from '@clarity/data';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
 import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
-import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatShortDate, NO_SYNC_NOTICE, parseAmountInput, parseBalanceEntry, formatCents, LANGUAGE_UI, tr, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, TERMS, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type CardBalanceMode } from '@clarity/shared';
-import { useRouter } from '../lib/router';
+import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatShortDate, NO_SYNC_NOTICE, parseAmountInput, parseBalanceEntry, formatCents, LANGUAGE_UI, tr, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, TERMS, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type Category, type CardBalanceMode } from '@clarity/shared';
+import { useMedia } from '../lib/media';
+import { Link, useRouter } from '../lib/router';
 import { canDownload, downloadText, pickFile, stamp } from '../platform/files';
 import { buildId, checkForUpdate } from '../platform/update';
 import { useSave, useUndo } from '../state/changes';
@@ -16,10 +17,12 @@ import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
 import { FormChanges } from '../ui/FormChanges';
 import { useFormSync } from '../state/formSync';
+import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon, CATEGORY_ICON_NAMES } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { LookPicker } from '../ui/LookPicker';
+import { SettingsRow } from '../ui/SettingsRow';
 import { useToast } from '../ui/Toast';
 import { ImportHistory } from './Import';
 import { DeleteEverything } from './Lock';
@@ -29,6 +32,7 @@ import { Spinner } from '../ui/Spinner';
 import { OwnerSelect } from '../ui/OwnerSelect';
 import { useLanguage } from '../state/language';
 
+type SectionId = (typeof SECTION_IDS)[number];
 const SECTION_IDS = ['accounts', 'household', 'categories', 'preferences', 'security', 'backup', 'imports', 'data'] as const;
 /** Phase 20: read at render, in the current language. */
 const sectionLabel = (id: (typeof SECTION_IDS)[number]): string =>
@@ -36,8 +40,39 @@ const sectionLabel = (id: (typeof SECTION_IDS)[number]): string =>
     accounts: tr('Accounts', 'Cuentas'), household: tr('Household', 'Hogar'), categories: tr('Categories', 'Categorías'), preferences: tr('Preferences', 'Preferencias'),
     security: tr('Security', 'Seguridad'), backup: tr('Backup & export', 'Copia de seguridad y exportación'), imports: tr('Import history', 'Historial de importaciones'), data: tr('Privacy & data', 'Privacidad y datos'),
   })[id];
-/** Phase 10G: an iOS-style icon square per section (Settings reads like a grouped list on phones). */
 const SECTION_ICON: Record<(typeof SECTION_IDS)[number], LucideIcon> = { accounts: Landmark, household: Users, categories: Tags, preferences: SlidersHorizontal, security: Lock, backup: Download, imports: FileClock, data: ShieldCheck };
+
+/** Phase 37: the eight sections in three groups, in the order they always had. */
+const GROUPS: readonly { id: string; label: () => string; ids: readonly SectionId[] }[] = [
+  { id: 'money', label: () => tr('Your money', 'Tu dinero'), ids: ['accounts', 'household', 'categories'] },
+  { id: 'app', label: () => tr('This app', 'Esta app'), ids: ['preferences', 'security'] },
+  { id: 'data', label: () => tr('Your data', 'Tus datos'), ids: ['backup', 'imports', 'data'] },
+];
+const ACCOUNT_ICON: Record<AccountType, LucideIcon> = { checking: Landmark, savings: PiggyBank, cash: Banknote, credit_card: CreditCard };
+/** From this width the list and a section are side by side; below it, they take turns (Visual V5: never three columns). */
+const SIDE_BY_SIDE = '(min-width: 1180px)';
+
+/**
+ * Phase 37: the section the address names (/settings#backup), or none. Every section stays mounted and only the open one
+ * is shown, so a half-typed amount or a backup waiting to be confirmed survives a look at another section.
+ */
+function useOpenSection(): SectionId | null {
+  useRouter(); // renders again whenever the address changes
+  const last = useRef<SectionId | null>(null);
+  const hash = window.location.hash;
+  if (!hash) last.current = null;
+  else last.current = SECTION_IDS.find((id) => hash === `#${id}`) ?? last.current; // anything else in the address is not a section
+  return last.current;
+}
+
+function Section({ id, shown, action, children, testId }: { id: SectionId; shown: SectionId | null; action?: ReactNode; children: ReactNode; testId?: string }) {
+  return (
+    <section id={id} className="set-section" hidden={shown !== id} aria-labelledby={`${id}-title`} data-testid={testId}>
+      <div className="set-head"><h2 id={`${id}-title`} className="t-title2" tabIndex={-1}>{sectionLabel(id)}</h2>{action}</div>
+      {children}
+    </section>
+  );
+}
 
 const typeLabel = (t: AccountType): string => ({ checking: tr('Checking', 'Cuenta corriente'), savings: tr('Savings', 'Ahorros'), cash: tr('Cash', 'Efectivo'), credit_card: tr('Credit card', 'Tarjeta de crédito') })[t];
 
@@ -49,7 +84,7 @@ export function Settings() {
   const saveNow = useSave();
   const toast = useToast();
   const cur = data.settings.baseCurrency;
-  const [dialog, setDialog] = useState<null | { kind: 'account'; account?: Account } | { kind: 'balance'; account: Account } | { kind: 'category' } | { kind: 'passphrase' } | { kind: 'recovery'; key?: string } | { kind: 'restore' } | { kind: 'csv' } | { kind: 'delete' } | { kind: 'archive'; account: Account }>(null);
+  const [dialog, setDialog] = useState<null | { kind: 'account'; account?: Account } | { kind: 'editCategory'; category: Category } | { kind: 'balance'; account: Account } | { kind: 'category' } | { kind: 'passphrase' } | { kind: 'recovery'; key?: string } | { kind: 'restore' } | { kind: 'csv' } | { kind: 'delete' } | { kind: 'archive'; account: Account }>(null);
   const run = useRun();
   const savedReserve = centsToDecimalString(data.settings.minReserveCents);
   const [reserve, setReserve] = useState(savedReserve);
@@ -67,38 +102,96 @@ export function Settings() {
   };
   const language = useLanguage();
 
+  const wide = useMedia(SIDE_BY_SIDE);
+  const open = useOpenSection();
+  const shown = open ?? (wide ? 'accounts' : null);
+  const { store } = useStore();
+  const [hasKey, setHasKey] = useState(store.hasRecoveryKey);
+  const fromList = useRef(false); // the list is one step back, so Settings can go Back instead of adding another step
+  const before = useRef(shown);
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (id) document.getElementById(id)?.scrollIntoView();
-  }, []);
+    const was = before.current;
+    before.current = shown;
+    if (was === shown) return;
+    setDialog(null); // Back also leaves an open dialog (the router asks first if something was typed in it)
+    if (wide) return;
+    // one takes the other's place: the reading position goes with it
+    window.scrollTo(0, 0);
+    if (shown) document.getElementById(`${shown}-title`)?.focus({ preventScroll: true });
+    else { fromList.current = false; document.querySelector<HTMLElement>(`.settings-nav [data-section="${was}"]`)?.focus(); }
+  }, [shown, wide]);
+
+  const activeAccounts = data.accounts.filter((a) => !a.archived).length;
+  const archivedCategories = data.categories.filter((c) => c.archived).length;
+  const usedCategories = data.categories.length - archivedCategories;
+  const people = householdPeople(data).length;
+  const statements = data.importBatches.length;
+  const last = data.settings.lastBackupAt;
+  const day = (locale?: string) => new Date(last!).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
+  const theme = { system: tr('System', 'Sistema'), light: tr('Light', 'Claro'), dark: tr('Dark', 'Oscuro') }[data.settings.theme];
+  /** Each section's state, said in the list so it needn't be opened to know. */
+  const status: Record<SectionId, { text: string; due?: boolean }> = {
+    accounts: { text: tr(`${activeAccounts} account${activeAccounts === 1 ? '' : 's'}`, `${activeAccounts} cuenta${activeAccounts === 1 ? '' : 's'}`) },
+    household: { text: people ? tr(`${people} ${people === 1 ? 'person' : 'people'}`, `${people} persona${people === 1 ? '' : 's'}`) : tr('No one added', 'Nadie agregado') },
+    categories: { text: tr(`${usedCategories} in use`, `${usedCategories} en uso`) + (archivedCategories ? tr(` · ${archivedCategories} archived`, ` · ${archivedCategories} archivada${archivedCategories === 1 ? '' : 's'}`) : '') },
+    preferences: { text: `${LOOK_UI.options.find((o) => o.value === lookOf(data.settings))!.label} · ${theme}` },
+    security: hasKey ? { text: tr('Recovery key set up', 'Clave de recuperación configurada') } : { text: tr('No recovery key', 'Sin clave de recuperación'), due: true },
+    backup: last ? { text: tr(`Last backup ${day()}`, `Última copia: ${day('es-419')}`) } : { text: tr('No backup yet', 'Todavía no hay copia'), due: true },
+    imports: { text: statements ? tr(`${statements} statement${statements === 1 ? '' : 's'}`, `${statements} estado${statements === 1 ? '' : 's'} de cuenta`) : tr('None yet', 'Ninguno todavía') },
+    data: { text: `${tr('Version', 'Versión')} ${buildId()}` },
+  };
+  const colors = categoryColors(data.categories);
+  const categoryGroups = [
+    { key: 'expense', label: tr('Spending', 'Gasto'), list: data.categories.filter((c) => !c.archived && c.kind === 'expense') },
+    { key: 'income', label: tr('Income', 'Ingreso'), list: data.categories.filter((c) => !c.archived && c.kind !== 'expense') },
+    { key: 'archived', label: tr('Archived', 'Archivadas'), list: data.categories.filter((c) => c.archived) },
+  ].filter((g) => g.list.length > 0);
 
   return (
     <div>
-      <div className="page-head">
+      <div className={`page-head ${!wide && shown ? 'set-inside' : ''}`}>
         <div>
           <h1 className="t-title1">{TERMS.tabs.settings}</h1>
           <div className="sub muted t-callout">{NO_SYNC_NOTICE}</div>
         </div>
       </div>
       <div className="settings-grid">
-        <nav className="settings-nav" aria-label={tr('Settings sections', 'Secciones de ajustes')}>
-          {SECTION_IDS.map((id) => { const label = sectionLabel(id); const I = SECTION_ICON[id]; return <a key={id} className="nav-item" data-section={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }}><span className="sq" aria-hidden><I size={17} /></span><span className="lbl">{label}</span><ChevronRight size={16} className="chev" aria-hidden /></a>; })}
+        <nav className="settings-nav" aria-label={tr('Settings sections', 'Secciones de ajustes')} hidden={!wide && shown !== null}>
+          {GROUPS.map((g) => (
+            <div key={g.id} role="group" aria-labelledby={`set-group-${g.id}`}>
+              <div className="set-label" id={`set-group-${g.id}`}>{g.label()}</div>
+              <div className="set-group">
+                {g.ids.map((id) => {
+                  const I = SECTION_ICON[id], s = status[id];
+                  return (
+                    <Link key={id} to={`/settings#${id}`} className="nav-item" data-section={id} aria-current={shown === id ? 'true' : undefined} onClickCapture={() => { fromList.current = !wide; }}>
+                      <span className="set-bead" aria-hidden><I size={18} strokeWidth={1.9} /></span>
+                      <span className="set-text"><span className="lbl">{sectionLabel(id)}</span> <span className={`set-status ${s.due ? 'due' : ''}`} data-testid={`set-status-${id}`}>{s.text}</span></span>
+                      <ChevronRight size={17} className="chev" aria-hidden />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
-        <div className="stack">
-          <section className="card" id="accounts">
-            <div className="card-head"><h2 className="t-title2">{sectionLabel('accounts')}</h2><button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'account' })}><Plus size={14} /> {tr('Add account', 'Agregar cuenta')}</button></div>
-            <div className="list">
+        <div className="set-detail" hidden={shown === null}>
+          {!wide && <button className="btn btn-secondary btn-sm set-back" onClick={() => { if (fromList.current) window.history.back(); else navigate('/settings'); }}><ChevronLeft size={16} aria-hidden /> {TERMS.tabs.settings}</button>}
+          <Section id="accounts" shown={shown} action={<button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'account' })}><Plus size={14} /> {tr('Add account', 'Agregar cuenta')}</button>}>
+            <div className="card list">
               {data.accounts.map((a) => {
                 const bal = accountBalance(a, data.transactions, today);
+                const I = ACCOUNT_ICON[a.type];
                 return (
-                  <div key={a.id} className="kv">
+                  <div key={a.id} className={`kv set-acct ${a.archived ? 'off' : ''}`}>
+                    <span className="set-bead" aria-hidden><I size={18} strokeWidth={1.9} /></span>
                     <div>
-                      <div style={{ fontWeight: 500 }}>{a.name} {a.archived && <span className="badge">{tr('Archived', 'Archivada')}</span>} {data.settings.defaultAccountId === a.id && <span className="badge accent">{tr('Default', 'Predeterminada')}</span>}</div>
+                      <div className="set-title">{a.name} {a.archived && <span className="badge">{tr('Archived', 'Archivada')}</span>} {data.settings.defaultAccountId === a.id && <span className="badge accent">{tr('Default', 'Predeterminada')}</span>}</div>
                       <div className="hint">{typeLabel(a.type)}{a.type !== 'credit_card' ? (a.spendable ? tr(' · counts as available cash', ' · cuenta como efectivo disponible') : tr(' · not counted as available cash', ' · no cuenta como efectivo disponible')) : ''}{data.people.length > 0 && <span data-testid={`account-owner-${a.id}`}> · {ownerName(data, a)}</span>}</div>
                     </div>
-                    <div className="row">
-                      <span className="num" style={{ fontWeight: 600 }}>{a.type === 'credit_card' ? (bal > 0 ? <>{tr('In credit', 'A favor')} <Money cents={bal} currency={cur} /></> : <>{tr('Owed', 'Adeudado')} <Money cents={-bal} currency={cur} /></>) : <Money cents={bal} currency={cur} />}</span>
-                      <button className="icon-btn" title={tr('Update balance', 'Actualizar saldo')} aria-label={tr(`Update balance of ${a.name}`, `Actualizar saldo de ${a.name}`)} onClick={() => setDialog({ kind: 'balance', account: a })}><Scale size={15} /></button>
+                    <span className="num set-amount">{a.type === 'credit_card' ? (bal > 0 ? <>{tr('In credit', 'A favor')} <Money cents={bal} currency={cur} /></> : <>{tr('Owed', 'Adeudado')} <Money cents={-bal} currency={cur} /></>) : <Money cents={bal} currency={cur} />}</span>
+                    <div className="set-act">
+                      <button className="btn btn-secondary btn-sm" aria-label={tr(`Update balance of ${a.name}`, `Actualizar saldo de ${a.name}`)} onClick={() => setDialog({ kind: 'balance', account: a })}><Scale size={14} /> {tr('Update balance', 'Actualizar saldo')}</button>
                       <button className="icon-btn" aria-label={tr(`Edit ${a.name}`, `Editar ${a.name}`)} onClick={() => setDialog({ kind: 'account', account: a })}><Pencil size={15} /></button>
                       <button className="icon-btn" aria-label={a.archived ? tr(`Restore ${a.name}`, `Restaurar ${a.name}`) : tr(`Archive ${a.name}`, `Archivar ${a.name}`)} onClick={() => {
                         if (a.archived) return void saveNow((ctx) => updateAccount(ctx, a.id, { archived: false }));
@@ -112,27 +205,32 @@ export function Settings() {
                 );
               })}
             </div>
-          </section>
+          </Section>
 
-          <HouseholdCard />
+          <HouseholdCard shown={shown} />
 
-          <section className="card" id="categories">
-            <div className="card-head"><h2 className="t-title2">{sectionLabel('categories')}</h2><button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'category' })}><Plus size={14} /> {tr('Add category', 'Agregar categoría')}</button></div>
-            <div className="row wrap" style={{ gap: 8 }}>
-              {data.categories.map((c) => (
-                <span key={c.id} className={`badge ${c.archived ? '' : 'accent'}`} style={{ height: 30, paddingRight: 4 }}>
-                  <CategoryIcon name={c.icon} size={14} /> {c.name}
-                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={tr(`Rename ${c.name}`, `Cambiar nombre de ${c.name}`)} onClick={() => { const n = window.prompt(tr('Rename category', 'Cambiar nombre de la categoría'), c.name); if (n) void saveNow((ctx) => updateCategory(ctx, c.id, { name: n })); }}><Pencil size={12} /></button>
-                  <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={c.archived ? tr(`Restore ${c.name}`, `Restaurar ${c.name}`) : tr(`Archive ${c.name}`, `Archivar ${c.name}`)} onClick={() => void saveNow((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={12} /> : <Archive size={12} />}</button>
-                </span>
-              ))}
-            </div>
-            <p className="hint" style={{ marginBottom: 0 }}>{tr('Archived categories stay on past transactions but are hidden when adding new ones.', 'Las categorías archivadas se mantienen en los movimientos anteriores, pero no aparecen al agregar movimientos nuevos.')}</p>
-          </section>
+          <Section id="categories" shown={shown} action={<button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'category' })}><Plus size={14} /> {tr('Add category', 'Agregar categoría')}</button>}>
+            {categoryGroups.map((g) => (
+              <div key={g.key} className="card">
+                <h3 className="t-headline">{g.label}</h3>
+                <ul className="set-cats">
+                  {g.list.map((c) => (
+                    <li key={c.id}>
+                      <span className="cat-icon sm cc" style={colors.get(c.id) ? ({ '--cc': colors.get(c.id) } as CSSProperties) : undefined}><CategoryIcon name={c.icon} size={15} /></span>
+                      <span className="set-title">{c.name}</span>
+                      <button className="icon-btn" aria-label={tr(`Rename ${c.name}`, `Cambiar nombre de ${c.name}`)} onClick={() => setDialog({ kind: 'editCategory', category: c })}><Pencil size={15} /></button>
+                      <button className="icon-btn" aria-label={c.archived ? tr(`Restore ${c.name}`, `Restaurar ${c.name}`) : tr(`Archive ${c.name}`, `Archivar ${c.name}`)} onClick={() => void saveNow((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <p className="hint set-foot">{tr('Archived categories stay on past transactions but are hidden when adding new ones.', 'Las categorías archivadas se mantienen en los movimientos anteriores, pero no aparecen al agregar movimientos nuevos.')}</p>
+          </Section>
 
-          <section className="card" id="preferences">
-            <h2 className="t-title2" style={{ marginBottom: 12 }}>{sectionLabel('preferences')}</h2>
-            <div className="form-grid">
+          <Section id="preferences" shown={shown}>
+            <div className="card set-form">
+              <h3 className="t-headline">{tr('Money', 'Dinero')}</h3>
               <Field label={TERMS.minReserve} hint={tr("Safe to Spend keeps this much aside. It's never counted as spendable.", 'Disponible para gastar aparta esta cantidad. Nunca se cuenta como dinero para gastar.')} error={reserveError}>
                 {(id) => <AmountInput id={id} value={reserve} onChange={setReserve} currency={cur} onBlur={() => void saveReserve()} data-unsaved={reserve !== savedReserve ? 'page' : undefined} />}
               </Field>
@@ -143,14 +241,20 @@ export function Settings() {
                   </select>
                 )}
               </Field>
-              {/* Phase 20: the language is kept on this device (not in the budget), so it applies before unlocking too */}
-              <Field label={LANGUAGE_UI.label()} hint={LANGUAGE_UI.hint()}>{() => <Segmented label={LANGUAGE_UI.label()} value={language.pref} onChange={language.setPref} options={LANGUAGE_UI.options()} />}</Field>
+            </div>
+            <div className="card set-form">
+              <h3 className="t-headline">{tr('Look', 'Aspecto')}</h3>
               {/* Phase 27: the app's colour; Daybreak unless another is chosen */}
-              <Field label={LOOK_UI.label} hint={LOOK_UI.hint}>{() => <LookPicker value={lookOf(data.settings)} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { look: v }))} />}</Field>
+              <Field className="stacked" label={LOOK_UI.label} hint={LOOK_UI.hint}>{() => <LookPicker value={lookOf(data.settings)} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { look: v }))} />}</Field>
               <Field label={tr('Appearance', 'Apariencia')}>{() => <Segmented label={tr('Theme', 'Tema')} value={data.settings.theme} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { theme: v }))} options={[{ value: 'system', label: tr('System', 'Sistema') }, { value: 'light', label: tr('Light', 'Claro') }, { value: 'dark', label: tr('Dark', 'Oscuro') }]} />}</Field>
               {/* Phase 11A: which dark palette applies whenever Clarity is dark (Dim unless OLED is chosen) */}
               <Field label={tr('Dark style', 'Estilo oscuro')} hint={tr('Used whenever Clarity is dark. OLED is true black.', 'Se usa cuando Clarity está en modo oscuro. OLED es negro puro.')}>{() => <Segmented label={tr('Dark style', 'Estilo oscuro')} value={data.settings.darkStyle ?? 'dim'} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { darkStyle: v }))} options={[{ value: 'dim', label: tr('Dim', 'Atenuado') }, { value: 'oled', label: 'OLED' }]} />}</Field>
               <Field label={BAR_STYLE_UI.label} hint={BAR_STYLE_UI.hint}>{() => <Segmented label={BAR_STYLE_UI.label} value={barStyleOf(data.settings)} onChange={(v) => void saveNow((ctx) => updateSettings(ctx, { barStyle: v }))} options={BAR_STYLE_UI.options} />}</Field>
+            </div>
+            <div className="card set-form">
+              <h3 className="t-headline">{tr('Language and lock', 'Idioma y bloqueo')}</h3>
+              {/* Phase 20: the language is kept on this device (not in the budget), so it applies before unlocking too */}
+              <Field label={LANGUAGE_UI.label()} hint={LANGUAGE_UI.hint()}>{() => <Segmented label={LANGUAGE_UI.label()} value={language.pref} onChange={language.setPref} options={LANGUAGE_UI.options()} />}</Field>
               <Field label={tr('Lock automatically after', 'Bloquear automáticamente después de')}>
                 {(id) => (
                   <select id={id} className="select" value={data.settings.autoLockMinutes} onChange={(e) => void saveNow((ctx) => updateSettings(ctx, { autoLockMinutes: Number(e.target.value) }))}>
@@ -159,46 +263,49 @@ export function Settings() {
                 )}
               </Field>
             </div>
-          </section>
+          </Section>
 
-          <section className="card" id="security">
-            <h2 className="t-title2" style={{ marginBottom: 4 }}>{sectionLabel('security')}</h2>
-            <div className="kv"><div><div style={{ fontWeight: 500 }}>{tr('Passphrase', 'Frase de contraseña')}</div><div className="hint">{tr('Changing it does not re-encrypt your data; it re-protects the key.', 'Cambiarla no vuelve a cifrar tus datos; vuelve a proteger la clave.')}</div></div><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'passphrase' })}><KeyRound size={14} /> {tr('Change', 'Cambiar')}</button></div>
-            {!demo && <RecoveryResetRow />}
-            <RecoveryRow disabled={demo} onShow={(key) => setDialog({ kind: 'recovery', key })} />
+          <Section id="security" shown={shown}>
+            <div className="card">
+            <SettingsRow icon={KeyRound} title={tr('Passphrase', 'Frase de contraseña')} hint={tr('Changing it does not re-encrypt your data; it re-protects the key.', 'Cambiarla no vuelve a cifrar tus datos; vuelve a proteger la clave.')}><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'passphrase' })}><KeyRound size={14} /> {tr('Change', 'Cambiar')}</button></SettingsRow>
+            {!demo && <RecoveryResetRow shown={shown === 'security'} onReset={() => setHasKey(store.hasRecoveryKey)} />}
+            <RecoveryRow disabled={demo} has={hasKey} onHas={setHasKey} onShow={(key) => setDialog({ kind: 'recovery', key })} />
             {!demo && <PasskeyRow />}
             {!demo && <DeviceRow />}
-          </section>
+            </div>
+          </Section>
 
-          <section className="card" id="backup">
-            <h2 className="t-title2" style={{ marginBottom: 4 }}>{sectionLabel('backup')}</h2>
+          <Section id="backup" shown={shown}>
+            <div className="card">
             <BackupRow disabled={demo} />
-            <div className="kv"><div><div style={{ fontWeight: 500 }}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</div><div className="hint">{tr("Replaces everything on this device with the backup's contents.", 'Reemplaza todo lo que hay en este dispositivo con el contenido de la copia.')}</div></div><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'restore' })}><Upload size={14} /> {tr('Restore', 'Restaurar')}</button></div>
-            <div className="kv"><div><div style={{ fontWeight: 500 }}>{tr('Export transactions as CSV', 'Exportar movimientos como CSV')}</div><div className="hint">{tr('Readable in any spreadsheet. Not encrypted.', 'Se puede abrir en cualquier hoja de cálculo. No está cifrado.')}</div></div><button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'csv' })}><Download size={14} /> {tr('Export CSV', 'Exportar CSV')}</button></div>
-          </section>
+            <SettingsRow icon={RotateCcw} title={tr('Restore a backup', 'Restaurar una copia de seguridad')} hint={tr("Replaces everything on this device with the backup's contents.", 'Reemplaza todo lo que hay en este dispositivo con el contenido de la copia.')}><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'restore' })}><Upload size={14} /> {tr('Restore', 'Restaurar')}</button></SettingsRow>
+            <SettingsRow icon={FileSpreadsheet} title={tr('Export transactions as CSV', 'Exportar movimientos como CSV')} hint={tr('Readable in any spreadsheet. Not encrypted.', 'Se puede abrir en cualquier hoja de cálculo. No está cifrado.')}><button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'csv' })}><Download size={14} /> {tr('Export CSV', 'Exportar CSV')}</button></SettingsRow>
+            </div>
+          </Section>
 
-          <section className="card" id="imports">
-            <h2 className="t-title2">{sectionLabel('imports')}</h2>
-            {data.importBatches.length ? <ImportHistory /> : <p className="t-callout muted">{tr('No statements imported yet.', 'Todavía no has importado estados de cuenta.')}</p>}
-          </section>
+          <Section id="imports" shown={shown}>
+            <div className="card">{data.importBatches.length ? <ImportHistory heading={false} /> : <p className="t-callout muted">{tr('No statements imported yet.', 'Todavía no has importado estados de cuenta.')}</p>}</div>
+          </Section>
 
-          <section className="card" id="data">
-            <h2 className="t-title2" style={{ marginBottom: 4 }}>{sectionLabel('data')}</h2>
-            <div className="kv"><div><div style={{ fontWeight: 500 }}>{TERMS.privacyCenter}</div><div className="hint">{tr('What is stored, where, and how it is protected.', 'Qué se guarda, dónde y cómo se protege.')}</div></div><button className="btn btn-secondary btn-sm" onClick={() => navigate('/privacy')}><ShieldCheck size={14} /> {tr('Open', 'Abrir')}</button></div>
-            <div className="kv"><div><div style={{ fontWeight: 500 }}>{tr('Diagnostics', 'Diagnóstico')}</div><div className="hint">{tr('Checks that calculations and encryption on this browser match the reference results.', 'Comprueba que los cálculos y el cifrado en este navegador coincidan con los resultados de referencia.')}</div></div><button className="btn btn-secondary btn-sm" onClick={() => navigate('/dev/self-test')}><RefreshCw size={14} /> {tr('Run self-test', 'Ejecutar autoprueba')}</button></div>
-            <div className="kv"><div><div style={{ fontWeight: 500 }}>{tr('Account sign-in (preview)', 'Inicio de sesión con cuenta (vista previa)')}</div><div className="hint">{tr('See the planned email and password sign-in. It is not connected: nothing is sent or stored.', 'Mira el inicio de sesión planeado con correo y contraseña. No está conectado: no se envía ni se guarda nada.')}</div></div><button className="btn btn-secondary btn-sm" onClick={() => navigate('/preview/sign-in')}>{tr('Open preview', 'Abrir vista previa')}</button></div>
-            <div className="kv"><div><div style={{ fontWeight: 500 }}>{tr('App version', 'Versión de la app')}</div><div className="hint" data-testid="app-version">{tr('Version', 'Versión')} {buildId()}</div></div><button className="btn btn-secondary btn-sm" onClick={async () => {
+          <Section id="data" shown={shown}>
+            <div className="card">
+            <SettingsRow icon={ShieldCheck} title={TERMS.privacyCenter} hint={tr('What is stored, where, and how it is protected.', 'Qué se guarda, dónde y cómo se protege.')}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/privacy')}><ShieldCheck size={14} /> {tr('Open', 'Abrir')}</button></SettingsRow>
+            <SettingsRow icon={FlaskConical} title={tr('Diagnostics', 'Diagnóstico')} hint={tr('Checks that calculations and encryption on this browser match the reference results.', 'Comprueba que los cálculos y el cifrado en este navegador coincidan con los resultados de referencia.')}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/dev/self-test')}><RefreshCw size={14} /> {tr('Run self-test', 'Ejecutar autoprueba')}</button></SettingsRow>
+            <SettingsRow icon={UserRound} title={tr('Account sign-in (preview)', 'Inicio de sesión con cuenta (vista previa)')} hint={tr('See the planned email and password sign-in. It is not connected: nothing is sent or stored.', 'Mira el inicio de sesión planeado con correo y contraseña. No está conectado: no se envía ni se guarda nada.')}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/preview/sign-in')}>{tr('Open preview', 'Abrir vista previa')}</button></SettingsRow>
+            <SettingsRow icon={RefreshCw} title={tr('App version', 'Versión de la app')} hint={<span data-testid="app-version">{tr('Version', 'Versión')} {buildId()}</span>}><button className="btn btn-secondary btn-sm" onClick={async () => {
               const r = await checkForUpdate(true);
               toast({ message: r === 'latest' ? tr('You have the latest version.', 'Tienes la versión más reciente.') : r === 'unavailable' ? tr('Couldn’t check for updates right now (offline or not installed).', 'No se pudo buscar actualizaciones en este momento (sin conexión o no instalada).') : r === 'ready' ? tr('A new version of Clarity is ready.', 'Hay una nueva versión de Clarity lista.') : tr('A new version is downloading. A Reload button will appear when it’s ready.', 'Se está descargando una nueva versión. Aparecerá un botón Recargar cuando esté lista.') });
-            }}><RefreshCw size={14} /> {tr('Check for updates', 'Buscar actualizaciones')}</button></div>
-            <div className="kv"><div><div style={{ fontWeight: 500 }} className="neg">{tr('Delete all data', 'Eliminar todos los datos')}</div><div className="hint">{tr('Permanently removes everything on this device.', 'Elimina para siempre todo lo que hay en este dispositivo.')}</div></div><button className="btn btn-danger btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'delete' })}><Trash2 size={14} /> {tr('Delete', 'Eliminar')}</button></div>
-          </section>
+            }}><RefreshCw size={14} /> {tr('Check for updates', 'Buscar actualizaciones')}</button></SettingsRow>
+            </div>
+            <div className="card"><SettingsRow danger icon={Trash2} title={tr('Delete all data', 'Eliminar todos los datos')} hint={tr('Permanently removes everything on this device.', 'Elimina para siempre todo lo que hay en este dispositivo.')}><button className="btn btn-danger btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'delete' })}><Trash2 size={14} /> {tr('Delete', 'Eliminar')}</button></SettingsRow></div>
+          </Section>
         </div>
       </div>
 
       {dialog?.kind === 'account' && <AccountDialog account={dialog.account} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'balance' && <BalanceDialog account={dialog.account} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'category' && <CategoryDialog onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'editCategory' && <CategoryDialog category={dialog.category} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'passphrase' && <PassphraseDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'recovery' && dialog.key && <Dialog title={tr('New recovery key', 'Nueva clave de recuperación')} onClose={() => setDialog(null)}><RecoveryKeyStep recoveryKey={dialog.key} inDialog onDone={() => setDialog(null)} /></Dialog>}
       {dialog?.kind === 'restore' && <RestoreDialog onClose={() => setDialog(null)} />}
@@ -265,21 +372,18 @@ function ArchiveDialog({ account, onClose }: { account: Account; onClose: () => 
   );
 }
 
-function RecoveryRow({ onShow, disabled }: { onShow: (key: string) => void; disabled: boolean }) {
+function RecoveryRow({ onShow, has, onHas, disabled }: { onShow: (key: string) => void; has: boolean; onHas: (has: boolean) => void; disabled: boolean }) {
   const { store } = useStore();
   const toast = useToast();
-  const [has, setHas] = useState(store.hasRecoveryKey);
   return (
-    <div className="kv">
-      <div>
-        <div style={{ fontWeight: 500 }}>{tr('Recovery key', 'Clave de recuperación')} {has ? <span className="badge pos">{tr('Set up', 'Configurada')}</span> : <span className="badge warn">{tr('Not set up', 'Sin configurar')}</span>}</div>
-        <div className="hint">{has ? tr('Creating a new one makes the old key stop working.', 'Si creas una nueva, la anterior deja de funcionar.') : tr('Without one, a forgotten passphrase means your data cannot be recovered.', 'Sin ella, si olvidas tu frase de contraseña no podrás recuperar tus datos.')}</div>
-      </div>
-      <div className="row">
-        {has && <button className="btn btn-ghost btn-sm" disabled={disabled} onClick={async () => { if (!window.confirm(tr('Remove the recovery key? Only your passphrase will unlock your data.', '¿Quitar la clave de recuperación? Solo tu frase de contraseña podrá desbloquear tus datos.'))) return; await store.removeRecoveryKey(); setHas(false); toast({ message: tr('Recovery key removed', 'Clave de recuperación quitada') }); }}>{tr('Remove', 'Quitar')}</button>}
-        <button className="btn btn-secondary btn-sm" disabled={disabled} onClick={async () => { const k = await store.regenerateRecoveryKey(); setHas(true); onShow(k); }}>{has ? tr('Create new key', 'Crear clave nueva') : tr('Create key', 'Crear clave')}</button>
-      </div>
-    </div>
+    <SettingsRow
+      icon={LifeBuoy}
+      title={<>{tr('Recovery key', 'Clave de recuperación')} {has ? <span className="badge pos">{tr('Set up', 'Configurada')}</span> : <span className="badge warn">{tr('Not set up', 'Sin configurar')}</span>}</>}
+      hint={has ? tr('Creating a new one makes the old key stop working.', 'Si creas una nueva, la anterior deja de funcionar.') : tr('Without one, a forgotten passphrase means your data cannot be recovered.', 'Sin ella, si olvidas tu frase de contraseña no podrás recuperar tus datos.')}
+    >
+        {has && <button className="btn btn-ghost btn-sm" disabled={disabled} onClick={async () => { if (!window.confirm(tr('Remove the recovery key? Only your passphrase will unlock your data.', '¿Quitar la clave de recuperación? Solo tu frase de contraseña podrá desbloquear tus datos.'))) return; await store.removeRecoveryKey(); onHas(false); toast({ message: tr('Recovery key removed', 'Clave de recuperación quitada') }); }}>{tr('Remove', 'Quitar')}</button>}
+        <button className="btn btn-secondary btn-sm" disabled={disabled} onClick={async () => { const k = await store.regenerateRecoveryKey(); onHas(true); onShow(k); }}>{has ? tr('Create new key', 'Crear clave nueva') : tr('Create key', 'Crear clave')}</button>
+    </SettingsRow>
   );
 }
 
@@ -326,17 +430,15 @@ function BackupRow({ disabled }: { disabled: boolean }) {
   }, tr('The backup date couldn’t be saved.', 'No se pudo guardar la fecha de la copia.'));
   return (
     <>
-      <div className="kv">
-        <div>
-          <div style={{ fontWeight: 500 }}>{tr('Encrypted backup', 'Copia de seguridad cifrada')}</div>
-          <div className="hint">
-            {data.settings.lastBackupAt ? tr(`Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.`, `Última copia: ${new Date(data.settings.lastBackupAt).toLocaleString('es-419')}.`) : tr('No backup yet.', 'Todavía no hay copia.')} {tr('Restores on this browser, another computer, or the Clarity app on iPhone and Android, with your passphrase or recovery key.', 'Se puede restaurar en este navegador, en otra computadora o en la app Clarity para iPhone y Android, con tu frase de contraseña o tu clave de recuperación.')}
-          </div>
-        </div>
+      <SettingsRow
+        icon={ShieldCheck}
+        title={tr('Encrypted backup', 'Copia de seguridad cifrada')}
+        hint={<>{data.settings.lastBackupAt ? tr(`Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.`, `Última copia: ${new Date(data.settings.lastBackupAt).toLocaleString('es-419')}.`) : tr('No backup yet.', 'Todavía no hay copia.')} {tr('Restores on this browser, another computer, or the Clarity app on iPhone and Android, with your passphrase or recovery key.', 'Se puede restaurar en este navegador, en otra computadora o en la app Clarity para iPhone y Android, con tu frase de contraseña o tu clave de recuperación.')}</>}
+      >
         <button className="btn btn-primary btn-sm" disabled={disabled || busy} data-testid="backup-btn" onClick={() => void make()} aria-busy={busy}>
           {busy ? <Spinner /> : <Download size={14} />} {tr('Download backup', 'Descargar copia')}
         </button>
-      </div>
+      </SettingsRow>
       <div role="status">
         {asked && (
           <div className="callout" style={{ marginBottom: 12 }} data-testid="backup-check">
@@ -401,7 +503,7 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
 }
 
 /** Phase 19b: the people in the household (labels only). */
-function HouseholdCard() {
+function HouseholdCard({ shown }: { shown: SectionId | null }) {
   const data = useData();
   const run = useRun();
   const saveNow = useSave();
@@ -418,20 +520,21 @@ function HouseholdCard() {
     setError(null);
   };
   return (
-    <section className="card" id="household" data-testid="household">
-      <div className="card-head"><h2 className="t-title2">{HOUSEHOLD_UI.title}</h2></div>
+    <Section id="household" shown={shown} testId="household">
+      <div className="card">
       <p className="hint" style={{ marginTop: 0 }}>{HOUSEHOLD_UI.intro}</p>
       <div className="list">
         {people.length === 0 && <div className="hint" data-testid="household-empty">{HOUSEHOLD_UI.empty}</div>}
         {people.map((p) => {
           const n = owns(p.id);
           return (
-            <div key={p.id} className="kv" data-testid="household-person">
+            <div key={p.id} className="kv set-person" data-testid="household-person">
+              <span className="set-bead initial" aria-hidden>{[...p.name.trim()][0]?.toUpperCase()}</span>
               <div>
-                <div style={{ fontWeight: 500 }}>{p.name}</div>
+                <div className="set-title">{p.name}</div>
                 <div className="hint">{n === 0 ? tr('Nothing marked as theirs yet', 'Aún no hay nada marcado como suyo') : tr(`${n} account${n === 1 ? '' : 's'} or asset${n === 1 ? '' : 's'}`, `${n} cuenta${n === 1 ? '' : 's'} o bien${n === 1 ? '' : 'es'}`)}</div>
               </div>
-              <div className="row">
+              <div className="set-act">
                 <button className="icon-btn" aria-label={tr(`Rename ${p.name}`, `Cambiar nombre de ${p.name}`)} onClick={() => {
                   const next = window.prompt(tr('Rename', 'Cambiar nombre'), p.name);
                   if (next !== null) void run((ctx) => renamePerson(ctx, p.id, next), { undoLabel: tr('Rename', 'Cambiar nombre') }).then((r) => { if (!r.ok) toast({ message: r.errors[0]?.message ?? tr('Could not rename', 'No se pudo cambiar el nombre') }); });
@@ -452,7 +555,8 @@ function HouseholdCard() {
         </div>
         <button className="btn btn-secondary" type="submit" data-testid="household-add"><Plus size={14} /> {HOUSEHOLD_UI.add}</button>
       </form>
-    </section>
+      </div>
+    </Section>
   );
 }
 
@@ -538,22 +642,23 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
   );
 }
 
-function CategoryDialog({ onClose }: { onClose: () => void }) {
+/** Adds a category, or changes the name and icon of one. */
+function CategoryDialog({ category, onClose }: { category?: Category; onClose: () => void }) {
   const run = useRun();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(category?.name ?? '');
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
-  const [icon, setIcon] = useState('tag');
+  const [icon, setIcon] = useState(category?.icon ?? 'tag');
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
-    const r = await run((ctx) => createCategory(ctx, { name, kind, icon }));
+    const r = await run((ctx) => (category ? updateCategory(ctx, category.id, { name: name.trim(), icon }) : createCategory(ctx, { name, kind, icon })));
     if (!r.ok) setError(r.errors[0]?.message ?? '');
     else onClose();
   };
   return (
-    <Dialog title={tr('Add category', 'Agregar categoría')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{tr('Add', 'Agregar')}</button></>}>
+    <Dialog title={category ? tr(`Edit ${category.name}`, `Editar ${category.name}`) : tr('Add category', 'Agregar categoría')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{category ? tr('Save', 'Guardar') : tr('Add', 'Agregar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={tr('Name', 'Nombre')} error={error}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />}</Field>
-        <Segmented label={tr('Kind', 'Tipo')} value={kind} onChange={setKind} options={[{ value: 'expense', label: tr('Spending', 'Gasto') }, { value: 'income', label: tr('Income', 'Ingreso') }]} />
+        {!category && <Segmented label={tr('Kind', 'Tipo')} value={kind} onChange={setKind} options={[{ value: 'expense', label: tr('Spending', 'Gasto') }, { value: 'income', label: tr('Income', 'Ingreso') }]} />}
         <div className="field">
           <span className="label">{tr('Icon', 'Ícono')}</span>
           <div className="row wrap" style={{ gap: 6 }}>
@@ -571,18 +676,18 @@ function CategoryDialog({ onClose }: { onClose: () => void }) {
  * Phase 8B: shown only while the store says this session was unlocked with the recovery key (the store checks again,
  * and needs the recovery key re-entered, before anything changes).
  */
-function RecoveryResetRow() {
+function RecoveryResetRow({ shown, onReset }: { shown: boolean; onReset: () => void }) {
   const { store } = useStore();
   const [available, setAvailable] = useState(store.unlockedWithRecoveryKey);
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (!shown) setOpen(false); }, [shown]);
   if (!available) return null;
   return (
     <>
-      <div className="kv" data-testid="recovery-reset-row">
-        <div><div style={{ fontWeight: 500 }}>{RECOVERY_RESET_UI.rowTitle}</div><div className="hint">{RECOVERY_RESET_UI.rowHint}</div></div>
+      <SettingsRow testId="recovery-reset-row" icon={KeyRound} title={RECOVERY_RESET_UI.rowTitle} hint={RECOVERY_RESET_UI.rowHint}>
         <button className="btn btn-primary btn-sm" onClick={() => setOpen(true)}><KeyRound size={14} /> {RECOVERY_RESET_UI.action}</button>
-      </div>
-      {open && <RecoveryResetDialog onClose={() => setOpen(false)} onDone={() => { setOpen(false); setAvailable(store.unlockedWithRecoveryKey); }} />}
+      </SettingsRow>
+      {open && <RecoveryResetDialog onClose={() => setOpen(false)} onDone={() => { setOpen(false); setAvailable(store.unlockedWithRecoveryKey); onReset(); }} />}
     </>
   );
 }
@@ -743,22 +848,21 @@ function PasskeyRow() {
     }
   };
   return (
-    <div className="kv" data-testid="passkey-row">
-      <div>
-        <div style={{ fontWeight: 500 }}>{tr('Unlock with passkey', 'Desbloquear con llave de acceso')}</div>
-        <div className="hint">
-          {on
+    <SettingsRow
+      testId="passkey-row"
+      icon={Fingerprint}
+      title={tr('Unlock with passkey', 'Desbloquear con llave de acceso')}
+      hint={on
             ? tr(`On for this browser since ${since}. Unlock with Face ID, Touch ID, a fingerprint or your device’s screen lock. Your passphrase still works.`, `Activado en este navegador desde el ${since}. Desbloquea con Face ID, Touch ID, una huella o el bloqueo de pantalla de tu dispositivo. Tu frase de contraseña sigue funcionando.`)
             : support === 'no'
               ? tr('This browser can’t do this. It needs a recent Chrome, Edge or Safari with passkeys. Your passphrase works as before.', 'Este navegador no puede hacerlo. Necesita una versión reciente de Chrome, Edge o Safari con llaves de acceso. Tu frase de contraseña funciona como antes.')
               : tr('Use Face ID, Touch ID, a fingerprint or your device’s screen lock instead of typing your passphrase on this browser. Nothing is sent anywhere.', 'Usa Face ID, Touch ID, una huella o el bloqueo de pantalla de tu dispositivo en lugar de escribir tu frase de contraseña en este navegador. No se envía nada a ningún lado.')}
-        </div>
-        {error && <div className="hint neg" role="alert" data-testid="passkey-error">{error}</div>}
-      </div>
+      note={error && <div className="hint neg" role="alert" data-testid="passkey-error">{error}</div>}
+    >
       {on
         ? <button className="btn btn-secondary btn-sm" onClick={async () => { if (!(await session.turnOffPasskey())) return toast({ message: UNLOCK_NOT_REMOVED() }); toast({ message: tr('Passkey unlock is off. You can also delete the passkey in your device’s password settings.', 'El desbloqueo con llave de acceso está desactivado. También puedes borrar la llave de acceso en los ajustes de contraseñas de tu dispositivo.') }); }} data-testid="passkey-off">{tr('Turn off', 'Desactivar')}</button>
         : support !== 'no' && <button className="btn btn-secondary btn-sm" disabled={busy || support === null} onClick={() => void setUp()} data-testid="passkey-setup"><Fingerprint size={14} /> {busy ? tr('Waiting…', 'Esperando…') : tr('Set up', 'Configurar')}</button>}
-    </div>
+    </SettingsRow>
   );
 }
 
@@ -768,19 +872,18 @@ function DeviceRow() {
   const t = session.trust;
   const until = t ? new Date(t.expiresAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
   return (
-    <div className="kv" data-testid="device-row">
-      <div>
-        <div style={{ fontWeight: 500 }}>{tr('This device', 'Este dispositivo')}</div>
-        <div className="hint">
-          {t
+    <SettingsRow
+      testId="device-row"
+      icon={MonitorSmartphone}
+      title={tr('This device', 'Este dispositivo')}
+      hint={t
             ? t.suspended
               ? tr(`Remembered until ${until}, paused by a lock. Your passphrase will be asked once, then remembered access continues.`, `Recordado hasta el ${until}, en pausa por un bloqueo. Se te pedirá la frase de contraseña una vez y luego continúa el acceso recordado.`)
               : tr(`Remembered until ${until}. Opening Clarity in this browser won't ask for your passphrase until then, unless you lock it.`, `Recordado hasta el ${until}. Abrir Clarity en este navegador no te pedirá la frase de contraseña hasta entonces, a menos que lo bloquees.`)
             : tr('Not remembered. Choose “Remember this device” when you unlock to skip the passphrase on this browser for 7 or 30 days.', 'No recordado. Elige “Recordar este dispositivo” al desbloquear para no escribir la frase de contraseña en este navegador durante 7 o 30 días.')}
-        </div>
-      </div>
+    >
       {t && <button className="btn btn-secondary btn-sm" onClick={async () => { if (!(await session.forgetDevice())) return toast({ message: UNLOCK_NOT_REMOVED() }); toast({ message: tr('This device is no longer remembered', 'Este dispositivo ya no se recuerda') }); }}>{tr('Forget this device', 'Olvidar este dispositivo')}</button>}
-    </div>
+    </SettingsRow>
   );
 }
 

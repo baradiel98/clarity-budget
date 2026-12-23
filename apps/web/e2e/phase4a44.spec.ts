@@ -12,7 +12,7 @@ async function sample(page: Page) {
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: 'Cash' | 'Credit card', amount: string) {
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const d = page.getByRole('dialog');
   await d.getByLabel('Name').fill(name);
@@ -37,7 +37,7 @@ test('archiving an overdrawn account: the review names the debt, and Safe to Spe
   // every day's low drops by $300: 2,421.42 − 300 = 2,121.42
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,121.42');
 
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Archive Old wallet' }).click();
   await expect(page.getByRole('dialog').getByTestId('archive-balance-note')).toHaveText("Old wallet is overdrawn by $300.00. Archiving doesn't clear it: Safe to Spend keeps counting $300.00 against your spendable accounts until Old wallet is back to $0.00.");
   await page.getByRole('dialog').getByTestId('archive-confirm').click();
@@ -51,7 +51,7 @@ test('archiving an overdrawn account: the review names the debt, and Safe to Spe
 test('archiving a card that still owes money keeps its warning, and the review says so', async ({ page }) => {
   await sample(page);
   await addAccount(page, 'Store card', 'Credit card', '250');
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Archive Store card' }).click();
   await expect(page.getByRole('dialog').getByTestId('archive-balance-note')).toContainText('Store card still owes $250.00.');
   await page.getByRole('dialog').getByTestId('archive-confirm').click();

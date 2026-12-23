@@ -535,7 +535,7 @@ export function ImportPage() {
 }
 
 
-export function ImportHistory() {
+export function ImportHistory({ heading = true }: { heading?: boolean }) {
   const data = useData();
   const run = useRun();
   const toast = useToast();
@@ -543,7 +543,7 @@ export function ImportHistory() {
   if (batches.length === 0) return null;
   return (
     <div>
-      <h3 className="t-headline" style={{ marginTop: 8 }}>{tr('Import history', 'Historial de importaciones')}</h3>
+      {heading && <h3 className="t-headline" style={{ marginTop: 8 }}>{tr('Import history', 'Historial de importaciones')}</h3>}
       <div className="list">
         {batches.map((b) => (
           <div key={b.id} className="kv">

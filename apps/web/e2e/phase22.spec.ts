@@ -92,7 +92,7 @@ for (const [width, scheme] of [[1280, 'light'], [390, 'light'], [320, 'dark']] a
     expect(small).toEqual([]);
     for (const n of await page.locator('.rv-name').all()) expect((await n.boundingBox())!.height, await n.innerText()).toBeLessThan(44); // names keep room: one line here
     if (width <= 900) for (const b of await page.locator('[data-confirm], .rv-pick select, [data-testid="review-confirm-all"]').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await page.getByRole('button', { name: 'Español' }).click();
     const found: Finding[] = [];
     for (const path of ['/', '/transactions', '/transactions/review']) {

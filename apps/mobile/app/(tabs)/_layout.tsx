@@ -1,6 +1,5 @@
 import { Tabs, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { BarChart3, CalendarRange, House, PieChart, ReceiptText } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +10,7 @@ import { demoBanner } from '../../src/state/demo';
 import { useData, useSession } from '../../src/state/session';
 import { nearestTab, tabBar, useTabBarHidden } from '../../src/state/tabBar';
 import { Glass } from '../../src/ui/Glass';
+import { NavIcon } from '../../src/ui/NavIcon';
 import { T } from '../../src/ui/Text';
 import { mixHex, rgba, useTheme } from '../../src/ui/theme';
 
@@ -21,7 +21,7 @@ import { mixHex, rgba, useTheme } from '../../src/ui/theme';
  * a tab route so it keeps the bar.
  */
 const ORDER = ['index', 'transactions', 'budget', 'planning', 'reports'] as const; // Phase 11A: Reports is a tab (owner)
-const ICONS = { index: House, transactions: ReceiptText, budget: PieChart, planning: CalendarRange, reports: BarChart3 } as const;
+const ICONS = { index: 'home', transactions: 'transactions', budget: 'budget', planning: 'planning', reports: 'reports' } as const;
 // Phase 20: getters, read in the current language at render
 const LABELS = {
   get index() { return TERMS.tabs.home; },
@@ -206,7 +206,6 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
               )}
               {routes.map((r, i) => {
                 const name = r.name as keyof typeof ICONS;
-                const Icon = ICONS[name];
                 const on = i === active;
                 return (
                   <Pressable
@@ -218,7 +217,7 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
                     onPress={() => pick(i)}
                     style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: tight ? 38 : 44, alignItems: 'center', justifyContent: 'center', gap: 3 }}
                   >
-                    <Icon size={24} color={on ? c.accent : dark && !classic ? '#EBEBEB' : c.textSecondary} strokeWidth={on ? 2.2 : 1.8} />
+                    <NavIcon name={ICONS[name]} color={on ? c.accent : dark && !classic ? '#EBEBEB' : c.textSecondary} />
                     {/* Phase 23 (the web's 18c): every tab shows its name, 12 pt; the tab's own label speaks it */}
                     <T testID={on ? 'tab-current-label' : 'tab-label'} variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.9} maxFontSizeMultiplier={1.1} importantForAccessibility="no" accessibilityElementsHidden
                       style={{ fontFamily: on ? 'Inter_700Bold' : 'Inter_500Medium', fontSize: 12, lineHeight: 15, letterSpacing: tight ? -0.4 : 0, color: on ? (dark && !classic ? '#FFFFFF' : c.accent) : dark && !classic ? '#EBEBEB' : c.textSecondary }}>{LABELS[name]}</T>

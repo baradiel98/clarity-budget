@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, toTransactions, openFullForm } from './helpers';
+import { fresh, onboard, toDashboard, toTransactions, openFullForm, section } from './helpers';
 
 async function addGroceries(page: Page, amount: string) {
   await openFullForm(page);
@@ -27,6 +27,7 @@ test.describe('dashboard', () => {
     await page.keyboard.press('Escape');
     // set a reserve: the breakdown and the headline change together
     await page.getByRole('link', { name: 'Settings' }).click();
+    await section(page, 'Preferences');
     await page.getByLabel('Minimum cash reserve').fill('150');
     await page.getByLabel('Minimum cash reserve').blur();
     await page.getByRole('link', { name: 'Home', exact: true }).click();

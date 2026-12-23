@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { SETTINGS } from './helpers';
 
 /** Phase 27: Daybreak. The sun on Home, the liquid budget tiles, and the six colours. Sample data, Friday Nov 13, 2026. */
 const start = async (page: Page) => {
@@ -102,9 +103,9 @@ test.describe('on a phone', () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await start(page);
     for (const lang of ['English', 'Español']) {
-      await go(page, '/settings');
+      await go(page, '/settings#preferences');
       await page.getByRole('group', { name: /^(Language|Idioma)/ }).getByRole('button', { name: lang }).click();
-      for (const url of ['/', '/budget', '/settings']) {
+      for (const url of ['/', '/budget', ...SETTINGS]) {
         await go(page, url);
         await page.waitForTimeout(300);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `${lang} ${url}`).toBeLessThanOrEqual(320);
@@ -139,7 +140,7 @@ test('the sun is also a slider for the keyboard and screen readers', async ({ pa
 test('Preferences: Daybreak is the default; all six can be chosen and apply at once', async ({ page }) => {
   await start(page);
   expect(await look(page)).toBe('daybreak');
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   const group = page.getByRole('group', { name: 'Color', exact: true });
   await expect(group.getByRole('button')).toHaveText(['Daybreak', 'Lagoon', 'Blurple', 'Clear sky', 'Citrus', 'Pearl']);
   await expect(group.getByRole('button', { pressed: true })).toHaveText(['Daybreak']);
@@ -168,7 +169,7 @@ test('Light, Dark and OLED chosen by hand use the chosen colour, whatever the co
   for (const system of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: system, reducedMotion: 'reduce' });
     await start(page);
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     const pick = (group: string, name: string) => page.getByRole('group', { name: group }).getByRole('button', { name }).click();
     await pick('Theme', 'Light');
     await expect.poll(bg).toBe('rgb(207, 227, 255)'); // #CFE3FF

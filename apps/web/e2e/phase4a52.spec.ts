@@ -13,7 +13,7 @@ const go = (page: Page, path: string) => page.evaluate((p) => { history.pushStat
 
 test('a card balance with no payment scheduled is owed now, and "Why this number?" says so (same as mobile)', async ({ page }) => {
   await sample(page);
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const d = page.getByRole('dialog');
   await d.getByLabel('Name').fill('Store card');

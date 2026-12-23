@@ -62,16 +62,18 @@ test('lists (Phase 24): on phones each Transactions row leads with its categoryâ
   expect(await row.locator('.cat-icon').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(47, 107, 240)'); // Groceries --cat-1 #2F6BF0
 });
 
-test('Settings on phones: the sections are one grouped list (no icon squares, Phase 10H); each opens its section', async ({ page }) => {
+test('Settings on phones: one list in three groups, each row with its state (Phase 37); each opens its section', async ({ page }) => {
   await sample(page, 390);
   await go(page, '/settings');
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
-  await expect(nav.getByRole('link')).toHaveText(['Accounts', 'Household', 'Categories', 'Preferences', 'Security', 'Backup & export', 'Import history', 'Privacy & data']); // Phase 19b: Household after Accounts
-  for (const sq of await nav.locator('.sq').all()) await expect(sq).toBeHidden();
+  await expect(nav.locator('.nav-item .lbl')).toHaveText(['Accounts', 'Household', 'Categories', 'Preferences', 'Security', 'Backup & export', 'Import history', 'Privacy & data']); // Phase 19b: Household after Accounts
+  await expect(nav.getByRole('group')).toHaveCount(3);
+  await expect(page.getByTestId('set-status-accounts')).toHaveText('3 accounts');
   const xs = await nav.getByRole('link').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
   expect(new Set(xs).size).toBe(1); // one column
   await nav.getByRole('link', { name: 'Backup & export' }).click();
   await expect(page.locator('#backup')).toBeInViewport();
+  await expect(nav).toBeHidden();
 });
 
 test('headlines fit narrow phones (13.5 vw, at most 52 px) with no sideways scroll on the statement screens', async ({ page }) => {

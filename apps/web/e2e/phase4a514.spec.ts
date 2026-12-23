@@ -109,7 +109,7 @@ test('D6: $100 sent, $95 arrived: linked only with the $5 fee confirmed; the fee
   await expect(page.getByTestId('import-result')).toHaveText('0 new transactions imported · 1 existing transaction linked (1 marked posted) · 1 transfer fee recorded · 1 transfer awaiting the other bank');
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,321.42'); // checking: −$95 transfer and −$5 fee, both still pending
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await expect(page.getByRole('main')).toContainText('$5,295.00');
 });
 

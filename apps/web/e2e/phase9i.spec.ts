@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { fresh, onboard, PASS, TODAY, toDashboard } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, section } from './helpers';
 
 /**
  * Phase 9I: two real tabs of one browser profile sharing the production build's IndexedDB. Reproduces the Phase 9H
@@ -34,10 +34,12 @@ async function opens(context: BrowserContext, pass: string): Promise<boolean> {
 }
 const settings = async (p: Page) => {
   await p.getByRole('link', { name: 'Settings' }).click();
+  await section(p, 'Preferences');
   await expect(p.getByLabel('Minimum cash reserve')).toBeVisible();
 };
 async function changePassphrase(p: Page) {
   await settings(p);
+  await section(p, 'Security');
   await p.getByRole('button', { name: 'Change', exact: true }).click();
   const dlg = p.getByRole('dialog', { name: 'Change passphrase' });
   await dlg.getByLabel('Current passphrase').fill(PASS);
@@ -48,6 +50,7 @@ async function changePassphrase(p: Page) {
 }
 async function deleteAll(p: Page) {
   await settings(p);
+  await section(p, 'Privacy & data');
   await p.getByRole('button', { name: 'Delete', exact: true }).click();
   await p.getByLabel('Type DELETE to confirm').fill('DELETE');
   await p.getByRole('button', { name: /Delete/ }).last().click();
@@ -95,6 +98,7 @@ test.describe('cross-tab key slots and workspace integrity', () => {
     const b = await tab(context, { noMessages: true });
     await unlock(b);
     await settings(b);
+    await section(b, 'Security');
     await changePassphrase(page);
     await b.getByRole('button', { name: 'Create new key' }).click(); // the 9H reversion trigger
     await lockedElsewhere(b);
@@ -197,6 +201,7 @@ test.describe('cross-tab key slots and workspace integrity', () => {
     await onboard(page, { withBill: false });
     await toDashboard(page);
     await settings(page);
+    await section(page, 'Backup & export');
     const dl = page.waitForEvent('download');
     await page.getByTestId('backup-btn').click();
     const file = await (await dl).path();
@@ -205,6 +210,7 @@ test.describe('cross-tab key slots and workspace integrity', () => {
     await unlock(b);
     await settings(b);
     // restore the backup (the same workspace) in the first tab
+    await section(page, 'Backup & export');
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     const dlg = page.getByRole('dialog', { name: 'Restore a backup' });
     const chooser = page.waitForEvent('filechooser');
@@ -227,11 +233,13 @@ test.describe('cross-tab key slots and workspace integrity', () => {
     await onboard(page, { withBill: false });
     await toDashboard(page);
     await settings(page);
+    await section(page, 'Backup & export');
     const dl = page.waitForEvent('download');
     await page.getByTestId('backup-btn').click();
     const file = await (await dl).path();
     const b = await tab(context);
     await unlock(b);
+    await section(page, 'Backup & export');
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     const dlg = page.getByRole('dialog', { name: 'Restore a backup' });
     const chooser = page.waitForEvent('filechooser');

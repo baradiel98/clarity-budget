@@ -30,7 +30,7 @@ async function pendingRefund(page: Page, amount: string, merchant: string) {
 
 test('a savings account at −$50 reduces Safe to Spend by $50 and is named; a positive one adds nothing', async ({ page }) => {
   await sample(page);
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
   await a.getByLabel('Name').fill('Holiday fund');
@@ -49,7 +49,7 @@ test('a savings account at −$50 reduces Safe to Spend by $50 and is named; a p
 test('Update balance: a +$200 difference with a $300 pending deposit is flagged as possibly part of it', async ({ page }) => {
   await sample(page);
   await pendingRefund(page, '300', 'Store return');
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Everyday Checking' }).click();
   const u = page.getByRole('dialog');
   await u.getByLabel('Posted balance per bank').fill('3071.23');

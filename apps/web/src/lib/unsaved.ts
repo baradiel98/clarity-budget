@@ -32,3 +32,9 @@ export function mayLeave(back: boolean): boolean {
   const el = document.querySelector<HTMLElement>(`[data-unsaved="page"]${back ? ', .main-inner [data-unsaved="dialog"]' : ''}`);
   return !el || window.confirm(el.dataset.leave || tr('Leave this screen? What you haven’t saved here will be lost.', '¿Salir de esta pantalla? Se perderá lo que no guardaste aquí.'));
 }
+
+/** Phase 37: Back inside one screen (a Settings section) leaves only what is open in a dialog, so only that can be lost. */
+export function mayLeaveDialog(): boolean {
+  const el = document.querySelector<HTMLElement>('.main-inner [data-unsaved="dialog"], .main-inner [role="dialog"] [data-unsaved="page"]');
+  return !el || window.confirm(el.dataset.leave || tr('Leave this screen? What you haven’t saved here will be lost.', '¿Salir de esta pantalla? Se perderá lo que no guardaste aquí.'));
+}

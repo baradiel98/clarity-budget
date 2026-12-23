@@ -63,7 +63,7 @@ test('the same glass on every tab, one drawing that stays; Liquid and Classic ke
     await expect(page.locator('.glass-bar[data-first]')).toHaveCount(1);
   }
   for (const style of ['Liquid', 'Classic']) {
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: style }).click();
     for (const path of ['/', '/budget']) { await go(page, path); await expect.poll(() => barAlone(page), `${style} ${path}`).toMatchObject({ crisp: false, canvas: false }); }
   }

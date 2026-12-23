@@ -139,7 +139,6 @@ html:root body .ltile .col-left .money { font-weight: 700; } html:root body .lti
 @media (max-width: 480px) { html:root body .ltile .tile-of .input.num { margin-left: -4px; } .liquid-tiles > :first-child:nth-last-child(odd) .input.num { margin-left: 0; } }
 html:root body #root .budget-row .bring .cat-icon.cc.cc { border-radius: 50% !important; }
 html:root body .sidebar { border: 1px solid var(--glass-line) !important; border-radius: 26px !important; box-shadow: var(--glass-rim) !important; }
-html:root body .main .settings-nav { background: var(--glass) !important; border-color: var(--glass-line) !important; border-radius: 26px; box-shadow: var(--glass-rim) !important; }
 html:root body .main :is(.capture-input, .keep-card) { background: var(--glass) !important; border-radius: 26px !important; }
 html:root body .main :is(.capture-input, .keep-card):not(:focus-within) { box-shadow: var(--glass-rim) !important; }
 html:root body .bars.r21 { --bar-on: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 65%, #fff), var(--c-accent)); } html:root body .bars.r21 .bar-col.on .bar.out { background: var(--bar-on); box-shadow: none; }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, toDashboard, openPlanning, DAY } from './helpers';
+import { addExpense, fresh, onboard, toDashboard, openPlanning, DAY, SETTINGS } from './helpers';
 
 /**
  * Phase 10A in Chromium (production build): the readability foundation and the motion rules.
@@ -36,7 +36,7 @@ const tinyText = (page: Page) => page.evaluate(() => {
   return out;
 });
 
-const SCREENS = ['/', '/transactions', '/budget', '/planning', '/what-if', '/insights', '/ask', '/capture', '/reports', '/settings', '/import'];
+const SCREENS = ['/', '/transactions', '/budget', '/planning', '/what-if', '/insights', '/ask', '/capture', '/reports', ...SETTINGS, '/import'];
 
 test.describe('Phase 10A type foundation', () => {
   for (const scheme of ['light', 'dark'] as const) {

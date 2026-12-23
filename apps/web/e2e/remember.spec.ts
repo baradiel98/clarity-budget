@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, PASS, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, PASS, toDashboard, section } from './helpers';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pass = (page: Page) => page.getByLabel('Passphrase', { exact: true });
@@ -74,6 +74,7 @@ test.describe('remember this device', () => {
     await again.goto('/');
     await expect(again.getByTestId('available-cash')).toHaveText('$1,156.79');
     await again.getByRole('link', { name: /Settings/ }).first().click();
+    await section(again, 'Security');
     await expect(again.getByTestId('device-row')).toContainText('Remembered until');
   });
 
@@ -139,6 +140,7 @@ test.describe('remember this device', () => {
     await lock(page);
     await unlock(page, { remember: 30 });
     await page.getByRole('link', { name: /Settings/ }).first().click();
+    await section(page, 'Security');
     await page.getByRole('button', { name: 'Forget this device' }).click();
     await expect(page.getByTestId('device-row')).toContainText('Not remembered');
     expect(await trustRecord(page)).toBeNull();
@@ -185,6 +187,7 @@ test.describe('remember this device', () => {
     await lock(page);
     await unlock(page, { remember: 7 });
     await page.getByRole('link', { name: /Settings/ }).first().click();
+    await section(page, 'Privacy & data');
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByLabel('Type DELETE to confirm').fill('DELETE');
     await page.getByRole('button', { name: 'Delete permanently' }).click();

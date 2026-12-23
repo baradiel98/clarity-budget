@@ -1,5 +1,5 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, PASS, toDashboard } from './helpers';
+import { addExpense, fresh, onboard, PASS, toDashboard, section } from './helpers';
 
 /**
  * Passkey unlock (owner: "a better way to login instead of always use a passphrase"). Chromium's virtual WebAuthn
@@ -24,6 +24,7 @@ async function setUp(page: Page) {
 }
 async function openSecurity(page: Page) {
   await page.getByRole('link', { name: /Settings/ }).first().click();
+  await section(page, 'Security');
   await expect(page.getByTestId('passkey-row')).toBeVisible();
 }
 async function turnOn(page: Page) {
@@ -138,6 +139,7 @@ test('Delete all data also turns passkey unlock off', async ({ page }) => {
   await setUp(page);
   await authenticator(page);
   await turnOn(page);
+  await section(page, 'Privacy & data');
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByLabel('Type DELETE to confirm').fill('DELETE');
   await page.getByRole('button', { name: 'Delete permanently' }).click();

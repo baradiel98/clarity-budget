@@ -17,7 +17,7 @@ async function sample(page: Page, width = 1280) {
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
-const PATH = { Settings: '/settings', 'Net worth': '/net-worth', Home: '/' } as const;
+const PATH = { Settings: '/settings#household', Accounts: '/settings#accounts', 'Net worth': '/net-worth', Home: '/' } as const;
 // in-app navigation (a reload would leave sample data); phones keep Settings and Net worth under More
 const go = async (page: Page, name: keyof typeof PATH) => {
   await page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, PATH[name]);
@@ -33,6 +33,7 @@ async function addPeople(page: Page, ...names: string[]) {
   }
 }
 async function setOwner(page: Page, account: string, owner: string) {
+  await go(page, 'Accounts');
   await page.getByRole('button', { name: `Edit ${account}` }).click();
   const d = page.getByRole('dialog');
   await d.getByLabel('Belongs to').selectOption({ label: owner });
@@ -66,6 +67,7 @@ test('people, owners and net worth per person add up to everyone; Safe to Spend 
   const checkingId = await page.locator('[data-testid^="account-owner-"]').first().getAttribute('data-testid');
   expect(checkingId).toBeTruthy();
   await expect(page.locator('#accounts')).toContainText('Alex');
+  await go(page, 'Settings');
   await expect(page.getByTestId('household-person').filter({ hasText: 'Alex' })).toContainText('1 account or asset');
 
   await go(page, 'Net worth');
@@ -121,6 +123,7 @@ test('removing a person makes their things Shared; Undo brings them back', async
   await addPeople(page, 'Alex');
   await setOwner(page, 'Everyday Checking', 'Alex');
   page.on('dialog', (dlg) => { expect(dlg.message()).toBe('Remove Alex? Their accounts and assets become Shared. Nothing else changes.'); void dlg.accept(); });
+  await go(page, 'Settings');
   await page.getByRole('button', { name: 'Remove Alex' }).click();
   await expect(page.getByTestId('household-empty')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();

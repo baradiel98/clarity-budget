@@ -2350,6 +2350,28 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Licence]** scrolltide.co is a paid library whose terms forbid recreating its components with AI without a plan. Nothing in Clarity comes from it; do not imitate its components.
 - **[Open]** Not checked on a real phone or in Safari.
 
+## Phase 37 (2026-12-23): Settings redesigned (web only)
+- **[Owner]** "Redesign the settings area, make it better."
+- **[Implementation]** A list in three groups (Your money, This app, Your data), each row with its state ("3 accounts", "No backup yet"), and one section at a time. Below 1180 px the list and the section take turns, with a "Settings" way back; from 1180 px they are side by side. `features/Settings.tsx`, `ui/SettingsRow.tsx`, `styles/settings.css`.
+- **[Implementation]** The section is in the address (`/settings#backup`). All eight stay mounted, so half-typed text and a backup waiting to be confirmed survive a look elsewhere. Back asks before closing a dialog with changes (`mayLeaveDialog`).
+- **[Implementation]** Renaming a category is a dialog with its name and icon, not the browser's prompt. "Update balance" is a visible button on each account.
+- **[Unchanged]** What each setting does, its wording, storage and calculations.
+- **[Superseded]** Every section on one long page with a link grid on top (Phase 3a, 10G); "no icon squares in the Settings list" (Phase 10H).
+- **[Lesson]** Look at Spanish at every width: "Copia de seguridad y exportación" wrapped and ran into the next row, which no English picture showed. `phase37-settings.spec.ts` checks it at 320, 390, 768 and 1280 px.
+- **[Tests]** `SETTINGS` and `section()` in `e2e/helpers.ts`: every-screen checks cover the list and all eight sections.
+- **[Implementation]** Since Phase 42 it wears Daybreak's own cards and wells (`--glass`, `--glass-well`), not the rejected glass; the six-colour picker and the check boxes are the live ones.
+- **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
+- **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
+
+## Phase 42 (2026-12-23): one version of everything (web + phone, local, not pushed)
+- **[Owner]** "Yes, combine it with the 7 older commits", after being told: keep the new Settings, the own tab icons and the tappable ring, drop the rejected glass. The new bottom bar "feels right".
+- **[Implementation]** Built from the live version plus Phase 41, with only those three taken over. `phase-1` keeps the seven older commits in its history; their glass is not in the files any more.
+- **[Superseded, removed]** Phases 36, 38 (its glass) and 39: `glass.css`, `liquid.css`, `ui/Glass.tsx`, `ui/lensGlass.ts`, the pebble buttons, grooves and switches, and the Liquid Glass kit with Tailwind CSS, its packages, demo page and skill files. Nothing in the app used the kit any more. It can be brought back from commit `d8ae170`.
+- **[Owner]** Tab icons: "the non filled". **[Implementation]** Five icons of our own in `packages/design-system/src/navIcons.ts`, for both apps through `NavIcon`: a house whose doorway is the rising sun, money out and in, a tile with its liquid, sunrise, three months.
+- **[Lesson]** Tests that press something in Settings open its section first (`section()` and `SETTINGS` in `e2e/helpers.ts`).
+- **[Fixed, live too]** In Spanish on a computer the plus of the sidebar's main button was squeezed to nothing (`.sidebar-add svg`).
+- **[Open]** On the live site too: a main button that is switched off (Download backup in the sample data) is dark on dark. Not changed without the owner's word.
+
 ## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, local, not pushed)
 - **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
 - **[Implementation]** Glass shows by what it does to the picture behind it: at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.

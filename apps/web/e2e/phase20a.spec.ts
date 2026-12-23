@@ -20,7 +20,7 @@ async function sample(page: Page, width = 1280) {
 test('Español from Settings: frame, Home and Settings change at once; the sample data stays open', async ({ page }) => {
   await sample(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   const lang = page.getByRole('group', { name: 'Language' });
   await expect(lang.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true');
   await lang.getByRole('button', { name: 'Español' }).click();
@@ -46,7 +46,7 @@ test('Español from Settings: frame, Home and Settings change at once; the sampl
   await expect(page.getByText('Datos de ejemplo.')).toBeVisible();
 
   // back to English
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   await page.getByRole('group', { name: 'Idioma' }).getByRole('button', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
@@ -54,7 +54,7 @@ test('Español from Settings: frame, Home and Settings change at once; the sampl
 
 test('the choice is kept on this device and applies before unlocking; System follows the browser', async ({ page }) => {
   await sample(page);
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Español' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-419');
   expect(await page.evaluate(() => localStorage.getItem('clarity.language'))).toBe('es');
@@ -77,7 +77,7 @@ test.describe('a Spanish browser', () => {
 
 test('phone: the tab bar and menu are in Spanish and fit', async ({ page }) => {
   await sample(page, 390);
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Español' }).click();
   const tabs = page.getByRole('navigation', { name: 'Principal (compacta)' });
   for (const name of ['Inicio', 'Movimientos', 'Presupuesto', 'Planificación', 'Reportes']) await expect(tabs.getByRole('link', { name })).toBeVisible();

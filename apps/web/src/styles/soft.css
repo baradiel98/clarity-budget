@@ -67,7 +67,6 @@ html:root body .bud-rings .tl-bud > b { order: 2; min-width: 0; text-align: cent
 }
 @media (max-width: 760px) { html:root body .budget-row .bring-arc { display: none; } } /* the bar under the name says it */
 html:root body .main :is(.page-head, .page-actions) .btn-secondary { background: var(--c-surface) !important; border-color: var(--soft-line) !important; }
-@media (max-width: 900px) { html:root body .main .settings-nav { border: 1px solid var(--soft-line); border-radius: 20px; box-shadow: var(--soft-shadow); padding: 2px 16px; } }
 @media (max-width: 340px) { /* the smallest phones: the box's padding must not push figures into each other */
   html:root body .main :is(.card, .tile, .statement):not(.flush, .capture-input, .keep-card, .h12-hero, :is(.card, .tile, .statement) *) { padding: 14px !important; }
   html:root body .main .g11:not(.h12-hero) :is(.g11-row, .g11-pad, .rv-row) { padding-left: 10px; padding-right: 10px; }

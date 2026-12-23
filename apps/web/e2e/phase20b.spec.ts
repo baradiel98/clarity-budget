@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SETTINGS } from './helpers';
 import { scan, type Finding } from './spanish';
 
 /**
@@ -7,7 +8,7 @@ import { scan, type Finding } from './spanish';
  * spanish.ts). Before unlocking: Welcome and the setup steps.
  */
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
-const ROUTES = ['/', '/transactions', '/transactions/review', '/budget', '/planning', '/reports', '/balance', '/what-if', '/insights', '/net-worth', '/ask', '/capture', '/settings', '/import', '/privacy'];
+const ROUTES = ['/', '/transactions', '/transactions/review', '/budget', '/planning', '/reports', '/balance', '/what-if', '/insights', '/net-worth', '/ask', '/capture', ...SETTINGS, '/import', '/privacy'];
 
 async function spanishSample(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });

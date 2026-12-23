@@ -18,7 +18,7 @@ async function sample(page: Page, scheme: 'light' | 'dark' = 'light', contrast: 
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function choose(page: Page, label: 'Liquid' | 'Clear' | 'Classic') {
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   const group = page.getByRole('group', { name: 'Bar style' });
   await group.getByRole('button', { name: label }).click();
   await expect(group.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');

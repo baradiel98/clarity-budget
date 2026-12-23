@@ -113,7 +113,7 @@ test('F2: one account: no chooser, the account view is shown, today starts from 
   // the same day figures as all spendable cash: Nov 25 $3,000.00, Nov 26 $1,600.00
   await expect(page.locator('.tl-day').filter({ hasText: 'Thu, Nov 26' }).getByTestId('tl-day-end')).toContainText('$1,600.00');
   // Update balance (exact match), then a purchase: today's Day details starts from the confirmed figure
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Checking' }).click();
   const d = page.getByRole('dialog');
   await d.getByLabel('Posted balance per bank').fill('1200');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY } from './helpers';
+import { DAY, section } from './helpers';
 
 /**
  * Phase 11A in Chromium (production build, sample data, Fri, Nov 13, 2026): the Budget First foundations.
@@ -68,6 +68,7 @@ test('headline cents: smaller, same colour as the dollars', async ({ page }) => 
 test('Settings › Dark style: Dim by default when dark; OLED is true black; Light ignores it', async ({ page }) => {
   await sample(page, 1280);
   await page.locator('.sidebar').getByRole('link', { name: /Settings/ }).click();
+  await section(page, 'Preferences');
   const theme = page.getByRole('group', { name: 'Theme' });
   const style = page.getByRole('group', { name: 'Dark style' });
   await expect(style.getByRole('button', { name: 'Dim' })).toHaveAttribute('aria-pressed', 'true');
@@ -89,6 +90,7 @@ test('System theme: the phone or computer in dark mode gets Dim, or OLED when ch
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(() => bodyBg(page)).toBe(DAY.dark.bg);
   await page.locator('.sidebar').getByRole('link', { name: /Settings/ }).click();
+  await section(page, 'Preferences');
   await page.getByRole('group', { name: 'Dark style' }).getByRole('button', { name: 'OLED' }).click();
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)');
 });
