@@ -16,6 +16,7 @@ import { useToast } from '../ui/Toast';
 import { PageHero } from '../ui/PageHero';
 import { fitChars } from '../ui/fit';
 import { SpendingRing } from '../ui/SpendingRing';
+import { useClearPanes } from '../ui/glassBar';
 import { PaceChart } from '../ui/PaceChart';
 
 /** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
@@ -23,6 +24,7 @@ export function Budget() {
   const data = useData();
   const { today } = useSession();
   const { navigate } = useRouter();
+  const panes = useClearPanes();
   const cur = data.settings.baseCurrency;
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
@@ -48,7 +50,7 @@ export function Budget() {
   const idleRows = allRows.filter((r) => r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId));
 
   return (
-    <div>
+    <div className={panes ? 'clear-glass' : undefined}>
       <PageHero
         tone="plain"
         title={BUDGET_UI.title}
@@ -167,7 +169,7 @@ export function Budget() {
     const pct = budgetRowPct(r);
     const planned = view.plannedByCategory.get(r.categoryId) ?? 0;
     return (
-      <div key={r.categoryId} className={`budget-row ltile ${r.over ? 'over' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--k': Math.min(i, 8) } as CSSProperties}>
+      <div key={r.categoryId} className={`budget-row ltile ${r.over ? 'over' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--f': pct, '--k': Math.min(i, 8) } as CSSProperties}>
         <span className="liquid" role="img" aria-label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)}>
           {pct > 0 && pct < 100 && <><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg><svg className="back" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg></>}
         </span>

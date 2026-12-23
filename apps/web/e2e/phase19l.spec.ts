@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { FROST, LENS, tabLabelWorstContrast } from './helpers';
+import { FROST, LENS, tabLabelWorstContrast, withoutWebGL2 } from './helpers';
 
 /**
  * Phase 19l (owner: "in OLED you cannot see which one is chosen when you use Clear liquid glass"). On OLED the older
@@ -26,15 +26,16 @@ async function pick(page: Page, group: 'Bar style' | 'Dark style', label: string
 }
 const lens = '.tabbar .tab-lens';
 
-test('OLED + Clear: the clear bar (Phase 39) and the glass pill (Phase 38), so the chosen tab shows on black; Liquid unchanged', async ({ page }) => {
+test('OLED + Clear: the frost and the accent’s pill (Phase 27), so the chosen tab shows on black; Liquid unchanged', async ({ page }) => {
+  await withoutWebGL2(page); // Phase 41: the drawn Clear bar on black is checked by its pixels in clear-glass.spec.ts
   await sample(page);
   await pick(page, 'Bar style', 'Clear');
   // Dim first
   await expect.poll(() => css(page, '.tabbar', 'background-color')).toBe(FROST.dark);
   await pick(page, 'Dark style', 'OLED');
   await expect.poll(() => css(page, 'body', 'background-color')).toBe('rgb(0, 0, 0)');
-  await expect.poll(() => css(page, '.tabbar', 'background-color')).toBe('color(srgb 0.0705882 0.0705882 0.0705882 / 0.28)'); // #121212
-  expect(await css(page, lens, 'background-image')).toBe(LENS.dark);
+  await expect.poll(() => css(page, '.tabbar', 'background-color')).toBe('color(srgb 0.0705882 0.0705882 0.0705882 / 0.52)'); // #121212
+  expect(await css(page, lens, 'background-color')).toBe(LENS.dark);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   // Liquid on OLED keeps its black veil (owner accepted it)
   await pick(page, 'Bar style', 'Liquid');

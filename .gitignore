@@ -10,4 +10,3 @@ playwright-report/
 .DS_Store
 .env*
 dist-test/
-dist-glass/

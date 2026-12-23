@@ -47,7 +47,6 @@ import { WarningList } from '../ui/WarningList';
 import { fitChars } from '../ui/fit';
 import { useMedia } from '../lib/media';
 import { Unfold } from '../ui/Unfold';
-import { GlassFace } from '../ui/Glass';
 
 /** Phones: long lists show their first rows and the recurring lists start closed; wider screens show everything. */
 const PHONE = '(max-width: 760px)';
@@ -293,7 +292,7 @@ export function Planning() {
         actions={
           <div className="plan-actions">
             <button className="btn btn-secondary" onClick={() => setEdit({ kind: 'bill', once: true })}><CalendarPlus size={15} /> {tr('Planned expense', 'Gasto planeado')}</button>
-            <button className="btn btn-primary" onClick={() => setEdit({ kind: 'bill' })}><GlassFace /><Plus size={15} /> {tr('Add bill', 'Agregar factura')}</button>
+            <button className="btn btn-primary" onClick={() => setEdit({ kind: 'bill' })}><Plus size={15} /> {tr('Add bill', 'Agregar factura')}</button>
           </div>
         }
       >
@@ -696,7 +695,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
 
   const title = proposal ? SCHEDULE_PROPOSAL_UI.title : item ? tr(`Edit ${item.name}`, `Editar ${item.name}`) : once ? tr('Planned expense', 'Gasto planeado') : kind === 'income' ? tr('Add income', 'Agregar ingreso') : isTransfer ? tr('Add transfer or savings', 'Agregar transferencia o ahorro') : tr('Add bill or subscription', 'Agregar factura o suscripción');
   return (
-    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="recurring-save"><GlassFace />{tr('Save', 'Guardar')}</button></>}>
+    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="recurring-save">{tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         {proposal && (
           <div className="callout" data-testid="proposal-intro">
@@ -776,7 +775,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
             </Field>
           )}
           {(freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && (
-            <label className="check full"><input type="checkbox" className="sw" checked={lastDay} onChange={(e) => setLastDay(e.target.checked)} /> {tr('Always on the last day of the month', 'Siempre el último día del mes')}</label>
+            <label className="check full"><input type="checkbox" checked={lastDay} onChange={(e) => setLastDay(e.target.checked)} /> {tr('Always on the last day of the month', 'Siempre el último día del mes')}</label>
           )}
           {freq !== 'once' && <Field label={tr('Ends (optional)', 'Termina (opcional)')}>{(id) => <input id={id} className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />}</Field>}
         </div>
@@ -812,7 +811,7 @@ function OccurrenceDialog({ occ, action, onClose }: { occ: Occurrence; action: '
     else onClose();
   };
   return (
-    <Dialog title={tr(`${action === 'move' ? 'Move' : 'Change amount for'} ${occ.name} on ${formatShortDate(occ.date)}`, `${action === 'move' ? 'Mover' : 'Cambiar el monto de'} ${occ.name} del ${formatShortDate(occ.date)}`)} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}><GlassFace />{tr('Save', 'Guardar')}</button></>}>
+    <Dialog title={tr(`${action === 'move' ? 'Move' : 'Change amount for'} ${occ.name} on ${formatShortDate(occ.date)}`, `${action === 'move' ? 'Mover' : 'Cambiar el monto de'} ${occ.name} del ${formatShortDate(occ.date)}`)} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{tr('Save', 'Guardar')}</button></>}>
       <p className="t-callout muted" style={{ marginTop: 0 }}>{tr('Only this occurrence changes. The schedule stays the same.', 'Solo cambia esta vez. La programación sigue igual.')}</p>
       {action === 'move' ? (
         <Field label={tr('New date', 'Nueva fecha')} error={error}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus />}</Field>

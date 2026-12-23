@@ -15,7 +15,6 @@ import { Segmented } from '../ui/Segmented';
 import { Spinner } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
 import { KINDS } from './AddTransaction';
-import { GlassFace } from '../ui/Glass';
 
 /**
  * Phase 30 (owner-approved): an expense on one screen: amount, category, Save. Account, date and notes are small buttons
@@ -83,7 +82,7 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={() => full('expense')} style={{ marginRight: 'auto' }} data-testid="qa-more">{QUICK_ADD_UI.more}</button>
-          <button type="submit" form="qa-form" className="btn btn-primary" disabled={busy} aria-busy={busy} data-testid="qa-save"><GlassFace />{busy && <Spinner />}{asking ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')}</button>
+          <button type="submit" form="qa-form" className="btn btn-primary" disabled={busy} aria-busy={busy} data-testid="qa-save">{busy && <Spinner />}{asking ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')}</button>
         </>
       }
     >
@@ -110,7 +109,7 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
         {open === 'account' && <div className="arrive"><select className="select" autoFocus aria-label={tr('Account', 'Cuenta')} value={v.accountId} onChange={(e) => { setAccount(e.target.value); setOpen(null); }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>}
         {open === 'date' && <div className="arrive"><input className="input" type="date" autoFocus aria-label={tr('Date', 'Fecha')} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></div>}
         {open === 'notes' && <div className="arrive"><input className="input" autoFocus aria-label={tr('Notes', 'Notas')} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>}
-        {v.occurrence && <label className="qa-link"><input type="checkbox" className="sw" checked={v.linked} onChange={(e) => setLink(e.target.checked)} /><span>{QUICK_ADD_UI.bill(v.occurrence.name, v.occurrence.date)}</span></label>}
+        {v.occurrence && <label className="qa-link"><input type="checkbox" checked={v.linked} onChange={(e) => setLink(e.target.checked)} /><span>{QUICK_ADD_UI.bill(v.occurrence.name, v.occurrence.date)}</span></label>}
         {v.history && <p className="hint" style={{ margin: 0 }}>{QUICK_ADD_UI.history(v.accountName)}</p>}
         {asking && <div className="callout warn" role="alert">{QUICK_ADD_UI.duplicate}</div>}
         {error && <div className="error-text" role="alert" data-testid="qa-error">{error.text}</div>}

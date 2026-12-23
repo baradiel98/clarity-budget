@@ -83,11 +83,11 @@ test('sections are glass panels on the sky (Phase 27) with hairlines between row
   const between = () => page.locator('.bal-details').evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor]);
   const ground = () => page.locator('body').evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]);
   expect(await ground()).toEqual([DAY.light.bg, 'none']);
-  expect(await group()).toEqual([DAY.light.glass, false, '0px', '0px', '0px']);
+  expect(await group()).toEqual([DAY.light.glass, false, '1px', '1px', '1px']);
   expect(await between()).toEqual(['1px', DAY.light.line]);
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(ground).toEqual([DAY.dark.bg, 'none']);
-  await expect.poll(group).toEqual([DAY.dark.glass, false, '0px', '0px', '0px']);
+  await expect.poll(group).toEqual([DAY.dark.glass, false, '1px', '1px', '1px']);
   await expect.poll(between).toEqual(['1px', DAY.dark.line]);
 });
 

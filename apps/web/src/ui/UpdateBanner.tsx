@@ -4,7 +4,6 @@ import { tr } from '@clarity/shared';
 import { useSession } from '../state/session';
 import { allowReload } from '../lib/unsaved';
 import { isUpdateOffered, onUpdateChange, postponeUpdate, reloadIntoUpdate } from '../platform/update';
-import { GlassFace } from './Glass';
 
 /** Phase 11D: an open form, a statement being reviewed or drafts: a reload would throw them away (the same marks as in state/session). */
 const unsavedWork = () => !!document.querySelector('[role="dialog"], [data-draft], [data-unsaved]');
@@ -28,7 +27,7 @@ export function UpdateBanner() {
       <RefreshCw size={16} aria-hidden />
       <span>{warned ? tr('Reloading loses what you haven’t saved here.', 'Al recargar se pierde lo que no guardaste aquí.') : tr('A new version of Clarity is ready.', 'Hay una nueva versión de Clarity lista.')}</span>
       <button className="btn btn-ghost btn-sm" onClick={() => { setWarned(false); postponeUpdate(); }}>{tr('Later', 'Más tarde')}</button>
-      <button className="btn btn-primary btn-sm" onClick={() => void reload()}><GlassFace />{warned ? tr('Reload anyway', 'Recargar igual') : tr('Reload', 'Recargar')}</button>
+      <button className="btn btn-primary btn-sm" onClick={() => void reload()}>{warned ? tr('Reload anyway', 'Recargar igual') : tr('Reload', 'Recargar')}</button>
     </div>
   );
 }

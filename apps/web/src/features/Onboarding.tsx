@@ -10,7 +10,6 @@ import { Money } from '../ui/Money';
 import { RecoveryKeyStep } from './RecoveryKey';
 import { Spinner } from '../ui/Spinner';
 import { Unfold } from '../ui/Unfold';
-import { GlassFace } from '../ui/Glass';
 
 type Freq = 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'none';
 const FREQS = (): { value: Freq; label: string }[] => [
@@ -148,7 +147,7 @@ export function Onboarding() {
             ))}
           </div>
           <div className="dialog-foot">
-            <button className="btn btn-primary btn-lg" onClick={session.finishIntro} autoFocus data-testid="go-dashboard"><GlassFace />
+            <button className="btn btn-primary btn-lg" onClick={session.finishIntro} autoFocus data-testid="go-dashboard">
               {tr('Go to my dashboard', 'Ir a mi panel')}
             </button>
           </div>
@@ -201,7 +200,7 @@ export function Onboarding() {
                 <Field label={tr('Name', 'Nombre')} error={errors.billName} className="full">{(id) => <input id={id} className="input" value={billName} onChange={(e) => setBillName(e.target.value)} />}</Field>
                 <Field label={tr('Amount', 'Monto')} error={errors.billAmount}>{(id) => <AmountInput id={id} value={billAmount} onChange={setBillAmount} currency={cur} />}</Field>
                 <Field label={tr('Due date', 'Fecha de vencimiento')} error={errors.billDate}>{(id) => <input id={id} className="input" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} />}</Field>
-                <label className="check full"><input type="checkbox" className="sw" checked={billMonthly} onChange={(e) => setBillMonthly(e.target.checked)} /> {tr('Repeats every month', 'Se repite cada mes')}</label>
+                <label className="check full"><input type="checkbox" checked={billMonthly} onChange={(e) => setBillMonthly(e.target.checked)} /> {tr('Repeats every month', 'Se repite cada mes')}</label>
               </div>
             )}
             {errors.form && <p className="error-text">{errors.form}</p>}
@@ -212,7 +211,7 @@ export function Onboarding() {
           <span className="spacer" />
           {step === 1 && <button type="button" className="btn btn-ghost" onClick={() => { setPays([newPay(session.today, 1, 'none')]); setErrors({}); setStep(2); }}>{tr('Skip', 'Omitir')}</button>}
           {step === 2 && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setSkipBill(true); void finish(false); }}>{tr('Skip', 'Omitir')}</button>}
-          <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}><GlassFace />{step === 2 ? (busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('See my overview', 'Ver mi resumen')) : tr('Continue', 'Continuar')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>{step === 2 ? (busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('See my overview', 'Ver mi resumen')) : tr('Continue', 'Continuar')}</button>
         </div>
         <p className="hint" style={{ marginTop: 16 }}>{tr(`${formatMonthYear(session.today)} · Everything stays on this device.`, `${formatMonthYear(session.today)} · Todo se queda en este dispositivo.`)}</p>
       </form>
@@ -290,7 +289,7 @@ function PayCard({ p, index, many, today, cur, errors, onChange, onRemove }: {
           <Field label={tr('Usual paycheck amount (optional)', 'Monto habitual del sueldo (opcional)')} error={errors[`${p.key}.amount`]} hint={p.varies ? tr('It will be shown as “amount unknown” and not counted until you add an amount.', 'Se mostrará como “monto desconocido” y no se contará hasta que agregues un monto.') : tr('After taxes: what actually arrives in your account.', 'Después de impuestos: lo que de verdad llega a tu cuenta.')}>
             {(id) => <AmountInput id={id} value={p.varies ? '' : p.amount} onChange={(amount) => onChange({ amount })} currency={cur} disabled={p.varies} />}
           </Field>
-          <label className="check"><input type="checkbox" className="sw" checked={p.varies} onChange={(e) => onChange({ varies: e.target.checked })} /> {tr('It varies', 'Varía')}</label>
+          <label className="check"><input type="checkbox" checked={p.varies} onChange={(e) => onChange({ varies: e.target.checked })} /> {tr('It varies', 'Varía')}</label>
         </>
       )}
     </div>

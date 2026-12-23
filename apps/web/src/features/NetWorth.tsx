@@ -19,7 +19,6 @@ import { PageHero } from '../ui/PageHero';
 import { OwnerSelect } from '../ui/OwnerSelect';
 import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
-import { GlassFace } from '../ui/Glass';
 
 /**
  * Phase 19a (owner: "Start with net worth"): everything you own minus everything you owe. Bank accounts and cards
@@ -71,7 +70,7 @@ export function NetWorth() {
             {owner !== 'all' && <p className="hint" style={{ margin: 0 }} data-testid="nw-filter-note">{HOUSEHOLD_UI.filteredNote(ownerLabel!)}</p>}
           </div>
         )}
-        actions={<button className="btn btn-primary btn-sm" onClick={() => setDialog({ kind: 'add' })} data-testid="nw-add"><GlassFace /><Plus size={15} /> {UI.add}</button>}
+        actions={<button className="btn btn-primary btn-sm" onClick={() => setDialog({ kind: 'add' })} data-testid="nw-add"><Plus size={15} /> {UI.add}</button>}
         label={tr('Net worth summary', 'Resumen del patrimonio neto')}
       >
         <div className="hero-figure">
@@ -105,7 +104,7 @@ export function NetWorth() {
             <div className="ico"><Landmark size={24} /></div>
             <div className="t-headline">{UI.emptyTitle}</div>
             <div className="t-callout">{UI.emptyBody}</div>
-            <div className="row" style={{ marginTop: 10 }}><button className="btn btn-primary btn-sm" onClick={() => setDialog({ kind: 'add' })}><GlassFace />{UI.add}</button></div>
+            <div className="row" style={{ marginTop: 10 }}><button className="btn btn-primary btn-sm" onClick={() => setDialog({ kind: 'add' })}>{UI.add}</button></div>
           </div>
         ) : (
           <div className="grid nw-cols">
@@ -194,7 +193,7 @@ function AddHoldingDialog({ onClose, defaultOwner }: { onClose: () => void; defa
     else onClose();
   };
   return (
-    <Dialog title={UI.add} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-save"><GlassFace />{tr('Add', 'Agregar')}</button></>}>
+    <Dialog title={UI.add} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-save">{tr('Add', 'Agregar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={tr('What is it?', '¿Qué es?')} error={errors.kind}>{(id) => (
           <select id={id} className="select" value={kind} onChange={(e) => setKind(e.target.value as HoldingKind)} data-testid="nw-kind">
@@ -233,7 +232,7 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
     else onClose();
   };
   return (
-    <Dialog title={tr(`Update ${h.name}`, `Actualizar ${h.name}`)} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-value-save"><GlassFace />{tr('Save', 'Guardar')}</button></>}>
+    <Dialog title={tr(`Update ${h.name}`, `Actualizar ${h.name}`)} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-value-save">{tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={UI.updateLabel(debt)} error={error}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} autoFocus data-testid="nw-update-value" />}</Field>
         <Field label={tr('As of', 'Al')}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>

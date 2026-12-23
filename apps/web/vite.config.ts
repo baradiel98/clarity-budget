@@ -2,7 +2,6 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -75,12 +74,9 @@ export default defineConfig(({ command }) => {
   const testMode = command === 'serve' || process.env.CLARITY_TEST_MODE === '1';
   return {
   define: { __CLARITY_TEST_MODE__: JSON.stringify(testMode) },
-  // '@/' is src/ (the shadcn convention; tsconfig.json has the same)
-  resolve: { alias: { '@': resolve(here, 'src') } },
   plugins: [
     designTokens(),
     react(),
-    tailwindcss(),
     csp(),
     stamp(),
     VitePWA({
@@ -110,8 +106,7 @@ export default defineConfig(({ command }) => {
       },
     }),
   ],
-  // GLASS_DEMO=1 (npm run build:glass) builds only the Liquid Glass kit's own page; the app's build never has it
-  build: { target: 'es2022', sourcemap: false, ...(process.env.GLASS_DEMO === '1' ? { rollupOptions: { input: resolve(here, 'glass.html') } } : {}) },
+  build: { target: 'es2022', sourcemap: false },
   worker: { format: 'es' },
   server: { port: 5173 },
   };

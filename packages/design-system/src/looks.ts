@@ -38,56 +38,8 @@ export const mix = (a: string, b: string, t: number): string =>
   `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 const rgba = (hex: string, a: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${a})`;
 
-/**
- * How much white the glass adds over the sky where its text is hardest to read, which the contrast tests use: the least of it
- * under ink, the most of it (the lit corner) under light text. `veil` is the night laid under dark glass first; `thumb` the
- * lit corner of a switch's thumb, over its groove.
- */
-export const GLASS_TINT = { light: 0.08, dark: 0.12, veil: 0.2, groove: 0.26, thumb: 0.22 } as const;
-
-/**
- * Phase 39 (owner: Phase 36's panes "look matte"): clear glass, in CSS. Almost no fill; a thin edge that glints at the top
- * left and bottom right and nearly goes out between; a dark hair inside it, for the thickness; and in the rim the sky's
- * other colours, as a thick edge bends in what lies elsewhere. No wide white glow: that is what reads as frosted plastic.
- * No picture of the page is taken, and it is the same in every browser.
- */
-const edge = (glint: [number, number], hair: number, thick: string, bent: number, shadow: string) =>
-  `inset 0 0 0 0.5px rgba(255, 255, 255, ${hair}), inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, ${glint[0]}), inset -1.5px -1.5px 0.5px -0.5px rgba(255, 255, 255, ${glint[1]}), inset 0 0 4px 1.5px ${thick}, `
-  + `inset 12px 12px 18px -16px color-mix(in srgb, var(--sky-1) ${bent}%, transparent), inset -12px -12px 18px -16px color-mix(in srgb, var(--sky-3) ${bent}%, transparent), ${shadow}`;
-const glassLight = (ink: string, cta: string) => {
-  const thick = rgba(ink, 0.09), near = `0 0 0 0.5px ${rgba(ink, 0.05)}, 0 1px 2px ${rgba(ink, 0.08)}`;
-  const fill = 'linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.12) 32%, rgba(255, 255, 255, 0.08) 64%, rgba(255, 255, 255, 0.28))';
-  return [
-    `--glass: ${fill};`, '--glass-line: transparent;', '--glass-well: rgba(255, 255, 255, 0.3);',
-    `--glass-rim: ${edge([1, 0.92], 0.6, thick, 100, `${near}, 0 20px 36px -18px ${rgba(ink, 0.4)}`)};`,
-    `--pebble: ${fill};`, `--pebble-edge: ${edge([1, 0.92], 0.6, thick, 100, `${near}, 0 8px 14px -8px ${rgba(ink, 0.4)}`)};`,
-    `--cta-face: linear-gradient(165deg, ${mix(cta, '#FFFFFF', 0.2)}, ${cta} 38%, ${cta} 70%, ${mix(cta, '#FFFFFF', 0.16)}) ${cta};`,
-    `--cta-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28), inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.85), inset -1.5px -1.5px 0.5px -0.5px rgba(255, 255, 255, 0.6), 0 10px 18px -10px ${rgba(cta, 0.7)};`,
-    `--groove: ${rgba(ink, 0.07)};`, `--groove-edge: inset 0 1px 2px ${rgba(ink, 0.22)}, inset 0 -0.5px 0 rgba(255, 255, 255, 0.8);`,
-    `--thumb: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.7));`, `--thumb-edge: ${edge([1, 1], 0.7, rgba(ink, 0.07), 55, `${near}, 0 5px 10px -5px ${rgba(ink, 0.4)}`)};`,
-    `--vessel: ${edge([1, 0.92], 0.6, thick, 0, '0 0 0 0 transparent')};`,
-    `--bar-edge: ${edge([1, 0.92], 0.6, thick, 100, `${near}, 0 18px 30px -14px ${rgba(ink, 0.45)}`)};`,
-    `--sheet-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), inset 1.5px 1.5px 0.5px -0.5px #FFFFFF, 0 30px 70px -20px ${rgba(ink, 0.5)};`,
-    `--lens-edge: ${edge([1, 1], 0.7, rgba(ink, 0.1), 60, `0 4px 9px -5px ${rgba(ink, 0.45)}`)};`,
-    '--day: 1;', '--night: 0;',
-  ];
-};
-const glassDark = () => {
-  const thick = 'rgba(0, 0, 0, 0.25)';
-  const fill = `linear-gradient(135deg, rgba(255, 255, 255, ${GLASS_TINT.dark}), rgba(255, 255, 255, 0.04) 32%, rgba(255, 255, 255, 0.02) 64%, rgba(255, 255, 255, 0.1)), linear-gradient(rgba(13, 14, 30, ${GLASS_TINT.veil}), rgba(13, 14, 30, ${GLASS_TINT.veil}))`;
-  return [
-    `--glass: ${fill};`, '--glass-line: transparent;', '--glass-well: rgba(255, 255, 255, 0.08);',
-    `--glass-rim: ${edge([0.75, 0.5], 0.2, thick, 70, '0 20px 36px -18px rgba(0, 0, 0, 0.8)')};`,
-    `--pebble: ${fill};`, `--pebble-edge: ${edge([0.75, 0.5], 0.2, thick, 70, '0 8px 14px -8px rgba(0, 0, 0, 0.8)')};`,
-    '--cta-face: linear-gradient(165deg, #FFFFFF 60%, #E4E3F0) #FFFFFF;', '--cta-edge: inset -1.5px -1.5px 0.5px -0.5px rgba(20, 18, 42, 0.22), 0 9px 16px -9px rgba(0, 0, 0, 0.85);',
-    `--groove: rgba(0, 0, 0, ${GLASS_TINT.groove});`, '--groove-edge: inset 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 -0.5px 0 rgba(255, 255, 255, 0.2);',
-    `--thumb: linear-gradient(135deg, rgba(255, 255, 255, ${GLASS_TINT.thumb}), rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.18));`, `--thumb-edge: ${edge([0.8, 0.5], 0.22, 'rgba(0, 0, 0, 0.16)', 40, '0 5px 10px -5px rgba(0, 0, 0, 0.7)')};`,
-    `--vessel: ${edge([0.75, 0.5], 0.2, thick, 0, '0 0 0 0 transparent')};`,
-    '--sheet-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 1.25px 1.25px 0.5px -0.5px rgba(255, 255, 255, 0.55), 0 30px 70px -20px rgba(0, 0, 0, 0.9);',
-    `--lens-edge: ${edge([0.7, 0.45], 0.18, 'rgba(0, 0, 0, 0.16)', 40, '0 4px 9px -5px rgba(0, 0, 0, 0.7)')};`,
-    '--day: 0;', '--night: 1;',
-  ];
-};
+/** How much white the glass adds over the sky: the least of it, which the contrast tests use. */
+export const GLASS_TINT = { light: 0.42, dark: 0.05 } as const;
 
 /** The full colour scheme of a look: the app's own scheme with the look's ink, accent and surfaces in it. */
 export function lookScheme(look: Look, mode: 'light' | 'dim' | 'oled'): ColorScheme {
@@ -122,16 +74,14 @@ export function looksCss(): string {
       ...sky.slice(1).map((c, i) => `--sky-${i + 1}: ${c};`),
       ...(mode === 'light' ? p.liquid : liquidDark).map((c, i) => `--liquid-${i}: ${c};`),
       ...(mode === 'light'
-        ? glassLight(p.ink, p.cta)
-        : glassDark()),
+        ? ['--glass: linear-gradient(155deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.42));', '--glass-line: rgba(255, 255, 255, 0.6);', '--glass-well: rgba(255, 255, 255, 0.5);', `--glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 rgba(255, 255, 255, 0.4), 0 14px 34px -18px ${rgba(p.ink, 0.3)};`, '--day: 1;', '--night: 0;']
+        : ['--glass: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));', '--glass-line: rgba(255, 255, 255, 0.14);', '--glass-well: rgba(255, 255, 255, 0.12);', '--glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 40px -18px rgba(0, 0, 0, 0.6);', '--day: 0;', '--night: 1;']),
       `--sky-strength: ${mode === 'oled' ? 0.45 : 1};`,
       `--liquid-over: ${mode === 'light' ? '#FFB3AB' : '#8E1F2B'};`,
       ...(mode === 'light' ? [`--sun: ${p.sun};`, `--cta: ${p.cta};`, '--cta-text: #FFFFFF;'] : ['--cta: #FFFFFF;', '--cta-text: #14122A;']),
     ].join(' ');
   };
-  // Settings' colour choices: each look's own sky, by day and by night, with its sun and moon
-  const scene = (s: Five, orb: string, at: string) => `radial-gradient(circle at ${at}, ${orb} 11px, transparent 11.6px), radial-gradient(75% 90% at 0% 100%, ${s[1]}, transparent), radial-gradient(70% 90% at 100% 100%, ${s[2]}, transparent), radial-gradient(80% 90% at 90% 0%, ${s[3]}, transparent), radial-gradient(70% 80% at 45% 60%, ${s[4]}, transparent), ${s[0]}`;
-  const swatches = LOOKS.map((l) => { const p = palettes[l]; return `[data-look-swatch='${l}'] { background: ${scene(p.sky, p.sun, '20% 34%')}; } [data-look-swatch='${l}']::before { background: ${scene(p.skyDark, '#F4F1FF', '82% 34%')}; }`; }).join('\n');
+  const swatches = LOOKS.map((l) => { const s = palettes[l].sky; return `[data-look-swatch='${l}'] { background: conic-gradient(from 210deg, ${s[1]}, ${s[2]}, ${s[3]}, ${s[4]}, ${s[1]}); }`; }).join('\n');
   return `${swatches}\n` + LOOKS.map((l) => {
     const at = `[data-look='${l}']`, [sys, set] = [`:root:not([data-theme='light'])${at}`, `:root[data-theme='dark']${at}`], o = `[data-dark-style='oled']`;
     return `:root[data-theme='light']${at}, :root${at} { ${block(l, 'light')} }

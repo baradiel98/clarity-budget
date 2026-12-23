@@ -1,5 +1,6 @@
 import { Menu, Landmark, Lightbulb, Lock, MessageSquareText, Plus, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import type { NavIconName } from '@clarity/design-system';
+import { NavIcon } from './ui/NavIcon';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, formatLongWeekdayDate, TERMS, tr, WHATIF_TITLE } from '@clarity/shared';
@@ -15,7 +16,6 @@ import { Dialog } from './ui/Dialog';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { useReducedMotion } from 'motion/react';
 import { attachLiquidGlass, CLEAR_GLASS } from './ui/liquidGlass';
-import { NavIcon } from './ui/NavIcon';
 import { TabBar } from './ui/TabBar';
 import { NoticeSlot } from './ui/BehindBanner';
 import { AccountPreview } from './features/AccountPreview';
@@ -41,7 +41,6 @@ import { Transactions } from './features/Transactions';
 import { ToReview } from './features/ToReview';
 import { Welcome } from './features/Welcome';
 import { WhatIf } from './features/WhatIf';
-import { GlassFace } from './ui/Glass';
 
 export function App() {
   const session = useSession();
@@ -71,7 +70,7 @@ export function StartupProblem({ message }: { message: string }) {
       <p className="boot-title">{tr("Clarity couldn't start", 'Clarity no pudo iniciar')}</p>
       <p className="boot-hint now">{message}</p>
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}><GlassFace />{tr('Try again', 'Intentar de nuevo')}</button>
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>{tr('Try again', 'Intentar de nuevo')}</button>
         <button className="btn btn-secondary" onClick={() => (window as unknown as { __clarityShowDiagnostics?: () => void }).__clarityShowDiagnostics?.()}>{tr('Show details', 'Ver detalles')}</button>
       </div>
     </div>
@@ -248,7 +247,7 @@ function Shell() {
       <span className="tab-label">{n.label}</span>
     </Link>
   );
-  const addButton = <button className="appbar-add" aria-label={TERMS.addTransaction} title={TERMS.addTransaction} onClick={() => setAdd({})}><GlassFace /><Plus size={22} strokeWidth={2.2} aria-hidden /></button>;
+  const addButton = <button className="appbar-add" aria-label={TERMS.addTransaction} title={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={22} strokeWidth={2.2} aria-hidden /></button>;
   const inMore = ['/ask', '/capture', '/insights', '/net-worth', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
@@ -270,7 +269,7 @@ function Shell() {
             then Settings, privacy and Lock at the foot, so they never compete with the destinations. */}
         <nav className="sidebar" aria-label={tr('Main', 'Principal')}>
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
-          <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><GlassFace /><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
+          <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           <div className="nav-group nav-main">
             {/* Phase 17: Animate UI Highlight slides one pill to the current destination (a spring; none with reduced motion) */}
             <Highlight controlledItems value={NAV.slice(0, 5).some((n) => n.to === path) ? path : undefined} hover={false} click={false} className="nav-thumb" containerClassName="nav-track" mode="parent" transition={reduceMotion ? { duration: 0 } : undefined}>
@@ -333,7 +332,7 @@ function Shell() {
         glass={liquid}
         clear={clear}
         tabs={NAV.slice(0, 5).map((n) => ({ to: n.to, node: tab(n) }))}
-        onPick={navigate}
+        onPick={(to) => navigate(to, { soft: true })}
       />
 
       {/* Phase 30: a plain Add opens Quick add; anything prefilled, and an empty workspace, the full form */}

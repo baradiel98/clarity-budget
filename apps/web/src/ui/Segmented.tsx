@@ -1,4 +1,3 @@
-import { LensGlass } from './Glass';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 
 interface Props<T extends string> {
@@ -25,7 +24,6 @@ export function Segmented<T extends string>({ value, options, onChange, label, b
           </HighlightItem>
         ))}
       </Highlight>
-      <LensGlass items="button" lens=".seg-thumb" chosen="[aria-pressed='true']" />
     </div>
   );
 }

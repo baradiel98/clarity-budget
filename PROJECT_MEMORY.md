@@ -2350,16 +2350,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Licence]** scrolltide.co is a paid library whose terms forbid recreating its components with AI without a plan. Nothing in Clarity comes from it; do not imitate its components.
 - **[Open]** Not checked on a real phone or in Safari.
 
-## Phase 36 (2026-12-23): the website in liquid glass (web only, local)
-- **[Superseded by Phase 39]** The thick lit panes below (`--pane`, about 60 % white, a wide white inner glow) and the 64 % / 52 % tint of the Clear bars.
-- **[Owner]** "Use the liquid glass based on that website to make my app look a lot better" (liquidglass.onemorethink.dev). A first try, a color wave on picking a color, was "not what I wanted" and was removed. **[Lesson]** "Use this for my project" meant the look of the app, not one effect.
-- **[Implementation]** Look values in `packages/design-system/src/looks.ts` (`pane()`, `glassLight`, `glassDark`), written to `tokens.css` by the web build; rules in `apps/web/src/styles/glass.css`. Panes have a thick lit edge (a nine-slice picture made in CSS), 30 px corners and a deep soft shadow; buttons are pebbles; choices are a white pebble in a groove; fields are wells. No package, no page pictures, no change to the CSP.
-- **[Limit]** The cards do not bend what is behind them, as the site's own glass does: it is the look of the material, not refraction.
-- **[Rule]** Kept: press within 80 ms, text at least 4.5:1, disabled main button not faded, dark phone bars with a faint hairline only, panes solid with a line under more contrast or reduced transparency.
-- **[Superseded]** Phase 19h (controls in the page copy the phone bars' glass): they are now a pebble in a groove, the same under every Bar style. Also Phase 10's 26 px panels with a 1 px border, and Phase 27's flat main button.
-- **[Open]** Website only; the phone app keeps its look. Not checked in Safari or on a real phone.
-
-## Phase 37 (2026-12-23): Settings redesigned (web only, local)
+## Phase 37 (2026-12-23): Settings redesigned (web only)
 - **[Owner]** "Redesign the settings area, make it better."
 - **[Implementation]** A list in three groups (Your money, This app, Your data), each row with its state ("3 accounts", "No backup yet"), and one section at a time. Below 1180 px the list and the section take turns, with a "Settings" way back; from 1180 px they are side by side. `features/Settings.tsx`, `ui/SettingsRow.tsx`, `styles/settings.css`.
 - **[Implementation]** The section is in the address (`/settings#backup`). All eight stay mounted, so half-typed text and a backup waiting to be confirmed survive a look elsewhere. Back asks before closing a dialog with changes (`mayLeaveDialog`).
@@ -2368,43 +2359,58 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Superseded]** Every section on one long page with a link grid on top (Phase 3a, 10G); "no icon squares in the Settings list" (Phase 10H).
 - **[Lesson]** Look at Spanish at every width: "Copia de seguridad y exportación" wrapped and ran into the next row, which no English picture showed. `phase37-settings.spec.ts` checks it at 320, 390, 768 and 1280 px.
 - **[Tests]** `SETTINGS` and `section()` in `e2e/helpers.ts`: every-screen checks cover the list and all eight sections.
+- **[Implementation]** Since Phase 42 it wears Daybreak's own cards and wells (`--glass`, `--glass-well`), not the rejected glass; the six-colour picker and the check boxes are the live ones.
+- **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Liquid Glass kit: set up (2026-12-23, web only, local)
-- **[Owner]** Asked for the kit (liquidglass.onemorethink.dev, MIT) with React 19, Tailwind CSS v4 and the `@/` alias. **[Rule, owner]** "Do not edit the glass component files; customize only through props." They are in `apps/web/src/components/liquid-glass/`.
-- **[Versions]** tailwindcss and @tailwindcss/vite 4.3.5, @ui-sdk/core and @ui-sdk/react 0.1.0-beta.13 (exact); React 19.3.0, Vite 8.3.8 and TypeScript 5.9.3 unchanged. Installer: shadcn 4.24.1, run, not installed.
-- **[Implementation]** Tailwind has no preflight and reads only the kit and its demonstration page (`glass.html`, `src/glass-demo/`), so it changes nothing else. The page is in `npm run dev` and `npm run build:glass`, never in the published build. The kit has its own type check (`tsconfig.glass.json`) and is not linted.
-- **[Lesson]** `cssVariables` in `components.json` must be `true`: with `false` the installer rewrites words inside the kit's own text (`viewBox="0 24"`) and breaks it.
+## Phase 42 (2026-12-23): one version of everything (web + phone, local, not pushed)
+- **[Owner]** "Yes, combine it with the 7 older commits", after being told: keep the new Settings, the own tab icons and the tappable ring, drop the rejected glass. The new bottom bar "feels right".
+- **[Implementation]** Built from the live version plus Phase 41, with only those three taken over. `phase-1` keeps the seven older commits in its history; their glass is not in the files any more.
+- **[Superseded, removed]** Phases 36, 38 (its glass) and 39: `glass.css`, `liquid.css`, `ui/Glass.tsx`, `ui/lensGlass.ts`, the pebble buttons, grooves and switches, and the Liquid Glass kit with Tailwind CSS, its packages, demo page and skill files. Nothing in the app used the kit any more. It can be brought back from commit `d8ae170`.
+- **[Owner]** Tab icons: "the non filled". **[Implementation]** Five icons of our own in `packages/design-system/src/navIcons.ts`, for both apps through `NavIcon`: a house whose doorway is the rising sun, money out and in, a tile with its liquid, sunrise, three months.
+- **[Lesson]** Tests that press something in Settings open its section first (`section()` and `SETTINGS` in `e2e/helpers.ts`).
+- **[Fixed, live too]** In Spanish on a computer the plus of the sidebar's main button was squeezed to nothing (`.sidebar-add svg`).
+- **[Open]** On the live site too: a main button that is switched off (Download backup in the sample data) is dark on dark. Not changed without the owner's word.
 
-## Phase 38 (2026-12-23): glass that moves (web), and Clarity's own tab icons (web + phone); local
-- **[Owner]** Use the kit's ideas "as you see fit, do not 100% copy"; match the feel of two linked pieces (Sketch: clear glass, bent only at the rim; Alex Tatu: a bottom bar whose pill bends the icon under it).
-- **[Implementation]** `ui/lensGlass.ts` (own code, WebGL2): while the bar's pill or a switch's highlight moves, the icons and names under it bend and split into colour at its rim. It draws only those options, never the page, so no amount is ever pictured. It stops when the pill rests. Not under Reduce Motion, nor without WebGL2.
-- **[Implementation]** `GlassFace` in `ui/Glass.tsx`: the kit's tinted glass on the main buttons. Not on the starter page (blue identity) or the lock screen. On/off settings are switches (`.sw`); check marks, radios and the menu are in `styles/liquid.css`.
-- **[Owner]** "I want better logos for the bottom bar, these look way too AI created, be original." Shown filled and line versions, chose "the non filled": tab icons stay outlined (as decided in Phase 19).
-- **[Implementation]** Five icons of our own in `packages/design-system/src/navIcons.ts`, used by both apps through `NavIcon`: a house whose doorway is the rising sun, money out and in, a tile with its liquid, sunrise, three months. Solar, Phosphor and others were looked at, nothing taken from them.
-- **[Lesson]** Tests that press something in Settings must open its section first (`section()` in `e2e/helpers.ts`).
-- **[Lesson]** The kit draws nothing, and says nothing, on a button with a gradient: it needs a plain background colour.
-- **[Lesson, measured]** The kit's first drawing froze the page about 3 s where WebGL is drawn without a graphics chip; Phase 11C's unlock test caught it. It is now started only with a graphics chip, after the page has arrived, when the browser is idle. At rest it draws nothing.
-- **[Security]** The kit adds a `<style>` element, which the content security policy refuses. The policy is unchanged: a MathML element of the same name makes React add none, and the needed rules are in `liquid.css`.
-- **[Rejected]** The kit's clear glass and its page-turn sweep: both keep pictures of the page, amounts included.
-- **[Superseded]** Phase 27's accent-tinted pill: the pill is clear glass with a raised rim.
-- **[Open]** The button glass's start on a real graphics chip was not measured. Not checked in Safari, on a real phone or with a screen reader.
+## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, local, not pushed)
+- **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
+- **[Implementation]** Glass shows by what it does to the picture behind it: at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.
+- **[Rule]** The strips stay at 7 px or less and an empty tile has none: they must never read as money spent. The liquid's top stands exactly at the share spent; tests measure it from the tile's bottom edge.
+- **[Mistake, fixed]** "It feels a bit laggy": the bar painted the page on a 2D canvas and handed it to the graphics chip at every frame, twice while sliding (85 % of its time). Now the chip draws the sky, panes, liquid and bars itself (`SCENE_*`); only the names are handed over, once, when they change. On a processor slowed 4 times, script per frame while sliding: 69 to 4 ms (Budget), 97 to 4 ms (Home).
+- **[Rule]** Nothing is painted on a 2D canvas and handed over per frame, and no pane has a `backdrop-filter` (only the bar has one): it made Budget drop frames while scrolling. The richer colours inside the panes went with it (about 1 % of difference). By night Budget's stars are drawn soft instead.
+- **[Owner]** "Check this bottom bar and make it like that, the one you have right now I dont like" (2026-12-23), with a recording of iOS's own glass bar (Reddit's app). It replaces the bar drawn whole by WebGL and its water-drop bubble. Local, waiting for the owner's look on a phone.
+- **[Implementation] The bar at rest:** a frosted capsule (`backdrop-filter` in clearglass.css, `--bar-*`), the page soft behind it, a flat tinted pill 4 px inside it. **Touched:** the bar swells 3 % and the pill becomes a clear lens a fifth taller than the bar, which enlarges what is under it and bends it at the rim with a little rainbow; lower and wider on the move; let go, it sinks back. `ui/glassBar.ts` draws only the rim, the pill and the lens, on a canvas 20 px bigger than the bar (`PAD`).
+- **[Rule]** The night frost's `brightness` stands in clearglass.css and in `BRIGHT`: change both. Names must keep 4.5:1 over solid black and white too (`phase11c.spec.ts`), in all six looks: a first, clearer glass gave 3.61 by day and 3.99 by night. Now the lowest is 4.70 by day (Lagoon's current tab over black) and 4.74 by night. The glass cannot be made clearer than this without changing the names' colours.
+- **[Mistake, fixed]** The bar's drawing reached 10 px past the screen and the swollen bar was wider than a 320 px screen. The drawing now ends with the screen, and the bar swells 1.5 % below 360 px and from 600 px.
+- **[Lesson]** Write `backdrop-filter` once. With `-webkit-backdrop-filter` beside it the build kept only the latter, and Chromium showed the old blur.
+- **[Difference kept]** iOS fills the current tab's icon; ours stays outlined ("Use the non filled").
+- **[Lesson]** The tiles' thin strips are left out of what the bar bends: bent a second time they became loose lines behind the names.
+- **[Owner]** "Yes": the bar feels right from every tab in the working preview.
+- **[Mistake, fixed]** The bar was glass on Budget only, so a slide that began on Home still had the old bar (owner: "scrolling to the right from Home doesnt have the same animation"). The bar is the same thing on every screen, so its glass is too: in the Clear style (the default). Liquid and Classic keep their own bars; without WebGL2 Clear is the frosted bar it was. The panes of the other screens are not changed: that is still the owner's to decide.
+- **[Implementation]** Behind the bar on other screens: every glass panel (`PANES`, the same list as daybreak.css) and the plain colours on them (`SHAPES`: icons' discs, charts' bars, dark buttons). A new kind of coloured shape has to be added to `SHAPES`, or it vanishes under the bar.
+- **[Verification]** After WebKitGTK checks, end `MiniBrowser`: one left open took two of four cores and made a test of Home time out.
+- **[Lesson]** `data.test.ts` "storage holds only ciphertext" failed once because the clock contained 4321, the sample amount. Nothing readable was stored; the test now leaves times out.
+- **[Owner]** "Its still a bit laggy … can the chosen bubble look more natural and liquid?" (2026-12-23).
+- **[Mistake, fixed]** The rest of the lag was not the drawing: the bubble stood still until the whole next page was built. Now `TabBar` marks the tab as `picked` at once, and the page is built behind it (`navigate(to, { soft: true })`, a React transition; it goes to the top together with its page). On a processor slowed 4 times the bubble sets off after 34 to 77 ms (was 146 to 289).
+- **[Rule]** A finger on the bar never renders React at each move: `put()` writes the slider's place directly and tells the drawing (`GlassBar.aim`).
+- **[Rejected by the owner]** The bubble as a drop drawn out behind while it travels (`3aba0db`).
+- **[Rule]** The tests of the Clear bar's CSS material (19f, 19g, 19h, 19l) run without WebGL2, where that material is the fallback; the drawn bar is checked by its pixels in `clear-glass.spec.ts`, black (OLED) included.
+- **[Rejected by the owner]** The white-lined glass of Phase 40, below.
 
-## Pre-release fixes (2026-12-23, web only, local)
-- **[Fixed]** Opening a Settings section made the page 6 px wider than a phone for about 0.3 s: the slide-in began 22 px away, more than the page's 16 px margin. It is 14 px now. **[Rule]** A sideways entrance starts less than the page's margin away.
-- **[Fixed]** With the kit's glass on the main buttons, a newly chosen look left them in the old colour until pointed at: the kit follows `data-theme`, not `data-look`. `Glass.tsx` now sends it the kit's own `glass-measure` event. No kit file changed.
-- **[Lesson]** This machine has no graphics chip, so the kit's glass never runs in ordinary tests: anything about it needs `graphicsChip()` in `phase38-moving-glass.spec.ts`.
-- **[Open]** The kit's start-up pause on a real graphics chip (4 to 6 s when forced without one). The owner's private preview page shows it on their own device.
-
-## Phase 39 (2026-12-23): clear glass (web only, local; REJECTED by the owner, still in the code until they choose)
-- **[Owner]** On seeing it: "I dont like it", then "Give me more options to choose". Seven labelled looks (A live, B bending glass, C glass bars with solid cards, D colour cards, E open sky, F plain, G one calm colour) were sent as pictures. **[Open]** Their choice. **[Rule]** No third guess: a new look is built only after they pick one.
-- **[Owner]** On the preview of Phases 36 to 38: "I dont like the bars or cards, they dont look like liquid glass, they look matte circles or matte edges."
-- **[Lesson]** A lot of white fill plus a wide, soft white glow inside the edge reads as frosted plastic. Glass reads as glass with almost no fill, a hair-thin edge that glints at two opposite corners and nearly goes out between, a dark hair inside it, and the page's other colours bent into the rim.
-- **[Implementation]** `glassLight` / `glassDark` in `packages/design-system/src/looks.ts` (tokens) and `styles/glass.css` (where they apply): cards, bars, buttons, round icons, switches, fields, search, notices, in all six colours, light, Dim and OLED. CSS only, the same in every browser. Dialogs stay opaque.
-- **[Implementation]** The Clear bars have a 34 % (light) / 28 % (dark) fill. What passes behind is softened (7 px) and its contrast halved in light, dimmed in dark, instead of a heavy tint. **[Rule]** Raise brightness no further: past about 1.4 orange turns yellow and blue turns cyan.
-- **[Rule]** Dark glass: no corner whiter than 12 % (thumb 22 %), or coloured text falls under 4.5:1. `GLASS_TINT` holds the numbers, the CSS uses them, and `looks.test.ts` measures the bare sky and the brightest corner.
-- **[Rule]** Category icons on their glass disc: at least 3:1, measured on the screen in all six colours, light and dark (`phase24.spec.ts`); at night the disc has a darker backing for that.
-- **[Rule]** The front page sets its blue sky on `:root`, not on `.sky`: the glass's rim takes its colours from there, or its edges turn orange.
-- **[Fixed]** Stars are faint now: a bright one between two digits of an amount looked like a decimal point.
-- **[Lesson]** The slide check in `motion.spec.ts` failed 13 of 16 times on a busy machine, before this phase too: it looked only after the click. It now notes every frame from before the click.
-- **[Open]** Not checked in Safari, on a real phone or with a screen reader.
+## Phase 40 (2026-12-23): clear glass on the Budget screen (web, local, **rejected by the owner**)
+- **[Rejected by the owner]** "The glass is still not how I want it", after seeing it. **[Reasonable inference, not the owner's words]** It draws a white line around every pane; the Sketch reference has none (the glass shows by its bend and richer colour), and the uiNerd reference has no bar at all, only a lens. A picture of both ideas (A: glass bar, B: no bar) is with the owner; nothing of it is built.
+- **[Owner]** "Keep daybreak", then "Yes" to a before/after picture in which only the glass of Budget changes. Built from the live version (`97ce55d`) on the branch `daybreak-glass`; `phase-1` has seven commits of its own to bring together with it later.
+- **[Rule]** Never change the look of the app beyond what the owner has approved ("You completely changed the look of the app without asking, why?"). Show a picture and ask first.
+- **[Rejected by the owner]** The glass of Phases 36 and 39 (on `phase-1`), the looks A–G, and the "Loupe" redesign.
+- **[Verified] Why the old bar looked matte:** `attachLiquidGlass` writes a 12 px blur on the bar and the stylesheet lays 64 % of the surface colour on it.
+- **[Implementation]** Cards and tiles are CSS alone (`styles/clearglass.css`), so they scroll exactly with their words. The phone's bottom bar is one small WebGL2 canvas (`ui/glassBar.ts`): it draws Daybreak's sky, the panes and the liquid where they are now, bends them at its rim, and the lens bends them again. While the lens moves it also draws the names and icons (`data-pictured` hides the real ones). It never draws the page's words or amounts.
+- **[Implementation]** About 9 drawings a second at rest, every frame only on the move or while scrolling, none under Reduce Motion. The bar as it was stays with Classic bars, without WebGL2, and with less transparency, more contrast or forced colours.
+- **[Implementation]** Leaving Budget: the glass stays 360 ms while the lens slides, then fades over the old bar (`.glass-bar.going`). The names must be the real ones by then, or they fade with it.
+- **[Rule]** Names keep 4.5:1 because the shader limits how dark (day) or light (night) the glass may be: `readable()`. The bright line goes out by night where it would cross the current name (Spanish at 320 px measured 2.2 before).
+- **[Rule]** By night the panes blur what is behind by 4 px: a sharp star beside an amount reads as a point or a minus sign.
+- **[Lesson]** A pull upwards smears icons in a bar this low: the bend of the names is mostly sideways.
+- **[Lesson]** The product's CSP blocks a test's injected style, and then a contrast probe compares words with themselves: use `bypassCSP` in the probe's browser only.
+- **[Mistake, fixed]** The owner's preview "bugs out": the styles sat in `@media not ((prefers-reduced-transparency: reduce) or …)`. Safari does not know that setting, and an unknown one makes the whole condition false even after `not`, so every style was skipped, the canvas fell into the bar's flow and pushed it bigger until it covered the screen. Now `useClearPanes()` leaves the class out for those settings.
+- **[Rule]** Never write `@media not (…)` around a setting some browser may not know. A comma list, as elsewhere, is safe.
+- **[Verification]** Chromium alone is not enough for the look. WebKitGTK (Ubuntu `webkit2gtk-driver`, its MiniBrowser driven by `WebKitWebDriver`, on Xvfb) is close to Safari's engine and showed the fault at once. It is a tool of the test machine, not of the project.
+- **[Open]** Not checked on a real iPhone; battery use not measured.

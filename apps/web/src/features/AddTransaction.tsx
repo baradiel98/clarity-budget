@@ -16,7 +16,6 @@ import { useToast } from '../ui/Toast';
 import { Spinner } from '../ui/Spinner';
 import { MerchantHistory } from '../ui/MerchantHistory';
 import { Unfold } from '../ui/Unfold';
-import { GlassFace } from '../ui/Glass';
 
 type Kind = TxInput['kind'];
 export const KINDS = (): { value: Kind; label: string }[] => [
@@ -292,7 +291,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
   // Phase 13A: never an "add" form for a transaction that was deleted elsewhere: saving would bring it back
   if (editId && !existing && !removedHere.current) {
     return (
-      <Dialog title={tr('Edit transaction', 'Editar movimiento')} onClose={onClose} nothingToLose footer={<button type="button" className="btn btn-primary" onClick={onClose}><GlassFace />{tr('Close', 'Cerrar')}</button>}>
+      <Dialog title={tr('Edit transaction', 'Editar movimiento')} onClose={onClose} nothingToLose footer={<button type="button" className="btn btn-primary" onClick={onClose}>{tr('Close', 'Cerrar')}</button>}>
         <p role="alert" data-testid="edit-gone">{FORM_CHANGED.gone}</p>
       </Dialog>
     );
@@ -318,7 +317,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
             </button>
           )}
           <button type="button" className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button>
-          <button type="submit" form="tx-form" className="btn btn-primary" disabled={busy || isAdjustment} aria-busy={busy} data-testid="save-tx"><GlassFace />
+          <button type="submit" form="tx-form" className="btn btn-primary" disabled={busy || isAdjustment} aria-busy={busy} data-testid="save-tx">
             {busy && <Spinner />}{linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')} <kbd aria-hidden="true" style={{ background: 'transparent', color: 'inherit', borderColor: 'currentColor', opacity: 0.9 }}>↵</kbd>
           </button>
         </>
@@ -446,19 +445,19 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
 
         {occurrence && (
           <label className="check callout" data-testid="occurrence-link">
-            <input type="checkbox" className="sw" checked={linkOcc} onChange={(e) => setLinkOcc(e.target.checked)} />
+            <input type="checkbox" checked={linkOcc} onChange={(e) => setLinkOcc(e.target.checked)} />
             <span>{tr(<>This {occurrence.kind === 'income' ? 'is' : 'pays'} <strong>{occurrence.name}</strong> {occurrence.kind === 'income' ? 'expected' : 'due'} {formatShortDate(occurrence.date)}, so it won't be counted again in your forecast.</>, <>{occurrence.kind === 'income' ? 'Es' : 'Paga'} <strong>{occurrence.name}</strong>, {occurrence.kind === 'income' ? 'esperado' : 'con vencimiento'} el {formatShortDate(occurrence.date)}, así que no se volverá a contar en tu pronóstico.</>)}{!occurrenceSuggestion!.strong && <span className="hint" data-testid="occurrence-weak"> {OCCURRENCE_WEAK_HINT}</span>}</span>
           </label>
         )}
         {fromInc && (
           <label className="check" data-testid="already-included">
-            <input type="checkbox" className="sw" checked={fromInc.checked} onChange={(e) => setIncluded(e.target.checked)} />
+            <input type="checkbox" checked={fromInc.checked} onChange={(e) => setIncluded(e.target.checked)} />
             <span>{ALREADY_INCLUDED_LABEL(formatShortDate(fromInc.date), kind === 'transfer' ? fromInc.account.name : undefined)}. <span className="hint">{ALREADY_INCLUDED_HINT}</span></span>
           </label>
         )}
         {toInc && (
           <label className="check" data-testid="already-included-to">
-            <input type="checkbox" className="sw" checked={toInc.checked} onChange={(e) => setToIncluded(e.target.checked)} />
+            <input type="checkbox" checked={toInc.checked} onChange={(e) => setToIncluded(e.target.checked)} />
             <span>{ALREADY_INCLUDED_LABEL(formatShortDate(toInc.date), toInc.account.name)}. <span className="hint">{ALREADY_INCLUDED_HINT}</span></span>
           </label>
         )}
@@ -475,7 +474,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
             <Unfold open={more}>{() => (
               <div className="stack">
                 <Field label={tr('Notes', 'Notas')}>{(id) => <textarea id={id} className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />}</Field>
-                <label className="check"><input type="checkbox" className="sw" checked={pending} onChange={(e) => setPending(e.target.checked)} /> {tr('Pending (not yet cleared by the bank)', 'Pendiente (el banco aún no lo procesa)')}</label>
+                <label className="check"><input type="checkbox" checked={pending} onChange={(e) => setPending(e.target.checked)} /> {tr('Pending (not yet cleared by the bank)', 'Pendiente (el banco aún no lo procesa)')}</label>
                 <div className="field">
                   <div className="row between"><span className="label">{tr('Split across categories', 'Dividir entre categorías')}</span>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSplits([...(splits.length ? splits : [{ categoryId: categoryId ?? '', amount: amount }]), { categoryId: '', amount: '' }])}><Plus size={14} /> {tr('Add part', 'Agregar parte')}</button>

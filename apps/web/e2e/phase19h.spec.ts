@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY } from './helpers';
+import { withoutWebGL2 } from './helpers';
 
 /**
- * Phase 36 (owner: "use the liquid glass based on that website to make my app look a lot better") supersedes Phase 19h, where the
- * controls in the page copied the phone bars. They now have that website's own switch: a white pebble in a groove, the
- * same whichever Bar style is chosen (Reports' Period control is the sample). More contrast makes them solid, with a line.
- * Phone width 390 × 844.
+ * Phase 19h (owner: "use the same liquid glass you used for the bottom bar on the whole app where buttons or pills are
+ * liquid"). On phones, the controls that were already glass take the bar's own material, so they follow the Bar style.
+ * Checked as "the same computed values as the tab bar" (not copied numbers), with Reports' Period control as the sample:
+ * the track equals the bar (fill, border, blur), the selected thumb equals the tab lens. Classic keeps the old solid track.
+ * More contrast makes them solid like the bars. Phone width 390 × 844.
  */
 async function sample(page: Page, scheme: 'light' | 'dark' = 'light', contrast: 'no-preference' | 'more' = 'no-preference') {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -22,45 +23,58 @@ async function choose(page: Page, label: 'Liquid' | 'Clear' | 'Classic') {
   await group.getByRole('button', { name: label }).click();
   await expect(group.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
 }
-const period = async (page: Page) => {
-  const seg = page.locator('.segmented').filter({ has: page.getByRole('group', { name: 'Period' }) }).or(page.locator('.segmented[aria-label="Period"]'));
-  await expect(seg.locator('.seg-thumb')).toBeAttached(); // the moving thumb is mounted a moment after the control
-  return seg.evaluate((e) => {
-    const t = getComputedStyle(e), h = getComputedStyle(e.querySelector('.seg-thumb')!), on = getComputedStyle(e.querySelector('[aria-pressed="true"]')!), off = getComputedStyle(e.querySelector('[aria-pressed="false"]')!);
-    return { track: t.backgroundColor, sunk: t.boxShadow.includes('inset'), blur: t.backdropFilter, round: t.borderTopLeftRadius, thumb: h.backgroundColor, face: h.backgroundImage, raised: /0px 5px 10px -5px/.test(h.boxShadow), on: on.color, off: off.color };
-  });
-};
+/** the Period control's track and thumb next to the tab bar and its lens */
+async function compare(page: Page) {
+  // the moving thumb is mounted a moment after the control
+  await expect(page.getByRole('group', { name: 'Period' }).locator('xpath=ancestor-or-self::*[contains(@class,"segmented")][1]').locator('.seg-thumb')).toBeAttached();
+  return read(page);
+}
+const read = (page: Page) => page.evaluate(() => {
+  const cs = (s: string) => getComputedStyle(document.querySelector(s)!);
+  const seg = document.querySelector('[role="group"][aria-label="Period"]')!.closest('.segmented')!;
+  const t = getComputedStyle(seg), thumbEl = seg.querySelector('.seg-thumb');
+  const bar = cs('.tabnav .tabbar'), lensEl = document.querySelector('.tabnav .tab-lens'); // Classic has no lens
+  return {
+    track: [t.backgroundColor, t.borderTopColor, t.backdropFilter.replace(/^url\([^)]*\)\s*/, ''), t.borderTopLeftRadius],
+    bar: [bar.backgroundColor, bar.borderTopColor, bar.backdropFilter.replace(/^url\([^)]*\)\s*/, ''), '999px'],
+    thumb: thumbEl ? getComputedStyle(thumbEl).backgroundColor : null, lens: lensEl ? getComputedStyle(lensEl).backgroundColor : null,
+  };
+});
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`${scheme}: Reports' Period control is a glass drop in a groove, the same in Clear, Liquid and Classic`, async ({ page }) => {
+  test(`${scheme}: Reports' Period control is the bar's glass in Clear and in Liquid; Classic keeps the solid track`, async ({ page }) => {
+    await withoutWebGL2(page); // Phase 41: with WebGL2 the Clear bar is drawn and has no CSS material to compare with (clear-glass.spec.ts)
     await sample(page, scheme);
-    const seen: unknown[] = [];
-    for (const style of ['Clear', 'Liquid', 'Classic'] as const) {
+    for (const style of ['Clear', 'Liquid'] as const) {
       await choose(page, style);
       await go(page, '/reports');
       await expect(page.getByRole('group', { name: 'Period' })).toBeVisible();
-      const c = await period(page);
-      expect(c, style).toMatchObject({ sunk: true, raised: true, blur: 'none', round: '999px' });
-      seen.push(c);
+      const c = await compare(page);
+      expect(c.track, style).toEqual(c.bar);
+      expect(c.thumb, style).toBe(c.lens);
     }
-    expect(seen[1]).toEqual(seen[0]);
-    expect(seen[2]).toEqual(seen[0]);
-    const c = await period(page);
-    // Phase 39: a clear drop. Its text over every colour of the sky, at its brightest corner: design-system/test/looks.test.ts
-    expect(c.face).toContain('gradient');
-    expect(c.thumb).toBe('rgba(0, 0, 0, 0)');
-    expect(c.on).toBe(DAY[scheme].text); // the colour that test measures
+    // the two styles really differ, so the check above is not trivially true
+    await choose(page, 'Clear'); await go(page, '/reports');
+    const clear = await compare(page);
+    await choose(page, 'Liquid'); await go(page, '/reports');
+    const liquid = await compare(page);
+    expect(clear.track[0]).not.toBe(liquid.track[0]);
+
+    await choose(page, 'Classic');
+    await go(page, '/reports');
+    const c = await compare(page);
+    expect(c.track[0]).not.toBe(clear.track[0]);
+    expect(c.track[0]).not.toBe(liquid.track[0]);
+    expect(c.track[2]).toBe('none'); // no blur in Classic
+    expect(c.thumb).not.toBe(c.lens); // Classic's thumb is its own solid surface, not the bar lens
   });
 }
 
-test('more contrast: the controls are solid, with a line', async ({ page }) => {
+test('more contrast: the controls are solid, like the bars', async ({ page }) => {
   await sample(page, 'light', 'more');
   await go(page, '/reports');
   await expect(page.getByRole('group', { name: 'Period' })).toBeVisible();
-  const c = await period(page);
-  expect(c.track).toMatch(/^rgb\(/); // opaque
-  expect(c.thumb).toMatch(/^rgb\(/);
-  expect(c.thumb).not.toBe(c.track);
-  expect(c.blur).toBe('none');
-  expect(c.sunk).toBe(true); // the line that marks its edge
+  const c = await compare(page);
+  expect(c.track[0]).toBe(c.bar[0]); // both the solid surface
+  expect(c.track[2]).toBe('none');
 });

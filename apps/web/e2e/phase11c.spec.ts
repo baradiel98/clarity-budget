@@ -104,10 +104,10 @@ test.describe('3. tab names keep 4.5:1 on the Clear bar, measured on the screen'
       }
     });
   }
-  test('the measure sees what is really behind the names: without the bar’s tint and blur it finds the bad pairs', async ({ page }) => {
+  test('the measure sees what is really behind the names: without the bar’s tint, blur and drawn rim it finds the bad pairs', async ({ page }) => {
     await sample(page, false);
     await go(page, '/');
-    await page.locator('.tabbar').evaluate((e: HTMLElement) => { for (const [k, v] of [['background-color', 'transparent'], ['backdrop-filter', 'none'], ['box-shadow', 'none'], ['transition', 'none']]) e.style.setProperty(k!, v!, 'important'); });
+    await page.locator('.tabbar').evaluate((e: HTMLElement) => { for (const [k, v] of [['background-color', 'transparent'], ['backdrop-filter', 'none'], ['transition', 'none']]) e.style.setProperty(k!, v!, 'important'); e.querySelector<HTMLElement>('.glass-bar')?.style.setProperty('display', 'none', 'important'); });
     const other = (await tabLabelContrast(page)).filter((x) => !x.current);
     // by hand: ink #1C1930 on itself is 1:1, on white 17.1:1
     for (const x of other.filter((o) => o.over === '--c-text')) expect(x.ratio).toBeLessThan(1.05);

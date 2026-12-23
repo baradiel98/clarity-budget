@@ -3,7 +3,6 @@ import { Copy, Download } from 'lucide-react';
 import { useState } from 'react';
 import { downloadText, stamp } from '../platform/files';
 import { Field } from '../ui/Field';
-import { GlassFace } from '../ui/Glass';
 
 /** Show a newly created recovery key once and make the user prove they saved it. */
 export function RecoveryKeyStep({ recoveryKey, onDone, inDialog }: { recoveryKey: string; onDone: () => void; inDialog?: boolean }) {
@@ -32,7 +31,7 @@ Mantenla en privado. Cualquiera con esta clave y tus datos o tu archivo de copia
         </Field>
       </div>
       <div className="dialog-foot">
-        <button type="button" className="btn btn-primary" disabled={!ok} onClick={onDone}><GlassFace />{tr('I\'ve saved it', 'Ya la guardé')}</button>
+        <button type="button" className="btn btn-primary" disabled={!ok} onClick={onDone}>{tr('I\'ve saved it', 'Ya la guardé')}</button>
       </div>
     </>
   );

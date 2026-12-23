@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LENS } from './helpers';
+import { LENS, withoutWebGL2 } from './helpers';
 
 /**
  * Phase 19g (owner: "Make Clear the default and build the drag bubble").
@@ -66,16 +66,17 @@ test('Clear is the default bar style (Phase 25b, owner); another choice sticks; 
 });
 
 test('Clear: dragging grows the lens a little, keeps it matte and magnifies the tab under it; letting go settles it', async ({ page }) => {
+  await withoutWebGL2(page);
   await sample(page);
   await pickClear(page);
   // resting: the light Clear pill, no magnified tab
-  expect(await lensCss(page, 'background-image')).toBe(LENS.light);
+  expect(await lensCss(page, 'background-color')).toBe(LENS.light);
   expect(await tabScale(page, 'Home')).toBe('none');
 
   const rest = { bg: await lensCss(page, 'background-color'), image: await lensCss(page, 'background-image'), shadow: await lensCss(page, 'box-shadow') };
   await dragToBudget(page);
   await expect.poll(() => lensCss(page, 'scale')).toBe('1.12');
-  // nothing glossy while moving: the same fill, the same shadow as at rest
+  // nothing glossy while moving: the same fill, no gradient, the same shadow as at rest
   expect(await lensCss(page, 'background-color')).toBe(rest.bg);
   expect(await lensCss(page, 'background-image')).toBe(rest.image);
   expect(await lensCss(page, 'box-shadow')).toBe(rest.shadow);
@@ -93,8 +94,8 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await expect(bar(page)).not.toHaveClass(/dragging/);
   await expect(bar(page).locator('.tab[data-under-lens]')).toHaveCount(0);
   await expect.poll(() => lensCss(page, 'scale')).toBe('none');
-  expect(await lensCss(page, 'background-image')).toBe(LENS.light);
   expect(await tabScale(page, 'Budget')).toBe('none');
+  await expect.poll(() => lensCss(page, 'background-color')).toBe(LENS.light);
 });
 
 test('Liquid keeps its own drag lens: 1.08, no magnified tab', async ({ page }) => {

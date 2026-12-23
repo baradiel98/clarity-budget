@@ -16,7 +16,6 @@ import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
 import { Dialog } from '../ui/Dialog';
 import { PageHero } from '../ui/PageHero';
-import { GlassFace } from '../ui/Glass';
 
 type Period = 'this' | 'last' | '90' | 'year' | 'all' | 'custom';
 type Sort = { key: 'date' | 'merchant' | 'amount'; dir: 1 | -1 };
@@ -196,7 +195,7 @@ export function Transactions() {
             {linked && <button className="btn btn-secondary" onClick={() => navigate('/transactions')}>{tr('Clear filters', 'Quitar filtros')}</button>}
             <button className="btn btn-secondary hide-mobile" onClick={() => navigate('/capture')} data-testid="tx-capture"><Sparkles size={15} /> {tr('Capture', 'Capturar')}</button>
             <button className="btn btn-secondary hide-mobile" onClick={() => navigate('/import')}><Upload size={15} /> {TERMS.importStatement}</button>
-            <button className="btn btn-primary hide-mobile" onClick={() => ui.openAdd()}><GlassFace />{TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
+            <button className="btn btn-primary hide-mobile" onClick={() => ui.openAdd()}>{TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           </>
         }
       >
@@ -231,7 +230,7 @@ export function Transactions() {
       )}
 
       {narrow && filtersOpen && (
-        <Dialog nothingToLose title={tr('Filters', 'Filtros')} onClose={() => setFiltersOpen(false)} footer={<button className="btn btn-primary" onClick={() => setFiltersOpen(false)}><GlassFace />{tr(`Show ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`, `Mostrar ${rows.length} movimiento${rows.length === 1 ? '' : 's'}`)}</button>}>
+        <Dialog nothingToLose title={tr('Filters', 'Filtros')} onClose={() => setFiltersOpen(false)} footer={<button className="btn btn-primary" onClick={() => setFiltersOpen(false)}>{tr(`Show ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`, `Mostrar ${rows.length} movimiento${rows.length === 1 ? '' : 's'}`)}</button>}>
           <div className="filter-sheet">{filterControls}</div>
         </Dialog>
       )}
@@ -253,7 +252,7 @@ export function Transactions() {
             <div className="t-headline">{data.transactions.length ? tr('No transactions match these filters', 'Ningún movimiento coincide con estos filtros') : tr('No transactions yet', 'Aún no hay movimientos')}</div>
             <div className="t-callout">{data.transactions.length ? tr('Try a different period or clear the search.', 'Prueba otro periodo o borra la búsqueda.') : tr('Add your first purchase, or import a statement from your bank.', 'Agrega tu primera compra o importa un estado de cuenta de tu banco.')}</div>
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}><GlassFace />{TERMS.addTransaction}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
               <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
             </div>
           </div>

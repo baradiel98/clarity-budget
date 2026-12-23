@@ -14,7 +14,6 @@ import { AmountInput } from '../ui/AmountInput';
 import { Spinner } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
-import { GlassFace } from '../ui/Glass';
 
 const MAX_CHARS = 4000;
 // Phase 20b: examples in the app's language (Capture reads Spanish entries too; see packages/capture/src/spanish.ts)
@@ -141,7 +140,7 @@ export function CapturePage() {
         <div className="capture-foot">
           <span className="capture-privacy"><ShieldCheck size={14} aria-hidden /> {tr('Read on this device. Nothing is sent anywhere.', 'Se lee en este dispositivo. No se envía nada a ningún lado.')}</span>
           <span className="spacer" />
-          <button type="button" className="btn btn-primary" onClick={() => void read()} disabled={reading || !st.text.trim()} aria-busy={reading} data-testid="capture-read"><GlassFace />
+          <button type="button" className="btn btn-primary" onClick={() => void read()} disabled={reading || !st.text.trim()} aria-busy={reading} data-testid="capture-read">
             {reading ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : <><Sparkles size={15} aria-hidden /> {tr('Prepare', 'Preparar')}</>}
           </button>
         </div>
@@ -173,7 +172,7 @@ export function CapturePage() {
             </div>
             <span className="spacer" />
             <button className="btn btn-ghost btn-sm" onClick={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })}>{tr('Discard all', 'Descartar todo')}</button>
-            <button className="btn btn-primary" disabled={ready.length === 0 || saving || demo} aria-busy={saving} onClick={() => void approve(ready.map((d) => d.id))} data-testid="approve-all"><GlassFace />
+            <button className="btn btn-primary" disabled={ready.length === 0 || saving || demo} aria-busy={saving} onClick={() => void approve(ready.map((d) => d.id))} data-testid="approve-all">
               {saving ? <Spinner /> : <Check size={15} />} {ready.length === st.drafts.length ? tr(`Approve all ${ready.length}`, `Aprobar los ${ready.length}`) : tr(`Approve ${ready.length} ready`, `Aprobar ${ready.length} listos`)}
             </button>
           </div>
@@ -316,7 +315,7 @@ function OccurrenceCheck({ d, ctx, onChange }: { d: CaptureDraft; ctx: CaptureCo
     <div className="draft-occurrence">
       {suggestion && (
         <label className="check callout" data-testid="capture-occurrence">
-          <input type="checkbox" className="sw" checked={!!occurrence} onChange={(e) => onChange({ occurrenceChoice: e.target.checked ? suggestion.occurrence.key : 'none' })} />
+          <input type="checkbox" checked={!!occurrence} onChange={(e) => onChange({ occurrenceChoice: e.target.checked ? suggestion.occurrence.key : 'none' })} />
           <span>{captureOccurrenceText(suggestion.occurrence, formatShortDate(suggestion.occurrence.date))}{!suggestion.strong && <span className="hint" data-testid="capture-occurrence-weak"> {OCCURRENCE_WEAK_HINT}</span>}</span>
         </label>
       )}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { mayLeave, mayLeaveDialog } from './unsaved';
 
 /** Minimal history router (no dependency). `search` carries filters, e.g. /transactions?category=cat_groceries. */
@@ -10,12 +10,17 @@ const read = (): Loc => ({ path: window.location.pathname, search: window.locati
 /** Where this entry is in Clarity's own history, so a refused Back can return to it. Null: not numbered yet (a #section link made it). */
 const position = (): number | null => (window.history.state as { at?: number } | null)?.at ?? null;
 const number = (at: number) => { window.history.replaceState({ at }, '', window.location.href); return at; };
-const Ctx = createContext<Loc & { navigate: (to: string) => void }>({ path: '/', search: '', navigate: () => {} });
+/** `soft`: the next page is built in small parts, so that something that moves (the bottom bar's bubble) goes on moving. */
+type Navigate = (to: string, how?: { soft?: boolean }) => void;
+const Ctx = createContext<Loc & { navigate: Navigate }>({ path: '/', search: '', navigate: () => {} });
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [loc, setLoc] = useState(read);
   const shown = useRef(window.location.pathname);
   const moved = useRef(() => {});
+  const top = useRef(false);
+  // a soft change goes to the top together with its page: before that, the page being left would be seen jumping up
+  useLayoutEffect(() => { if (top.current) { top.current = false; window.scrollTo(0, 0); } }, [loc]);
   useEffect(() => {
     // Phase 12B: Back and Forward ask first when they would lose something; staying puts the address back
     let at = position() ?? number(0);
@@ -30,20 +35,24 @@ export function RouterProvider({ children }: { children: ReactNode }) {
       }
       at = to;
       shown.current = window.location.pathname;
+      top.current = false;
       setLoc(read());
     };
     moved.current = () => { at = position() ?? at; };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const navigate = useCallback((to: string) => {
+  const navigate = useCallback<Navigate>((to, how) => {
     if (to === window.location.pathname + window.location.search + window.location.hash) return;
     const path = new URL(to, window.location.href).pathname;
     if (path !== window.location.pathname && !mayLeave(false)) return;
     window.history.pushState({ at: (position() ?? 0) + 1 }, '', to);
     shown.current = path;
     moved.current();
-    setLoc(read());
+    const next = read();
+    if (how?.soft) { top.current = true; startTransition(() => setLoc(next)); return; }
+    top.current = false;
+    setLoc(next);
     window.scrollTo(0, 0);
   }, []);
   return <Ctx.Provider value={{ ...loc, navigate }}>{children}</Ctx.Provider>;

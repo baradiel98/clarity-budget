@@ -18,7 +18,6 @@ import { DismissNote, Finding, StateActions } from './InsightControls';
 import { useUi } from '../state/ui';
 import { SpendingInsights } from './SpendingInsights';
 import { UnusualInsights } from './UnusualInsights';
-import { GlassFace } from '../ui/Glass';
 
 /**
  * Phase 6B: repeated payments found in the recorded transactions (packages/insights). Read-only: nothing here changes a
@@ -67,7 +66,7 @@ export function Insights() {
           <div className="insight-empty" data-testid="insights-insufficient">
             <p>{INSIGHTS_INSUFFICIENT_TITLE}</p>
             <div className="insight-actions">
-              <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}><GlassFace />{TERMS.addTransaction}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
               <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
             </div>
           </div>

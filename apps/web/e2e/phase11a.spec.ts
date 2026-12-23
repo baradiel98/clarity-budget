@@ -52,7 +52,7 @@ test('desktop: Reports stays in the sidebar; the ground is the sky (Phase 27); e
   const boxes = await page.locator('.card, .g11').evaluateAll((els) => els.map((e) => { const c = getComputedStyle(e); return [c.boxShadow, e.matches('.h12-hero') ? 'hero' : c.backgroundImage, c.borderTopLeftRadius]; }));
   expect(boxes.length).toBeGreaterThan(3);
   expect(boxes.filter(([, b]) => b === 'hero')).toHaveLength(1);
-  for (const [sh, b, r] of boxes) { if (b === 'hero') expect([sh, r]).toEqual(['none', '0px']); else { expect(sh).not.toBe('none'); expect(r).toBe('30px'); expect(b).toBe(DAY.light.glass); } }
+  for (const [sh, b, r] of boxes) { if (b === 'hero') expect([sh, r]).toEqual(['none', '0px']); else { expect(sh).not.toBe('none'); expect(r).toBe('26px'); expect(b).toBe(DAY.light.glass); } }
 });
 
 test('headline cents: smaller, same colour as the dollars', async ({ page }) => {
@@ -77,7 +77,7 @@ test('Settings › Dark style: Dim by default when dark; OLED is true black; Lig
   await style.getByRole('button', { name: 'OLED' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-dark-style', 'oled');
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)'); // OLED #000000
-  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderBottomWidth, getComputedStyle(e).borderLeftWidth, getComputedStyle(e).borderRightWidth])).toEqual([DAY.dark.glass, '0px', '0px', '0px', '0px']); // the same glass, over a fainter sky; no drawn line on any side
+  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor])).toEqual([DAY.dark.glass, '1px', 'rgba(255, 255, 255, 0.14)']); // the same glass, over a fainter sky
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-border').trim().toLowerCase())).toBe('#ffffff21');
   await theme.getByRole('button', { name: 'Light' }).click();
   await expect.poll(() => bodyBg(page)).toBe(DAY.light.bg); // OLED only applies while dark

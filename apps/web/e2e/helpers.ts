@@ -149,13 +149,12 @@ export async function openPlanning(page: Page) {
  * #F7F6FF, second line #453F5F / #E8E7F5, accent #3F2A86 / #FFD3B5, main button #1C1930 with white / white with #14122A.
  */
 export const DAY = {
-  light: { bg: 'rgb(207, 227, 255)', surface: 'rgb(249, 252, 255)', text: 'rgb(28, 25, 48)', second: 'rgb(69, 63, 95)', accent: 'rgb(63, 42, 134)', good: 'rgb(7, 75, 47)', bad: 'rgb(134, 13, 8)', line: 'rgba(28, 25, 48, 0.1)', cta: 'rgb(28, 25, 48)', ctaText: 'rgb(255, 255, 255)', glass: 'linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.12) 32%, rgba(255, 255, 255, 0.08) 64%, rgba(255, 255, 255, 0.28))' },
-  dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04) 32%, rgba(255, 255, 255, 0.02) 64%, rgba(255, 255, 255, 0.1)), linear-gradient(rgba(13, 14, 30, 0.2), rgba(13, 14, 30, 0.2))' },
+  light: { bg: 'rgb(207, 227, 255)', surface: 'rgb(249, 252, 255)', text: 'rgb(28, 25, 48)', second: 'rgb(69, 63, 95)', accent: 'rgb(63, 42, 134)', good: 'rgb(7, 75, 47)', bad: 'rgb(134, 13, 8)', line: 'rgba(28, 25, 48, 0.1)', cta: 'rgb(28, 25, 48)', ctaText: 'rgb(255, 255, 255)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.42))' },
+  dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05))' },
 } as const;
-/** The bars' frost over the page: 64 % of the surface in light (Phase 11C), 52 % in dark (Clear). */
-export const FROST = { light: 'color(srgb 0.976471 0.988235 1 / 0.34)', dark: 'color(srgb 0.117647 0.129412 0.243137 / 0.28)' } as const;
-/** Phase 38: the chosen tab's pill is clear glass (a background-image), not a tint of the accent. */
-export const LENS = { light: 'linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.62))', dark: 'linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.08))' } as const;
+/** The bars' frost over the page: 64 % of the surface in light (Phase 11C), 52 % in dark (Clear), and the chosen tab's pill: 18 % of the accent. */
+export const FROST = { light: 'color(srgb 0.976471 0.988235 1 / 0.64)', dark: 'color(srgb 0.117647 0.129412 0.243137 / 0.52)' } as const;
+export const LENS = { light: 'color(srgb 0.247059 0.164706 0.52549 / 0.18)', dark: 'color(srgb 1 0.827451 0.709804 / 0.18)' } as const;
 const DAY_SKY = { light: ['#CFE3FF', '#FFB48A', '#FF9FB4', '#8FC4FF', '#FFE2A3'], dark: ['#0D1030', '#6A2C62', '#2B2F86', '#0D4A63', '#8A3D43'] };
 /** The lowest contrast of an opaque text colour ("rgb(…)") written straight on the sky, over any of its five colours. */
 export function skyContrast(color: string, scheme: 'light' | 'dark' = 'light'): number {
@@ -176,6 +175,12 @@ export async function leaveAnyway(page: Page, question: RegExp, leave: () => Pro
   page.off('dialog', onDialog);
 }
 
+/** The Clear bar as a browser without WebGL2 has it: the frosted bar. With WebGL2 its glass is drawn (clear-glass.spec.ts). */
+export const withoutWebGL2 = (page: Page) => page.addInitScript(() => {
+  const own = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return k === 'webgl2' ? null : (own as (...x: unknown[]) => unknown).call(this, k, ...a); } as typeof own;
+});
+
 /** Phase 37: Settings is a list and one section at a time; every screen check covers the list and all eight. */
 export const SETTINGS = ['/settings', ...['accounts', 'household', 'categories', 'preferences', 'security', 'backup', 'imports', 'data'].map((s) => `/settings#${s}`)];
 /** Opens a section from the list as a person would (on a phone, back to the list first). */
@@ -184,12 +189,4 @@ export async function section(page: Page, name: 'Accounts' | 'Household' | 'Cate
   if (!(await link.isVisible())) await page.getByRole('main').getByRole('button', { name: 'Settings', exact: true }).click();
   await link.click();
   await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
-}
-
-/** Phase 36: the main button is a glass pebble; the lowest contrast of its text over any opaque colour its face has. */
-export function faceContrast(face: string, text: string): number {
-  const lum = (c: string) => { const [r, g, b] = c.match(/\d+/g)!.map((v) => { const x = Number(v) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
-  const all = face.match(/rgb\(\d+, \d+, \d+\)/g);
-  if (!all) throw new Error(`no opaque colours in ${face}`);
-  return Math.min(...all.map((c) => { const [a, b] = [lum(c), lum(text)]; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }));
 }

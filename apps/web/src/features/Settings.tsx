@@ -31,7 +31,6 @@ import { RecoveryKeyStep } from './RecoveryKey';
 import { Spinner } from '../ui/Spinner';
 import { OwnerSelect } from '../ui/OwnerSelect';
 import { useLanguage } from '../state/language';
-import { GlassFace } from '../ui/Glass';
 
 type SectionId = (typeof SECTION_IDS)[number];
 const SECTION_IDS = ['accounts', 'household', 'categories', 'preferences', 'security', 'backup', 'imports', 'data'] as const;
@@ -344,7 +343,7 @@ function ArchiveDialog({ account, onClose }: { account: Account; onClose: () => 
     <Dialog
       title={tr(`Archive ${account.name}?`, `¿Archivar ${account.name}?`)}
       onClose={onClose}
-      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void confirm()} data-testid="archive-confirm"><GlassFace />{tr('Archive account', 'Archivar cuenta')}</button></>}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void confirm()} data-testid="archive-confirm">{tr('Archive account', 'Archivar cuenta')}</button></>}
     >
       <div className="stack" data-testid="archive-review">
         {balanceNote && <p className="callout" style={{ margin: 0 }} data-testid="archive-balance-note">{balanceNote}</p>}
@@ -436,7 +435,7 @@ function BackupRow({ disabled }: { disabled: boolean }) {
         title={tr('Encrypted backup', 'Copia de seguridad cifrada')}
         hint={<>{data.settings.lastBackupAt ? tr(`Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.`, `Última copia: ${new Date(data.settings.lastBackupAt).toLocaleString('es-419')}.`) : tr('No backup yet.', 'Todavía no hay copia.')} {tr('Restores on this browser, another computer, or the Clarity app on iPhone and Android, with your passphrase or recovery key.', 'Se puede restaurar en este navegador, en otra computadora o en la app Clarity para iPhone y Android, con tu frase de contraseña o tu clave de recuperación.')}</>}
       >
-        <button className="btn btn-primary btn-sm" disabled={disabled || busy} data-testid="backup-btn" onClick={() => void make()} aria-busy={busy}><GlassFace />
+        <button className="btn btn-primary btn-sm" disabled={disabled || busy} data-testid="backup-btn" onClick={() => void make()} aria-busy={busy}>
           {busy ? <Spinner /> : <Download size={14} />} {tr('Download backup', 'Descargar copia')}
         </button>
       </SettingsRow>
@@ -485,14 +484,14 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
     else onClose();
   };
   return (
-    <Dialog title={account ? tr(`Edit ${account.name}`, `Editar ${account.name}`) : tr('Add account', 'Agregar cuenta')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}><GlassFace />{tr('Save', 'Guardar')}</button></>}>
+    <Dialog title={account ? tr(`Edit ${account.name}`, `Editar ${account.name}`) : tr('Add account', 'Agregar cuenta')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={tr('Name', 'Nombre')} error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />}</Field>
         {!account && <Field label={tr('Type', 'Tipo')}>{() => <Segmented label={tr('Account type', 'Tipo de cuenta')} value={type} onChange={(t) => { setType(t); setSpendable(t === 'checking' || t === 'cash'); }} options={[{ value: 'checking', label: tr('Checking', 'Cuenta de cheques') }, { value: 'savings', label: tr('Savings', 'Ahorro') }, { value: 'cash', label: tr('Cash', 'Efectivo') }, { value: 'credit_card', label: tr('Credit card', 'Tarjeta de crédito') }]} block />}</Field>}
         {!account && type === 'credit_card' && <Field label={tr('Card balance', 'Saldo de la tarjeta')}>{() => <Segmented label={tr('Card balance', 'Saldo de la tarjeta')} value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: tr('Owed', 'Adeudado') }, { value: 'credit', label: tr('In credit', 'A favor') }]} block />}</Field>}
         {!account && <Field label={type === 'credit_card' ? (cardMode === 'owed' ? tr('Amount owed today', 'Monto adeudado hoy') : tr('Credit on the card today', 'Saldo a favor en la tarjeta hoy')) : tr('Balance today', 'Saldo de hoy')} hint={type === 'credit_card' ? CARD_BALANCE_ENTRY_HINT : BALANCE_ENTRY_HINT} error={errors.balance}>{(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed />}</Field>}
         {type !== 'credit_card' && (
-          <label className="check"><input type="checkbox" className="sw" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>{tr('Count toward available cash and Safe to Spend', 'Contar en el efectivo disponible y en Disponible para gastar')}<br /><span className="hint">{tr('Turn off for savings you don\'t want to spend from.', 'Desactívalo para ahorros que no quieras gastar.')}</span></span></label>
+          <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>{tr('Count toward available cash and Safe to Spend', 'Contar en el efectivo disponible y en Disponible para gastar')}<br /><span className="hint">{tr('Turn off for savings you don\'t want to spend from.', 'Desactívalo para ahorros que no quieras gastar.')}</span></span></label>
         )}
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
         <FormChanges sync={sync} />
@@ -605,7 +604,7 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
     <Dialog
       title={tr(`Update ${account.name} balance`, `Actualizar el saldo de ${account.name}`)}
       onClose={onClose}
-      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={diff === null || blocked} onClick={() => void save()}><GlassFace />{diff === 0 ? tr('Confirm balance', 'Confirmar saldo') : tr('Record adjustment', 'Registrar ajuste')}</button></>}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={diff === null || blocked} onClick={() => void save()}>{diff === 0 ? tr('Confirm balance', 'Confirmar saldo') : tr('Record adjustment', 'Registrar ajuste')}</button></>}
     >
       <div className="stack">
         <p className="t-callout muted" style={{ margin: 0 }} data-testid="update-balance-hint">{tr('Clarity\'s posted balance is', 'El saldo procesado en Clarity es')} {isCard ? (current > 0 ? <><Money cents={current} currency={cur} /> {tr('in credit', 'a favor')}</> : <><Money cents={-current} currency={cur} /> {tr('owed', 'adeudado')}</>) : <Money cents={current} currency={cur} />}. {isCard ? CARD_BALANCE_ENTRY_HINT : UPDATE_BALANCE_HINT}</p>
@@ -656,7 +655,7 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
     else onClose();
   };
   return (
-    <Dialog title={category ? tr(`Edit ${category.name}`, `Editar ${category.name}`) : tr('Add category', 'Agregar categoría')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}><GlassFace />{category ? tr('Save', 'Guardar') : tr('Add', 'Agregar')}</button></>}>
+    <Dialog title={category ? tr(`Edit ${category.name}`, `Editar ${category.name}`) : tr('Add category', 'Agregar categoría')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()}>{category ? tr('Save', 'Guardar') : tr('Add', 'Agregar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={tr('Name', 'Nombre')} error={error}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />}</Field>
         {!category && <Segmented label={tr('Kind', 'Tipo')} value={kind} onChange={setKind} options={[{ value: 'expense', label: tr('Spending', 'Gasto') }, { value: 'income', label: tr('Income', 'Ingreso') }]} />}
@@ -686,7 +685,7 @@ function RecoveryResetRow({ shown, onReset }: { shown: boolean; onReset: () => v
   return (
     <>
       <SettingsRow testId="recovery-reset-row" icon={KeyRound} title={RECOVERY_RESET_UI.rowTitle} hint={RECOVERY_RESET_UI.rowHint}>
-        <button className="btn btn-primary btn-sm" onClick={() => setOpen(true)}><GlassFace /><KeyRound size={14} /> {RECOVERY_RESET_UI.action}</button>
+        <button className="btn btn-primary btn-sm" onClick={() => setOpen(true)}><KeyRound size={14} /> {RECOVERY_RESET_UI.action}</button>
       </SettingsRow>
       {open && <RecoveryResetDialog onClose={() => setOpen(false)} onDone={() => { setOpen(false); setAvailable(store.unlockedWithRecoveryKey); onReset(); }} />}
     </>
@@ -726,7 +725,7 @@ function RecoveryResetDialog({ onClose, onDone }: { onClose: () => void; onDone:
     }
   };
   return (
-    <Dialog title={RECOVERY_RESET_UI.title} onClose={cancel} footer={<><button className="btn btn-ghost" onClick={cancel}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()} data-testid="recovery-reset-save"><GlassFace />{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : RECOVERY_RESET_UI.submit}</button></>}>
+    <Dialog title={RECOVERY_RESET_UI.title} onClose={cancel} footer={<><button className="btn btn-ghost" onClick={cancel}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()} data-testid="recovery-reset-save">{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : RECOVERY_RESET_UI.submit}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <p className="t-callout" style={{ margin: 0 }}>{RECOVERY_RESET_UI.intro}</p>
         {formError && <div className="callout neg" role="alert" data-testid="recovery-reset-error">{formError}</div>}
@@ -762,7 +761,7 @@ function PassphraseDialog({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <Dialog title={tr('Change passphrase', 'Cambiar frase de contraseña')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()}><GlassFace />{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('Change passphrase', 'Cambiar frase de contraseña')}</button></>}>
+    <Dialog title={tr('Change passphrase', 'Cambiar frase de contraseña')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()}>{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('Change passphrase', 'Cambiar frase de contraseña')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={tr('Current passphrase', 'Frase de contraseña actual')} error={error}>{(id) => <input id={id} className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />}</Field>
         <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={show} />
@@ -790,7 +789,7 @@ function RestoreDialog({ onClose }: { onClose: () => void }) {
         )}
         {file && (
           <>
-            <label className="check"><input type="checkbox" className="sw" checked={useRecovery} onChange={(e) => setUseRecovery(e.target.checked)} /> {tr('Use recovery key instead of passphrase', 'Usar la clave de recuperación en lugar de la frase de contraseña')}</label>
+            <label className="check"><input type="checkbox" checked={useRecovery} onChange={(e) => setUseRecovery(e.target.checked)} /> {tr('Use recovery key instead of passphrase', 'Usar la clave de recuperación en lugar de la frase de contraseña')}</label>
             <Field label={useRecovery ? tr('Recovery key', 'Clave de recuperación') : tr('Passphrase at the time of the backup', 'Frase de contraseña de cuando se hizo la copia')} error={error}>{(id) => <input id={id} className="input" type={useRecovery ? 'text' : 'password'} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" />}</Field>
           </>
         )}
@@ -817,7 +816,7 @@ function CsvDialog({ onClose }: { onClose: () => void }) {
     onClose();
   };
   return (
-    <Dialog title={tr('Export unencrypted CSV', 'Exportar CSV sin cifrar')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={run}><GlassFace />{tr('I understand, export', 'Entiendo, exportar')}</button></>}>
+    <Dialog title={tr('Export unencrypted CSV', 'Exportar CSV sin cifrar')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={run}>{tr('I understand, export', 'Entiendo, exportar')}</button></>}>
       {problem && <div className="callout warn" role="alert" data-testid="csv-problem" style={{ marginBottom: 12 }}>{problem}</div>}
       <p className="t-callout" style={{ marginTop: 0 }}><strong>{tr('This file is not encrypted.', 'Este archivo no está cifrado.')}</strong> {tr('Anyone who opens it can read every transaction, amount and note. Store it somewhere private and delete it when you\'re done.', 'Cualquiera que lo abra puede leer cada movimiento, monto y nota. Guárdalo en un lugar privado y bórralo cuando termines.')}</p>
       <p className="t-callout muted">{tr('For moving your data to another device, use an', 'Para pasar tus datos a otro dispositivo, usa una')} <strong>{tr('encrypted backup', 'copia de seguridad cifrada')}</strong> {tr('instead.', 'en su lugar.')}</p>
