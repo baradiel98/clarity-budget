@@ -2396,7 +2396,8 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** This machine has no graphics chip, so the kit's glass never runs in ordinary tests: anything about it needs `graphicsChip()` in `phase38-moving-glass.spec.ts`.
 - **[Open]** The kit's start-up pause on a real graphics chip (4 to 6 s when forced without one). The owner's private preview page shows it on their own device.
 
-## Phase 39 (2026-12-23): clear glass (web only, local; the owner has not yet approved it)
+## Phase 39 (2026-12-23): clear glass (web only, local; REJECTED by the owner, still in the code until they choose)
+- **[Owner]** On seeing it: "I dont like it", then "Give me more options to choose". Seven labelled looks (A live, B bending glass, C glass bars with solid cards, D colour cards, E open sky, F plain, G one calm colour) were sent as pictures. **[Open]** Their choice. **[Rule]** No third guess: a new look is built only after they pick one.
 - **[Owner]** On the preview of Phases 36 to 38: "I dont like the bars or cards, they dont look like liquid glass, they look matte circles or matte edges."
 - **[Lesson]** A lot of white fill plus a wide, soft white glow inside the edge reads as frosted plastic. Glass reads as glass with almost no fill, a hair-thin edge that glints at two opposite corners and nearly goes out between, a dark hair inside it, and the page's other colours bent into the rim.
 - **[Implementation]** `glassLight` / `glassDark` in `packages/design-system/src/looks.ts` (tokens) and `styles/glass.css` (where they apply): cards, bars, buttons, round icons, switches, fields, search, notices, in all six colours, light, Dim and OLED. CSS only, the same in every browser. Dialogs stay opaque.
