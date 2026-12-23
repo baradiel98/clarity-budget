@@ -11,6 +11,7 @@ import { Segmented } from '../ui/Segmented';
 import { WeekBars } from '../ui/WeekBars';
 import { WeekCard } from './WeekCard';
 import { WeeklyBars } from '../ui/WeeklyBars';
+import { GlassFace } from '../ui/Glass';
 
 /** Income vs spending by month and spending by category. Only recorded transactions; nothing estimated. */
 export function Reports() {
@@ -50,7 +51,7 @@ export function Reports() {
           <div className="t-headline">{currencyNote ? REPORTS_UI.emptyCurrency(cur) : REPORTS_UI.empty}</div>
           <div className="t-callout">{REPORTS_UI.emptyHint}</div>
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
+            <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}><GlassFace />{TERMS.addTransaction}</button>
             <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
           </div>
         </div>

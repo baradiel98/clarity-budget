@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'reac
 import { createPortal } from 'react-dom';
 import { tr } from '@clarity/shared';
 import { useSession } from '../state/session';
+import { GlassFace } from './Glass';
 
 /** Phase 11C: the places where the message can stand: the page, then each open dialog. The newest one has it. */
 let slots: HTMLElement[] = [];
@@ -37,7 +38,7 @@ export function BehindBanner() {
     <div className="behind-notice" role="status" data-testid="behind-banner" ref={ref}>
       <Layers size={16} aria-hidden />
       <span>{tr('These numbers are out of date: changed in another tab. Show latest closes what you have open.', 'Estas cifras están desactualizadas: hubo cambios en otra pestaña. Ver lo más reciente cierra lo que tienes abierto.')}</span>
-      <button type="button" className="btn btn-primary btn-sm" onClick={() => void showLatest()}>{tr('Show latest', 'Ver lo más reciente')}</button>
+      <button type="button" className="btn btn-primary btn-sm" onClick={() => void showLatest()}><GlassFace />{tr('Show latest', 'Ver lo más reciente')}</button>
     </div>,
     slot,
   );

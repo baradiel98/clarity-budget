@@ -59,7 +59,7 @@ test('Clear: same shapes as Liquid, lightly frosted glass (Phase 27), readable n
   expect(await tab.evaluate((e) => getComputedStyle(e).textShadow)).toBe('none');
   expect(await tab.locator('svg').evaluate((e) => getComputedStyle(e).filter)).toBe('none');
   expect(await page.locator('.tabbar .tab[aria-current]').evaluate((e) => getComputedStyle(e).color)).toBe(DAY.light.text);
-  expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe(LENS.light);
+  expect(await css(page, '.tabbar .tab-lens', 'background-image')).toBe(LENS.light);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   // the tabs still work
   await page.locator('.tabbar').getByRole('link', { name: 'Budget' }).click();
@@ -71,7 +71,7 @@ test('Clear: same shapes as Liquid, lightly frosted glass (Phase 27), readable n
   expect(await css(page, '.tabbar .tab', 'text-shadow')).toBe('none');
 });
 
-test('Clear in dark: lightly frosted glass, the accent’s pill, bright names', async ({ page }) => {
+test('Clear in dark: lightly frosted glass, the glass pill, bright names', async ({ page }) => {
   await sample(page, 'dark');
   await choose(page, 'Clear');
   expect(await css(page, '.tabbar', 'background-color')).toBe(FROST.dark);
@@ -80,7 +80,7 @@ test('Clear in dark: lightly frosted glass, the accent’s pill, bright names', 
   expect(await css(page, '.tabbar', 'border-top-color')).toBe('rgba(255, 255, 255, 0.14)');
   expect(await css(page, '.tabbar', 'box-shadow')).not.toMatch(/rgba\(0, 0, 0, 0\.[1-9]/);
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toMatch(/^url\("#liquid-glass-\d+"\) blur\(12px\) saturate\(1\.6\) brightness\(0\.5\)$/);
-  expect(await css(page, '.tabbar .tab-lens', 'background-color')).toBe(LENS.dark);
+  expect(await css(page, '.tabbar .tab-lens', 'background-image')).toBe(LENS.dark);
   const tab = page.locator('.tabbar .tab:not([aria-current])').first();
   expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe(DAY.dark.text);
   expect(await tab.evaluate((e) => getComputedStyle(e).textShadow)).toBe('none');

@@ -1,4 +1,5 @@
-import { BarChart3, CalendarRange, Home as HomeIcon, Menu, Landmark, Lightbulb, Lock, MessageSquareText, PieChart, Plus, ReceiptText, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import { Menu, Landmark, Lightbulb, Lock, MessageSquareText, Plus, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
+import type { NavIconName } from '@clarity/design-system';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, formatLongWeekdayDate, TERMS, tr, WHATIF_TITLE } from '@clarity/shared';
@@ -14,6 +15,7 @@ import { Dialog } from './ui/Dialog';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { useReducedMotion } from 'motion/react';
 import { attachLiquidGlass, CLEAR_GLASS } from './ui/liquidGlass';
+import { NavIcon } from './ui/NavIcon';
 import { TabBar } from './ui/TabBar';
 import { NoticeSlot } from './ui/BehindBanner';
 import { AccountPreview } from './features/AccountPreview';
@@ -39,6 +41,7 @@ import { Transactions } from './features/Transactions';
 import { ToReview } from './features/ToReview';
 import { Welcome } from './features/Welcome';
 import { WhatIf } from './features/WhatIf';
+import { GlassFace } from './ui/Glass';
 
 export function App() {
   const session = useSession();
@@ -68,7 +71,7 @@ export function StartupProblem({ message }: { message: string }) {
       <p className="boot-title">{tr("Clarity couldn't start", 'Clarity no pudo iniciar')}</p>
       <p className="boot-hint now">{message}</p>
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn btn-primary" onClick={() => window.location.reload()}>{tr('Try again', 'Intentar de nuevo')}</button>
+        <button className="btn btn-primary" onClick={() => window.location.reload()}><GlassFace />{tr('Try again', 'Intentar de nuevo')}</button>
         <button className="btn btn-secondary" onClick={() => (window as unknown as { __clarityShowDiagnostics?: () => void }).__clarityShowDiagnostics?.()}>{tr('Show details', 'Ver detalles')}</button>
       </div>
     </div>
@@ -132,13 +135,13 @@ function DailySnapshot() {
 }
 
 // Phase 20: labels are getters, so they are read in the current language at render
-const NAV = [
-  { to: '/', get label() { return TERMS.tabs.home; }, icon: HomeIcon, key: '1' },
-  { to: '/transactions', get label() { return TERMS.tabs.transactions; }, icon: ReceiptText, key: '2' },
-  { to: '/budget', get label() { return DESTINATIONS.budget.title; }, icon: PieChart, key: '3' },
-  { to: '/planning', get label() { return TERMS.tabs.planning; }, icon: CalendarRange, key: '4' },
-  { to: '/reports', get label() { return DESTINATIONS.reports.title; }, icon: BarChart3, key: '5' },
-  { to: '/settings', get label() { return TERMS.tabs.settings; }, icon: SettingsIcon, key: '6' },
+const NAV: { to: string; label: string; icon: NavIconName | null; key: string }[] = [
+  { to: '/', get label() { return TERMS.tabs.home; }, icon: 'home', key: '1' },
+  { to: '/transactions', get label() { return TERMS.tabs.transactions; }, icon: 'transactions', key: '2' },
+  { to: '/budget', get label() { return DESTINATIONS.budget.title; }, icon: 'budget', key: '3' },
+  { to: '/planning', get label() { return TERMS.tabs.planning; }, icon: 'planning', key: '4' },
+  { to: '/reports', get label() { return DESTINATIONS.reports.title; }, icon: 'reports', key: '5' },
+  { to: '/settings', get label() { return TERMS.tabs.settings; }, icon: null, key: '6' },
 ];
 
 /** Phase 23: the phone top bar's title, the same words as each screen's h1. */
@@ -236,16 +239,16 @@ function Shell() {
 
   const item = (n: (typeof NAV)[number]) => (
     <Link key={n.to} to={n.to} className="nav-item">
-      <n.icon size={17} strokeWidth={1.9} /> {n.label} <kbd aria-hidden="true">{n.key}</kbd>
+      {n.icon ? <NavIcon name={n.icon} size={18} /> : <SettingsIcon size={17} strokeWidth={1.9} />} {n.label} <kbd aria-hidden="true">{n.key}</kbd>
     </Link>
   );
   const tab = (n: (typeof NAV)[number]) => (
     <Link key={n.to} to={n.to} className="tab" aria-label={n.label} title={n.label}>
-      <n.icon size={21} strokeWidth={1.9} aria-hidden />
+      {n.icon && <NavIcon name={n.icon} />}
       <span className="tab-label">{n.label}</span>
     </Link>
   );
-  const addButton = <button className="appbar-add" aria-label={TERMS.addTransaction} title={TERMS.addTransaction} onClick={() => setAdd({})}><Plus size={22} strokeWidth={2.2} aria-hidden /></button>;
+  const addButton = <button className="appbar-add" aria-label={TERMS.addTransaction} title={TERMS.addTransaction} onClick={() => setAdd({})}><GlassFace /><Plus size={22} strokeWidth={2.2} aria-hidden /></button>;
   const inMore = ['/ask', '/capture', '/insights', '/net-worth', '/settings', '/import', '/privacy', '/dev/self-test'].includes(path);
 
   return (
@@ -267,7 +270,7 @@ function Shell() {
             then Settings, privacy and Lock at the foot, so they never compete with the destinations. */}
         <nav className="sidebar" aria-label={tr('Main', 'Principal')}>
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
-          <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
+          <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><GlassFace /><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           <div className="nav-group nav-main">
             {/* Phase 17: Animate UI Highlight slides one pill to the current destination (a spring; none with reduced motion) */}
             <Highlight controlledItems value={NAV.slice(0, 5).some((n) => n.to === path) ? path : undefined} hover={false} click={false} className="nav-thumb" containerClassName="nav-track" mode="parent" transition={reduceMotion ? { duration: 0 } : undefined}>

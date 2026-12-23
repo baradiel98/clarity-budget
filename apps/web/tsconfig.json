@@ -13,6 +13,9 @@
     ],
     "noEmit": true,
     "paths": {
+      "@/components/liquid-glass/glass-layer": [
+        "./src/types/glass-layer.d.ts"
+      ],
       "@/*": [
         "./src/*"
       ]

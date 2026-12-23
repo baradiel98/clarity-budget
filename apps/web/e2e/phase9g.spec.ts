@@ -152,6 +152,7 @@ test.describe('save-safe locking on the web', () => {
   test('a passphrase change in progress when the lock comes: it finishes, then only the new passphrase opens Clarity', async ({ page }) => {
     await unlockedVault(page);
     await toSettings(page);
+    await section(page, 'Security');
     await page.getByRole('button', { name: 'Change', exact: true }).click();
     const dlg = page.getByRole('dialog', { name: 'Change passphrase' });
     await dlg.getByLabel('Current passphrase').fill(PASS);

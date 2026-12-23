@@ -69,13 +69,13 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await sample(page);
   await pickClear(page);
   // resting: the light Clear pill, no magnified tab
-  expect(await lensCss(page, 'background-color')).toBe(LENS.light);
+  expect(await lensCss(page, 'background-image')).toBe(LENS.light);
   expect(await tabScale(page, 'Home')).toBe('none');
 
   const rest = { bg: await lensCss(page, 'background-color'), image: await lensCss(page, 'background-image'), shadow: await lensCss(page, 'box-shadow') };
   await dragToBudget(page);
   await expect.poll(() => lensCss(page, 'scale')).toBe('1.12');
-  // nothing glossy while moving: the same fill, no gradient, the same shadow as at rest
+  // nothing glossy while moving: the same fill, the same shadow as at rest
   expect(await lensCss(page, 'background-color')).toBe(rest.bg);
   expect(await lensCss(page, 'background-image')).toBe(rest.image);
   expect(await lensCss(page, 'box-shadow')).toBe(rest.shadow);
@@ -93,7 +93,7 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await expect(bar(page)).not.toHaveClass(/dragging/);
   await expect(bar(page).locator('.tab[data-under-lens]')).toHaveCount(0);
   await expect.poll(() => lensCss(page, 'scale')).toBe('none');
-  expect(await lensCss(page, 'background-color')).toBe(LENS.light);
+  expect(await lensCss(page, 'background-image')).toBe(LENS.light);
   expect(await tabScale(page, 'Budget')).toBe('none');
 });
 

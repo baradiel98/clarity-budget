@@ -7,6 +7,7 @@ import { useAskHistory, useHandoffs, type AskEntry, type AskSource } from '../st
 import { useData, useSession, useWorkspaceRevision } from '../state/session';
 import { useUi } from '../state/ui';
 import { Money } from '../ui/Money';
+import { GlassFace } from '../ui/Glass';
 
 /**
  * Phase 7B: Ask Clarity on the web. Answers come only from packages/ask (validated there); this screen renders them and
@@ -54,7 +55,7 @@ export function Ask() {
               id={inputId} ref={inputRef} className="input" data-testid="ask-input" value={text} maxLength={MAX_QUESTION_LENGTH}
               onChange={(e) => setText(e.target.value)} placeholder={tr('For example: How much did I spend last month?', 'Por ejemplo: ¿Cuánto gasté el mes pasado?')} autoComplete="off" spellCheck
             />
-            <button className="btn btn-primary" type="submit" disabled={!text.trim()} data-testid="ask-submit">{tr('Ask', 'Preguntar')} <ArrowRight size={16} /></button>
+            <button className="btn btn-primary" type="submit" disabled={!text.trim()} data-testid="ask-submit"><GlassFace />{tr('Ask', 'Preguntar')} <ArrowRight size={16} /></button>
           </div>
         </form>
         <div className="ask-suggest" role="group" aria-label={tr('Suggested questions', 'Preguntas sugeridas')}>

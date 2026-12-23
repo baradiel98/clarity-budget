@@ -16,6 +16,7 @@ import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
 import { SunArc } from '../ui/SunArc';
 import { Unfold } from '../ui/Unfold';
+import { GlassFace } from '../ui/Glass';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -114,7 +115,7 @@ export function Home() {
         <SunArc line={line} days={days} end={sts.horizonEnd} today={today} currency={cur} showLow={show.stsLow} />
           {sts.nextAfterNote && <p className="h11-note" data-testid="sts-next">{sts.nextAfterNote}</p>}
           {sts.excludedIncome.length > 0 && <p className="h11-note" data-testid="sts-excluded">{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, sts.excludedIncome.length > 1 ? `${sts.excludedIncome.length} ingresos no se cuentan porque su monto es estimado, desconocido o aún no está registrado.` : '1 ingreso no se cuenta porque su monto es estimado, desconocido o aún no está registrado.')}</p>}
-        <button className="h12-afford" data-testid="home-afford" onClick={() => ui.openAfford()}>{TERMS.canIAfford}</button>
+        <button className="h12-afford" data-testid="home-afford" onClick={() => ui.openAfford()}><GlassFace />{TERMS.canIAfford}</button>
       </section>
 
       {/* 2. Needs attention (only when there is something) */}
@@ -321,7 +322,7 @@ export function Home() {
         <section className="tl-start" aria-label={tr('Getting started', 'Para empezar')}>
           <p className="t-callout">{tr('Nothing recorded yet. Add a purchase or import a statement.', 'Todavía no hay nada registrado. Agrega una compra o importa un estado de cuenta.')}</p>
           <div className="row wrap">
-            <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
+            <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}><GlassFace />{TERMS.addTransaction}</button>
             <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
           </div>
         </section>

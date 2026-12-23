@@ -5,6 +5,7 @@ import { addDays, formatShortDate, formatWeekdayDate, type Account, tr } from '@
 import { useData, useSession } from '../state/session';
 import { Money } from '../ui/Money';
 import { BalanceDialog } from './Settings';
+import { GlassFace } from '../ui/Glass';
 
 const BASIS: Record<string, string> = { estimated: 'estimated', overdue: 'overdue', planned: 'planned', hypothetical: 'what-if', overdrawn: 'overdrawn' };
 
@@ -54,7 +55,7 @@ export function BalanceDay() {
           <div className="v money t-hero" data-testid="bd-cash"><Money cents={v.cashCents} currency={cur} splitCents /></div>
         )}
         <p className="hero-sub">{recorded ? tr('Only as accurate as what’s been recorded: a fee you never entered won’t be here.', 'Solo es tan preciso como lo registrado: una comisión que nunca anotaste no aparecerá aquí.') : tr('If income arrives and bills are paid as scheduled; estimated amounts can differ.', 'Si los ingresos llegan y las facturas se pagan según lo programado; los montos estimados pueden variar.')}</p>
-        {v.kind === 'today' && focus && <div className="sts-actions"><button className="btn btn-primary" onClick={() => setCheck(focus)} data-testid="bd-check">{tr('Matches my bank?', '¿Coincide con mi banco?')}</button></div>}
+        {v.kind === 'today' && focus && <div className="sts-actions"><button className="btn btn-primary" onClick={() => setCheck(focus)} data-testid="bd-check"><GlassFace />{tr('Matches my bank?', '¿Coincide con mi banco?')}</button></div>}
       </section>
 
       <section className="card tcard" aria-labelledby="h-bd-accts" data-testid="bd-accounts">

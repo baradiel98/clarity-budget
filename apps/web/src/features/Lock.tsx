@@ -169,7 +169,7 @@ export function LockScreen() {
 
               <div className="auth-remember">
                 <label className="auth-check">
-                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} />
+                  <input type="checkbox" className="sw" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} />
                   <span>{tr('Remember this device', 'Recordar este dispositivo')}</span>
                 </label>
                 {remember && (

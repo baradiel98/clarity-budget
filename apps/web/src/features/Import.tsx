@@ -17,6 +17,7 @@ import { useToast } from '../ui/Toast';
 import { AccountSelect, CategorySelect } from './AddTransaction';
 import { ImportClient, ReaderUnavailableError, type Analysis } from './importClient';
 import { Spinner } from '../ui/Spinner';
+import { GlassFace } from '../ui/Glass';
 
 type Stage = 'choose' | 'map' | 'review' | 'done';
 interface Row extends ImportCandidate {
@@ -237,7 +238,7 @@ export function ImportPage() {
           <strong>{tr('Clarity couldn’t open its statement reader. Nothing was imported.', 'Clarity no pudo abrir su lector de estados de cuenta. No se importó nada.')}</strong>
           <p style={{ margin: '4px 0 10px' }}>{tr('This can happen after Clarity is updated in another tab, or without a connection. Reload Clarity, unlock it, then choose the file again. Transactions you already saved are not affected.', 'Puede pasar después de actualizar Clarity en otra pestaña, o sin conexión. Recarga Clarity, desbloquéalo y vuelve a elegir el archivo. Los movimientos que ya guardaste no se ven afectados.')}</p>
           <div className="row wrap" style={{ gap: 8 }}>
-            <button className="btn btn-primary btn-sm" onClick={() => void reloadIntoUpdate()}>{tr('Reload Clarity', 'Recargar Clarity')}</button>
+            <button className="btn btn-primary btn-sm" onClick={() => void reloadIntoUpdate()}><GlassFace />{tr('Reload Clarity', 'Recargar Clarity')}</button>
             <button className="btn btn-secondary btn-sm" onClick={() => void onFile(unread)}>{tr('Try again', 'Intentar de nuevo')}</button>
           </div>
         </div>
@@ -277,7 +278,7 @@ export function ImportPage() {
               <h2 className="t-headline">{tr('Check how the file is read', 'Revisa cómo se lee el archivo')}</h2>
               {profileUsed && <span className="badge accent">{tr('Saved settings applied', 'Se aplicaron los ajustes guardados')}</span>}
             </div>
-            <label className="check"><input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> {tr('The first row contains column names', 'La primera fila tiene los nombres de las columnas')}</label>
+            <label className="check"><input type="checkbox" className="sw" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> {tr('The first row contains column names', 'La primera fila tiene los nombres de las columnas')}</label>
             <div className="form-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
               <ColSelect label={tr('Date', 'Fecha')} value={columns?.date} onChange={(v) => setColumns({ ...(columns ?? { description: 0 }), date: v ?? 0 } as ColumnMapping)} />
               <ColSelect label={tr('Description', 'Descripción')} value={columns?.description} onChange={(v) => setColumns({ ...(columns ?? { date: 0 }), description: v ?? 0 } as ColumnMapping)} />
@@ -334,7 +335,7 @@ export function ImportPage() {
           </div>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             {dataRows === 0 ? <span className="hint neg" role="alert">{NO_DATA_ROWS_MESSAGE}</span> : <span className="hint">{tr(`${dataRows} ${dataRows === 1 ? 'row' : 'rows'} to read`, `${dataRows} fila${dataRows === 1 ? '' : 's'} por leer`)}</span>}
-            <button className="btn btn-primary" disabled={!columns || !dateFormat || busy || dataRows === 0} onClick={() => void toReview()} data-testid="to-review" aria-busy={busy}>{busy ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : tr('Review transactions', 'Revisar movimientos')}</button>
+            <button className="btn btn-primary" disabled={!columns || !dateFormat || busy || dataRows === 0} onClick={() => void toReview()} data-testid="to-review" aria-busy={busy}><GlassFace />{busy ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : tr('Review transactions', 'Revisar movimientos')}</button>
           </div>
         </div>
       )}
@@ -509,7 +510,7 @@ export function ImportPage() {
           <div className="row" style={{ justifyContent: 'flex-end' }}>
             {transferBlocking.length > 0 && <span className="t-footnote warn">{tr(`Choose the other account for ${transferBlocking.length} transfer${transferBlocking.length > 1 ? 's' : ''}.`, `Elige la otra cuenta para ${transferBlocking.length > 1 ? `${transferBlocking.length} transferencias` : '1 transferencia'}.`)}</span>}
             {pairBlocking.length > 0 && <span className="t-footnote warn" data-testid="pair-blocking">{pairBlocking.map((r) => paymentRowProblem(r)).join(' ')}</span>}
-            <button className="btn btn-primary btn-lg" disabled={busy || included.length === 0 || blocking.length > 0} onClick={() => void commit()} data-testid="commit-import" aria-busy={busy}>
+            <button className="btn btn-primary btn-lg" disabled={busy || included.length === 0 || blocking.length > 0} onClick={() => void commit()} data-testid="commit-import" aria-busy={busy}><GlassFace />
               {busy && <Spinner />}{IMPORT_BUTTON(included.filter((r) => !linked(r) && !returnOf(r)).length, included.filter(linked).length, included.filter((r) => !!returnOf(r)).length)}
             </button>
           </div>
@@ -525,8 +526,8 @@ export function ImportPage() {
           <div className="row" style={{ marginTop: 8 }}>
             <button className="btn btn-secondary" onClick={async () => { const msg = describeImportUndo(data, result.batchId); const r = await run((ctx) => undoImport(ctx, result.batchId)); if (r.ok) { toast({ message: msg }); setStage('choose'); } else toast({ message: r.errors.map((e) => e.message).join(' ') }); }}>{tr('Undo import', 'Deshacer importación')}</button>
             {/* Phase 22: the next step is the suggested categories, when this import left any to confirm */}
-            <button className={`btn ${toReviewCount(data, result.batchId) ? 'btn-secondary' : 'btn-primary'}`} onClick={() => navigate('/transactions')}>{tr('View transactions', 'Ver movimientos')}</button>
-            {toReviewCount(data, result.batchId) > 0 && <button className="btn btn-primary" onClick={() => navigate('/transactions/review')} data-testid="import-review-categories">{TO_REVIEW_UI.openCategories}</button>}
+            <button className={`btn ${toReviewCount(data, result.batchId) ? 'btn-secondary' : 'btn-primary'}`} onClick={() => navigate('/transactions')}><GlassFace />{tr('View transactions', 'Ver movimientos')}</button>
+            {toReviewCount(data, result.batchId) > 0 && <button className="btn btn-primary" onClick={() => navigate('/transactions/review')} data-testid="import-review-categories"><GlassFace />{TO_REVIEW_UI.openCategories}</button>}
           </div>
         </div>
       )}

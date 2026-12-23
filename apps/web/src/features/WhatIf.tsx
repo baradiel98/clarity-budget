@@ -25,6 +25,7 @@ import { Money } from '../ui/Money';
 import { Spinner } from '../ui/Spinner';
 import { WarningList } from '../ui/WarningList';
 import { AccountSelect } from './AddTransaction';
+import { GlassFace } from '../ui/Glass';
 
 /**
  * Phase 5B.2: the What-if screen. The scenario lives only in this component's state (never stored, never in the URL);
@@ -165,7 +166,7 @@ export function WhatIf() {
       <div className="grid whatif-grid">
         <section className="card" aria-labelledby="h-changes" data-testid="whatif-changes">
           {/* Visual V4: adding sits with the changes it adds to */}
-          <div className="card-head"><h2 className="card-title" id="h-changes">{tr(`Changes (${edits.length})`, `Cambios (${edits.length})`)}</h2><button className="btn btn-primary btn-sm" onClick={() => setChooser(true)} data-testid="whatif-add"><Plus size={14} /> {WHATIF_ADD}</button></div>
+          <div className="card-head"><h2 className="card-title" id="h-changes">{tr(`Changes (${edits.length})`, `Cambios (${edits.length})`)}</h2><button className="btn btn-primary btn-sm" onClick={() => setChooser(true)} data-testid="whatif-add"><GlassFace /><Plus size={14} /> {WHATIF_ADD}</button></div>
           {edits.length === 0 ? <p className="t-callout muted" data-testid="whatif-empty" style={{ margin: 0 }}>{WHATIF_EMPTY}</p> : (
             <ul className="whatif-list">
               {edits.map((e) => {
@@ -396,7 +397,7 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
   return (
     <Dialog title={title} onClose={onCancel} footer={<>
       <button className="btn btn-ghost" onClick={onCancel}>{tr('Cancel', 'Cancelar')}</button>
-      <button className="btn btn-primary" disabled={busy || (isOcc && !occ)} onClick={() => onSubmit(kind, build())} data-testid="whatif-save">{busy ? WHATIF_CALCULATING : editing ? tr('Save change', 'Guardar cambio') : tr('Add change', 'Agregar cambio')}</button>
+      <button className="btn btn-primary" disabled={busy || (isOcc && !occ)} onClick={() => onSubmit(kind, build())} data-testid="whatif-save"><GlassFace />{busy ? WHATIF_CALCULATING : editing ? tr('Save change', 'Guardar cambio') : tr('Add change', 'Agregar cambio')}</button>
     </>}>
       <div className="stack" data-testid="whatif-form">
         <p className="t-footnote muted" style={{ margin: 0 }}><span className="badge whatif">{WHATIF_BADGE}</span> {tr('Nothing is saved: this change exists only on this screen.', 'No se guarda nada: este cambio solo existe en esta pantalla.')}</p>

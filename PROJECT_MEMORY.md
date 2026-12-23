@@ -2368,3 +2368,23 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** Look at Spanish at every width: "Copia de seguridad y exportación" wrapped and ran into the next row, which no English picture showed. `phase37-settings.spec.ts` checks it at 320, 390, 768 and 1280 px.
 - **[Tests]** `SETTINGS` and `section()` in `e2e/helpers.ts`: every-screen checks cover the list and all eight sections.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
+
+## Liquid Glass kit: set up (2026-12-23, web only, local)
+- **[Owner]** Asked for the kit (liquidglass.onemorethink.dev, MIT) with React 19, Tailwind CSS v4 and the `@/` alias. **[Rule, owner]** "Do not edit the glass component files; customize only through props." They are in `apps/web/src/components/liquid-glass/`.
+- **[Versions]** tailwindcss and @tailwindcss/vite 4.3.5, @ui-sdk/core and @ui-sdk/react 0.1.0-beta.13 (exact); React 19.3.0, Vite 8.3.8 and TypeScript 5.9.3 unchanged. Installer: shadcn 4.24.1, run, not installed.
+- **[Implementation]** Tailwind has no preflight and reads only the kit and its demonstration page (`glass.html`, `src/glass-demo/`), so it changes nothing else. The page is in `npm run dev` and `npm run build:glass`, never in the published build. The kit has its own type check (`tsconfig.glass.json`) and is not linted.
+- **[Lesson]** `cssVariables` in `components.json` must be `true`: with `false` the installer rewrites words inside the kit's own text (`viewBox="0 24"`) and breaks it.
+
+## Phase 38 (2026-12-23): glass that moves (web), and Clarity's own tab icons (web + phone); local
+- **[Owner]** Use the kit's ideas "as you see fit, do not 100% copy"; match the feel of two linked pieces (Sketch: clear glass, bent only at the rim; Alex Tatu: a bottom bar whose pill bends the icon under it).
+- **[Implementation]** `ui/lensGlass.ts` (own code, WebGL2): while the bar's pill or a switch's highlight moves, the icons and names under it bend and split into colour at its rim. It draws only those options, never the page, so no amount is ever pictured. It stops when the pill rests. Not under Reduce Motion, nor without WebGL2.
+- **[Implementation]** `GlassFace` in `ui/Glass.tsx`: the kit's tinted glass on the main buttons. Not on the starter page (blue identity) or the lock screen. On/off settings are switches (`.sw`); check marks, radios and the menu are in `styles/liquid.css`.
+- **[Owner]** "I want better logos for the bottom bar, these look way too AI created, be original." Shown filled and line versions, chose "the non filled": tab icons stay outlined (as decided in Phase 19).
+- **[Implementation]** Five icons of our own in `packages/design-system/src/navIcons.ts`, used by both apps through `NavIcon`: a house whose doorway is the rising sun, money out and in, a tile with its liquid, sunrise, three months. Solar, Phosphor and others were looked at, nothing taken from them.
+- **[Lesson]** Tests that press something in Settings must open its section first (`section()` in `e2e/helpers.ts`).
+- **[Lesson]** The kit draws nothing, and says nothing, on a button with a gradient: it needs a plain background colour.
+- **[Lesson, measured]** The kit's first drawing froze the page about 3 s where WebGL is drawn without a graphics chip; Phase 11C's unlock test caught it. It is now started only with a graphics chip, after the page has arrived, when the browser is idle. At rest it draws nothing.
+- **[Security]** The kit adds a `<style>` element, which the content security policy refuses. The policy is unchanged: a MathML element of the same name makes React add none, and the needed rules are in `liquid.css`.
+- **[Rejected]** The kit's clear glass and its page-turn sweep: both keep pictures of the page, amounts included.
+- **[Superseded]** Phase 27's accent-tinted pill: the pill is clear glass with a raised rim.
+- **[Open]** The button glass's start on a real graphics chip was not measured. Not checked in Safari, on a real phone or with a screen reader.

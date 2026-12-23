@@ -80,6 +80,7 @@ async function backupOf(browser: Browser, pass: string, balance: string) {
   await o.goto('/');
   await newWorkspace(o, pass, balance);
   await settings(o);
+  await section(o, 'Backup & export');
   const dl = o.waitForEvent('download');
   await o.getByTestId('backup-btn').click();
   const file = { name: 'b.claritybackup', mimeType: 'application/json', buffer: readFileSync(await (await dl).path()) };
@@ -92,6 +93,7 @@ const settings = async (p: Page) => {
   await expect(p.getByLabel('Minimum cash reserve')).toBeVisible();
 };
 async function openRestore(p: Page, file: { name: string; mimeType: string; buffer: Buffer }, pass: string) {
+  await section(p, 'Backup & export');
   await p.getByRole('button', { name: 'Restore', exact: true }).click();
   const dlg = p.getByRole('dialog', { name: 'Restore a backup' });
   const chooser = p.waitForEvent('filechooser');
@@ -151,6 +153,7 @@ test.describe('M1: own restore while the old workspace is being locked', () => {
     const file = await backupOf(browser, NEW, '777');
     const { a, b } = await raceRestore(context, file, async (bTab) => {
       await settings(bTab);
+      await section(bTab, 'Security');
       await bTab.getByRole('button', { name: 'Change', exact: true }).click();
       const dlg = bTab.getByRole('dialog', { name: 'Change passphrase' });
       await dlg.getByLabel('Current passphrase').fill(PASS);
@@ -217,6 +220,7 @@ test.describe('L1: the erase dialog after a failed delete', () => {
       let dlg;
       if (where === 'settings') {
         await settings(a);
+        await section(a, 'Privacy & data');
         await a.getByRole('button', { name: 'Delete', exact: true }).click();
         dlg = a.getByRole('dialog', { name: 'Delete all data on this device' });
       } else {

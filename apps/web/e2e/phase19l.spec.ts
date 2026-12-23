@@ -26,7 +26,7 @@ async function pick(page: Page, group: 'Bar style' | 'Dark style', label: string
 }
 const lens = '.tabbar .tab-lens';
 
-test('OLED + Clear: the frost and the accent’s pill (Phase 27), so the chosen tab shows on black; Liquid unchanged', async ({ page }) => {
+test('OLED + Clear: the frost (Phase 27) and the glass pill (Phase 38), so the chosen tab shows on black; Liquid unchanged', async ({ page }) => {
   await sample(page);
   await pick(page, 'Bar style', 'Clear');
   // Dim first
@@ -34,7 +34,7 @@ test('OLED + Clear: the frost and the accent’s pill (Phase 27), so the chosen 
   await pick(page, 'Dark style', 'OLED');
   await expect.poll(() => css(page, 'body', 'background-color')).toBe('rgb(0, 0, 0)');
   await expect.poll(() => css(page, '.tabbar', 'background-color')).toBe('color(srgb 0.0705882 0.0705882 0.0705882 / 0.52)'); // #121212
-  expect(await css(page, lens, 'background-color')).toBe(LENS.dark);
+  expect(await css(page, lens, 'background-image')).toBe(LENS.dark);
   expect(await tabLabelWorstContrast(page)).toBeGreaterThanOrEqual(4.5);
   // Liquid on OLED keeps its black veil (owner accepted it)
   await pick(page, 'Bar style', 'Liquid');

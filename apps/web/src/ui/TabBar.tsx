@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { lensCatchUp, lensAt } from '@clarity/data';
+import { LensGlass } from './Glass';
 import { attachLiquidGlass, CLEAR_GLASS } from './liquidGlass';
 
 /** The slider is never narrower than this while it is moved, so it stays easy to see on short names. */
@@ -181,6 +182,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
       >
         {lensStyle && <i className="tab-lens" aria-hidden style={lensStyle} />}
         {tabs.map((t) => <span key={t.to} style={{ display: 'contents' }}>{t.node}</span>)}
+        {glass && <LensGlass items=".tab" lens=".tab-lens" chosen="[aria-current='page']" />}
       </div>
     </nav>
   );
