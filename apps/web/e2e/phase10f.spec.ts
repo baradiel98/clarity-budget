@@ -53,7 +53,7 @@ test('Home: section titles sit above their groups; the bank list and Next up are
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour (Phase 27): sections in 30 px panes of glass with a lit edge (Phase 36), Safe to Spend on the sky; the main action is dark ink', async ({ page }) => {
+test('shape and colour (Phase 27): sections in 30 px panes of clear glass with a glinting edge (Phase 39), Safe to Spend on the sky; the main action is dark ink', async ({ page }) => {
   await sample(page);
   expect(await css(page, '.sidebar-add', 'border-radius')).toBe('22px');
   expect(await css(page, '.sidebar-add', 'background-color')).toBe(DAY.light.cta);
@@ -64,8 +64,14 @@ test('shape and colour (Phase 27): sections in 30 px panes of glass with a lit e
   expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
   for (const sel of ['.h11-accounts .g11', '[data-testid="home-budget"] .g11', '.upcoming-card .g11']) {
     expect([await css(page, sel, 'background-image'), await css(page, sel, 'border-radius')], sel).toEqual([DAY.light.glass, '30px']);
-    expect(await css(page, sel, 'box-shadow'), sel).toMatch(/^rgba\(255, 255, 255, 0\.8\) 0px 0px 0px 1px inset, .* rgba\(28, 25, 48, 0\.34\) 0px 24px 44px -18px$/); // a lit edge inside, a deep soft shadow in the ink's colour
-    expect(await css(page, sel, 'border-image-source'), sel).toMatch(/^url\("data:image\/svg/); // the thick middle
+    // Phase 39 (owner: the thick lit panes "look matte"): a thin edge that glints top left and bottom right, and no wide white glow
+    const shadow = await css(page, sel, 'box-shadow');
+    expect(shadow, sel).toContain('rgb(255, 255, 255) 1.5px 1.5px 0.5px -0.5px inset');
+    expect(shadow, sel).toMatch(/rgba\(28, 25, 48, 0\.4\) 0px 20px 36px -18px$/); // a soft shadow in the ink's colour
+    const white = [...shadow.matchAll(/rgba?\(255, 255, 255(?:, [\d.]+)?\) (-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/g)];
+    expect(white.length, sel).toBeGreaterThan(1);
+    for (const w of white) expect(Number(w[3]), `${sel}: ${w[0]}`).toBeLessThanOrEqual(1);
+    expect(await css(page, sel, 'border-image-source'), sel).toBe('none');
   }
   await go(page, '/budget');
   expect([await css(page, '.statement', 'background-image'), await css(page, '.statement', 'background-color')]).toEqual(['none', 'rgba(0, 0, 0, 0)']); // on the sky

@@ -2351,6 +2351,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Open]** Not checked on a real phone or in Safari.
 
 ## Phase 36 (2026-12-23): the website in liquid glass (web only, local)
+- **[Superseded by Phase 39]** The thick lit panes below (`--pane`, about 60 % white, a wide white inner glow) and the 64 % / 52 % tint of the Clear bars.
 - **[Owner]** "Use the liquid glass based on that website to make my app look a lot better" (liquidglass.onemorethink.dev). A first try, a color wave on picking a color, was "not what I wanted" and was removed. **[Lesson]** "Use this for my project" meant the look of the app, not one effect.
 - **[Implementation]** Look values in `packages/design-system/src/looks.ts` (`pane()`, `glassLight`, `glassDark`), written to `tokens.css` by the web build; rules in `apps/web/src/styles/glass.css`. Panes have a thick lit edge (a nine-slice picture made in CSS), 30 px corners and a deep soft shadow; buttons are pebbles; choices are a white pebble in a groove; fields are wells. No package, no page pictures, no change to the CSP.
 - **[Limit]** The cards do not bend what is behind them, as the site's own glass does: it is the look of the material, not refraction.
@@ -2394,3 +2395,15 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** With the kit's glass on the main buttons, a newly chosen look left them in the old colour until pointed at: the kit follows `data-theme`, not `data-look`. `Glass.tsx` now sends it the kit's own `glass-measure` event. No kit file changed.
 - **[Lesson]** This machine has no graphics chip, so the kit's glass never runs in ordinary tests: anything about it needs `graphicsChip()` in `phase38-moving-glass.spec.ts`.
 - **[Open]** The kit's start-up pause on a real graphics chip (4 to 6 s when forced without one). The owner's private preview page shows it on their own device.
+
+## Phase 39 (2026-12-23): clear glass (web only, local; the owner has not yet approved it)
+- **[Owner]** On the preview of Phases 36 to 38: "I dont like the bars or cards, they dont look like liquid glass, they look matte circles or matte edges."
+- **[Lesson]** A lot of white fill plus a wide, soft white glow inside the edge reads as frosted plastic. Glass reads as glass with almost no fill, a hair-thin edge that glints at two opposite corners and nearly goes out between, a dark hair inside it, and the page's other colours bent into the rim.
+- **[Implementation]** `glassLight` / `glassDark` in `packages/design-system/src/looks.ts` (tokens) and `styles/glass.css` (where they apply): cards, bars, buttons, round icons, switches, fields, search, notices, in all six colours, light, Dim and OLED. CSS only, the same in every browser. Dialogs stay opaque.
+- **[Implementation]** The Clear bars have a 34 % (light) / 28 % (dark) fill. What passes behind is softened (7 px) and its contrast halved in light, dimmed in dark, instead of a heavy tint. **[Rule]** Raise brightness no further: past about 1.4 orange turns yellow and blue turns cyan.
+- **[Rule]** Dark glass: no corner whiter than 12 % (thumb 22 %), or coloured text falls under 4.5:1. `GLASS_TINT` holds the numbers, the CSS uses them, and `looks.test.ts` measures the bare sky and the brightest corner.
+- **[Rule]** Category icons on their glass disc: at least 3:1, measured on the screen in all six colours, light and dark (`phase24.spec.ts`); at night the disc has a darker backing for that.
+- **[Rule]** The front page sets its blue sky on `:root`, not on `.sky`: the glass's rim takes its colours from there, or its edges turn orange.
+- **[Fixed]** Stars are faint now: a bright one between two digits of an amount looked like a decimal point.
+- **[Lesson]** The slide check in `motion.spec.ts` failed 13 of 16 times on a busy machine, before this phase too: it looked only after the click. It now notes every frame from before the click.
+- **[Open]** Not checked in Safari, on a real phone or with a screen reader.

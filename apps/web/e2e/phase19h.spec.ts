@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { faceContrast } from './helpers';
+import { DAY } from './helpers';
 
 /**
  * Phase 36 (owner: "use the liquid glass based on that website to make my app look a lot better") supersedes Phase 19h, where the
@@ -27,12 +27,12 @@ const period = async (page: Page) => {
   await expect(seg.locator('.seg-thumb')).toBeAttached(); // the moving thumb is mounted a moment after the control
   return seg.evaluate((e) => {
     const t = getComputedStyle(e), h = getComputedStyle(e.querySelector('.seg-thumb')!), on = getComputedStyle(e.querySelector('[aria-pressed="true"]')!), off = getComputedStyle(e.querySelector('[aria-pressed="false"]')!);
-    return { track: t.backgroundColor, sunk: t.boxShadow.includes('inset'), blur: t.backdropFilter, round: t.borderTopLeftRadius, thumb: h.backgroundColor, face: h.backgroundImage, raised: /0px 6px 12px/.test(h.boxShadow), on: on.color, off: off.color };
+    return { track: t.backgroundColor, sunk: t.boxShadow.includes('inset'), blur: t.backdropFilter, round: t.borderTopLeftRadius, thumb: h.backgroundColor, face: h.backgroundImage, raised: /0px 5px 10px -5px/.test(h.boxShadow), on: on.color, off: off.color };
   });
 };
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`${scheme}: Reports' Period control is a pebble in a groove, the same in Clear, Liquid and Classic`, async ({ page }) => {
+  test(`${scheme}: Reports' Period control is a glass drop in a groove, the same in Clear, Liquid and Classic`, async ({ page }) => {
     await sample(page, scheme);
     const seen: unknown[] = [];
     for (const style of ['Clear', 'Liquid', 'Classic'] as const) {
@@ -46,8 +46,10 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(seen[1]).toEqual(seen[0]);
     expect(seen[2]).toEqual(seen[0]);
     const c = await period(page);
-    if (scheme === 'light') { expect(c.thumb).toBe('rgb(255, 255, 255)'); expect(faceContrast(c.thumb, c.on)).toBeGreaterThanOrEqual(4.5); }
-    else expect(c.face).toContain('gradient');
+    // Phase 39: a clear drop. Its text over every colour of the sky, at its brightest corner: design-system/test/looks.test.ts
+    expect(c.face).toContain('gradient');
+    expect(c.thumb).toBe('rgba(0, 0, 0, 0)');
+    expect(c.on).toBe(DAY[scheme].text); // the colour that test measures
   });
 }
 

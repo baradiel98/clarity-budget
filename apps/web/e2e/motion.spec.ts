@@ -65,6 +65,13 @@ test.describe('motion system', () => {
     await page.evaluate(() => { history.pushState({}, '', '/planning'); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); });
     const seg = page.getByRole('group', { name: 'Chart range' });
     const target = seg.getByRole('button').nth(1);
+    // every frame is noted from before the click on: reading only after it can come too late on a busy computer
+    await expect(seg.locator('.seg-thumb')).toBeAttached();
+    await seg.evaluate((el) => {
+      const seen: number[] = []; (window as unknown as { __thumb: number[] }).__thumb = seen;
+      const step = () => { const t = el.querySelector('.seg-thumb'); if (t) seen.push(t.getBoundingClientRect().left); requestAnimationFrame(step); };
+      step();
+    });
     await target.click();
     await expect(target).toHaveAttribute('aria-pressed', 'true');
     // Phase 16: Animate UI's Highlight moves one thumb by animating its left/width from script (not a CSS transition)
@@ -73,16 +80,12 @@ test.describe('motion system', () => {
       const b = el.querySelector<HTMLElement>('button[aria-pressed="true"]')!.getBoundingClientRect();
       return { x: Math.round(t.left * 10) / 10, w: Math.round(t.width * 10) / 10, target: Math.round(b.left * 10) / 10, targetW: Math.round(b.width * 10) / 10 };
     });
-    const frames = () => seg.evaluate(() => new Promise<number[]>((done) => {
-      const xs: number[] = [];
-      const step = () => { xs.push(document.querySelector('[aria-label="Chart range"] .seg-thumb')!.getBoundingClientRect().left); if (xs.length < 4) requestAnimationFrame(step); else done(xs); };
-      requestAnimationFrame(step);
-    }));
-    // it is moving right after the click (not yet at the option, and changing between frames), then lands exactly under it
-    const first = await measure();
-    expect(first.x).not.toBe(first.target);
-    expect(new Set(await frames()).size).toBeGreaterThan(1);
+    // it lands exactly under the option, by way of places in between
     await expect.poll(async () => { const m = await measure(); return m.x === m.target && m.w === m.targetW; }).toBe(true);
+    const xs = await page.evaluate(() => (window as unknown as { __thumb: number[] }).__thumb);
+    const from = xs[0]!, to = xs.at(-1)!;
+    expect(Math.abs(to - from)).toBeGreaterThan(10);
+    expect(xs.filter((x) => x > Math.min(from, to) + 0.5 && x < Math.max(from, to) - 0.5).length).toBeGreaterThan(0); // a jump has none
   });
 
   test('budget: month changes slide in the direction of travel', async ({ page }) => {

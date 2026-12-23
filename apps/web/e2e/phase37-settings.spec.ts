@@ -134,13 +134,13 @@ test('a real workspace: a backup waiting to be confirmed is still waiting after 
   await expect(status(page, 'backup')).toHaveText(/^Last backup \w+ \d+, \d{4}$/);
 });
 
-test('the glass: thick panes; more contrast makes them solid with a line', async ({ page }) => {
+test('the glass: clear panes; more contrast makes them solid with a line', async ({ page }) => {
   await sample(page);
   await go(page, '/settings');
-  const pane = () => page.locator('.set-group').first().evaluate((e) => { const c = getComputedStyle(e); return { edge: c.borderImageSource.slice(0, 9), radius: c.borderTopLeftRadius }; });
-  expect(await pane()).toEqual({ edge: 'url("data', radius: '30px' });
+  const pane = () => page.locator('.set-group').first().evaluate((e) => { const c = getComputedStyle(e); return { clear: c.backgroundImage.startsWith('linear-gradient(') && c.backgroundColor === 'rgba(0, 0, 0, 0)', radius: c.borderTopLeftRadius }; });
+  expect(await pane()).toEqual({ clear: true, radius: '30px' });
   await page.emulateMedia({ contrast: 'more' });
-  await expect.poll(async () => (await pane()).edge).toBe('none');
+  await expect.poll(async () => (await pane()).clear).toBe(false);
   await expect.poll(() => page.locator('.set-group').first().evaluate((e) => getComputedStyle(e).boxShadow)).toMatch(/0px 0px 0px 1px inset$/);
 });
 

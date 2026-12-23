@@ -57,19 +57,37 @@ for (const w of [320, 390, 1440]) {
   });
 }
 
-test('category icons: the colour on a light tint of it, at least 3:1 (a graphic), in both themes', async ({ page }) => {
-  for (const scheme of ['light', 'dark'] as const) {
+// Phase 39: the icon's disc is clear glass, so what is behind the drawing is measured on the screen, over the sky, at its worst pixel
+test('category icons: at least 3:1 (a graphic) against what is really behind the drawing, in both themes and all six colours', async ({ page }) => {
+  test.setTimeout(90_000);
+  for (const scheme of ['light', 'dark'] as const) for (const look of ['daybreak', 'lagoon', 'blurple', 'clearsky', 'citrus', 'pearl']) {
     await sample(page, 390, { scheme });
+    await page.evaluate((l) => { document.documentElement.dataset.look = l; }, look);
     await go(page, '/transactions');
     const icons = page.getByTestId('tx-list').locator('.cat-icon');
     await expect(icons.first()).toBeVisible();
-    const ratios = await icons.evaluateAll((els) => {
-      const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-      const lum = (c: string) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; const d = cv.getImageData(0, 0, 1, 1).data; return 0.2126 * f(d[0]!) + 0.7152 * f(d[1]!) + 0.0722 * f(d[2]!); };
-      return els.map((e) => { const s = getComputedStyle(e); const [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((x, y) => y - x); return (a! + 0.05) / (b! + 0.05); });
-    });
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+    const ratios: number[] = [];
+    for (const icon of (await icons.all()).slice(0, 8)) {
+      await icon.evaluate((e) => { e.scrollIntoView({ block: 'center' }); e.querySelector<SVGElement>('svg')!.style.setProperty('visibility', 'hidden', 'important'); });
+      const { clip, color } = await icon.evaluate((e) => { const r = e.querySelector('svg')!.getBoundingClientRect(); return { clip: { x: r.x, y: r.y, width: r.width, height: r.height }, color: getComputedStyle(e.querySelector('svg')!).color }; });
+      const png = (await page.screenshot({ clip })).toString('base64');
+      ratios.push(await page.evaluate(async ({ png, color }) => {
+        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))]));
+        const cv = document.createElement('canvas'); cv.width = image.width; cv.height = image.height;
+        const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+        const lum = (r: number, g: number, b: number) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); const c = ctx.getImageData(0, 0, 1, 1).data, ink = lum(c[0]!, c[1]!, c[2]!);
+        ctx.drawImage(image, 0, 0);
+        const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        let worst = Infinity;
+        for (let i = 0; i < d.length; i += 4) { const u = lum(d[i]!, d[i + 1]!, d[i + 2]!); worst = Math.min(worst, (Math.max(ink, u) + 0.05) / (Math.min(ink, u) + 0.05)); }
+        return Math.round(worst * 100) / 100;
+      }, { png, color }));
+    }
+    console.log(`icons | ${scheme} ${look} | ${ratios.join(' ')}`);
     expect(ratios.length).toBeGreaterThan(5);
-    for (const r of ratios) expect(r, scheme).toBeGreaterThanOrEqual(3);
+    for (const r of ratios) expect.soft(r, `${scheme} ${look}`).toBeGreaterThanOrEqual(3);
   }
 });
 

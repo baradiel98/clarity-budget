@@ -21,8 +21,9 @@ describe('Phase 27: the six colours', () => {
       const c = lookScheme(look, mode);
       const sky = mode === 'oled' ? [c.bg, ...p.skyDark.slice(1).map((s) => mix('#000000', s, 0.45))] : p.skyDark;
       for (const s of sky) for (const t of [c.text, c.textSecondary, c.textTertiary, c.accent, c.positive, c.warning, c.negative]) {
-        expect(contrastRatio(t, over(s, GLASS_TINT.dark)), `${t} on ${s}`).toBeGreaterThanOrEqual(4.5);
+        for (const on of [s, over(mix(s, '#0D0E1E', GLASS_TINT.veil), GLASS_TINT.dark)]) expect(contrastRatio(t, on), `${t} on ${on}`).toBeGreaterThanOrEqual(4.5); // the bare sky, and the glass's brightest corner
       }
+      for (const s of sky) expect(contrastRatio(c.text, over(mix(s, '#000000', GLASS_TINT.groove), GLASS_TINT.thumb)), `${c.text} on a thumb over ${s}`).toBeGreaterThanOrEqual(4.5);
     });
     it('the opaque surfaces (dialogs, menus, fields) keep the app’s rules: greys ≥ 5.5:1, colours ≥ 4.5:1', () => {
       for (const mode of ['light', 'dim', 'oled'] as const) {

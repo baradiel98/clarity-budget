@@ -16,7 +16,7 @@
 .sky > i:nth-child(2) { width: 43.75%; height: 25%; left: -25%; top: 34%; animation-duration: 26s; animation-delay: -11s; animation-timing-function: steps(260);
   background: radial-gradient(28.57% 28% at 58.86% 30%, var(--sky-4) 25%, transparent), radial-gradient(48.57% 45% at 50.29% 53%, var(--sky-3) 30%, transparent); }
 @keyframes sky-drift { from { transform: scale(4); } to { transform: translate(0%, -39%) scale(4.4); } }
-.sky > b { position: absolute; inset: 0 0 45%; opacity: var(--night, 0); }
+.sky > b { position: absolute; inset: 0 0 45%; opacity: calc(0.28 * var(--night, 0)); } /* faint: a bright star between two digits of an amount reads as a decimal point (Phase 39) */
 .sky > b::before, .sky > b::after { content: ''; position: absolute; inset: 0; background-repeat: no-repeat; animation: sky-twinkle 3.6s steps(36) infinite alternate;
   background-image: radial-gradient(circle at 9% 12%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 24% 34%, #fff 1px, transparent 1.6px), radial-gradient(circle at 38% 9%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 57% 27%, #fff 1px, transparent 1.6px), radial-gradient(circle at 71% 14%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 88% 38%, #fff 1px, transparent 1.6px), radial-gradient(circle at 16% 62%, #fff 1px, transparent 1.6px), radial-gradient(circle at 81% 66%, #fff 1.2px, transparent 1.8px); }
 .sky > b::after { transform: scaleX(-1) translateY(9%); animation-delay: -1.9s; }
@@ -117,11 +117,11 @@ html:root body .ltile .planned-text { color: var(--c-text); }
 .looks i::before { content: ''; position: absolute; inset: 0; clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
 .looks i::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 11px; height: 20px; border-radius: 10px; background: rgb(255 255 255 / 0.34); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 1.5px 1px rgb(255 255 255 / 0.7), 0 6px 10px -5px rgb(0 0 0 / 0.4); }
 
-/* ── Clear's bars: lightly frosted, so the tab names stay readable over a button scrolling under them (the approved
-   preview). Phase 11C: names keep 4.5:1 over anything behind them (measured on the screen, phase11c.spec.ts). Light: a
-   64 % tint (was 52 %). Dark: the same 52 % tint, and only what shows through the bar is dimmed. ── */
+/* ── Clear's bars (Phase 39, owner: they "look matte"): little fill. What passes behind is softened, and its darkest and
+   lightest parts are drawn together, so the page's colours show and every tab name still has 4.5:1 over anything behind it
+   (measured on the screen, phase11c.spec.ts). Until then a 64 % white tint did that. ── */
 @media (max-width: 900px) {
-  :root[data-bars='clear']:not(#lg-clear):not(#lg-look) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) calc(64% - 12% * var(--night, 0)), transparent); --lq-border: rgb(255 255 255 / calc(0.14 * var(--night, 0))); --lq-blur: blur(12px) saturate(160%) brightness(calc(1 - 0.5 * var(--night, 0))); --lq-label: var(--c-text); --lq-halo: none; --lq-icon-halo: none; --lq-lens: color-mix(in srgb, var(--c-accent) 18%, transparent); --lq-lens-shadow: none; --lq-label-current: var(--c-text); }
+  :root[data-bars='clear']:not(#lg-clear):not(#lg-look) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) calc(34% - 6% * var(--night, 0)), transparent); --lq-border: rgb(255 255 255 / calc(0.14 * var(--night, 0))); --lq-blur: blur(7px) saturate(calc(1.35 + 0.15 * var(--night, 0))) contrast(calc(0.5 + 0.5 * var(--night, 0))) brightness(calc(1.4 - 1.02 * var(--night, 0))); --lq-label: var(--c-text); --lq-halo: none; --lq-icon-halo: none; --lq-lens: color-mix(in srgb, var(--c-accent) 18%, transparent); --lq-lens-shadow: none; --lq-label-current: var(--c-text); }
 }
 
 /* ── bars: classic keeps its solid bar, in the sky's own colour ── */
@@ -208,7 +208,7 @@ button.wkb-row { min-height: 44px; cursor: pointer; } .wkb-chev { color: var(--c
 @media (min-width: 700px) { .ring-card { grid-template-columns: 260px minmax(0, 560px); justify-content: center; align-items: center; gap: 56px; padding: 26px 0 8px; } .ring-wrap { width: 260px; } }
 
 /* ── The starter page (Phase 29): the sky, a headline, one blue button, and a working piece of Home ── */
-:root:has(.wl, .wl-step) .sky { --sky-1: light-dark(#A9CDFF, #1C3F9C); --sky-2: light-dark(#93BDFF, #162C78); --sky-3: light-dark(#BFE0FF, #0D3B63); --sky-4: light-dark(#EAF3FF, #203A86); } /* before a colour is chosen, the brand's blue */
+:root:not(#gl):has(.wl, .wl-step) { --sky-1: light-dark(#A9CDFF, #1C3F9C) !important; --sky-2: light-dark(#93BDFF, #162C78) !important; --sky-3: light-dark(#BFE0FF, #0D3B63) !important; --sky-4: light-dark(#EAF3FF, #203A86) !important; } /* before a colour is chosen, the brand's blue */
 /* Phase 34: one column on the open sky: the words, the sun on its path, the two ways in. All of it fits a phone's first screen */
 .wl { --wl-blue: #2559DB; min-height: 100dvh; box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; color: var(--c-text); }
 .wl-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }

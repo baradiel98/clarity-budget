@@ -38,63 +38,56 @@ export const mix = (a: string, b: string, t: number): string =>
   `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
 const rgba = (hex: string, a: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${a})`;
 
-/** How much white the glass adds over the sky: the least of it, which the contrast tests use. */
-export const GLASS_TINT = { light: 0.42, dark: 0.05 } as const;
+/**
+ * How much white the glass adds over the sky where its text is hardest to read, which the contrast tests use: the least of it
+ * under ink, the most of it (the lit corner) under light text. `veil` is the night laid under dark glass first; `thumb` the
+ * lit corner of a switch's thumb, over its groove.
+ */
+export const GLASS_TINT = { light: 0.08, dark: 0.12, veil: 0.2, groove: 0.26, thumb: 0.22 } as const;
 
 /**
- * Phase 36: the material of liquidglass.onemorethink.dev (MIT), in CSS. A panel is a thick pane: whiter in the middle, the
- * sky showing through its edge, a deep soft shadow. A button is a pebble: shaded at the top, lit along the bottom.
- * No picture of the page is taken, so nothing on the screen is copied, and it is the same in every browser.
+ * Phase 39 (owner: Phase 36's panes "look matte"): clear glass, in CSS. Almost no fill; a thin edge that glints at the top
+ * left and bottom right and nearly goes out between; a dark hair inside it, for the thickness; and in the rim the sky's
+ * other colours, as a thick edge bends in what lies elsewhere. No wide white glow: that is what reads as frosted plastic.
+ * No picture of the page is taken, and it is the same in every browser.
  */
-/**
- * The thick middle of a pane, as a picture cut in nine: solid inside, fading over the last 15 px, so the sky behind shows
- * strongest along the edge, in whatever colour it has there. Text starts at 16 px, on the solid part.
- */
-const pane = (rgb: string, a: number): string => {
-  const stops = [[0, 1], [0.35, 0.8], [0.7, 0.28], [1, 0]].map(([o, k]) => `<stop offset='${o}' stop-color='rgb(${rgb})' stop-opacity='${(a * k!).toFixed(3)}'/>`).join('');
-  // corners turn on 30 px: solid to 15, clear at 30
-  const ring = `<stop offset='.5' stop-color='rgb(${rgb})' stop-opacity='${a}'/>` + [[0.675, 0.8], [0.85, 0.28], [1, 0]].map(([o, k]) => `<stop offset='${o}' stop-color='rgb(${rgb})' stop-opacity='${(a * k!).toFixed(3)}'/>`).join('');
-  const line = (id: string, at: string) => `<linearGradient id='${id}' ${at}>${stops}</linearGradient>`;
-  const corner = (id: string, x: number, y: number) => `<radialGradient id='${id}' gradientUnits='userSpaceOnUse' cx='${x}' cy='${y}' r='30'>${ring}</radialGradient>`;
-  const box = (x: number, y: number, w: number, h: number, fill: string) => `<path d='M${x} ${y}h${w}v${h}h-${w}z' fill='${fill}'/>`;
-  const solid = `rgb(${rgb})' fill-opacity='${a}`;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90' shape-rendering='crispEdges'><defs>`
-    + line('t', "x1='0' y1='1' x2='0' y2='0'") + line('b', "x1='0' y1='0' x2='0' y2='1'") + line('l', "x1='1' y1='0' x2='0' y2='0'") + line('r', "x1='0' y1='0' x2='1' y2='0'")
-    + corner('p', 30, 30) + corner('q', 60, 30) + corner('s', 60, 60) + corner('u', 30, 60) + '</defs>'
-    + box(0, 0, 30, 30, 'url(#p)') + box(60, 0, 30, 30, 'url(#q)') + box(60, 60, 30, 30, 'url(#s)') + box(0, 60, 30, 30, 'url(#u)')
-    + box(30, 0, 30, 15, 'url(#t)') + box(30, 75, 30, 15, 'url(#b)') + box(0, 30, 15, 30, 'url(#l)') + box(75, 30, 15, 30, 'url(#r)')
-    + box(30, 15, 30, 60, solid) + box(15, 30, 15, 30, solid) + box(60, 30, 15, 30, solid) + '</svg>';
-  return `--pane: url("data:image/svg+xml,${svg.replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E')}");`;
+const edge = (glint: [number, number], hair: number, thick: string, bent: number, shadow: string) =>
+  `inset 0 0 0 0.5px rgba(255, 255, 255, ${hair}), inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, ${glint[0]}), inset -1.5px -1.5px 0.5px -0.5px rgba(255, 255, 255, ${glint[1]}), inset 0 0 4px 1.5px ${thick}, `
+  + `inset 12px 12px 18px -16px color-mix(in srgb, var(--sky-1) ${bent}%, transparent), inset -12px -12px 18px -16px color-mix(in srgb, var(--sky-3) ${bent}%, transparent), ${shadow}`;
+const glassLight = (ink: string, cta: string) => {
+  const thick = rgba(ink, 0.09), near = `0 0 0 0.5px ${rgba(ink, 0.05)}, 0 1px 2px ${rgba(ink, 0.08)}`;
+  const fill = 'linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.12) 32%, rgba(255, 255, 255, 0.08) 64%, rgba(255, 255, 255, 0.28))';
+  return [
+    `--glass: ${fill};`, '--glass-line: transparent;', '--glass-well: rgba(255, 255, 255, 0.3);',
+    `--glass-rim: ${edge([1, 0.92], 0.6, thick, 100, `${near}, 0 20px 36px -18px ${rgba(ink, 0.4)}`)};`,
+    `--pebble: ${fill};`, `--pebble-edge: ${edge([1, 0.92], 0.6, thick, 100, `${near}, 0 8px 14px -8px ${rgba(ink, 0.4)}`)};`,
+    `--cta-face: linear-gradient(165deg, ${mix(cta, '#FFFFFF', 0.2)}, ${cta} 38%, ${cta} 70%, ${mix(cta, '#FFFFFF', 0.16)}) ${cta};`,
+    `--cta-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28), inset 1.5px 1.5px 0.5px -0.5px rgba(255, 255, 255, 0.85), inset -1.5px -1.5px 0.5px -0.5px rgba(255, 255, 255, 0.6), 0 10px 18px -10px ${rgba(cta, 0.7)};`,
+    `--groove: ${rgba(ink, 0.07)};`, `--groove-edge: inset 0 1px 2px ${rgba(ink, 0.22)}, inset 0 -0.5px 0 rgba(255, 255, 255, 0.8);`,
+    `--thumb: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.5) 45%, rgba(255, 255, 255, 0.7));`, `--thumb-edge: ${edge([1, 1], 0.7, rgba(ink, 0.07), 55, `${near}, 0 5px 10px -5px ${rgba(ink, 0.4)}`)};`,
+    `--vessel: ${edge([1, 0.92], 0.6, thick, 0, '0 0 0 0 transparent')};`,
+    `--bar-edge: ${edge([1, 0.92], 0.6, thick, 100, `${near}, 0 18px 30px -14px ${rgba(ink, 0.45)}`)};`,
+    `--sheet-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), inset 1.5px 1.5px 0.5px -0.5px #FFFFFF, 0 30px 70px -20px ${rgba(ink, 0.5)};`,
+    `--lens-edge: ${edge([1, 1], 0.7, rgba(ink, 0.1), 60, `0 4px 9px -5px ${rgba(ink, 0.45)}`)};`,
+    '--day: 1;', '--night: 0;',
+  ];
 };
-const glassLight = (ink: string, cta: string) => [
-  '--glass: linear-gradient(155deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.42));', pane('255,255,255', 0.6), '--glass-line: transparent;', '--glass-well: rgba(255, 255, 255, 0.5);',
-  `--glass-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.8), inset 0 2px 1px #FFFFFF, inset 0 -5px 8px -5px rgba(255, 255, 255, 0.9), 0 2px 5px ${rgba(ink, 0.05)}, 0 24px 44px -18px ${rgba(ink, 0.34)};`,
-  `--pebble: linear-gradient(180deg, ${rgba(ink, 0.15)}, ${rgba(ink, 0.03)} 48%, rgba(255, 255, 255, 0.6)), rgba(255, 255, 255, 0.55);`,
-  `--pebble-edge: inset 0 2px 3px ${rgba(ink, 0.2)}, inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 -2px 1px #FFFFFF, inset 0 -9px 10px -5px rgba(255, 255, 255, 0.95), 0 9px 16px -7px ${rgba(ink, 0.36)};`,
-  `--cta-face: radial-gradient(130% 120% at 50% 38%, ${cta} 52%, ${mix(cta, '#FFFFFF', 0.24)}) ${cta};`,
-  `--cta-edge: inset 0 1.5px 1px rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 7px 9px -5px rgba(255, 255, 255, 0.3), inset 0 -9px 12px -6px rgba(255, 255, 255, 0.42), 0 9px 16px -9px ${rgba(cta, 0.7)};`,
-  `--groove: ${rgba(ink, 0.09)};`, `--groove-edge: inset 0 1.5px 3px ${rgba(ink, 0.2)}, inset 0 -1px 0 rgba(255, 255, 255, 0.75);`,
-  '--thumb: #FFFFFF;', `--thumb-edge: inset 0 -5px 7px -4px ${rgba(ink, 0.14)}, 0 1px 2px ${rgba(ink, 0.16)}, 0 6px 12px -4px ${rgba(ink, 0.3)};`,
-  `--vessel: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 2px 1px rgba(255, 255, 255, 0.95), inset 7px 0 9px -6px rgba(255, 255, 255, 0.8), inset -7px 0 9px -6px rgba(255, 255, 255, 0.55), inset 0 -10px 14px -8px rgba(255, 255, 255, 0.6);`,
-  `--bar-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 2px 1px #FFFFFF, inset 0 -8px 11px -6px rgba(255, 255, 255, 0.95), inset 0 9px 12px -9px ${rgba(ink, 0.22)}, 0 18px 34px -12px ${rgba(ink, 0.4)};`,
-  `--sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.8), inset 0 2px 1px #FFFFFF, 0 30px 70px -20px ${rgba(ink, 0.5)};`,
-  `--lens-edge: inset 0 2px 3px ${rgba(ink, 0.22)}, inset 0 -2px 1px rgba(255, 255, 255, 0.95), inset 0 -8px 9px -6px rgba(255, 255, 255, 0.85), 0 6px 12px -6px ${rgba(ink, 0.35)};`,
-  '--day: 1;', '--night: 0;',
-];
-const glassDark = () => [
-  '--glass: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.05));', pane('13,14,30', 0.4), '--glass-line: transparent;', '--glass-well: rgba(255, 255, 255, 0.1);',
-  `--glass-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.24), inset 0 1.5px 1px rgba(255, 255, 255, 0.5), inset 0 -6px 9px -5px rgba(255, 255, 255, 0.24), 0 26px 46px -18px rgba(0, 0, 0, 0.75);`,
-  '--pebble: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.15)), rgba(16, 17, 32, 0.6);',
-  '--pebble-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.24), inset 0 1.5px 1px rgba(255, 255, 255, 0.3), inset 0 -8px 10px -5px rgba(255, 255, 255, 0.24), 0 10px 18px -8px rgba(0, 0, 0, 0.75);',
-  '--cta-face: radial-gradient(130% 120% at 50% 38%, #FFFFFF 52%, #DAD9EA) #FFFFFF;',
-  '--cta-edge: inset 0 2px 1px #FFFFFF, inset 0 -9px 12px -6px rgba(20, 18, 42, 0.32), 0 9px 16px -9px rgba(0, 0, 0, 0.85);',
-  '--groove: rgba(0, 0, 0, 0.34);', '--groove-edge: inset 0 1.5px 3px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.14);',
-  '--thumb: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.3));', '--thumb-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 1.5px 1px rgba(255, 255, 255, 0.35), 0 6px 12px -4px rgba(0, 0, 0, 0.6);',
-  '--vessel: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 2px 1px rgba(255, 255, 255, 0.45), inset 7px 0 9px -6px rgba(255, 255, 255, 0.35), inset -7px 0 9px -6px rgba(255, 255, 255, 0.22), inset 0 -10px 14px -8px rgba(255, 255, 255, 0.3);',
-  '--sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.35), 0 30px 70px -20px rgba(0, 0, 0, 0.9);',
-  '--lens-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1.5px 1px rgba(255, 255, 255, 0.4), inset 0 -8px 9px -6px rgba(255, 255, 255, 0.22), 0 6px 12px -5px rgba(0, 0, 0, 0.6);',
-  '--day: 0;', '--night: 1;',
-];
+const glassDark = () => {
+  const thick = 'rgba(0, 0, 0, 0.25)';
+  const fill = `linear-gradient(135deg, rgba(255, 255, 255, ${GLASS_TINT.dark}), rgba(255, 255, 255, 0.04) 32%, rgba(255, 255, 255, 0.02) 64%, rgba(255, 255, 255, 0.1)), linear-gradient(rgba(13, 14, 30, ${GLASS_TINT.veil}), rgba(13, 14, 30, ${GLASS_TINT.veil}))`;
+  return [
+    `--glass: ${fill};`, '--glass-line: transparent;', '--glass-well: rgba(255, 255, 255, 0.08);',
+    `--glass-rim: ${edge([0.75, 0.5], 0.2, thick, 70, '0 20px 36px -18px rgba(0, 0, 0, 0.8)')};`,
+    `--pebble: ${fill};`, `--pebble-edge: ${edge([0.75, 0.5], 0.2, thick, 70, '0 8px 14px -8px rgba(0, 0, 0, 0.8)')};`,
+    '--cta-face: linear-gradient(165deg, #FFFFFF 60%, #E4E3F0) #FFFFFF;', '--cta-edge: inset -1.5px -1.5px 0.5px -0.5px rgba(20, 18, 42, 0.22), 0 9px 16px -9px rgba(0, 0, 0, 0.85);',
+    `--groove: rgba(0, 0, 0, ${GLASS_TINT.groove});`, '--groove-edge: inset 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 -0.5px 0 rgba(255, 255, 255, 0.2);',
+    `--thumb: linear-gradient(135deg, rgba(255, 255, 255, ${GLASS_TINT.thumb}), rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.18));`, `--thumb-edge: ${edge([0.8, 0.5], 0.22, 'rgba(0, 0, 0, 0.16)', 40, '0 5px 10px -5px rgba(0, 0, 0, 0.7)')};`,
+    `--vessel: ${edge([0.75, 0.5], 0.2, thick, 0, '0 0 0 0 transparent')};`,
+    '--sheet-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 1.25px 1.25px 0.5px -0.5px rgba(255, 255, 255, 0.55), 0 30px 70px -20px rgba(0, 0, 0, 0.9);',
+    `--lens-edge: ${edge([0.7, 0.45], 0.18, 'rgba(0, 0, 0, 0.16)', 40, '0 4px 9px -5px rgba(0, 0, 0, 0.7)')};`,
+    '--day: 0;', '--night: 1;',
+  ];
+};
 
 /** The full colour scheme of a look: the app's own scheme with the look's ink, accent and surfaces in it. */
 export function lookScheme(look: Look, mode: 'light' | 'dim' | 'oled'): ColorScheme {
