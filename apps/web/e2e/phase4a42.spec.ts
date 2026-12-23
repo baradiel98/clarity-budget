@@ -11,7 +11,7 @@ async function sample(page: Page) {
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: 'Savings' | 'Cash', balance: string) {
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const d = page.getByRole('dialog');
   await d.getByLabel('Name').fill(name);
@@ -55,7 +55,7 @@ test('archiving an account with a scheduled bill: review, cancel, then keep — 
   // the lowest day (Dec 1) and every later day drop by $800: 2,421.42 − 800 = 1,621.42
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,621.42');
 
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Archive Old wallet' }).click();
   const d = page.getByRole('dialog');
   await expect(d.getByTestId('archive-review')).toContainText('Gym: bill paid from Old wallet');
@@ -65,7 +65,7 @@ test('archiving an account with a scheduled bill: review, cancel, then keep — 
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,621.42');
 
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Archive Old wallet' }).click();
   await page.getByRole('dialog').getByTestId('archive-confirm').click(); // every item left on "Keep"
   await expect(page.getByRole('button', { name: 'Restore Old wallet' })).toBeVisible();
@@ -82,7 +82,7 @@ test('archiving with "Move to Everyday Checking": the bill moves, nothing else c
   await sample(page);
   await addAccount(page, 'Old wallet', 'Cash', '0');
   await addBill(page, 'Gym', 'Old wallet', '800', '2026-12-01');
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Archive Old wallet' }).click();
   const d = page.getByRole('dialog');
   await d.getByLabel('Gym: bill paid from Old wallet').selectOption({ label: 'Move to Everyday Checking' });

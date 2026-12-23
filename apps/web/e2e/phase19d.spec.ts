@@ -20,7 +20,7 @@ const go = (page: Page, path: string) => page.evaluate((p) => { history.pushStat
 const css = (page: Page, sel: string, prop: string) => page.locator(sel).first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
 const box = async (page: Page, sel: string) => (await page.locator(sel).first().boundingBox())!;
 async function choose(page: Page, label: 'Liquid' | 'Classic') {
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: label }).click();
   await expect(page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
   await go(page, '/');

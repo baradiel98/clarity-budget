@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { openPlanning } from './helpers';
+import { openPlanning, SETTINGS } from './helpers';
 import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import type { TableName } from '@clarity/shared';
@@ -57,7 +57,7 @@ test.describe('L1: Home recent transactions in the account currency', () => {
   }
 });
 
-const PAGES = ['/', '/transactions', '/planning', '/budget', '/reports', '/insights', '/ask', '/capture', '/what-if', '/import', '/settings', '/privacy'];
+const PAGES = ['/', '/transactions', '/planning', '/budget', '/reports', '/insights', '/ask', '/capture', '/what-if', '/import', ...SETTINGS, '/privacy'];
 
 /** Undersized targets on the page that meet neither the spacing nor the inline exception (by effective hit area). */
 const failingTargets = (page: Page) => page.evaluate(() => {

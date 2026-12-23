@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, PASS, toDashboard } from './helpers';
+import { fresh, onboard, PASS, toDashboard, section } from './helpers';
 
 const SECRET = 'preview-password-123';
 
@@ -104,6 +104,7 @@ test.describe('account sign-in preview (not connected)', () => {
     await expect(page.getByTestId('safe-to-spend')).toBeVisible();
     // also reachable from Settings while unlocked
     await page.getByRole('link', { name: /Settings/ }).first().click();
+    await section(page, 'Privacy & data');
     await page.getByRole('button', { name: 'Open preview' }).click();
     await expect(page.getByRole('heading', { name: 'Welcome to Clarity' })).toBeVisible();
   });

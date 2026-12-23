@@ -24,7 +24,7 @@ async function sample(page: Page, scheme: 'light' | 'dark' = 'light') {
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 const css = (page: Page, sel: string, prop: string) => page.locator(sel).first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop);
 async function choose(page: Page, label: 'Liquid' | 'Clear' | 'Classic') {
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   const group = page.getByRole('group', { name: 'Bar style' });
   await expect(group.getByRole('button')).toHaveText(['Clear', 'Liquid', 'Classic']);
   await group.getByRole('button', { name: label }).click();

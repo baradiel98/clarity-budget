@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { PASS, TODAY } from './helpers';
+import { PASS, TODAY, section } from './helpers';
 
 /**
  * Phase 9M (audit M1): a tab's own Settings › Restore must never leave it stuck on "Locking Clarity…".
@@ -88,6 +88,7 @@ async function backupOf(browser: Browser, pass: string, balance: string) {
 }
 const settings = async (p: Page) => {
   await p.getByRole('link', { name: 'Settings' }).click();
+  await section(p, 'Preferences');
   await expect(p.getByLabel('Minimum cash reserve')).toBeVisible();
 };
 async function openRestore(p: Page, file: { name: string; mimeType: string; buffer: Buffer }, pass: string) {

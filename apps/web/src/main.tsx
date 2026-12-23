@@ -12,6 +12,8 @@ import './styles/refresh.css'; // Phase 21: the references refresh, after boardu
 import './styles/timeline.css'; // Phase 23: direction A, after refresh.css
 import './styles/soft.css'; // Phase 24: soft cards and the blue top on Home, after timeline.css
 import './styles/daybreak.css'; // Phase 27: the sky, glass, sun and liquid tiles, after soft.css
+import './styles/glass.css';
+import './styles/settings.css'; // Phase 36: thick panes and pebble buttons (values in looks.ts), last
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
 import { watchUnload } from './lib/unsaved';

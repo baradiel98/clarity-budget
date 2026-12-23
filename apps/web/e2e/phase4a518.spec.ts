@@ -17,7 +17,7 @@ async function sample(page: Page) {
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
 }
 async function addAccount(page: Page, name: string, type: 'Credit card' | 'Checking', amount: string) {
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
   await a.getByLabel('Name').fill(name);

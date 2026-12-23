@@ -211,11 +211,12 @@ test.describe('5. Settings sections on phones', () => {
       const nav = page.getByRole('navigation', { name: 'Settings sections' });
       const r = await nav.evaluate((n) => ({ sw: n.scrollWidth, cw: n.clientWidth, items: [...n.querySelectorAll('a')].map((a) => { const b = a.getBoundingClientRect(); return { t: a.textContent, l: b.left, r: b.right, h: b.height, clipped: a.scrollWidth > a.clientWidth + 1 }; }) }));
       expect(r.sw).toBeLessThanOrEqual(r.cw);
-      expect(r.items.map((i) => i.t)).toEqual(['Accounts', 'Household', 'Categories', 'Preferences', 'Security', 'Backup & export', 'Import history', 'Privacy & data']); // Phase 19b: Household after Accounts
+      expect(await nav.locator('.lbl').allTextContents()).toEqual(['Accounts', 'Household', 'Categories', 'Preferences', 'Security', 'Backup & export', 'Import history', 'Privacy & data']); // Phase 19b: Household after Accounts
       for (const i of r.items) { expect(i.l, i.t!).toBeGreaterThanOrEqual(0); expect(i.r, i.t!).toBeLessThanOrEqual(w); expect(i.h).toBeGreaterThanOrEqual(40); expect(i.clipped, i.t!).toBe(false); }
       await noSideScroll(page);
       await nav.getByRole('link', { name: 'Privacy & data' }).click();
       await expect(page.locator('#data')).toBeInViewport();
+      await expect(page.locator('#backup')).toBeHidden(); // Phase 37: one section at a time
     });
   }
 });

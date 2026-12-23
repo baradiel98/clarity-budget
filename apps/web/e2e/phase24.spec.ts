@@ -26,7 +26,7 @@ test('Classic’s header is solid in the sky’s colour with readable text on ev
     expect(await page.locator('.appbar').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(DAY[scheme].bg);
     for (const sel of ['.appbar-title', '.appbar .ibtn']) expect(await page.locator(sel).first().evaluate((e) => getComputedStyle(e).color)).toBe(DAY[scheme].text);
     expect(skyContrast(DAY[scheme].text, scheme)).toBeGreaterThanOrEqual(4.5);
-    for (const path of ['/transactions', '/budget', '/planning', '/reports', '/settings']) {
+    for (const path of ['/transactions', '/budget', '/planning', '/reports', '/settings', '/settings#accounts']) {
       await go(page, path);
       await expect(page.locator('.home11')).toHaveCount(0);
       expect(await top(page), path).toBe('none');

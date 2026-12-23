@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, PASS, TODAY, toDashboard } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, section } from './helpers';
 
 /**
  * Phase 9G: every web lock path (Lock button, idle check, tab visibility change) waits for a save or key operation in
@@ -49,6 +49,7 @@ async function unlockedVault(page: Page) {
 }
 async function toSettings(page: Page) {
   await page.getByRole('link', { name: 'Settings' }).click();
+  await section(page, 'Preferences');
   await expect(page.getByLabel('Minimum cash reserve')).toBeVisible();
 }
 /** Starts a save (the reserve field saves on blur) and holds its encryption open. */

@@ -6,7 +6,7 @@ import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import type { TableName } from '@clarity/shared';
 import { buildMixedCurrencyWorkspace, MIXED_NOW, MIXED_PASSPHRASE } from '../../../packages/data/test/fixtures/mixed-currency';
-import { fresh, PASS, openDetails } from './helpers';
+import { fresh, PASS, openDetails, SETTINGS } from './helpers';
 
 /**
  * Phase 10B in Chromium (production build): Home's hierarchy and the navigation structure. Presentation only: every
@@ -327,7 +327,7 @@ test.describe('navigation', () => {
       await sample(page, 1440, scheme);
       for (const w of [375, 390, 430, 768, 1024, 1440]) {
         await page.setViewportSize({ width: w, height: 900 });
-        for (const path of ['/', '/transactions', '/budget', '/planning', '/reports', '/insights', '/ask', '/capture', '/import', '/settings']) {
+        for (const path of ['/', '/transactions', '/budget', '/planning', '/reports', '/insights', '/ask', '/capture', '/import', ...SETTINGS]) {
           await go(page, path);
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
           expect(await noSideways(page), `${scheme} ${w}px ${path}`).toBeLessThanOrEqual(0);

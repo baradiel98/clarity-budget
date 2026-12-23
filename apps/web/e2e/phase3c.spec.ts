@@ -39,7 +39,7 @@ test.describe('1. destructive button contrast', () => {
   for (const scheme of ['dark', 'light'] as const) {
     test(`${scheme}: "Delete all data" meets 4.5:1`, async ({ page }) => {
       await emptyWorkspace(page, scheme);
-      await go(page, '/settings');
+      await go(page, '/settings#data');
       const btn = page.locator('#data .btn-danger');
       await expect(btn).toBeEnabled();
       expect(await contrastOf(page, '#data .btn-danger')).toBeGreaterThanOrEqual(4.5);
@@ -134,7 +134,7 @@ test('4. form errors and hints are linked to their fields', async ({ page }) => 
   await page.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // a hint is the field's description when there is no error
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   await expect(page.getByLabel('Minimum cash reserve')).toHaveAccessibleDescription("Safe to Spend keeps this much aside. It's never counted as spendable.");
   await expect(page.getByLabel('Minimum cash reserve')).not.toHaveAttribute('aria-invalid', 'true');
 });
@@ -227,11 +227,14 @@ test('10. Capture box shows the same focus ring as other fields', async ({ page 
   expect(s.border).toBe(await page.evaluate((a) => { const d = document.createElement('div'); d.style.color = a; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; }, accent));
 });
 
-test('11. Settings preferences: reserve and default-account fields line up', async ({ page }) => {
+test('11. Settings preferences: reserve and default-account fields line up, one under the other (Phase 37)', async ({ page }) => {
   await sample(page, 1280);
-  await go(page, '/settings');
-  const top = (label: string) => page.getByLabel(label).evaluate((e) => e.getBoundingClientRect().top);
-  await expect.poll(async () => Math.abs((await top('Minimum cash reserve')) - (await top('Default account for new transactions')))).toBeLessThanOrEqual(1);
+  await go(page, '/settings#preferences');
+  const box = async (label: string) => (await page.getByLabel(label).evaluate((e) => { const r = (e.closest('.amount-input') ?? e).getBoundingClientRect(); return { x: r.x, right: r.right, y: r.y, b: r.bottom }; }));
+  const [reserve, account] = [await box('Minimum cash reserve'), await box('Default account for new transactions')];
+  expect(Math.abs(reserve.x - account.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(reserve.right - account.right)).toBeLessThanOrEqual(1);
+  expect(account.y).toBeGreaterThan(reserve.b);
 });
 
 test('12. keyboard hints are decorative: button names stay clean', async ({ page }) => {

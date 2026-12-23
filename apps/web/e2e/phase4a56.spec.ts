@@ -84,7 +84,7 @@ test('Update balance asks for the posted balance, lists pending items, and doesn
   await d.getByLabel(/Pending/).check();
   await d.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Everyday Checking' }).click();
   const u = page.getByRole('dialog');
   await expect(u.getByTestId('update-balance-hint')).toContainText("Clarity's posted balance is $2,871.23.");
@@ -100,7 +100,7 @@ test('Update balance asks for the posted balance, lists pending items, and doesn
 
 test('a transaction dated on the day a balance was entered can be marked "Already included"', async ({ page }) => {
   await sample(page);
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
   await expect(a.getByText(HINT)).toBeVisible();

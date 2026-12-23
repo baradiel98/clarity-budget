@@ -20,7 +20,7 @@ const go = (page: Page, path: string) => page.evaluate((p) => { history.pushStat
 
 test('a card payment pending at both banks is counted once; "Why this number?" names it; posting either side changes nothing', async ({ page }) => {
   await sample(page);
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
   await a.getByLabel('Name').fill('Store card');

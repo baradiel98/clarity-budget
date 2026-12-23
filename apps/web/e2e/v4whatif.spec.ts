@@ -213,7 +213,7 @@ test('a real workspace: after adding, editing, removing and resetting what-if ch
   await page.getByTestId('whatif-close').click();
   expect(await dump()).toEqual(before);
   // the backup is made from exactly the stored records
-  await go(page, '/settings');
+  await go(page, '/settings#backup');
   const dl = page.waitForEvent('download');
   await page.getByTestId('backup-btn').click();
   const file = JSON.parse(await (await (await dl).createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8')));

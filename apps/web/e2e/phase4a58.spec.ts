@@ -16,7 +16,7 @@ async function sample(page: Page) {
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: string, amount: string, cardMode?: 'Owed' | 'In credit') {
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
   await a.getByLabel('Name').fill(name);
@@ -50,7 +50,7 @@ test('D1: an overdrawn account keeps its minus sign; invalid input gets a messag
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,371.42'); // 2,421.42 − 50 (not + 50)
   await expect(page.getByTestId('warnings')).toContainText('Overdrawn is overdrawn: −$50.00 today');
   // update it to a different negative figure
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Overdrawn' }).click();
   a = page.getByRole('dialog');
   await expect(a.getByLabel('Posted balance per bank')).toHaveValue('-50.00');
@@ -85,7 +85,7 @@ test('D4: a card in credit is shown and reconciled as a credit, never as money o
   await expect(page.getByText('In credit $50.00')).toBeVisible();
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42'); // a credit isn't spendable and nothing is owed
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Store card' }).click();
   const u = page.getByRole('dialog');
   await expect(u.getByTestId('update-balance-hint')).toContainText("Clarity's posted balance is $50.00 in credit.");
@@ -106,7 +106,7 @@ test('D4: a card in credit is shown and reconciled as a credit, never as money o
 test('D2/D8: a difference that matches a pending item must be resolved; marking it posted reconciles once, with no adjustment', async ({ page }) => {
   await sample(page);
   await addPendingRefund(page, '300', 'Store return');
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Everyday Checking' }).click();
   const u = page.getByRole('dialog');
   await u.getByLabel('Posted balance per bank').fill('3171.23'); // the refund has cleared at the bank
@@ -125,7 +125,7 @@ test('D2/D8: a difference that matches a pending item must be resolved; marking 
   await expect(page.getByTestId('available-cash')).toHaveText('$3,171.23');
   // the "unrelated" path keeps the item pending and records the adjustment
   await addPendingRefund(page, '40', 'Second return');
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Everyday Checking' }).click();
   await u.getByLabel('Posted balance per bank').fill('3211.23');
   await u.getByTestId('pending-unrelated').check();
@@ -173,7 +173,7 @@ test('D3/D5: "Already included" is never offered for pending items; a transfer d
 
 test('D6/D7: a backdated purchase after a confirmed balance is history, labelled, and not added again', async ({ page }) => {
   await sample(page);
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Update balance of Everyday Checking' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm balance' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0); // saved: leaving a filled-in form asks (Phase 12B)

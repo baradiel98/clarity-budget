@@ -80,7 +80,7 @@ async function restored(c: BrowserContext, n: number, opts: { noMessages?: boole
 async function stored(c: BrowserContext): Promise<{ reserve: string; dark: boolean }> {
   const p = await open(c);
   await unlock(p);
-  await go(p, '/settings');
+  await go(p, '/settings#preferences');
   const r = { reserve: await reserve(p).inputValue(), dark: (await look(p, 'Dark').getAttribute('aria-pressed')) === 'true' };
   await p.close();
   return r;
@@ -93,7 +93,7 @@ test.describe('two changes close together', () => {
       test(`the reserve, then the appearance before it is saved: both are kept (${how}, ${n} transactions)`, async ({ browser, baseURL }) => {
         const c = await browser.newContext({ baseURL, viewport: { width: how === 'touch' ? 390 : 1280, height: 850 }, hasTouch: how === 'touch', isMobile: how === 'touch' });
         const p = await restored(c, n);
-        await go(p, '/settings');
+        await go(p, '/settings#preferences');
         await reserve(p).fill('500');
         const b = look(p, 'Dark');
         await b.scrollIntoViewIfNeeded();
@@ -115,8 +115,8 @@ test.describe('two changes close together', () => {
       const other = await restored(c, n);
       const p = await open(c, { noMessages: true });
       await unlock(p);
-      await go(p, '/settings');
-      await go(other, '/settings');
+      await go(p, '/settings#preferences');
+      await go(other, '/settings#preferences');
       await reserve(other).fill('700');
       await reserve(other).blur();
       await expect.poll(async () => (await stored(c)).reserve).toBe('700.00');
@@ -140,9 +140,9 @@ test.describe('two changes close together', () => {
     const other = await restored(c, 20);
     const p = await open(c, { noMessages: true });
     await unlock(p);
-    await go(p, '/settings');
+    await go(p, '/settings#preferences');
     await reserve(p).fill('300');
-    await go(other, '/settings');
+    await go(other, '/settings#preferences');
     await reserve(other).fill('700');
     await reserve(other).blur();
     await expect.poll(async () => (await stored(c)).reserve).toBe('700.00');
@@ -172,7 +172,7 @@ test.describe('two changes close together', () => {
     await undo.hover(); // the message stays while it is pointed at
     await other.evaluate(() => window.dispatchEvent(new Event('focus')));
 await expect(other.getByText('Bakery').first()).toBeVisible();
-    await go(other, '/settings');
+    await go(other, '/settings#preferences');
     await reserve(other).fill('700');
     await reserve(other).blur();
     await expect(reserve(other)).toHaveValue('700.00');
@@ -346,32 +346,32 @@ test.describe('unsaved work', () => {
     await page.getByTestId('merchant').fill('Bakery');
     await page.getByTestId('save-tx').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await reserve(page).fill('500');
     await reserve(page).blur();
     await expect(reserve(page)).toHaveValue('500.00');
     expect(await reload(page)).toBe('reloaded');
     await unlock(page);
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await expect(reserve(page)).toHaveValue('500.00');
   });
 
   test('a reserve typed just before pressing Reload in the update message is saved first', async ({ page }) => {
     await start(page);
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await newVersion(page);
     await reserve(page).fill('500');
     const loaded = page.waitForEvent('load');
     await page.getByTestId('update-banner').getByRole('button', { name: 'Reload' }).click();
     await loaded;
     await unlock(page);
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await expect(reserve(page)).toHaveValue('500.00');
   });
 
   test('a reload while a change is still being written asks', async ({ context }) => {
     const p = await restored(context, 20);
-    await go(p, '/settings');
+    await go(p, '/settings#preferences');
     await gate(p).hold('encrypt');
     await look(p, 'Dark').click();
     await gate(p).reached();

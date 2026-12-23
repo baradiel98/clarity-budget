@@ -11,7 +11,7 @@ async function sample(page: Page) {
 }
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
 async function addAccount(page: Page, name: string, type: 'Savings' | 'Cash', balance: string) {
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const d = page.getByRole('dialog');
   await d.getByLabel('Name').fill(name);

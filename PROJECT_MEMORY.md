@@ -2349,3 +2349,22 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** A press in React Native's browser preview has `offsetX`, not `locationX`; without a place it was read as the last piece. A press without a place now changes nothing.
 - **[Licence]** scrolltide.co is a paid library whose terms forbid recreating its components with AI without a plan. Nothing in Clarity comes from it; do not imitate its components.
 - **[Open]** Not checked on a real phone or in Safari.
+
+## Phase 36 (2026-12-23): the website in liquid glass (web only, local)
+- **[Owner]** "Use the liquid glass based on that website to make my app look a lot better" (liquidglass.onemorethink.dev). A first try, a color wave on picking a color, was "not what I wanted" and was removed. **[Lesson]** "Use this for my project" meant the look of the app, not one effect.
+- **[Implementation]** Look values in `packages/design-system/src/looks.ts` (`pane()`, `glassLight`, `glassDark`), written to `tokens.css` by the web build; rules in `apps/web/src/styles/glass.css`. Panes have a thick lit edge (a nine-slice picture made in CSS), 30 px corners and a deep soft shadow; buttons are pebbles; choices are a white pebble in a groove; fields are wells. No package, no page pictures, no change to the CSP.
+- **[Limit]** The cards do not bend what is behind them, as the site's own glass does: it is the look of the material, not refraction.
+- **[Rule]** Kept: press within 80 ms, text at least 4.5:1, disabled main button not faded, dark phone bars with a faint hairline only, panes solid with a line under more contrast or reduced transparency.
+- **[Superseded]** Phase 19h (controls in the page copy the phone bars' glass): they are now a pebble in a groove, the same under every Bar style. Also Phase 10's 26 px panels with a 1 px border, and Phase 27's flat main button.
+- **[Open]** Website only; the phone app keeps its look. Not checked in Safari or on a real phone.
+
+## Phase 37 (2026-12-23): Settings redesigned (web only, local)
+- **[Owner]** "Redesign the settings area, make it better."
+- **[Implementation]** A list in three groups (Your money, This app, Your data), each row with its state ("3 accounts", "No backup yet"), and one section at a time. Below 1180 px the list and the section take turns, with a "Settings" way back; from 1180 px they are side by side. `features/Settings.tsx`, `ui/SettingsRow.tsx`, `styles/settings.css`.
+- **[Implementation]** The section is in the address (`/settings#backup`). All eight stay mounted, so half-typed text and a backup waiting to be confirmed survive a look elsewhere. Back asks before closing a dialog with changes (`mayLeaveDialog`).
+- **[Implementation]** Renaming a category is a dialog with its name and icon, not the browser's prompt. "Update balance" is a visible button on each account.
+- **[Unchanged]** What each setting does, its wording, storage and calculations.
+- **[Superseded]** Every section on one long page with a link grid on top (Phase 3a, 10G); "no icon squares in the Settings list" (Phase 10H).
+- **[Lesson]** Look at Spanish at every width: "Copia de seguridad y exportación" wrapped and ran into the next row, which no English picture showed. `phase37-settings.spec.ts` checks it at 320, 390, 768 and 1280 px.
+- **[Tests]** `SETTINGS` and `section()` in `e2e/helpers.ts`: every-screen checks cover the list and all eight sections.
+- **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.

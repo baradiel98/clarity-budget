@@ -30,7 +30,7 @@ const lensOffset = (page: Page) => page.evaluate(() => {
 const tabScale = (page: Page, name: string) => bar(page).getByRole('link', { name }).evaluate((e) => getComputedStyle(e).scale);
 
 async function pickClear(page: Page) {
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: 'Clear' }).click();
   await expect(page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: 'Clear' })).toHaveAttribute('aria-pressed', 'true');
   await go(page, '/');
@@ -51,7 +51,7 @@ async function dragToBudget(page: Page) {
 test('Clear is the default bar style (Phase 25b, owner); another choice sticks; starting over with nothing saved is Clear again', async ({ page }) => {
   await sample(page);
   expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBe('clear');
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   const group = page.getByRole('group', { name: 'Bar style' });
   await expect(group.getByRole('button')).toHaveText(['Clear', 'Liquid', 'Classic']);
   await expect(group.getByRole('button', { name: 'Clear' })).toHaveAttribute('aria-pressed', 'true');
@@ -99,7 +99,7 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
 
 test('Liquid keeps its own drag lens: 1.08, no magnified tab', async ({ page }) => {
   await sample(page);
-  await go(page, '/settings');
+  await go(page, '/settings#preferences');
   const group = page.getByRole('group', { name: 'Bar style' });
   await group.getByRole('button', { name: 'Liquid' }).click();
   await expect(group.getByRole('button', { name: 'Liquid' })).toHaveAttribute('aria-pressed', 'true');
@@ -119,7 +119,7 @@ test('with motion allowed, the lens stays right under the finger and grows eased
   await sample(page);
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
   for (const style of ['Clear', 'Liquid'] as const) {
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await page.getByRole('group', { name: 'Bar style' }).getByRole('button', { name: style }).click();
     await go(page, '/');
     await page.waitForTimeout(500); // the tabs take 380 ms to reach their widths: aim at where Budget ends up

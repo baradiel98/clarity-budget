@@ -840,16 +840,6 @@ tr.fresh > td:first-child { animation-name: fresh; }
 @media (max-width: 560px) { .facts { grid-template-columns: 1fr; gap: 10px; } }
 .metric { font-size: var(--fs-xxl); line-height: 40px; font-weight: 600; letter-spacing: -0.6px; margin: 6px 0 2px; }
 
-/* ───────── settings ───────── */
-.settings-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px; align-items: start; }
-.settings-nav { position: sticky; top: 36px; display: grid; gap: 2px; }
-/* Narrow and tablet (Visual V5: below 1180px, so the app sidebar, this list and the content aren't three columns):
-   every section visible at once (wrapped grid), no hidden horizontal scroll. */
-@media (max-width: 1179px) {
-  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .settings-nav { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
-  .settings-nav .nav-item { width: auto; height: auto; min-height: 40px; justify-content: center; text-align: center; white-space: normal; background: var(--c-surface-muted); }
-}
 .kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 13px 0; border-top: 1px solid var(--c-border); }
 .kv:first-of-type { border-top: 0; }
 @media (max-width: 560px) { .kv { grid-template-columns: 1fr; } }
@@ -1748,19 +1738,6 @@ body { font-weight: 400; font-feature-settings: normal; }
 .dchip-date { height: 44px !important; border-radius: 10px; font-size: var(--fs-sm) !important; padding: 0 10px; min-width: 0; }
 
 /* Settings: sections as an iOS grouped list with icon squares */
-.settings-nav .nav-item { display: grid; grid-template-columns: 30px minmax(0, 1fr) 16px; gap: 12px; align-items: center; }
-.settings-nav .sq { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: var(--m9); }
-.settings-nav [data-section='accounts'] .sq, .settings-nav [data-section='backup'] .sq { background: var(--m1); }
-.settings-nav [data-section='categories'] .sq { background: var(--m5); }
-.settings-nav [data-section='security'] .sq { background: var(--m3); }
-.settings-nav [data-section='imports'] .sq { background: var(--m4); }
-.settings-nav [data-section='data'] .sq { background: var(--m7); }
-.settings-nav .chev { color: var(--c-text-tertiary); }
-@media (max-width: 900px) {
-  .settings-nav { display: block !important; background: var(--c-surface); border-radius: var(--radius-card); padding: 2px 14px; box-shadow: var(--card-edge); }
-  .settings-nav .nav-item { width: 100%; height: auto; min-height: 52px; justify-content: stretch; text-align: left; background: none !important; border-radius: 0; padding: 0; font-weight: 600; color: var(--c-text); }
-  .settings-nav .nav-item + .nav-item { border-top: 1px solid var(--c-border); }
-}
 /* the tab capsule and the add button share one navigation landmark (the bar positions both) */
 .tabnav { display: none; }
 @media (max-width: 900px) {
@@ -1815,8 +1792,6 @@ body { font-weight: 400; font-feature-settings: normal; }
 .cat-icon.inflow { color: var(--c-positive) !important; }
 .cat-icon[class] { background: transparent !important; }
 .cat-icon:has(svg[data-cat]) { background: transparent !important; }
-.settings-nav .sq { display: none; }
-.settings-nav .nav-item { grid-template-columns: minmax(0, 1fr) 16px; }
 
 /* phones: no solid bar; Ask, Capture and More are glass circles at the top right */
 @media (max-width: 900px) {

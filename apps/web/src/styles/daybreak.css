@@ -108,17 +108,20 @@ html:root body .ltile .planned-text { color: var(--c-text); }
   html:root body .budget-row:not(.ltile) { grid-template-columns: minmax(0, 1fr) 84px; } html:root body .budget-row:not(.ltile) .name button { font-size: 14px; } html:root body .budget-row:not(.ltile) .col-left { white-space: normal; text-align: right; line-height: 18px; } }
 
 /* ── Preferences: the six colours ── */
-.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.looks > button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px 6px 8px; border: 1px solid var(--glass-line); border-radius: 26px; background: var(--glass-well); color: var(--c-text); font: 600 15px/20px var(--font-sans); text-align: left; cursor: pointer; }
-.looks > button[aria-pressed='true'] { border-color: transparent; box-shadow: 0 0 0 2.5px var(--c-accent); }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.looks > button { display: grid; gap: 6px; padding: 6px 6px 9px; border: 0; border-radius: 24px; background: transparent; color: var(--c-text); font: 600 14px/18px var(--font-sans); text-align: center; cursor: pointer; }
+.looks > button[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--c-accent); }
 .looks > button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; }
-.looks i { flex: none; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); transition: rotate 500ms cubic-bezier(0.3, 1.6, 0.5, 1); } .looks [aria-pressed='true'] i { rotate: 180deg; }
+/* each colour is its own sky, day on the left and night on the right, with a pane of glass across both */
+.looks i { position: relative; display: block; height: 76px; border-radius: 18px; overflow: hidden; }
+.looks i::before { content: ''; position: absolute; inset: 0; clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
+.looks i::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 11px; height: 20px; border-radius: 10px; background: rgb(255 255 255 / 0.34); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 1.5px 1px rgb(255 255 255 / 0.7), 0 6px 10px -5px rgb(0 0 0 / 0.4); }
 
 /* ── Clear's bars: lightly frosted, so the tab names stay readable over a button scrolling under them (the approved
    preview). Phase 11C: names keep 4.5:1 over anything behind them (measured on the screen, phase11c.spec.ts). Light: a
    64 % tint (was 52 %). Dark: the same 52 % tint, and only what shows through the bar is dimmed. ── */
 @media (max-width: 900px) {
-  :root[data-bars='clear']:not(#lg-clear):not(#lg-look) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) calc(64% - 12% * var(--night, 0)), transparent); --lq-border: var(--glass-line); --lq-blur: blur(12px) saturate(160%) brightness(calc(1 - 0.5 * var(--night, 0))); --lq-label: var(--c-text); --lq-halo: none; --lq-icon-halo: none; --lq-lens: color-mix(in srgb, var(--c-accent) 18%, transparent); --lq-lens-shadow: none; --lq-label-current: var(--c-text); }
+  :root[data-bars='clear']:not(#lg-clear):not(#lg-look) { --lq-fill: color-mix(in srgb, var(--c-bg-elevated) calc(64% - 12% * var(--night, 0)), transparent); --lq-border: rgb(255 255 255 / calc(0.14 * var(--night, 0))); --lq-blur: blur(12px) saturate(160%) brightness(calc(1 - 0.5 * var(--night, 0))); --lq-label: var(--c-text); --lq-halo: none; --lq-icon-halo: none; --lq-lens: color-mix(in srgb, var(--c-accent) 18%, transparent); --lq-lens-shadow: none; --lq-label-current: var(--c-text); }
 }
 
 /* ── bars: classic keeps its solid bar, in the sky's own colour ── */
@@ -139,7 +142,6 @@ html:root body .ltile .col-left .money { font-weight: 700; } html:root body .lti
 @media (max-width: 480px) { html:root body .ltile .tile-of .input.num { margin-left: -4px; } .liquid-tiles > :first-child:nth-last-child(odd) .input.num { margin-left: 0; } }
 html:root body #root .budget-row .bring .cat-icon.cc.cc { border-radius: 50% !important; }
 html:root body .sidebar { border: 1px solid var(--glass-line) !important; border-radius: 26px !important; box-shadow: var(--glass-rim) !important; }
-html:root body .main .settings-nav { background: var(--glass) !important; border-color: var(--glass-line) !important; border-radius: 26px; box-shadow: var(--glass-rim) !important; }
 html:root body .main :is(.capture-input, .keep-card) { background: var(--glass) !important; border-radius: 26px !important; }
 html:root body .main :is(.capture-input, .keep-card):not(:focus-within) { box-shadow: var(--glass-rim) !important; }
 html:root body .bars.r21 { --bar-on: linear-gradient(180deg, color-mix(in srgb, var(--c-accent) 65%, #fff), var(--c-accent)); } html:root body .bars.r21 .bar-col.on .bar.out { background: var(--bar-on); box-shadow: none; }

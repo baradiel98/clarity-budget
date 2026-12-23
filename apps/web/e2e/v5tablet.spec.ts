@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SETTINGS } from './helpers';
 
 /**
  * Visual V5 (production build, sample data, today Fri, Nov 13, 2026).
@@ -65,7 +66,7 @@ test.describe('tablet layouts', () => {
   for (const w of [768, 834, 1024]) {
     test(`${w}px: every screen fits; Home has no gap; Planning cards in two columns; Budget names whole`, async ({ page }) => {
       await sample(page, w);
-      for (const path of ['/', '/planning', '/transactions', '/budget', '/reports', '/settings', '/what-if']) { await go(page, path); await page.waitForTimeout(200); await noSideways(page, w); }
+      for (const path of ['/', '/planning', '/transactions', '/budget', '/reports', ...SETTINGS, '/what-if']) { await go(page, path); await page.waitForTimeout(200); await noSideways(page, w); }
       await go(page, '/');
       // Phase 23: one column below 1100 px, each section at the 30 px gap: Safe to Spend, Next up, Budgets, Your bank should show
       await page.waitForTimeout(200);
@@ -81,13 +82,15 @@ test.describe('tablet layouts', () => {
     });
   }
 
-  test('1024px: Settings sections above the content (not three columns); What-if "Why" links on one line; Add Transaction fits', async ({ page }) => {
+  test('1024px: Settings shows its list, then one section (not three columns); What-if "Why" links on one line; Add Transaction fits', async ({ page }) => {
     await sample(page, 1024, 900);
     await go(page, '/settings');
     const nav = await box(page, '.settings-nav');
-    const first = await box(page, '.settings-grid > :not(.settings-nav)');
-    expect(first.y).toBeGreaterThan(nav.y + nav.height - 1);
-    expect(first.width).toBeGreaterThan(650);
+    expect(nav.width).toBeGreaterThan(650); // Phase 37: the list has the width to itself, then the section does
+    await expect(page.locator('.set-detail')).toBeHidden();
+    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Preferences' }).click();
+    await expect(page.locator('.settings-nav')).toBeHidden();
+    expect((await box(page, '.set-detail')).width).toBeGreaterThan(650);
     await go(page, '/what-if');
     await page.getByTestId('whatif-add').click(); await page.getByTestId('whatif-kind-purchase').click();
     await page.getByTestId('whatif-amount').fill('100'); await page.getByTestId('whatif-save').click();
@@ -118,7 +121,7 @@ test.describe('tablet layouts', () => {
     await sample(page, 1440);
     await go(page, '/settings');
     const nav = await box(page, '.settings-nav');
-    const first = await box(page, '.settings-grid > :not(.settings-nav)');
+    const first = await box(page, '.set-detail');
     expect(first.x).toBeGreaterThan(nav.x + nav.width - 1);
     await go(page, '/planning');
     const tl = await box(page, 'section[aria-labelledby="tl"]');

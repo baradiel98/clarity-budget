@@ -127,7 +127,7 @@ export const tabLabelWorstContrast = async (page: Page): Promise<number> => Math
 export async function useBars(page: Page, name: 'Clear' | 'Liquid' | 'Classic') {
   const back = await page.evaluate(() => location.pathname);
   const go = (p: string) => page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, p);
-  await go('/settings');
+  await go('/settings#preferences');
   const b = page.getByRole('group', { name: /^(Bar style|Estilo de barras)$/ }).getByRole('button', { name: { Clear: /^(Clear|Transparente)$/, Liquid: /^(Liquid|Líquido)$/, Classic: /^(Classic|Clásico)$/ }[name] });
   await b.click();
   await expect(b).toHaveAttribute('aria-pressed', 'true');
@@ -149,8 +149,8 @@ export async function openPlanning(page: Page) {
  * #F7F6FF, second line #453F5F / #E8E7F5, accent #3F2A86 / #FFD3B5, main button #1C1930 with white / white with #14122A.
  */
 export const DAY = {
-  light: { bg: 'rgb(207, 227, 255)', surface: 'rgb(249, 252, 255)', text: 'rgb(28, 25, 48)', second: 'rgb(69, 63, 95)', accent: 'rgb(63, 42, 134)', good: 'rgb(7, 75, 47)', bad: 'rgb(134, 13, 8)', line: 'rgba(28, 25, 48, 0.1)', cta: 'rgb(28, 25, 48)', ctaText: 'rgb(255, 255, 255)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.42))' },
-  dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05))' },
+  light: { bg: 'rgb(207, 227, 255)', surface: 'rgb(249, 252, 255)', text: 'rgb(28, 25, 48)', second: 'rgb(69, 63, 95)', accent: 'rgb(63, 42, 134)', good: 'rgb(7, 75, 47)', bad: 'rgb(134, 13, 8)', line: 'rgba(28, 25, 48, 0.1)', cta: 'rgb(28, 25, 48)', ctaText: 'rgb(255, 255, 255)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.42))' },
+  dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.05))' },
 } as const;
 /** The bars' frost over the page: 64 % of the surface in light (Phase 11C), 52 % in dark (Clear), and the chosen tab's pill: 18 % of the accent. */
 export const FROST = { light: 'color(srgb 0.976471 0.988235 1 / 0.64)', dark: 'color(srgb 0.117647 0.129412 0.243137 / 0.52)' } as const;
@@ -173,4 +173,22 @@ export async function leaveAnyway(page: Page, question: RegExp, leave: () => Pro
   await leave();
   await expect.poll(() => asked).toEqual([expect.stringMatching(question)]);
   page.off('dialog', onDialog);
+}
+
+/** Phase 37: Settings is a list and one section at a time; every screen check covers the list and all eight. */
+export const SETTINGS = ['/settings', ...['accounts', 'household', 'categories', 'preferences', 'security', 'backup', 'imports', 'data'].map((s) => `/settings#${s}`)];
+/** Opens a section from the list as a person would (on a phone, back to the list first). */
+export async function section(page: Page, name: 'Accounts' | 'Household' | 'Categories' | 'Preferences' | 'Security' | 'Backup & export' | 'Import history' | 'Privacy & data') {
+  const link = page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name });
+  if (!(await link.isVisible())) await page.getByRole('main').getByRole('button', { name: 'Settings', exact: true }).click();
+  await link.click();
+  await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+}
+
+/** Phase 36: the main button is a glass pebble; the lowest contrast of its text over any opaque colour its face has. */
+export function faceContrast(face: string, text: string): number {
+  const lum = (c: string) => { const [r, g, b] = c.match(/\d+/g)!.map((v) => { const x = Number(v) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+  const all = face.match(/rgb\(\d+, \d+, \d+\)/g);
+  if (!all) throw new Error(`no opaque colours in ${face}`);
+  return Math.min(...all.map((c) => { const [a, b] = [lum(c), lum(text)]; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }));
 }

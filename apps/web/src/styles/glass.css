@@ -1,0 +1,75 @@
+/* ───────── Phase 36: the glass of liquidglass.onemorethink.dev across the app ─────────
+   Panels are thick panes, buttons are pebbles, switches run in a groove, budget tiles are vessels. Every value comes from
+   packages/design-system/src/looks.ts, so the six colours, light, Dim and OLED follow. Loaded last; `:not(#gl)` adds one id's
+   weight, to come after the layers before it. The starter page and the bars' own tints are not touched. */
+
+/* ── panes ── */
+html:root:not(#gl) body :is(.main, .to-review) :is(.card, .tile, .g11, .tcard, .statement, .tx-list-wrap, .table-wrap):not(.h12-hero, .plain, .capture-input, .keep-card, .toolbar, :has(> .liquid-tiles), :is(.card, .tile, .g11, .tcard, .statement) *) {
+  border: 0 solid transparent !important; border-radius: 30px !important; border-image: var(--pane) 30 fill / 30px !important; }
+html:root:not(#gl) body :is(.sidebar, .main .set-group) { border: 0 solid transparent !important; border-radius: 30px !important; border-image: var(--pane) 30 fill / 30px !important; }
+html:root:not(#gl) body .arc-day { border: 0 solid transparent; border-radius: 26px; border-image: var(--pane) 30 fill / 26px; }
+/* list icons are beads */
+html:root:not(#gl) body .main span.cat-icon.cc.cc { box-shadow: inset 0 1.5px 1px rgb(255 255 255 / calc(0.25 + 0.7 * var(--day, 1))), inset 0 -4px 5px -3px color-mix(in srgb, currentColor 45%, transparent), 0 4px 7px -4px color-mix(in srgb, currentColor 70%, transparent); }
+
+/* ── pebbles ── */
+html:root:not(#gl) body :is(.main, .to-review, .dialog) :is(.btn-secondary, .btn-glass, .icon-btn, .month-pick):not(.btn-link, .btn-primary, .btn-danger) {
+  background: var(--pebble) !important; border-color: transparent !important; box-shadow: var(--pebble-edge) !important; backdrop-filter: none !important; }
+html:root:not(#gl) body :is(.main, .to-review, .dialog, .sidebar) .btn-primary:not(.btn-link, .btn-danger, :disabled), html:root:not(#gl) body #root .home11 .g11.h12-hero .h12-afford, html:root:not(#gl) body .appbar-add {
+  background: var(--cta-face) !important; border-color: transparent !important; box-shadow: var(--cta-edge) !important; }
+html:root:not(#gl) body .main .btn:not(.btn-link, .btn-sm, .icon-btn) { min-height: 46px; }
+html:root:not(#gl) body .main .month-nav :is(.icon-btn, .month-pick) { border-radius: 999px !important; }
+
+html:root:not(#gl) body :is(.main, .to-review, .dialog, .sidebar) .btn-primary:disabled:not(.btn-link) { background: var(--groove) !important; color: var(--c-text-secondary) !important; border-color: transparent !important; box-shadow: var(--groove-edge) !important; opacity: 1; }
+html:root:not(#gl) body .dialog .dlg-close { border-radius: 50% !important; }
+/* suggestions to press: small pebbles */
+html:root:not(#gl) body :is(.main, .dialog) :is(.chip, .ask-chip):not(:hover) { background: var(--pebble); color: var(--c-text); }
+html:root:not(#gl) body :is(.main, .dialog) :is(.chip, .ask-chip) { border-color: transparent; border-radius: 18px; padding: 8px 14px; box-shadow: var(--pebble-edge); }
+/* the Add sheet: its categories are beads, its choices small pebbles */
+html:root:not(#gl) body .dialog .qa-ic { width: 52px; height: 52px; box-shadow: inset 0 2px 1px rgb(255 255 255 / calc(0.3 + 0.6 * var(--day, 1))), inset 0 -5px 7px -4px color-mix(in srgb, var(--cc, var(--c-text-tertiary)) 55%, transparent), 0 6px 9px -5px color-mix(in srgb, var(--cc, var(--c-text-tertiary)) 65%, transparent); }
+html:root:not(#gl) body .dialog .qa-pill:not(.on) { background: var(--pebble); border-color: transparent; box-shadow: var(--pebble-edge); }
+html:root:not(#gl) body :is(.dialog, .sidebar) .btn-primary:not(.btn-link) { border-radius: 22px !important; }
+/* the longer Spanish name leaves room for its plus sign */
+html:root:not(#gl) body .sidebar .sidebar-add { padding-inline: 10px; gap: 6px; } html:root:not(#gl) body .sidebar .sidebar-add svg { flex: none; }
+/* a press sinks it, letting go springs back; what a press does is unchanged */
+html:root:not(#gl) body :is(.main, .to-review, .dialog, .sidebar, .appbar) :is(.btn:not(.btn-link), .icon-btn, .appbar-add, .h12-afford) { transition: transform 380ms cubic-bezier(0.3, 1.7, 0.5, 1), opacity 160ms ease; }
+html:root:not(#gl) body :is(.main, .to-review, .dialog, .sidebar, .appbar) :is(.btn:not(.btn-link), .icon-btn, .appbar-add, .h12-afford):active:not(:disabled) { transform: scale(0.96); transition-duration: 80ms; }
+
+/* ── a white pebble in a groove ── */
+html:root:not(#gl):not(#gl-seg) body :is(.main, .dialog) .segmented { background: var(--groove) !important; border: 0 !important; border-radius: 999px !important; box-shadow: var(--groove-edge) !important; backdrop-filter: none !important; padding: 4px; }
+html:root:not(#gl):not(#gl-seg) body :is(.main, .dialog) .segmented :is(button, .seg-thumb) { border-radius: 999px !important; }
+html:root:not(#gl):not(#gl-seg) body :is(.main, .dialog) .segmented :is(.seg-thumb, button[aria-pressed='true']:not(.has-thumb *)) { background: var(--thumb) !important; box-shadow: var(--thumb-edge) !important; }
+
+/* ── wells to write in ── */
+html:root:not(#gl) body .main :is(.input, .select, .textarea):not(:focus, [aria-invalid='true'], .ltile *) { background-color: var(--groove); border-color: transparent; box-shadow: var(--groove-edge); }
+html:root:not(#gl) body .main :is(.input, .select):not(.ltile *) { border-radius: 16px; }
+
+/* ── bars that fill: a groove with a bead of liquid in it ── */
+html:root:not(#gl) body .main :is(.meter, .pl-track, .wkc-track, .progress, .hbar .track) { background: var(--groove); box-shadow: var(--groove-edge); }
+html:root:not(#gl) body .main :is(.meter > span, .pl-track > i, .wkc-track > i, .progress > span, .hbar .track > .fill) { box-shadow: inset 0 1.5px 1px rgb(255 255 255 / 0.4), inset 0 -2px 2px -1px rgb(0 0 0 / 0.2); }
+html:root:not(#gl) body .main .hbar .track { height: 8px; border-radius: 4px; } html:root:not(#gl) body .main .hbar .track > .fill { border-radius: 4px; }
+
+/* ── sheets and the sidebar's current page ── */
+html:root:not(#gl) body .dialog { border: 0 !important; border-radius: 30px !important; box-shadow: var(--sheet-edge) !important; }
+@media (max-width: 760px) { html:root:not(#gl) body .dialog { border-radius: 30px 30px 0 0 !important; } }
+html:root:not(#gl) body .sidebar .nav-item[aria-current='page'] { border-radius: 999px !important; box-shadow: var(--lens-edge); } html:root:not(#gl) body .sidebar .nav-item::before { display: none; }
+
+/* ── budget tiles: the edge of the vessel lies over its liquid ── */
+html:root:not(#gl) body .budget-row.ltile { border: 0 solid transparent; border-image: var(--pane) 30 fill / 30px; border-radius: 30px !important; }
+html:root:not(#gl) body .budget-row.ltile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--vessel); pointer-events: none; }
+
+/* ── the phone's bars: by day, thicker edges and a lens that stands up. In dark they stay as they were: no glossy line
+   (owner, Phase 19f), and light along the bottom edge would take the names under 4.5:1. ── */
+@media (max-width: 900px) {
+  html:root[data-theme='light']:not(#gl):not(#gl-bar):not([data-bars='classic']) body :is(.tabnav .tabbar, .appbar .lg-surface) { box-shadow: var(--bar-edge) !important; border-color: transparent !important; }
+  html:root[data-theme='light']:not(#gl):not(#gl-bar):not([data-bars='classic']) body .tabnav .tab-lens { box-shadow: var(--lens-edge) !important; }
+}
+@media (max-width: 900px) and (prefers-color-scheme: light) {
+  html:root:not([data-theme='dark']):not(#gl):not(#gl-bar):not([data-bars='classic']) body :is(.tabnav .tabbar, .appbar .lg-surface) { box-shadow: var(--bar-edge) !important; border-color: transparent !important; }
+  html:root:not([data-theme='dark']):not(#gl):not(#gl-bar):not([data-bars='classic']) body .tabnav .tab-lens { box-shadow: var(--lens-edge) !important; }
+}
+
+/* ── the person's own settings: solid, with a line ── */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root:root { --pane: none !important; --bar-edge: inset 0 0 0 1px var(--c-border-strong) !important; --lens-edge: inset 0 0 0 1px var(--c-border-strong) !important; --glass-rim: inset 0 0 0 1px var(--c-border-strong) !important; --pebble: var(--c-surface) !important; --pebble-edge: inset 0 0 0 1px var(--c-border-strong) !important; --cta-face: var(--cta) !important; --cta-edge: none !important;
+    --groove: var(--c-surface-muted) !important; --groove-edge: inset 0 0 0 1px var(--c-border-strong) !important; --thumb: var(--c-surface) !important; --thumb-edge: inset 0 0 0 1px var(--c-border-strong) !important; --vessel: inset 0 0 0 1px var(--c-border-strong) !important; --sheet-edge: inset 0 0 0 1px var(--c-border-strong) !important; }
+}

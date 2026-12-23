@@ -70,19 +70,19 @@ test('2. restore: a wrong passphrase, a damaged file or storage that fails half 
   test.setTimeout(90_000);
   await start(page);
   await addExpense(page, '45.10', 'Before the backup');
-  await go(page, '/settings');
+  await go(page, '/settings#backup');
   const dl = page.waitForEvent('download');
   await page.getByTestId('backup-btn').click();
   const good = readFileSync(await (await dl).path());
   await page.getByTestId('backup-check').getByRole('button', { name: 'I have the file' }).click();
-  await expect(page.getByText(/Last backup /)).toBeVisible();
+  await expect(page.locator('#backup').getByText(/Last backup /)).toBeVisible();
   await go(page, '/');
   await addExpense(page, '10.00', 'After the backup');
   await expect(sts(page)).toHaveText('$1,144.90');
 
   const dlg = page.getByRole('dialog', { name: 'Restore a backup' });
   const open = async (buffer: Buffer) => {
-    await go(page, '/settings');
+    await go(page, '/settings#backup');
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     const chooser = page.waitForEvent('filechooser');
     await dlg.getByRole('button', { name: 'Choose backup file' }).click();

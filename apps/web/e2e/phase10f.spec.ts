@@ -53,9 +53,9 @@ test('Home: section titles sit above their groups; the bank list and Next up are
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('shape and colour (Phase 27): sections in 26 px glass panels with a lit rim, Safe to Spend on the sky; the main action is dark ink', async ({ page }) => {
+test('shape and colour (Phase 27): sections in 30 px panes of glass with a lit edge (Phase 36), Safe to Spend on the sky; the main action is dark ink', async ({ page }) => {
   await sample(page);
-  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('14px');
+  expect(await css(page, '.sidebar-add', 'border-radius')).toBe('22px');
   expect(await css(page, '.sidebar-add', 'background-color')).toBe(DAY.light.cta);
   expect(await css(page, '.sidebar-add', 'color')).toBe(DAY.light.ctaText); // white on #1C1930: 17:1
   expect(await css(page, '[data-testid="sts-group"]', 'border-radius')).toBe('0px');
@@ -63,8 +63,9 @@ test('shape and colour (Phase 27): sections in 26 px glass panels with a lit rim
   expect(await css(page, '[data-testid="sts-group"]', 'box-shadow')).toBe('none');
   expect(await css(page, '[data-testid="sts-group"]', 'background-image')).toBe('none');
   for (const sel of ['.h11-accounts .g11', '[data-testid="home-budget"] .g11', '.upcoming-card .g11']) {
-    expect([await css(page, sel, 'background-image'), await css(page, sel, 'border-radius')], sel).toEqual([DAY.light.glass, '26px']);
-    expect(await css(page, sel, 'box-shadow'), sel).toBe('rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset, rgba(255, 255, 255, 0.4) 1px 0px 0px 0px inset, rgba(28, 25, 48, 0.3) 0px 14px 34px -18px');
+    expect([await css(page, sel, 'background-image'), await css(page, sel, 'border-radius')], sel).toEqual([DAY.light.glass, '30px']);
+    expect(await css(page, sel, 'box-shadow'), sel).toMatch(/^rgba\(255, 255, 255, 0\.8\) 0px 0px 0px 1px inset, .* rgba\(28, 25, 48, 0\.34\) 0px 24px 44px -18px$/); // a lit edge inside, a deep soft shadow in the ink's colour
+    expect(await css(page, sel, 'border-image-source'), sel).toMatch(/^url\("data:image\/svg/); // the thick middle
   }
   await go(page, '/budget');
   expect([await css(page, '.statement', 'background-image'), await css(page, '.statement', 'background-color')]).toEqual(['none', 'rgba(0, 0, 0, 0)']); // on the sky
@@ -85,7 +86,7 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(dlg).toBeVisible();
   const d = await dlg.evaluate((e) => { const c = getComputedStyle(e.closest('.dialog') ?? e); return [c.backdropFilter, c.backgroundColor, c.borderTopLeftRadius]; });
-  expect(d).toEqual(['none', DAY.light.surface, '16px']);
+  expect(d).toEqual(['none', DAY.light.surface, '30px']);
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'more' });
   await expect.poll(() => css(page, '.tabbar', 'backdrop-filter')).toBe('none'); // more contrast: solid, no glass

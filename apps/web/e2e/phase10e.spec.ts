@@ -20,7 +20,7 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
 }
 /** Phase 27: the headline is a glass panel. */
-const PANEL = [DAY.light.glass, '26px', '1px'];
+const PANEL = [DAY.light.glass, '30px', '0px'];
 const bg = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.borderTopLeftRadius, c.borderTopWidth]; });
 const noSideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 

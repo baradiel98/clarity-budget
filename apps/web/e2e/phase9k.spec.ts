@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { fresh, onboard, PASS, TODAY, toDashboard } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, section } from './helpers';
 
 /**
  * Phase 9K: Delete data is one conditional IndexedDB transaction (only the workspace the tab or lock screen holds), with
@@ -69,6 +69,7 @@ async function opens(context: BrowserContext, pass: string): Promise<boolean> {
 }
 const settings = async (p: Page) => {
   await p.getByRole('link', { name: 'Settings' }).click();
+  await section(p, 'Preferences');
   await expect(p.getByLabel('Minimum cash reserve')).toBeVisible();
 };
 async function newWorkspace(p: Page, pass: string, balance: string) {

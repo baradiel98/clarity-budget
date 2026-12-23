@@ -93,7 +93,7 @@ test('an existing transfer to Savings: the Savings statement row is linked to it
   await expect(page.getByTestId('reconciliation')).toContainText('Matches');
   await page.getByTestId('commit-import').click();
   await expect(page.getByTestId('import-done')).toBeVisible();
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await expect(page.getByRole('main')).toContainText('$5,300.00'); // 5,200 + 100 once, not 5,400
   await expect(page.getByRole('main')).not.toContainText('$5,400.00');
 });

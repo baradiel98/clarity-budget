@@ -155,7 +155,7 @@ function Side({ title, id, total, groups, currency, today, actions, showOwner }:
                 <div>
                   <div style={{ fontWeight: 500 }}>{it.name} {it.archived && <span className="badge">{tr('Archived', 'Archivado')}</span>}</div>
                   {it.source === 'account' ? (
-                    <div className="hint"><Link to="/settings">{tr('Account balance', 'Saldo de la cuenta')}</Link>{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
+                    <div className="hint"><Link to="/settings#accounts">{tr('Account balance', 'Saldo de la cuenta')}</Link>{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
                   ) : (
                     <div className={`hint ${it.stale ? 'warn' : ''}`}>{UI.asOf(it.asOf!, today, !!it.stale)}{showOwner && it.owner && <span data-testid="nw-owner"> · {it.owner}</span>}</div>
                   )}

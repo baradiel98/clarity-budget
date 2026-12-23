@@ -43,7 +43,7 @@ test.describe('1. backup: never reported as saved when it may not be', () => {
     await start(page);
     await addExpense(page, '45.10', 'Corner Shop');
     await expect(page.getByText(reminder)).toBeVisible();
-    await go(page, '/settings');
+    await go(page, '/settings#backup');
     await expect(page.getByText('No backup yet.')).toBeVisible();
   }
   /** Nothing recorded: Settings still says there is no backup, and Home still reminds. */
@@ -68,7 +68,7 @@ test.describe('1. backup: never reported as saved when it may not be', () => {
     await expect(page.getByText(/saved to your downloads/)).toHaveCount(0);
     await pending(page).getByRole('button', { name: 'I have the file' }).click();
     await expect(pending(page)).toHaveCount(0);
-    await expect(page.getByText(/Last backup /)).toBeVisible();
+    await expect(page.locator('#backup').getByText(/Last backup /)).toBeVisible();
     await go(page, '/');
     await expect(sts(page)).toHaveText('$1,154.90'); // 1,200 − 45.10
     await expect(page.getByText(reminder)).toHaveCount(0);
@@ -95,7 +95,7 @@ test.describe('1. backup: never reported as saved when it may not be', () => {
     expect(readFileSync(await (await again).path(), 'utf8')).toContain('"format":"clarity-backup"');
     await expect(page.getByTestId('backup-problem')).toHaveCount(0);
     await pending(page).getByRole('button', { name: 'I have the file' }).click();
-    await expect(page.getByText(/Last backup /)).toBeVisible();
+    await expect(page.locator('#backup').getByText(/Last backup /)).toBeVisible();
   });
 
   test('a browser that can’t download files is told apart: a clear message, nothing recorded', async ({ page }) => {
@@ -196,9 +196,9 @@ test.describe('2. another tab’s change is never shown as current', () => {
     await start(page);
     const b = await tab(context);
     await unlock(b);
-    await go(b, '/settings');
+    await go(b, '/settings#preferences');
     await expect(b.getByLabel('Minimum cash reserve')).toHaveValue('0.00');
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
     await page.getByLabel('Minimum cash reserve').fill('300');
     await page.getByLabel('Minimum cash reserve').blur();
     await expect(b.getByLabel('Minimum cash reserve')).toHaveValue('300.00');
@@ -217,7 +217,7 @@ test.describe('3. Download backup always finishes', () => {
     await start(page);
     const b = await tab(context, { noMessages: true });
     await unlock(b);
-    await go(page, '/settings');
+    await go(page, '/settings#backup');
     await addExpense(b, '45.10', 'Corner Shop');
     const dl = page.waitForEvent('download');
     await page.getByTestId('backup-btn').click();
@@ -225,7 +225,7 @@ test.describe('3. Download backup always finishes', () => {
     await expect(page.getByTestId('backup-btn')).toBeEnabled();
     await expect(page.getByTestId('backup-btn')).toHaveAttribute('aria-busy', 'false');
     await page.getByTestId('backup-check').getByRole('button', { name: 'I have the file' }).click();
-    await expect(page.getByText(/Last backup /)).toBeVisible();
+    await expect(page.locator('#backup').getByText(/Last backup /)).toBeVisible();
     // the file holds the other tab's change too
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     const dlg = page.getByRole('dialog', { name: 'Restore a backup' });
@@ -244,7 +244,7 @@ test.describe('3. Download backup always finishes', () => {
     await page.addInitScript(() => { const o = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a: Parameters<typeof o>) { if ((window as unknown as { __lost?: boolean }).__lost) throw new DOMException('Connection to Indexed Database server lost', 'UnknownError'); return o.apply(this, a); }; });
     const lost = (on: boolean) => page.evaluate((v) => { (window as unknown as { __lost?: boolean }).__lost = v; }, on);
     await start(page);
-    await go(page, '/settings');
+    await go(page, '/settings#backup');
     await lost(true);
     await page.getByTestId('backup-btn').click();
     await expect(page.getByTestId('backup-problem')).toContainText('The backup couldn’t be made');

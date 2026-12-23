@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { fresh, onboard, PASS, TODAY, toDashboard } from './helpers';
+import { fresh, onboard, PASS, TODAY, toDashboard, section } from './helpers';
 
 /**
  * Phase 9I: two real tabs of one browser profile sharing the production build's IndexedDB. Reproduces the Phase 9H
@@ -34,6 +34,7 @@ async function opens(context: BrowserContext, pass: string): Promise<boolean> {
 }
 const settings = async (p: Page) => {
   await p.getByRole('link', { name: 'Settings' }).click();
+  await section(p, 'Preferences');
   await expect(p.getByLabel('Minimum cash reserve')).toBeVisible();
 };
 async function changePassphrase(p: Page) {

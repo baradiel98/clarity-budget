@@ -17,7 +17,7 @@ async function setUp(page: Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 1100 });
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$1,200.00');
-  await go(page, '/settings');
+  await go(page, '/settings#accounts');
   await page.getByRole('button', { name: 'Add account' }).click();
   const a = page.getByRole('dialog');
   await a.getByLabel('Name').fill('Store card');

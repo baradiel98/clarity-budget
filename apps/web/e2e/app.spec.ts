@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { PASS, addExpense, fresh, onboard, toDashboard, openFullForm } from './helpers';
+import { PASS, addExpense, fresh, onboard, toDashboard, openFullForm, section } from './helpers';
 
 const money = (page: Page, id: string) => page.getByTestId(id);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -175,6 +175,7 @@ test.describe('security and storage', () => {
     await toDashboard(page);
     await addExpense(page, '55.00', 'Hardware store');
     await page.keyboard.press('6');
+    await section(page, 'Backup & export');
     const dl = page.waitForEvent('download');
     await page.getByTestId('backup-btn').click();
     const file = await (await dl).path();
@@ -201,6 +202,7 @@ test.describe('security and storage', () => {
     await onboard(page);
     await toDashboard(page);
     await page.keyboard.press('6');
+    await section(page, 'Privacy & data');
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByLabel('Type DELETE to confirm').fill('DELETE');
     await page.getByRole('button', { name: 'Delete permanently' }).click();

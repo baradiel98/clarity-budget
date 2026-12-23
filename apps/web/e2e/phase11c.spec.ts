@@ -81,7 +81,7 @@ test.describe('3. tab names keep 4.5:1 on the Clear bar, measured on the screen'
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await expect(sts(page)).toBeVisible();
-    await go(page, '/settings');
+    await go(page, '/settings#preferences');
   }
   for (const mode of ['light', 'dark', 'OLED'] as const) {
     test(`${mode}: all six colours, over the page, a card, the accent, text, white and black`, async ({ page }) => {
@@ -92,7 +92,7 @@ test.describe('3. tab names keep 4.5:1 on the Clear bar, measured on the screen'
       const looks = page.locator('.looks > button');
       await expect(looks).toHaveCount(6);
       for (let i = 0; i < 6; i++) {
-        await go(page, '/settings');
+        await go(page, '/settings#preferences');
         const look = (await looks.nth(i).textContent())!;
         await looks.nth(i).click();
         await go(page, '/');
@@ -164,7 +164,7 @@ test.describe('4. the out-of-date message has its own room on phones', () => {
 
   test('on a page: a field scrolled up to the top is moved clear of it, and Show latest is a full-size button', async ({ page }) => {
     const b = await two(page);
-    await go(b, '/settings');
+    await go(b, '/settings#preferences');
     const field = b.getByLabel('Minimum cash reserve');
     await field.fill('99');
     await field.evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - 70)); // right under the top buttons
@@ -188,7 +188,7 @@ test.describe('5. CSV: only what the browser tells', () => {
   async function dialog(page: Page) {
     await start(page);
     await addExpense(page, '45.10', 'Corner Shop');
-    await go(page, '/settings');
+    await go(page, '/settings#backup');
     await page.getByRole('button', { name: /Export CSV/ }).click();
     return page.getByRole('dialog', { name: 'Export unencrypted CSV' });
   }
