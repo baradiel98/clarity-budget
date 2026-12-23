@@ -24,6 +24,40 @@ const PANES = ':is(.main, .to-review) :is(.card, .tile, .g11, .tcard, .statement
 const SHAPES = '.main :is(.cat-icon.cc, .wk-col > i, .wkb-now > i, .wkb-was > i, .bar-pair > .bar, .btn-primary, .h12-afford)';
 const COLOURS = /(?:rgba?|color)\([^)]*\)/g;
 
+/** The picture of the page behind the bar, in dots per px: it is only ever seen bent and soft. */
+const SCENE = 1.5;
+
+/* What is behind the bar, drawn by the graphics chip itself: first the sky, then each pane or shape over it. (Painting it on a
+   2D canvas and handing that over at every frame took most of the bar's time: it felt laggy.) */
+const SCENE_VERTEX = `#version 300 es
+in vec2 a; uniform vec2 uSize; uniform vec4 uQuad; out vec2 v;
+void main() { v = uQuad.xy + a * uQuad.zw; gl_Position = vec4((v + ${REACH}.) / (uSize + ${2 * REACH}.) * 2. - 1., 0., 1.); }`;
+const SCENE_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 v; out vec4 o;
+uniform bool uIsSky; uniform float uStrength, uRound, uShade; uniform vec3 uSky[5], uDeep, uFoam; uniform vec4 uGlow[4], uRect, uTop, uBottom, uFront, uBack; uniform vec3 uLiquid;
+vec3 sky(vec2 p) {
+  vec3 c = uSky[0];
+  #define GLOW(I, CORE) c = mix(c, uSky[I + 1], uStrength * (1. - clamp((length((p - uGlow[I].xy) / uGlow[I].zw) - CORE) / (1. - CORE), 0., 1.)));
+  GLOW(0, .25) GLOW(1, .25) GLOW(2, .30) GLOW(3, .25)
+  return c;
+}
+float box(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+float below(float y) { return clamp((v.y - y) * ${SCENE} + .5, 0., 1.); }
+// the wave of the tiles (\`WAVE\` in Budget.tsx): 200 units long, 12 high
+float crest(vec4 w) { return w.z <= 0. ? uLiquid.x : w.y + w.w * (6. - 3. * sin((v.x - w.x) / w.z * 8. * 3.14159265)) / 12.; }
+void main() {
+  if (uIsSky) { o = vec4(sky(v), 1.); return; }
+  vec2 half_ = uRect.zw * .5, p = v - uRect.xy - half_;
+  float inside = clamp(.5 - box(p, half_, uRound) * ${SCENE}, 0., 1.), far = 1. - smoothstep(-10., 16., box(p - vec2(0., 9.), half_ - 6., uRound));
+  vec4 c = mix(uTop, uBottom, clamp((v.y - uRect.y) / uRect.w, 0., 1.)); c.rgb *= c.a;
+  if (uLiquid.z > 0.) {
+    c = mix(c, vec4(uFoam, 1.), uBack.z > 0. ? .45 * below(crest(uBack)) : 0.);
+    c = mix(c, vec4(mix(uFoam, uDeep, clamp((v.y - uLiquid.x) / max(uLiquid.y - uLiquid.x, 1.), 0., 1.)), 1.), below(crest(uFront)));
+  }
+  o = c * inside + vec4(vec3(.11, .098, .188), 1.) * uShade * far * far * (1. - inside);
+}`;
+
 const VERTEX = `#version 300 es
 in vec2 a; uniform vec2 uSize; out vec2 v;
 void main() { v = vec2(a.x, 1. - a.y) * uSize; gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
@@ -32,25 +66,15 @@ void main() { v = vec2(a.x, 1. - a.y) * uSize; gl_Position = vec4(a * 2. - 1., 0
 const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
-uniform vec2 uSize; uniform float uNight, uStrength, uPx, uMove;
-uniform vec3 uSky[5], uText; uniform vec4 uGlow[4]; uniform vec2 uCore;
+uniform vec2 uSize; uniform float uNight, uPx, uMove, uInk;
 uniform vec4 uLens, uName; uniform sampler2D uPage, uNames;
 const float REACH = ${REACH}.;
 
-vec3 sky(vec2 p) {
-  vec3 c = uSky[0];
-  #define GLOW(I, CORE) c = mix(c, uSky[I + 1], uStrength * (1. - clamp((length((p - uGlow[I].xy) / uGlow[I].zw) - CORE) / (1. - CORE), 0., 1.)));
-  GLOW(0, .25) GLOW(1, .25) GLOW(2, .30) GLOW(3, .25)
-  return c;
-}
-vec3 behind(vec2 p) {
-  vec4 t = texture(uPage, (p + REACH) / (uSize + 2. * REACH));
-  return sky(p) * (1. - t.a) + t.rgb;
-}
+vec3 behind(vec2 p) { return texture(uPage, (p + REACH) / (uSize + 2. * REACH)).rgb; }
 float box(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 vec2 slope(vec2 p, vec2 half_, float r) {
-  vec2 n = vec2(box(p + vec2(.5, 0.), half_, r) - box(p - vec2(.5, 0.), half_, r), box(p + vec2(0., .5), half_, r) - box(p - vec2(0., .5), half_, r));
-  return n / max(length(n), .001);
+  vec2 q = abs(p) - half_ + r, n = min(q.x, q.y) > 0. ? q : q.x > q.y ? vec2(1., 0.) : vec2(0., 1.);
+  return n / max(length(n), .001) * sign(p);
 }
 // Tab names keep their contrast: by day the glass is never darker, by night never lighter, than they need. It eases into
 // that limit, so edges stay visible inside it.
@@ -73,7 +97,7 @@ vec3 bar(vec2 p) {
   c = rich(c, mix(1.25, 1.1, uNight)); c = mix(c, vec3(1.), .14 * (1. - uNight)) * mix(1., .82, uNight);
   return edge(readable(c, .32, .17), n, d, mix(.6, .45, uNight));
 }
-vec4 names(vec2 p) { return texture(uNames, p / uSize) * step(0., p.x) * step(p.x, uSize.x); }
+vec4 names(vec2 p) { return texture(uNames, p / uSize) * uInk * step(0., p.x) * step(p.x, uSize.x); }
 
 void main() {
   float cover = 1. - smoothstep(-uPx, uPx, box(v - uSize * .5, uSize * .5, uSize.y * .5));
@@ -96,7 +120,7 @@ void main() {
     for (int s = 0; s < 7; s++) {
       float f = float(s) / 6.; vec3 w = max(vec3(0.), 1. - abs(vec3(f) - vec3(.14, .5, .86)) * 2.7);
       float by = 1. + split * (f - .5) * 2.;
-      vec4 m = names(v - n * vec2(1., .22) * k * mix(.05, 1., uMove) * by);
+      vec4 m = names(uLens.xy + q / mix(1., 1.06, uMove) - n * vec2(1., .22) * k * mix(.05, 1., uMove) * by);
       light += w * bar(from - n * k * by); ink += w * m.rgb; hold += w * m.a; sum += w;
     }
     light /= sum; ink /= sum; hold /= sum;
@@ -111,13 +135,14 @@ void main() {
   o = vec4(clamp(c, 0., 1.) * cover, cover);
 }`;
 
-function build(gl: WebGL2RenderingContext): WebGLProgram | null {
+function build(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram | null {
   const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type);
     if (!shader) return null;
     gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader);
   }
+  gl.bindAttribLocation(program, 0, 'a');
   gl.linkProgram(program);
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
@@ -141,98 +166,129 @@ export function clearGlassWanted(): boolean {
 
 const pixel = () => { const c = document.createElement('canvas'); c.width = c.height = 1; return c.getContext('2d', { willReadFrequently: true }); };
 let reader: CanvasRenderingContext2D | null | undefined;
-const read = new Map<string, [number, number, number]>();
-/** Any CSS colour as three shares of 1. */
-function rgb(css: string): [number, number, number] {
+const read = new Map<string, [number, number, number, number]>();
+/** Any CSS colour as red, green, blue and how solid it is, each a share of 1. */
+function rgba(css: string): [number, number, number, number] {
   let c = read.get(css);
   if (!c) {
     reader ??= pixel();
-    if (!reader) return [0, 0, 0];
+    if (!reader) return [0, 0, 0, 1];
+    reader.clearRect(0, 0, 1, 1);
     reader.fillStyle = '#000'; reader.fillStyle = css; reader.fillRect(0, 0, 1, 1);
-    const [r, g, b] = reader.getImageData(0, 0, 1, 1).data;
-    c = [r! / 255, g! / 255, b! / 255];
+    const [r, g, b, a] = reader.getImageData(0, 0, 1, 1).data;
+    c = [r! / 255, g! / 255, b! / 255, a! / 255];
     if (read.size > 60) read.clear();
     read.set(css, c);
   }
   return c;
 }
+const rgb = (css: string) => rgba(css).slice(0, 3);
 
-/** Height of the wave drawn in the tiles (`WAVE` in Budget.tsx) at `u` of its 200 units, in its 12 units from the top. */
-const crest = (u: number) => 6 - 3 * Math.sin((u / 25) * Math.PI);
+/** What a pane is made of. Read a few times a second, not at every frame. */
+interface Look { read: number; pane: boolean; skip: boolean; round: number; top: number[]; bottom: number[]; liquid: HTMLElement | null; deep: number[]; foam: number[]; waves: SVGElement[] }
 
 /** Draws the bar's glass into `canvas`, which lies under the tabs of `bar`. `lost` is called if the browser takes the drawing away. */
 export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost: () => void): () => void {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
-  const program = gl && build(gl), page = document.createElement('canvas').getContext('2d'), names = document.createElement('canvas').getContext('2d');
-  if (!gl || !program || !page || !names) { lost(); return () => {}; }
-  gl.useProgram(program);
+  const glass = gl && build(gl, VERTEX, FRAGMENT), scene = gl && build(gl, SCENE_VERTEX, SCENE_FRAGMENT), names = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!gl || !glass || !scene || !names) { lost(); return () => {}; }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, 'a');
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  const at = new Map<string, WebGLUniformLocation | null>();
-  const u = (name: string) => { if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name)); return at.get(name) ?? null; };
-  ['uPage', 'uNames'].forEach((name, i) => {
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const places = (program: WebGLProgram) => {
+    const at = new Map<string, WebGLUniformLocation | null>();
+    return (name: string) => { if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name)); return at.get(name) ?? null; };
+  };
+  const u = places(glass), su = places(scene);
+  gl.useProgram(glass);
+  const [behind] = ['uPage', 'uNames'].map((name, i) => {
+    const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + i);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     for (const [k, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, value);
     gl.uniform1i(u(name), i);
+    return texture;
   });
-  const send = (unit: number, from: HTMLCanvasElement) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, from); };
+  const board = gl.createFramebuffer();
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const pictures = new Map<string, HTMLImageElement>();
-  let until = 0, raf = 0, timer = 0, last = 0, gone = false;
-  let lensX: number | null = null, pace = 0, inked = false;
+  let until = 0, raf = 0, timer = 0, last = 0, gone = false, scrolled = 0;
+  let lensX: number | null = null, pace = 0, inked = '';
+  let shapes: HTMLElement[] = [], listed = -1e9, laid = -1e9, sceneW = 0, sceneH = 0;
+  let tokens = { read: -1e9, night: false, sky: [] as number[], strength: 0 };
+  let looks = new WeakMap<HTMLElement, Look>();
 
-  /** The page's own shapes behind the bar. */
-  const layPage = (box: DOMRect, scale: number, night: boolean) => {
-    const w = box.width + 2 * REACH, h = box.height + 2 * REACH, W = Math.round(w * scale), H = Math.round(h * scale);
-    if (page.canvas.width !== W || page.canvas.height !== H) { page.canvas.width = W; page.canvas.height = H; }
-    page.setTransform(1, 0, 0, 1, 0, 0);
-    page.clearRect(0, 0, W, H);
-    page.setTransform(scale, 0, 0, scale, (REACH - box.left) * scale, (REACH - box.top) * scale); // from here on, in the window's own px
-    const near = (r: DOMRect) => r.width > 0 && r.bottom > box.top - REACH && r.top < box.bottom + REACH;
-    for (const pane of document.querySelectorAll<HTMLElement>(`${PANES}, ${SHAPES}`)) {
-      const r = pane.getBoundingClientRect();
-      if (!near(r) || pane.querySelector(':scope > .liquid-tiles')) continue;
-      const look = getComputedStyle(pane), glass = look.backgroundImage.match(COLOURS), clear = /^(transparent|rgba\(.*, 0\))$/.test(look.backgroundColor);
-      if (clear && !glass) continue; // not a pane of its own
-      let tone: string | CanvasGradient = look.backgroundColor;
-      if (clear && glass) { tone = page.createLinearGradient(0, r.top, 0, r.bottom); tone.addColorStop(0, glass[0]!); tone.addColorStop(1, glass.at(-1)!); }
-      const round = Math.min(parseFloat(look.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
-      if (!pane.matches(PANES)) { page.fillStyle = tone; page.beginPath(); page.roundRect(r.left, r.top, r.width, r.height, round); page.fill(); continue; }
-      const shade = `rgb(28 25 48 / ${night ? 0.5 : 0.22})`; // the pane's shadow, only outside it
-      page.save();
-      page.beginPath(); page.rect(box.left - REACH, box.top - REACH, w, h); page.roundRect(r.left, r.top, r.width, r.height, round); page.clip('evenodd');
-      page.shadowColor = shade; page.shadowBlur = 20 * scale; page.shadowOffsetY = 10 * scale; page.fillStyle = shade;
-      page.beginPath(); page.roundRect(r.left + 6, r.top + 6, r.width - 12, r.height - 12, round); page.fill();
-      page.restore();
-      page.save();
-      page.beginPath(); page.roundRect(r.left, r.top, r.width, r.height, round); page.clip();
-      page.fillStyle = tone; page.fillRect(r.left, r.top, r.width, r.height);
-      const liquid = pane.querySelector<HTMLElement>(':scope > .liquid');
-      if (liquid) {
-        const l = liquid.getBoundingClientRect(), deep = getComputedStyle(pane).getPropertyValue('--lq').trim();
-        const [fr, back] = liquid.querySelectorAll('svg'), top = fr ? getComputedStyle(fr).fill : deep;
-        const wave = (el: SVGElement, alpha: number) => {
-          const s = el.getBoundingClientRect();
-          page.globalAlpha = alpha; page.fillStyle = top;
-          page.beginPath(); page.moveTo(r.left, s.bottom + 1);
-          for (let x = r.left; x <= r.right + 3; x += 3) page.lineTo(x, s.top + (s.height * crest(((x - s.left) / s.width) * 200)) / 12);
-          page.lineTo(r.right, s.bottom + 1); page.fill(); page.globalAlpha = 1;
-        };
-        if (back) wave(back, 0.45);
-        const fill = page.createLinearGradient(0, l.top, 0, l.bottom);
-        fill.addColorStop(0, top); fill.addColorStop(1, deep || top);
-        page.fillStyle = fill; page.fillRect(r.left, l.top, r.width, r.bottom - l.top); // without the tile's own thin strips: bent once more they become loose lines behind the names
-        if (fr) wave(fr, 1);
-      }
-      page.restore();
+  const lookOf = (el: HTMLElement, now: number): Look => {
+    const had = looks.get(el);
+    if (had && now - had.read < 300) return had;
+    const css = getComputedStyle(el), glassy = css.backgroundImage.match(COLOURS), clear = /^(transparent|rgba\(.*, 0\))$/.test(css.backgroundColor);
+    const liquid = el.querySelector<HTMLElement>(':scope > .liquid'), waves = liquid ? [...liquid.querySelectorAll('svg')] : [], deep = css.getPropertyValue('--lq').trim();
+    const look: Look = {
+      read: now, pane: el.matches(PANES), skip: (clear && !glassy) || !!el.querySelector(':scope > .liquid-tiles'), round: parseFloat(css.borderTopLeftRadius) || 0,
+      top: rgba(clear && glassy ? glassy[0]! : css.backgroundColor), bottom: rgba(clear && glassy ? glassy.at(-1)! : css.backgroundColor),
+      liquid, waves, deep: rgb(deep || '#000'), foam: rgb(waves[0] ? getComputedStyle(waves[0]).fill : deep || '#000'),
+    };
+    looks.set(el, look);
+    return look;
+  };
+
+  /** The page behind the bar: the sky where its two layers are now, then the panes and shapes over it. */
+  const layPage = (box: DOMRect, now: number) => {
+    if (now - tokens.read > 300) {
+      const root = getComputedStyle(document.documentElement), token = (name: string) => root.getPropertyValue(name).trim(), sky = document.querySelector('.sky');
+      tokens = { read: now, night: Number(token('--night') || 0) > 0.5, strength: sky ? Number(getComputedStyle(sky).opacity) : 0, sky: [token('--c-bg'), token('--sky-1'), token('--sky-2'), token('--sky-3'), token('--sky-4')].flatMap(rgb) };
     }
-    send(0, page.canvas);
+    if (now - listed > 120) { shapes = [...document.querySelectorAll<HTMLElement>(`${PANES}, ${SHAPES}`)]; listed = now; }
+    const w = box.width + 2 * REACH, h = box.height + 2 * REACH, W = Math.round(w * SCENE), H = Math.round(h * SCENE);
+    gl.useProgram(scene);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, board);
+    if (W !== sceneW || H !== sceneH) {
+      sceneW = W; sceneH = H;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, behind!, 0);
+    }
+    gl.viewport(0, 0, W, H);
+    // each glow's middle and its size, as daybreak.css has them
+    const layers = [...document.querySelectorAll('.sky > i')].map((i) => i.getBoundingClientRect());
+    const glow = (r: DOMRect | undefined, cx: number, cy: number, rx: number, ry: number) => (r ? [r.left - box.left + r.width * cx, r.top - box.top + r.height * cy, r.width * rx, r.height * ry] : [-9e3, -9e3, 1, 1]);
+    gl.uniform2f(su('uSize'), box.width, box.height);
+    gl.uniform4f(su('uQuad'), -REACH, -REACH, w, h);
+    gl.uniform1i(su('uIsSky'), 1);
+    gl.uniform1f(su('uStrength'), tokens.strength);
+    gl.uniform3fv(su('uSky'), tokens.sky);
+    gl.uniform4fv(su('uGlow'), [...glow(layers[0], 0.6143, 0.4182, 0.3571, 0.4), ...glow(layers[0], 0.3429, 0.5727, 0.3333, 0.3727), ...glow(layers[1], 0.5029, 0.53, 0.4857, 0.45), ...glow(layers[1], 0.5886, 0.3, 0.2857, 0.28)]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform1i(su('uIsSky'), 0);
+    gl.enable(gl.BLEND);
+    for (const el of shapes) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.bottom < box.top - REACH || r.top > box.bottom + REACH) continue;
+      const look = lookOf(el, now);
+      if (look.skip) continue;
+      const x = r.left - box.left, y = r.top - box.top, room = look.pane ? 26 : 1;
+      gl.uniform4f(su('uQuad'), x - room, y - room, r.width + 2 * room, r.height + 2 * room);
+      gl.uniform4f(su('uRect'), x, y, r.width, r.height);
+      gl.uniform1f(su('uRound'), Math.min(look.round, r.width / 2, r.height / 2));
+      gl.uniform1f(su('uShade'), look.pane ? (tokens.night ? 0.3 : 0.12) : 0);
+      gl.uniform4fv(su('uTop'), look.top); gl.uniform4fv(su('uBottom'), look.bottom);
+      if (look.liquid) {
+        // without the tile's own thin strips: bent once more they become loose lines behind the names
+        const l = look.liquid.getBoundingClientRect(), wave = (el: SVGElement | undefined) => { const s = el?.getBoundingClientRect(); return s ? [s.left - box.left, s.top - box.top, s.width, s.height] : [0, 0, 0, 0]; };
+        gl.uniform3f(su('uLiquid'), l.top - box.top, l.bottom - box.top, l.height > 0 ? 1 : 0);
+        gl.uniform4fv(su('uFront'), wave(look.waves[0])); gl.uniform4fv(su('uBack'), wave(look.waves[1]));
+        gl.uniform3fv(su('uDeep'), look.deep); gl.uniform3fv(su('uFoam'), look.foam);
+      } else gl.uniform3f(su('uLiquid'), 0, 0, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(glass);
   };
 
   /** An icon as a picture, in the colour it has now. */
@@ -249,43 +305,47 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     }
     return img;
   };
-  /** The tabs' icons and names, for the lens to bend while it moves. False until every icon is ready. */
+  /** The tabs' icons and names, for the lens to bend while it moves: painted and handed over only when they are not as they were. False until every icon is ready. */
   const layNames = (box: DOMRect, scale: number, W: number, H: number): boolean => {
+    const tabs = [...bar.querySelectorAll<HTMLElement>('.tab')].map((tab) => {
+      const svg = tab.querySelector('svg'), label = tab.querySelector<HTMLElement>('.tab-label'), css = label && getComputedStyle(label), range = document.createRange();
+      if (label) range.selectNodeContents(label);
+      return { svg, tint: svg ? getComputedStyle(svg).color : '', i: svg?.getBoundingClientRect(), css, text: label?.textContent ?? '', t: label ? range.getBoundingClientRect() : undefined };
+    });
+    const near = (n = 0) => Math.round(n * 2), key = tabs.map((t) => [t.tint, t.css?.color, t.css?.fontWeight, t.text, near((t.i?.left ?? 0) - box.left), near((t.i?.top ?? 0) - box.top), near((t.t?.left ?? 0) - box.left)].join()).join('|') + W;
+    if (key === inked) return true;
     if (names.canvas.width !== W || names.canvas.height !== H) { names.canvas.width = W; names.canvas.height = H; }
     names.setTransform(1, 0, 0, 1, 0, 0);
     names.clearRect(0, 0, W, H);
     names.setTransform(scale, 0, 0, scale, 0, 0);
-    let ready = true;
-    for (const tab of bar.querySelectorAll<HTMLElement>('.tab')) {
-      const svg = tab.querySelector('svg'), label = tab.querySelector<HTMLElement>('.tab-label');
-      if (svg) {
-        const r = svg.getBoundingClientRect(), img = picture(svg, getComputedStyle(svg).color);
-        if (img.complete && img.naturalWidth) names.drawImage(img, r.left - box.left, r.top - box.top, r.width, r.height); else ready = false;
+    for (const { svg, tint, i, css, text, t } of tabs) {
+      if (svg && i) {
+        const img = picture(svg, tint);
+        if (!img.complete || !img.naturalWidth) return false;
+        names.drawImage(img, i.left - box.left, i.top - box.top, i.width, i.height);
       }
-      if (label) {
-        const st = getComputedStyle(label), range = document.createRange();
-        range.selectNodeContents(label);
-        const r = range.getBoundingClientRect();
-        names.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; names.fillStyle = st.color; names.textBaseline = 'alphabetic';
-        names.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing;
-        const text = label.textContent ?? '', m = names.measureText(text), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
-        names.fillText(text, r.left - box.left, r.top - box.top + (r.height - up - down) / 2 + up);
+      if (css && t) {
+        names.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`; names.fillStyle = css.color; names.textBaseline = 'alphabetic';
+        names.letterSpacing = css.letterSpacing === 'normal' ? '0px' : css.letterSpacing;
+        const m = names.measureText(text), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+        names.fillText(text, t.left - box.left, t.top - box.top + (t.height - up - down) / 2 + up);
       }
     }
-    return ready;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, names.canvas);
+    inked = key;
+    return true;
   };
-  const noNames = () => { names.canvas.width = names.canvas.height = 1; send(1, names.canvas); };
-  noNames();
 
   const draw = (now: number) => {
     const box = bar.getBoundingClientRect();
     if (!box.width || box.top > innerHeight || gl.isContextLost()) return;
     const dt = Math.min(0.05, Math.max(0.004, (now - last) / 1000)); last = now;
-    const scale = Math.min(3, devicePixelRatio || 1), W = Math.round(box.width * scale), H = Math.round(box.height * scale);
+    // twice as sharp as px is as sharp as bent glass can be seen, also on phones with three dots per px
+    const scale = Math.min(2, devicePixelRatio || 1), W = Math.round(box.width * scale), H = Math.round(box.height * scale);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); }
-    const root = getComputedStyle(document.documentElement), token = (name: string) => root.getPropertyValue(name).trim();
-    const night = Number(token('--night') || 0) > 0.5, sky = document.querySelector<HTMLElement>('.sky');
-    layPage(box, scale, night);
+    // while only the lens moves, the page behind (its slow sky and waves) is brought up to date some 20 times a second
+    if (now - scrolled < 200 || now - laid > 45) { layPage(box, now); laid = now; }
 
     // the lens, and how fast it is going
     const lens = bar.querySelector<HTMLElement>('.tab-lens')?.getBoundingClientRect();
@@ -294,21 +354,14 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     pace += (speed - pace) * (1 - Math.exp(-dt / (speed > pace ? 0.03 : 0.16)));
     if (pace < 0.01) pace = 0; else until = Math.max(until, now + 80);
     lensX = x;
-    const moving = pace > 0 || bar.classList.contains('dragging');
-    const pictured = moving && !still.matches && layNames(box, scale, W, H);
-    if (pictured) send(1, names.canvas); else if (inked) noNames();
-    if (pictured !== inked) { inked = pictured; bar.toggleAttribute('data-pictured', pictured); }
+    const pictured = (pace > 0 || bar.classList.contains('dragging')) && !still.matches && layNames(box, scale, W, H);
+    if (pictured !== bar.hasAttribute('data-pictured')) bar.toggleAttribute('data-pictured', pictured);
 
-    // Daybreak's two layers where they are now: each glow's middle, its size, as daybreak.css has them
-    const layers = [...(sky?.querySelectorAll<HTMLElement>(':scope > i') ?? [])].map((i) => i.getBoundingClientRect());
-    const glow = (r: DOMRect | undefined, cx: number, cy: number, rx: number, ry: number) => (r ? [r.left - box.left + r.width * cx, r.top - box.top + r.height * cy, r.width * rx, r.height * ry] : [-9e3, -9e3, 1, 1]);
     gl.uniform2f(u('uSize'), box.width, box.height);
     gl.uniform1f(u('uPx'), 0.6 / scale + 0.1);
-    gl.uniform1f(u('uNight'), night ? 1 : 0);
+    gl.uniform1f(u('uNight'), tokens.night ? 1 : 0);
     gl.uniform1f(u('uMove'), pace);
-    gl.uniform1f(u('uStrength'), sky ? Number(getComputedStyle(sky).opacity) : 0);
-    gl.uniform3fv(u('uSky'), [token('--c-bg'), token('--sky-1'), token('--sky-2'), token('--sky-3'), token('--sky-4')].flatMap(rgb));
-    gl.uniform4fv(u('uGlow'), [...glow(layers[0], 0.6143, 0.4182, 0.3571, 0.4), ...glow(layers[0], 0.3429, 0.5727, 0.3333, 0.3727), ...glow(layers[1], 0.5029, 0.53, 0.4857, 0.45), ...glow(layers[1], 0.5886, 0.3, 0.2857, 0.28)]);
+    gl.uniform1f(u('uInk'), pictured ? 1 : 0);
     gl.uniform4fv(u('uLens'), lens ? [x!, lens.top - box.top + lens.height / 2, lens.width / 2, lens.height / 2] : [0, 0, 0, 0]);
     const name = bar.querySelector<HTMLElement>('.tab[aria-current] .tab-label')?.getBoundingClientRect();
     gl.uniform4fv(u('uName'), name ? [name.left - box.left + name.width / 2, name.top - box.top + name.height / 2, name.width / 2 + 1, name.height / 2] : [-9e3, 0, 1, 1]);
@@ -327,12 +380,12 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   /** Draws at every frame for the next `ms`. */
   function wake(ms = 260) { until = Math.max(until, performance.now() + ms); clearTimeout(timer); raf ||= requestAnimationFrame(frame); }
 
-  const onScroll = () => wake(220), onMove = () => wake(700), onLost = (e: Event) => { e.preventDefault(); lost(); };
-  const onShow = () => { if (!document.hidden) wake(); }, onTheme = () => { read.clear(); wake(400); };
+  const onScroll = () => { scrolled = performance.now(); wake(220); }, onMove = () => wake(700), onLost = (e: Event) => { e.preventDefault(); lost(); };
+  const onShow = () => { if (!document.hidden) wake(); }, onTheme = () => { read.clear(); looks = new WeakMap(); tokens.read = laid = -1e9; inked = ''; wake(400); };
   const size = new ResizeObserver(() => wake());
   size.observe(bar); size.observe(document.body);
-  const looks = new MutationObserver(onTheme);
-  looks.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-look', 'data-dark-style'] });
+  const themes = new MutationObserver(onTheme);
+  themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-look', 'data-dark-style'] });
   const dark = matchMedia('(prefers-color-scheme: dark)');
   window.addEventListener('scroll', onScroll, { passive: true });
   for (const e of ['transitionrun', 'transitionend', 'pointerdown', 'pointermove', 'pointerup'] as const) bar.parentElement!.addEventListener(e, onMove, { passive: true });
@@ -344,7 +397,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   return () => {
     gone = true;
     cancelAnimationFrame(raf); clearTimeout(timer);
-    size.disconnect(); looks.disconnect();
+    size.disconnect(); themes.disconnect();
     window.removeEventListener('scroll', onScroll);
     for (const e of ['transitionrun', 'transitionend', 'pointerdown', 'pointermove', 'pointerup'] as const) bar.parentElement?.removeEventListener(e, onMove);
     document.removeEventListener('visibilitychange', onShow);

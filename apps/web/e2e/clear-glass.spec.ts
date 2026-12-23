@@ -94,11 +94,35 @@ test('sliding the lens bends pictures of the names, then the real ones are back;
   await expect(bar(page).getByRole('link', { name: 'Transactions' })).toHaveCSS('opacity', '1');
 });
 
-test('by night no sharp star shows through a pane, where it could be read as part of an amount', async ({ page }) => {
+test('by night no sharp star on Budget, where it could be read as part of an amount; and no pane filters what is behind it, which made scrolling stutter', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await open(page);
-  await expect(page.locator('.clear-glass .budget-row.ltile').first()).toHaveCSS('backdrop-filter', /^blur\(4px\)/);
-  await expect(page.locator('.clear-glass .card:not(:has(> .liquid-tiles))').first()).toHaveCSS('backdrop-filter', /^blur\(4px\)/);
+  await open(page, '/');
+  const stars = () => page.locator('.sky > b').evaluate((e) => ['::before', '::after'].map((side) => getComputedStyle(e, side).backgroundImage));
+  for (const image of await stars()) expect(image).toContain('rgb(255, 255, 255)'); // sharp on Home, as before
+  await go(page, '/budget');
+  await expect(page.locator('.clear-glass .ltile').first()).toBeVisible();
+  for (const image of await stars()) { expect(image).toContain('rgba(255, 255, 255, 0.3)'); expect(image).not.toContain('rgb(255, 255, 255)'); }
+  expect(await page.locator('.clear-glass :is(.card, .ltile)').evaluateAll((els) => els.map((e) => getComputedStyle(e).backdropFilter).filter((f) => f !== 'none'))).toEqual([]);
+});
+
+test('sliding the lens hands no picture of the page to the graphics chip at every frame: that is what made it lag', async ({ page }) => {
+  await page.addInitScript(() => {
+    const own = WebGL2RenderingContext.prototype.texImage2D, n = { pictures: 0 };
+    (window as unknown as { __n: typeof n }).__n = n;
+    WebGL2RenderingContext.prototype.texImage2D = function (this: WebGL2RenderingContext, ...a: unknown[]) { if (a.at(-1)) n.pictures++; return (own as (...x: unknown[]) => void).apply(this, a); } as typeof own;
+  });
+  await open(page, '/');
+  await page.waitForTimeout(800);
+  const r = (await bar(page).boundingBox())!, y = r.y + r.height / 2, pictures = () => page.evaluate(() => (window as unknown as { __n: { pictures: number } }).__n.pictures);
+  await page.mouse.move(r.x + 40, y);
+  await page.mouse.down();
+  await page.mouse.move(r.x + 60, y);
+  await expect(bar(page)).toHaveAttribute('data-pictured', '');
+  const first = await pictures();
+  expect(first).toBeGreaterThan(0); // the names, once
+  for (let i = 0; i < 40; i++) await page.mouse.move(r.x + 60 + i * 6, y);
+  expect(await pictures() - first).toBeLessThanOrEqual(2);
+  await page.mouse.up();
 });
 
 test('no white outlines, and the bent strips stay thin: the liquid still stands exactly as high as the share spent', async ({ page }) => {

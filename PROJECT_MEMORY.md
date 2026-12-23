@@ -2344,14 +2344,17 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 
 ## Phase 41 (2026-12-23): glass "A" on the Budget screen and the bottom bar (web, local, not pushed)
 - **[Owner]** "I like the A", chosen from a picture of two ideas on the real Budget screen: every pane and the whole bottom bar are glass, with **no white outlines**. Daybreak's layout, sky, liquid, type, colours and icons stay.
-- **[Implementation]** Glass shows by what it does to the picture behind it: richer colours (`--pane-see`), and at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.
+- **[Implementation]** Glass shows by what it does to the picture behind it: at a tile's edge a thin strip of its liquid along the top (`::before`, `--high`) and of the sky under the liquid (`--low`). `Budget.tsx` gives each tile `--f`, the share spent as a plain number, for those two.
 - **[Rule]** The strips stay at 7 px or less and an empty tile has none: they must never read as money spent. The liquid's top stands exactly at the share spent; tests measure it from the tile's bottom edge.
+- **[Mistake, fixed]** "It feels a bit laggy": the bar painted the page on a 2D canvas and handed it to the graphics chip at every frame, twice while sliding (85 % of its time). Now the chip draws the sky, panes, liquid and bars itself (`SCENE_*`); only the names are handed over, once, when they change. On a processor slowed 4 times, script per frame while sliding: 69 to 4 ms (Budget), 97 to 4 ms (Home).
+- **[Rule]** Nothing is painted on a 2D canvas and handed over per frame, and no pane has a `backdrop-filter`: it made Budget drop frames while scrolling. The richer colours inside the panes went with it (about 1 % of difference). By night Budget's stars are drawn soft instead.
 - **[Implementation]** The bar (`ui/glassBar.ts`) bends like a thick drop: up to 70 px, starting near its middle. Its edges take the glass's own colour (`edge()`), never white.
 - **[Lesson]** The tiles' thin strips are left out of what the bar bends: bent a second time they became loose lines behind the names.
 - **[Owner]** "Yes": the bar feels right from every tab in the working preview.
 - **[Mistake, fixed]** The bar was glass on Budget only, so a slide that began on Home still had the old bar (owner: "scrolling to the right from Home doesnt have the same animation"). The bar is the same thing on every screen, so its glass is too: in the Clear style (the default). Liquid and Classic keep their own bars; without WebGL2 Clear is the frosted bar it was. The panes of the other screens are not changed: that is still the owner's to decide.
 - **[Implementation]** Behind the bar on other screens: every glass panel (`PANES`, the same list as daybreak.css) and the plain colours on them (`SHAPES`: icons' discs, charts' bars, dark buttons). A new kind of coloured shape has to be added to `SHAPES`, or it vanishes under the bar.
 - **[Verification]** After WebKitGTK checks, end `MiniBrowser`: one left open took two of four cores and made a test of Home time out.
+- **[Lesson]** `data.test.ts` "storage holds only ciphertext" failed once because the clock contained 4321, the sample amount. Nothing readable was stored; the test now leaves times out.
 - **[Rejected by the owner]** The white-lined glass of Phase 40, below.
 
 ## Phase 40 (2026-12-23): clear glass on the Budget screen (web, local, **rejected by the owner**)

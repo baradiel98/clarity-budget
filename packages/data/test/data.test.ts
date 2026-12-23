@@ -96,7 +96,9 @@ describe('persistence and encryption', () => {
     const before = norm(store.data);
     store.lock();
     expect(store.isLocked).toBe(true);
-    const dump = JSON.stringify([...adapter.rows.values()]) + JSON.stringify(adapter.meta);
+    // times are stored readable, and the clock itself can contain 4321 (1798043219679 did)
+    const dump = (JSON.stringify([...adapter.rows.values()]) + JSON.stringify(adapter.meta)).replace(/"\w+At":\d{13}\b/g, '');
+    expect(dump).toContain('"ct"');
     expect(dump).not.toMatch(/Trader|4321|Checking|Rent|Paycheck|120000/);
     const again = await WorkspaceStore.unlock(adapter, web, { passphrase: 'correct horse battery' });
     expect(JSON.parse(norm(again.data))).toEqual(JSON.parse(before));

@@ -1,7 +1,6 @@
 /* ───────── Clear glass on the Budget screen (owner, 2026-12-23: "Keep daybreak", then "I like the A") ─────────
    Only the material changes: the layout, the sky, the liquid with its waves, the type and every colour stay Daybreak's.
-   No white outlines (owner). The glass shows by what it does to the picture behind it: richer colours inside, and the picture
-   bent at the edge, so that a thin strip of the liquid comes back along a tile's top edge and one of the sky along its
+   No white outlines (owner). The glass shows by what it does to the picture behind it: it is bent at the edge, so that a thin strip of the liquid comes back along a tile's top edge and one of the sky along its
    bottom edge. The strips stay under 7 px: they must never read as money. The liquid's own top stays where the amount puts it.
    The bottom bar is drawn by ui/glassBar.ts (`data-crisp`) and is the same on every screen; the panes of other screens are not touched.
    Who asked for less transparency, more contrast or forced colours does not get the class at all (`useClearPanes`). That is
@@ -9,12 +8,12 @@
 :root { --pane: rgb(255 255 255 / calc(0.03 + 0.05 * var(--day, 1)));
   --pane-lit: rgb(255 255 255 / calc(0.14 + 0.24 * var(--day, 1))); --pane-side: rgb(255 255 255 / calc(0.05 + 0.09 * var(--day, 1)));
   --pane-edge: inset 0 0 0 1px var(--pane-side), inset 0.5px 1px 1px var(--pane-side), inset -0.5px -1px 1px var(--pane-lit), inset 0 -10px 12px -11px var(--pane-lit);
-  --pane-fall: 0 10px 20px -8px rgb(28 25 48 / calc(0.3 + 0.32 * var(--night, 0))), 0 2px 6px -2px rgb(28 25 48 / calc(0.12 + 0.2 * var(--night, 0)));
-  /* by night a star seen sharply beside an amount reads as a point or a minus sign, so behind the panes the stars are soft */
-  --pane-see: blur(calc(4px * var(--night, 0))) saturate(calc(1.12 + 0.2 * var(--day, 1))); }
-html:root:not(#cg) body .main .clear-glass .card:not(:has(> .liquid-tiles)) { background: var(--pane) !important; border-color: transparent !important; background-origin: border-box !important; box-shadow: var(--pane-edge), var(--pane-fall) !important; backdrop-filter: var(--pane-see); }
+  --pane-fall: 0 10px 20px -8px rgb(28 25 48 / calc(0.3 + 0.32 * var(--night, 0))), 0 2px 6px -2px rgb(28 25 48 / calc(0.12 + 0.2 * var(--night, 0))); }
+/* By night a star seen sharply beside an amount reads as a point or a minus sign: on Budget the stars are soft. (A blur behind every pane did the same, at the cost of dropped frames while scrolling.) */
+:root:has(.clear-glass) .sky > b::before, :root:has(.clear-glass) .sky > b::after { background-image: radial-gradient(circle at 9% 12%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 24% 34%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 38% 9%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 57% 27%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 71% 14%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 88% 38%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 16% 62%, rgb(255 255 255 / 0.3), transparent 5px), radial-gradient(circle at 81% 66%, rgb(255 255 255 / 0.3), transparent 5px); }
+html:root:not(#cg) body .main .clear-glass .card:not(:has(> .liquid-tiles)) { background: var(--pane) !important; border-color: transparent !important; background-origin: border-box !important; box-shadow: var(--pane-edge), var(--pane-fall) !important; }
 html:root:not(#cg) body .clear-glass .budget-row.ltile { --high: min(7px, 1px + var(--f) * 0.08px); --low: min(7px, (100 - var(--f)) * 0.08px, var(--f) * 0.3px);
-  background: var(--pane); border: 0; padding: 15px 17px 13px; box-shadow: var(--pane-fall); backdrop-filter: var(--pane-see); }
+  background: var(--pane); border: 0; padding: 15px 17px 13px; box-shadow: var(--pane-fall); }
 /* the sky again under the liquid */
 .clear-glass .ltile .liquid { bottom: var(--low); height: calc(var(--fill) - var(--low)); border-radius: 0 0 26px 26px / 0 0 calc(var(--low) * 2) calc(var(--low) * 2); }
 /* and the liquid again along the top edge, thinning out around the corners */
@@ -31,6 +30,7 @@ html:root:not(#cg) body .clear-glass .ltile::after { content: ''; position: abso
   html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] .tab-lens { background: none !important; box-shadow: none !important; }
   .tabbar:has(> .glass-bar) .tab { position: relative; z-index: 1; }
   .tabbar[data-crisp][data-pictured] .tab { opacity: 0; }
+  html:root:not(#cg):not(#cg2) body .tabbar[data-crisp] .tab { scale: none; } /* the lens itself enlarges what is under it */
 }
 /* always out of the bar's flow: its drawing size must never be able to push the bar bigger */
 .glass-bar { display: block; position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); border-radius: inherit; pointer-events: none; animation: glass-in 160ms ease-out; }
