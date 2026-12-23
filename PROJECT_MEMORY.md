@@ -2342,7 +2342,8 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** A paused WAAPI animation past its end is not in `getAnimations()`; to record the page frame by frame, finish it first.
 - **[Open]** Not checked on a real phone or in Safari.
 
-## Phase 40 (2026-12-23): clear glass on the Budget screen (web, local, waiting for the owner's word)
+## Phase 40 (2026-12-23): clear glass on the Budget screen (web, local, **rejected by the owner**)
+- **[Rejected by the owner]** "The glass is still not how I want it", after seeing it. **[Reasonable inference, not the owner's words]** It draws a white line around every pane; the Sketch reference has none (the glass shows by its bend and richer colour), and the uiNerd reference has no bar at all, only a lens. A picture of both ideas (A: glass bar, B: no bar) is with the owner; nothing of it is built.
 - **[Owner]** "Keep daybreak", then "Yes" to a before/after picture in which only the glass of Budget changes. Built from the live version (`97ce55d`) on the branch `daybreak-glass`; `phase-1` has seven commits of its own to bring together with it later.
 - **[Rule]** Never change the look of the app beyond what the owner has approved ("You completely changed the look of the app without asking, why?"). Show a picture and ask first.
 - **[Rejected by the owner]** The glass of Phases 36 and 39 (on `phase-1`), the looks A–G, and the "Loupe" redesign.
