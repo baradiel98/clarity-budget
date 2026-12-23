@@ -16,6 +16,7 @@ import { useToast } from '../ui/Toast';
 import { PageHero } from '../ui/PageHero';
 import { fitChars } from '../ui/fit';
 import { SpendingRing } from '../ui/SpendingRing';
+import { useClearPanes } from '../ui/glassBar';
 import { PaceChart } from '../ui/PaceChart';
 
 /** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
@@ -23,6 +24,7 @@ export function Budget() {
   const data = useData();
   const { today } = useSession();
   const { navigate } = useRouter();
+  const panes = useClearPanes();
   const cur = data.settings.baseCurrency;
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
@@ -48,7 +50,7 @@ export function Budget() {
   const idleRows = allRows.filter((r) => r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId));
 
   return (
-    <div>
+    <div className={panes ? 'clear-glass' : undefined}>
       <PageHero
         tone="plain"
         title={BUDGET_UI.title}

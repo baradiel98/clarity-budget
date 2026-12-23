@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { lensCatchUp, lensAt } from '@clarity/data';
+import { attachGlassBar, clearGlassWanted, useClearPanes } from './glassBar';
 import { attachLiquidGlass, CLEAR_GLASS } from './liquidGlass';
 
 /** The slider is never narrower than this while it is moved, so it stays easy to see on short names. */
@@ -106,8 +107,24 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
   }, [glass]);
   useEffect(() => setHidden(false), [path]);
 
+  // Clear glass, on Budget only (owner, 2026-12-23). It stays while the lens slides away to the next tab,
+  // then clears away over the bar as it was before.
+  const panes = useClearPanes();
+  const wants = glass && panes && path === '/budget';
+  const [crisp, setCrisp] = useState(false);
+  const [going, setGoing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const glassRef = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    if (wants) { setGoing(false); setCrisp(clearGlassWanted()); return; }
+    const a = setTimeout(() => setGoing(true), 360), b = setTimeout(() => setCrisp(false), 580);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [wants]);
+  const drawn = crisp && !failed, clearBar = drawn && !going;
+  useEffect(() => (drawn && barRef.current && glassRef.current ? attachGlassBar(barRef.current, glassRef.current, () => setFailed(true)) : undefined), [drawn]);
+
   // Phase 16c: rim refraction on the bar (Chromium only; elsewhere the stylesheet's glass stays as is)
-  useEffect(() => (glass && barRef.current ? attachLiquidGlass(barRef.current, clear ? CLEAR_GLASS : {}) : undefined), [glass, clear]);
+  useEffect(() => (glass && !clearBar && barRef.current ? attachLiquidGlass(barRef.current, clear ? CLEAR_GLASS : {}) : undefined), [glass, clear, clearBar]);
 
   // Phase 33 (owner: "the bottom bar slider seems buggy when we move it around"): the slider stays under the finger, as wide
   // as the tab it passes. A finger that comes down elsewhere does not pull it over in one jump: the distance eases away.
@@ -172,6 +189,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
       <div
         ref={barRef}
         className={`tabbar ${dragged ? 'dragging' : ''}`}
+        data-crisp={clearBar ? '' : undefined}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -179,6 +197,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
         onDragStart={(e) => e.preventDefault()} // links would otherwise start a native drag and cancel the pointer
         onClickCapture={(e) => { if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); e.stopPropagation(); } }}
       >
+        {drawn && <canvas ref={glassRef} className={going ? 'glass-bar going' : 'glass-bar'} aria-hidden />}
         {lensStyle && <i className="tab-lens" aria-hidden style={lensStyle} />}
         {tabs.map((t) => <span key={t.to} style={{ display: 'contents' }}>{t.node}</span>)}
       </div>

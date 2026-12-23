@@ -2341,3 +2341,20 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** React Native's jest setup ends every native animation after 16 ms; `realAnimationThread()` in `test/phase29.test.tsx` keeps its real length.
 - **[Lesson]** A paused WAAPI animation past its end is not in `getAnimations()`; to record the page frame by frame, finish it first.
 - **[Open]** Not checked on a real phone or in Safari.
+
+## Phase 40 (2026-12-23): clear glass on the Budget screen (web, local, waiting for the owner's word)
+- **[Owner]** "Keep daybreak", then "Yes" to a before/after picture in which only the glass of Budget changes. Built from the live version (`97ce55d`) on the branch `daybreak-glass`; `phase-1` has seven commits of its own to bring together with it later.
+- **[Rule]** Never change the look of the app beyond what the owner has approved ("You completely changed the look of the app without asking, why?"). Show a picture and ask first.
+- **[Rejected by the owner]** The glass of Phases 36 and 39 (on `phase-1`), the looks A–G, and the "Loupe" redesign.
+- **[Verified] Why the old bar looked matte:** `attachLiquidGlass` writes a 12 px blur on the bar and the stylesheet lays 64 % of the surface colour on it.
+- **[Implementation]** Cards and tiles are CSS alone (`styles/clearglass.css`), so they scroll exactly with their words. The phone's bottom bar is one small WebGL2 canvas (`ui/glassBar.ts`): it draws Daybreak's sky, the panes and the liquid where they are now, bends them at its rim, and the lens bends them again. While the lens moves it also draws the names and icons (`data-pictured` hides the real ones). It never draws the page's words or amounts.
+- **[Implementation]** About 9 drawings a second at rest, every frame only on the move or while scrolling, none under Reduce Motion. The bar as it was stays with Classic bars, without WebGL2, and with less transparency, more contrast or forced colours.
+- **[Implementation]** Leaving Budget: the glass stays 360 ms while the lens slides, then fades over the old bar (`.glass-bar.going`). The names must be the real ones by then, or they fade with it.
+- **[Rule]** Names keep 4.5:1 because the shader limits how dark (day) or light (night) the glass may be: `readable()`. The bright line goes out by night where it would cross the current name (Spanish at 320 px measured 2.2 before).
+- **[Rule]** By night the panes blur what is behind by 4 px: a sharp star beside an amount reads as a point or a minus sign.
+- **[Lesson]** A pull upwards smears icons in a bar this low: the bend of the names is mostly sideways.
+- **[Lesson]** The product's CSP blocks a test's injected style, and then a contrast probe compares words with themselves: use `bypassCSP` in the probe's browser only.
+- **[Mistake, fixed]** The owner's preview "bugs out": the styles sat in `@media not ((prefers-reduced-transparency: reduce) or …)`. Safari does not know that setting, and an unknown one makes the whole condition false even after `not`, so every style was skipped, the canvas fell into the bar's flow and pushed it bigger until it covered the screen. Now `useClearPanes()` leaves the class out for those settings.
+- **[Rule]** Never write `@media not (…)` around a setting some browser may not know. A comma list, as elsewhere, is safe.
+- **[Verification]** Chromium alone is not enough for the look. WebKitGTK (Ubuntu `webkit2gtk-driver`, its MiniBrowser driven by `WebKitWebDriver`, on Xvfb) is close to Safari's engine and showed the fault at once. It is a tool of the test machine, not of the project.
+- **[Open]** Not checked on a real iPhone; battery use not measured.

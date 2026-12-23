@@ -67,7 +67,8 @@ test('Clear: same shapes as Liquid, lightly frosted glass (Phase 27), readable n
 
   await choose(page, 'Liquid');
   expect(await page.evaluate(() => document.documentElement.dataset.bars)).toBeUndefined();
-  expect(await css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.62)');
+  // Budget's clear glass stays half a second, while the lens slides away (clear-glass.spec.ts)
+  await expect.poll(() => css(page, '.tabbar', 'background-color')).toBe('rgba(255, 255, 255, 0.62)');
   expect(await css(page, '.tabbar .tab', 'text-shadow')).toBe('none');
 });
 

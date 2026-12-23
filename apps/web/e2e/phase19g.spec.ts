@@ -93,8 +93,12 @@ test('Clear: dragging grows the lens a little, keeps it matte and magnifies the 
   await expect(bar(page)).not.toHaveClass(/dragging/);
   await expect(bar(page).locator('.tab[data-under-lens]')).toHaveCount(0);
   await expect.poll(() => lensCss(page, 'scale')).toBe('none');
-  expect(await lensCss(page, 'background-color')).toBe(LENS.light);
   expect(await tabScale(page, 'Budget')).toBe('none');
+  // on Budget the bar's glass draws the lens (owner, 2026-12-23); on every other screen it is the pill it was
+  await expect(bar(page).locator('canvas.glass-bar')).toHaveCount(1);
+  expect(await lensCss(page, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  await bar(page).getByRole('link', { name: 'Home' }).click();
+  await expect.poll(() => lensCss(page, 'background-color')).toBe(LENS.light);
 });
 
 test('Liquid keeps its own drag lens: 1.08, no magnified tab', async ({ page }) => {
