@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 const EASE = [0.16, 1, 0.3, 1] as const; // --ease-out
 /**
@@ -8,17 +8,26 @@ const EASE = [0.16, 1, 0.3, 1] as const; // --ease-out
  * it is not on the page. Its content is complete from the first frame. With reduced motion it opens and closes at once.
  */
 export function Unfold({ open, children }: { open: boolean; children: ReactNode | (() => ReactNode) }) {
-  const still = useReducedMotion();
+  const [openAtStart] = useState(open);
   return (
     <AnimatePresence initial={false}>
-      {open && (
-        // flow-root: margins inside stay inside at rest as they do while it moves, so the end of the movement is not a small jump
-        <motion.div key="in" style={{ display: 'flow-root' }} initial={{ height: 0, opacity: 0, overflow: 'hidden' }} animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
-          exit={{ height: 0, opacity: 0, overflow: 'hidden', transition: { duration: still ? 0 : 0.2, ease: EASE } }} transition={{ duration: still ? 0 : 0.32, ease: EASE }}>
-          {typeof children === 'function' ? children() : children}
-        </motion.div>
-      )}
+      {open && <Unfolding key="in" resting={openAtStart}>{typeof children === 'function' ? children() : children}</Unfolding>}
     </AnimatePresence>
+  );
+}
+
+/** Clipped only while it moves. Motion's own `transitionEnd` was lost about one time in nine, and the part then stayed clipped; its "complete" always comes. */
+function Unfolding({ resting, children }: { resting: boolean; children: ReactNode }) {
+  const still = useReducedMotion();
+  const present = useIsPresent();
+  const [rested, setRested] = useState(resting);
+  return (
+    // flow-root: margins inside stay inside at rest as they do while it moves, so the end of the movement is not a small jump
+    <motion.div style={{ display: 'flow-root', overflow: rested && present ? 'visible' : 'hidden' }} onAnimationStart={() => setRested(false)} onAnimationComplete={() => setRested(true)}
+      initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0, transition: { duration: still ? 0 : 0.2, ease: EASE } }} transition={{ duration: still ? 0 : 0.32, ease: EASE }}>
+      {children}
+    </motion.div>
   );
 }
 

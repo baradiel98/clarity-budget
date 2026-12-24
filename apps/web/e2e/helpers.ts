@@ -147,6 +147,7 @@ export const useLiquid = (page: Page) => useBars(page, 'Liquid');
 
 /** Planning on phones starts short (Phase 25): open everything a test looks inside. Wide screens have no folds. */
 export async function openPlanning(page: Page) {
+  await expect(page.locator('main h1').filter({ hasText: /^(Planning|Planificación)$/ })).toBeVisible(); // the sample data takes a moment to open on a busy machine
   for (const id of ['low-point-toggle', 'tl-more', 'paydays-more', 'plan-fold-income', 'plan-fold-bills', 'plan-fold-transfers']) {
     const b = page.getByTestId(id);
     if ((await b.count()) && (await b.getAttribute('aria-expanded')) === 'false') { await b.click(); await expect(b).toHaveAttribute('aria-expanded', 'true'); }

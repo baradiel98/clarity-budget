@@ -2363,7 +2363,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 49 (2026-12-24): nothing moves under the open menu; the menu and the setup pages have a real sun and moon (website)
+## Phase 49 (2026-12-24): nothing moves under the open menu; the menu and the setup pages have a real sun and moon (website, live since `47390f9`)
 - **[Owner]** "I dont like that you can scroll down when on the menu" (☰).
 - **[Rule]** The ☰ menu fits on the screen and does not scroll, upright and on its side, in both languages; the sun gives way first, then the tiles get lower. Only where it cannot fit (large text on a very small screen) can it be scrolled, so that Lock stays reachable.
 - **[Rule]** On touch screens the page behind any open panel or menu stays put: `html:has(.overlay, .skymenu) { overflow: hidden }` for `pointer: coarse` in base.css.
@@ -2374,7 +2374,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Rule]** Words on the sun and moon keep at least 4.5 to 1 against every point under them (tested).
 - **[Fixed]** In Safari's engine the sun's rays gave the menu something to scroll sideways to; Chrome did not show it. The test now measures sideways too.
 - **[Tests]** Unit 1,638 passed; full browser suite 798 passed, 10 skipped, 1 failed: phase31 "Paid this month … rests unclipped", which also fails now and then on `4523811` (2 of 24).
-- **[Open, older than this phase]** `ui/Unfold.tsx`: about 1 opening in 7 under test keeps `overflow: hidden` for good (Motion's `transitionEnd` is lost). The list is whole; only an outline at its edge could be cut. Not fixed.
+- **[Fixed after it]** `ui/Unfold.tsx`: about 1 opening in 9 under test stayed `overflow: hidden` for good, because Motion's `transitionEnd` got lost. **[Rule]** Clip from `onAnimationStart` / `onAnimationComplete`, which always came, not from `transitionEnd`. Full browser suite after it: 799 passed, 10 skipped, 1 failed (phase9p Low point: the test helper `openPlanning` looked before the sample data was open; it now waits, and all 58 tests that use it pass).
 - **[Needs verification]** The drag itself on a real iPhone: Safari's touch behaviour cannot be tried here.
 
 ## Phase 48 (2026-12-24): the unlock page, and the sample data from it (website, live since `4523811`)

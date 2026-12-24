@@ -42,6 +42,22 @@ test('Paid this month opens and closes through the heights between, and rests un
   expect(errors).toEqual([]);
 });
 
+test('reopened while it closes, it is clipped as it moves and unclipped again once it rests', async ({ page }) => {
+  await sample(page);
+  await go(page, '/planning');
+  const seen = await page.getByTestId('paid-toggle').evaluate(async (b) => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const now = () => { const e = document.querySelector('#paid-list')!.parentElement!; return { h: e.getBoundingClientRect().height, clip: getComputedStyle(e).overflow }; };
+    const press = async (ms: number) => { (b as HTMLElement).click(); await wait(ms); return now(); };
+    const opened = await press(900), closing = await press(60), reopening = await press(60);
+    await wait(900);
+    return { opened, closing, reopening, rested: now() };
+  });
+  expect(seen.closing.h).toBeLessThan(seen.opened.h);
+  expect([seen.opened.clip, seen.closing.clip, seen.reopening.clip, seen.rested.clip]).toEqual(['visible', 'hidden', 'hidden', 'visible']);
+  expect(seen.rested.h).toBe(seen.opened.h);
+});
+
 test('reduced motion: open or closed at once, never in between', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await sample(page);
