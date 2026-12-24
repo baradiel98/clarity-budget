@@ -234,9 +234,10 @@ export function Settings() {
               <Field label={TERMS.minReserve} hint={tr("Safe to Spend keeps this much aside. It's never counted as spendable.", 'Disponible para gastar aparta esta cantidad. Nunca se cuenta como dinero para gastar.')} error={reserveError}>
                 {(id) => <AmountInput id={id} value={reserve} onChange={setReserve} currency={cur} onBlur={() => void saveReserve()} data-unsaved={reserve !== savedReserve ? 'page' : undefined} />}
               </Field>
+              {/* Phase 54: a list's choice is read at once: a save is worked out at its turn, and by then React has put the old one back */}
               <Field label={tr('Default account for new transactions', 'Cuenta predeterminada para movimientos nuevos')}>
                 {(id) => (
-                  <select id={id} className="select" value={data.settings.defaultAccountId ?? ''} onChange={(e) => void saveNow((ctx) => updateSettings(ctx, { defaultAccountId: e.target.value || null }))}>
+                  <select id={id} className="select" value={data.settings.defaultAccountId ?? ''} onChange={(e) => { const v = e.target.value || null; void saveNow((ctx) => updateSettings(ctx, { defaultAccountId: v })); }}>
                     {data.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                 )}
@@ -257,7 +258,7 @@ export function Settings() {
               <Field label={LANGUAGE_UI.label()} hint={LANGUAGE_UI.hint()}>{() => <Segmented label={LANGUAGE_UI.label()} value={language.pref} onChange={language.setPref} options={LANGUAGE_UI.options()} />}</Field>
               <Field label={tr('Lock automatically after', 'Bloquear automáticamente después de')}>
                 {(id) => (
-                  <select id={id} className="select" value={data.settings.autoLockMinutes} onChange={(e) => void saveNow((ctx) => updateSettings(ctx, { autoLockMinutes: Number(e.target.value) }))}>
+                  <select id={id} className="select" value={data.settings.autoLockMinutes} onChange={(e) => { const v = Number(e.target.value); void saveNow((ctx) => updateSettings(ctx, { autoLockMinutes: v })); }}>
                     {[1, 5, 15, 30, 60, 120, 240].map((m) => <option key={m} value={m}>{tr(`${m >= 60 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minute${m > 1 ? 's' : ''}`} of inactivity`, `${m >= 60 ? `${m / 60} hora${m > 60 ? 's' : ''}` : `${m} minuto${m > 1 ? 's' : ''}`} de inactividad`)}</option>)}
                   </select>
                 )}

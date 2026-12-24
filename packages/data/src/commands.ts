@@ -969,6 +969,7 @@ export function setOccurrenceException(
   action: OccurrenceException['action'],
   extra: { newDate?: ISODate; amountCents?: Cents } = {},
 ): Op[] {
+  if (!ctx.data.recurring.some((r) => r.id === occ.recurringId)) fail(tr('That scheduled item no longer exists.', 'Ese elemento programado ya no existe.')); // Phase 54
   if (action === 'move' && !extra.newDate) fail(tr('Choose the new date.', 'Elige la nueva fecha.'), 'date');
   if (action === 'override' && (!Number.isSafeInteger(extra.amountCents) || (extra.amountCents ?? 0) <= 0)) fail(tr('Enter an amount greater than zero.', 'Ingresa un monto mayor que cero.'), 'amount');
   const prev = ctx.data.exceptions.find((e) => e.recurringId === occ.recurringId && e.originalDate === occ.originalDate);

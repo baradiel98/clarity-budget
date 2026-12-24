@@ -8,7 +8,7 @@ import { makeIdFactory } from '@clarity/shared';
 import { slotsFingerprint, WorkspaceChangedError, workspaceChange, type StorageAdapter, type WorkspaceChange, type WorkspaceIdentity } from './adapter';
 import { defaultSettings, type Ctx } from './commands';
 import { migrate, SCHEMA_VERSION, SchemaTooNewError } from './migrations';
-import { applyOps, emptyWorkspace, rowChanges, undoOps, type RowChange, type Op } from './ops';
+import { applyOps, emptyWorkspace, leavesLooseEnds, looseEnds, rowChanges, undoOps, type RowChange, type Op } from './ops';
 
 const META_TABLE = '_meta';
 const SCHEMA_ID = 'schema';
@@ -72,12 +72,16 @@ export class PassphrasePolicyError extends Error {
 
 /** Phase 12B: a change that can't be undone without losing something newer. Nothing was changed; the message says why. */
 export class UndoError extends Error {
-  constructor(why: 'gone' | 'newer' | 'edited') {
+  constructor(why: 'gone' | 'newer' | 'edited' | 'covered' | 'needed') {
     super(why === 'gone'
       ? tr('This can’t be undone any more: Clarity has loaded newer data since. Nothing was changed.', 'Esto ya no se puede deshacer: Clarity cargó datos más recientes después. No se cambió nada.')
       : why === 'newer'
         ? tr('Something else was changed after this. Undo that first. Nothing was changed.', 'Después de esto se cambió otra cosa. Deshaz eso primero. No se cambió nada.')
-        : tr('This can’t be undone: the same details were changed again since. Nothing was changed.', 'Esto no se puede deshacer: los mismos datos se volvieron a cambiar después. No se cambió nada.'));
+        : why === 'covered'
+          ? tr('Your newest change can’t be undone with this shortcut. Nothing was changed.', 'Tu cambio más reciente no se puede deshacer con este atajo. No se cambió nada.')
+          : why === 'needed'
+            ? tr('This can’t be undone: it would leave something without what it belongs to, like a return without its payment. Nothing was changed.', 'Esto no se puede deshacer: dejaría algo sin aquello a lo que pertenece, como una devolución sin su pago. No se cambió nada.')
+            : tr('This can’t be undone: the same details were changed again since. Nothing was changed.', 'Esto no se puede deshacer: los mismos datos se volvieron a cambiar después. No se cambió nada.'));
     this.name = 'UndoError';
   }
 }
@@ -85,7 +89,14 @@ export class UndoError extends Error {
 export interface UndoEntry {
   label: string;
   changes: RowChange[];
+  /** Phase 54: what was already missing its record before this change (see `leavesLooseEnds`). */
+  known: ReadonlySet<string>;
+  /** Phase 54: a change that offers no Undo was saved after this one, so this is not the newest change any more. */
+  covered?: boolean;
 }
+
+/** `own`: a record the app keeps by itself (the daily record), not something the person did. */
+export interface ApplyOptions { undoLabel?: string; now?: number; own?: boolean }
 
 /**
  * An unlocked workspace: decrypted data in memory, encrypted rows on disk.
@@ -98,11 +109,12 @@ export class WorkspaceStore {
   private locked = false;
   /**
    * Phase 9F: set the moment a save-safe lock is requested (`lockWhenSettled`). From then on no new write or key
-   * operation may start; the one already running finishes, then the key is cleared. `active` counts running operations.
+   * operation may be asked for; those asked for before it finish, then the key is cleared. `pending` counts them, from
+   * the moment they are asked for (Phase 54: it used to count from their turn, and the ones still waiting were dropped).
    */
   private closing = false;
   private closingDone: Promise<void> | null = null;
-  private active = 0;
+  private pending = 0;
   /** Phase 9I: the workspace generation this store opened (see WorkspaceIdentity). */
   private generation = '';
   /** Phase 9I: set once this store finds the workspace changed elsewhere (then it locks itself, save-safe). */
@@ -251,20 +263,21 @@ export class WorkspaceStore {
 
   /**
    * Phase 9F: lock without ever clearing the key during a write.
-   *  - No write or key operation is running: locks at once (synchronously), exactly like `lock()`.
-   *  - One is running: no new one may start from this moment (they fail with "Locked", nothing written); the running one
-   *    finishes, whether it succeeds or fails, and the key is cleared straight after.
+   *  - No write or key operation was asked for: locks at once (synchronously), exactly like `lock()`.
+   *  - Some were: no new one is taken from this moment (they fail with "Locked", nothing written). Phase 54: those asked
+   *    for before it, running or waiting, finish in order, whether they succeed or fail, and the key is cleared straight after.
+   *  - This store was invalidated (another workspace is stored now): the waiting ones fail too, nothing written.
    * Calling it again while waiting returns the same promise. Never rejects.
    */
   lockWhenSettled(): Promise<void> {
     if (this.locked) return Promise.resolve();
     if (this.closingDone) return this.closingDone;
     this.closing = true;
-    if (this.active === 0) {
+    if (this.pending === 0) {
       this.lock();
       return Promise.resolve();
     }
-    // queued operations that had not started fail fast (closing); the lock runs once the running one has settled
+    // behind everything already asked for
     const done = this.queue.then(() => this.lock(), () => this.lock());
     this.queue = done.catch(() => undefined);
     this.closingDone = done;
@@ -321,7 +334,7 @@ export class WorkspaceStore {
    *  - Either way, refused if newer data was loaded from storage meanwhile: the person decided on what was shown before.
    *    (Such a load also brings its revision, so the check in storage alone would let the change through.)
    */
-  apply(change: Op[] | (() => Op[]), opts: { undoLabel?: string; now?: number } = {}): Promise<void> {
+  apply(change: Op[] | (() => Op[]), opts: ApplyOptions = {}): Promise<void> {
     const loads = this.loads;
     const data = this._data;
     return this.write(async () => {
@@ -332,7 +345,7 @@ export class WorkspaceStore {
     });
   }
 
-  private async applyNow(ops: Op[], opts: { undoLabel?: string; now?: number }): Promise<void> {
+  private async applyNow(ops: Op[], opts: ApplyOptions): Promise<void> {
     if (ops.length === 0) return;
     const now = opts.now ?? Date.now();
     const before = this._data;
@@ -358,15 +371,15 @@ export class WorkspaceStore {
     this._data = after;
     for (const fn of this.workspaceListeners) fn({ type: 'saved' }); // Phase 11B: the session tells other tabs
     if (opts.undoLabel) {
-      this.undoStack.push({ label: opts.undoLabel, changes: rowChanges(before, after, ops) });
+      this.undoStack.push({ label: opts.undoLabel, changes: rowChanges(before, after, ops), known: looseEnds(before) });
       if (this.undoStack.length > 20) this.undoStack.shift();
-    }
+    } else if (!opts.own && this.canUndo) this.canUndo.covered = true;
     this.emit();
   }
 
   /**
-   * Phase 9F: run one write or key operation after those already queued, never two at once. It starts only if the store
-   * is unlocked and no lock has been requested; while it runs it is counted, so a save-safe lock waits for it.
+   * Phase 9F: run one write or key operation after those already queued, never two at once. It is taken only if the store
+   * is unlocked and no lock has been requested; from then until it settles it is counted, so a save-safe lock waits for it.
    */
   /** Phase 12B: changes asked for and not yet saved or refused, so the page can ask before a reload that would stop them. */
   get isSaving(): boolean {
@@ -384,13 +397,14 @@ export class WorkspaceStore {
 
   private serialize<T>(fn: () => Promise<T>): Promise<T> {
     if (this.locked || this.closing) return Promise.reject(new Error('Locked')); // refused at once, not after the queue
+    this.pending++;
     const run = async () => {
-      this.assertOpen();
-      this.active++;
       try {
+        this.assertUnlocked();
+        if (this.staleChange) throw new Error('Locked');
         return await fn();
       } finally {
-        this.active--;
+        this.pending--;
       }
     };
     const p = this.queue.then(run, run);
@@ -407,16 +421,21 @@ export class WorkspaceStore {
    * is a button whose change was already out of reach when it was shown, never "the newest". Phase 12B: worked
    * out at its turn, against the data as it is then. It puts back only what that change changed, so anything saved since
    * stays (`undoOps`); if it can't do that, it throws UndoError and changes nothing. The entry is used up only once saved.
+   * Phase 54: without `entry` (Ctrl+Z) it means the person's newest change, whatever it was: refused when that one offers no
+   * Undo, never the older one under it. Either way refused if a record would be left without the one it belongs to.
    */
   undo(entry?: UndoEntry | null): Promise<string | null> {
     return this.write(async () => {
       const last = this.canUndo;
       if (entry !== undefined && (!entry || entry !== last)) throw new UndoError(entry && this.undoStack.includes(entry) ? 'newer' : 'gone');
       if (!last) return null;
+      if (entry === undefined && last.covered) throw new UndoError('covered');
       const ops = undoOps(this._data, last.changes);
       if (!ops) throw new UndoError('edited');
-      await this.applyNow(ops, {});
+      if (leavesLooseEnds(this._data, ops, last.known)) throw new UndoError('needed');
+      await this.applyNow(ops, { own: true });
       this.undoStack = this.undoStack.filter((e) => e !== last);
+      if (last.covered && this.canUndo) this.canUndo.covered = true; // what covered it is newer than the one under it too
       return last.label;
     });
   }
@@ -509,7 +528,7 @@ export class WorkspaceStore {
     return this.serialize(async () => {
       const rows = await this.adapter.loadRows();
       const text = serializeBackup(makeBackup(this.meta, rows, SCHEMA_VERSION, now, platform));
-      await this.applyNow([{ t: 'put', table: 'settings', value: { ...this._data.settings, lastBackupAt: now, txSinceBackup: 0, updatedAt: now } }], { now });
+      await this.applyNow([{ t: 'put', table: 'settings', value: { ...this._data.settings, lastBackupAt: now, txSinceBackup: 0, updatedAt: now } }], { now, own: true });
       return text;
     });
   }
@@ -536,7 +555,7 @@ export class WorkspaceStore {
         const s = this._data.settings;
         if (s.lastBackupAt !== null && s.lastBackupAt >= receipt.madeAt && s.lastBackupAt <= now) return; // a date in the future (clock set back) is not a newer backup
         try {
-          return await this.applyNow([{ t: 'put', table: 'settings', value: { ...s, lastBackupAt: receipt.madeAt, txSinceBackup: Math.max(0, s.txSinceBackup - receipt.changes), updatedAt: now } }], { now });
+          return await this.applyNow([{ t: 'put', table: 'settings', value: { ...s, lastBackupAt: receipt.madeAt, txSinceBackup: Math.max(0, s.txSinceBackup - receipt.changes), updatedAt: now } }], { now, own: true });
         } catch (e) {
           if (!(e instanceof StaleDataError) || tries === 3) throw e; // another tab saved: decided again on the data just loaded
         }

@@ -2276,7 +2276,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Verified]** Restore is one storage step: `replaceAll` also stores the revision, an older backup's upgraded rows are prepared first, and the device id is read first. Nothing after it can make a finished restore look failed. Don't add a step that can throw after `replaceAll`.
 - **[Verified]** `disableBiometric`, `forgetDevice` and `forgetPasskey` return false when the device refuses. Delete all data, restore and the switches say so, and startup tries again (phone: no data here, or the flag marked `remove`; web: no data here, or a record of another workspace). On iOS, deleting the app does not remove its Keychain items, so never advise that for a leftover key.
 - **[Verified]** The phone's scheduled-item form no longer removes an end date set on the web (found while fixing M1).
-- **[Open]** Not checked on real devices: Keychain/Keystore refusal, Face ID, Safari. Low findings of 12C are not fixed: Ctrl+Z on Transactions can skip newer changes, Undo can leave a return or an owner without its record, an exception can outlive its deleted item, a change queued just before a lock is dropped.
+- **[Open]** Not checked on real devices: Keychain/Keystore refusal, Face ID, Safari. Low findings of 12C (Ctrl+Z skipping newer changes, Undo leaving a return or an owner without its record, an exception outliving its deleted item, a change dropped by a lock) were fixed in Phase 54.
 - **[Decision]** Before a Playwright run, ports 4173 and 4174 must be free: the config reuses a running server, which can hold an older build.
 
 ## Phase 30 (2026-12-22): Quick add and the spending pace line (web + phone, owner-approved, local)
@@ -2363,7 +2363,17 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 53 (2026-12-24): where "A new version of Clarity is ready." stands (website, local)
+## Phase 54 (2026-12-24): undo, lock and two lists that did not save (shared code, both apps; local)
+- **[Owner]** "Fix the four data problems" (the low findings of 12C). All four were reproduced with failing tests first.
+- **[Rule] Ctrl+Z means the person's newest change.** If that one offers no Undo (an import, a setting), it is refused with a reason; it never reaches the older one (`UndoEntry.covered`). An Undo *button* still undoes its own change. What the app saves by itself (daily record, backup date) passes `{ own: true }` and does not count.
+- **[Rule] An undo never leaves a record without the one it belongs to** (`looseEnds` in `ops.ts`: returns, fees, imports, owners, accounts, categories, changed dates). Refused, nothing changed. What was already so before is left out, so old data never blocks an undo. A new kind of link between records belongs in `looseEnds`.
+- **[Rule]** A deleted scheduled item can't be skipped, moved or given another amount (`setOccurrenceException`).
+- **[Rule, replaces 9F's]** A change asked for before a lock is saved, also when it was still waiting; then the key is cleared. Nothing asked for after the lock is taken, and nothing is written if another window replaced the workspace.
+- **[Verified defect, fixed]** Settings, website: "Lock automatically after" and "Default account for new transactions" had not saved since 12B (`c5694c3`): the save read `e.target.value` at its turn, after React had put the old choice back. **[Lesson]** Read an event's value before `run`/`saveNow`, never inside the function given to them.
+- **[Lesson]** The Playwright config rebuilds the site itself; to see a test fail on old code, run it in a clean copy of the old commit.
+- **[Tests]** `packages/data/test/phase54-undo-lock.test.ts`, `apps/web/e2e/phase54.spec.ts`, `phase9g.spec.ts`. Four older expectations that asked for the old behaviour were changed (`phase12b-stale-writes`, `save-safe-lock`).
+
+## Phase 53 (2026-12-24): where "A new version of Clarity is ready." stands (website, pushed in `dfdf363`)
 - **[Owner]** "The reload notice looks off" (screenshot of the unlock page). It lay over the moon, which showed through its glass as a grey smudge, with the bright outline the owner had turned down before; in the app it covered the menu, the date and Add.
 - **[Rule]** The message covers nothing that is needed, and it is not glass. Unlock page: in the page, above "Encrypted on this device". App: over the tabs, where messages are (those move up above it). Form: under its title (`NoticeSlot`). Over the menu and a transaction's page it waits. Starter and setup pages: at the top, because their buttons are at the bottom.
 - **[Implementation]** `ui/UpdateBanner.tsx`, `useTopSlot` in `ui/BehindBanner.tsx`, `.update-note` in `base.css`. Words, order of buttons and the question about unsaved work are unchanged. Test: `e2e/update.spec.ts`.

@@ -108,12 +108,12 @@ describe('save-safe lock', () => {
     expect(again.data.accounts.some((a) => a.openingBalanceCents === 120_000)).toBe(true);
   });
 
-  it('no new write or key operation can start once the lock is requested; the running save completes; the key is cleared after it', async () => {
+  it('no new write or key operation can start once the lock is requested; what was asked for before it completes; the key is cleared after it', async () => {
     const { store, adapter, recoveryKey } = await setup();
     adapter.holdRows = gate();
     const first = store.apply(updateSettings(ctx(store), { minReserveCents: 1111 }));
     await adapter.rowWriteStarted.p;
-    const queuedBefore = store.apply(updateSettings(ctx(store), { minReserveCents: 2222 })); // queued, not started
+    const queuedBefore = store.apply(() => updateSettings(ctx(store), { minReserveCents: 2222 })); // queued, not started
     const locked = store.lockWhenSettled();
     const after = store.apply(updateSettings(ctx(store), { minReserveCents: 3333 }));
     await expect(after).rejects.toThrow('Locked');
@@ -127,10 +127,10 @@ describe('save-safe lock', () => {
     adapter.holdRows.open();
     adapter.holdRows = null;
     await expect(first).resolves.toBeUndefined();
-    await expect(queuedBefore).rejects.toThrow('Locked'); // never started: nothing written
+    await expect(queuedBefore).resolves.toBeUndefined(); // Phase 54: asked for before the lock, so saved (it used to be dropped)
     await locked;
     expect(store.isLocked).toBe(true);
-    expect((await reopen(adapter, recoveryKey)).data.settings.minReserveCents).toBe(1111);
+    expect((await reopen(adapter, recoveryKey)).data.settings.minReserveCents).toBe(2222); // never 3333
   });
 
   it('repeated lock requests during one save share one wait and lock once', async () => {

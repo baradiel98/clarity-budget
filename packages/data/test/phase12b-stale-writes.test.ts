@@ -165,20 +165,22 @@ describe('another window saved first', () => {
 describe('Undo puts back only what its change did', () => {
   it('a purchase, then the reserve and a finished backup: undoing the purchase keeps both', async () => {
     await change(a, purchase('Shop'), 'Added Shop');
+    const shop = a.canUndo; // its own Undo button (Phase 54: Ctrl+Z stops at the newer reserve)
     const before = a.data.settings.txSinceBackup;
     await change(a, reserve(50_000));
     await a.confirmBackup({ madeAt: NOW + 1, changes: 1 }, NOW + 2);
-    await a.undo();
+    await a.undo(shop);
     expect(a.data.transactions.some((t) => t.merchant === 'Shop')).toBe(false);
     expect(await settings()).toMatchObject({ minReserveCents: 50_000, lastBackupAt: NOW + 1, txSinceBackup: Math.max(0, before - 1 - 1) });
   });
 
   it('undone while a later change is being written: that change stays', async () => {
     await change(a, purchase('Shop'), 'Added Shop');
+    const shop = a.canUndo;
     const g = disk.hold('write');
     const later = change(a, reserve(50_000));
     await g.at;
-    const undo = a.undo();
+    const undo = a.undo(shop);
     g.release();
     await Promise.all([later, undo]);
     expect((await open()).data.transactions.some((t) => t.merchant === 'Shop')).toBe(false);
@@ -195,7 +197,7 @@ describe('Undo puts back only what its change did', () => {
   it('the same detail changed again since: refused, and the newer value stays', async () => {
     await change(a, reserve(50_000), 'Reserve');
     await change(a, reserve(80_000));
-    await expect(a.undo()).rejects.toThrow(/same details were changed again/);
+    await expect(a.undo(a.canUndo)).rejects.toThrow(/same details were changed again/);
     expect((await settings()).minReserveCents).toBe(80_000);
     expect(a.canUndo?.label).toBe('Reserve');
   });

@@ -114,6 +114,21 @@ test.describe('save-safe locking on the web', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Phase 54: a second change, made while the first is still being saved, is saved too before the key is cleared', async ({ page }) => {
+    await unlockedVault(page);
+    await toSettings(page);
+    await heldSave(page, '150');
+    await page.getByLabel('Lock automatically after').selectOption('5'); // waits its turn behind the reserve
+    await page.getByRole('button', { name: 'Lock' }).click();
+    await expectWaiting(page);
+    await release(page);
+    await lockScreen(page);
+    expect(await t<boolean>(page, 'zeroKey')).toBe(false);
+    await unlock(page);
+    expect(await reserveAfterUnlock(page)).toBe('150.00');
+    await expect(page.getByLabel('Lock automatically after')).toHaveValue('5');
+  });
+
   test('idle lock during a save (interval or visibility check): same wait, then "Locked after a period of inactivity."', async ({ page }) => {
     await unlockedVault(page);
     await toSettings(page);

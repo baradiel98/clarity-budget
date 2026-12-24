@@ -12,7 +12,7 @@ export function DailySnapshot() {
   const { today } = useSession();
   useEffect(() => {
     if (demo || store.isLocked) return;
-    store.apply(() => dailySnapshotOps(store.ctx(Date.now(), today))).catch(() => undefined);
+    store.apply(() => dailySnapshotOps(store.ctx(Date.now(), today)), { own: true }).catch(() => undefined);
   }, [store, demo, today]);
   return null;
 }
