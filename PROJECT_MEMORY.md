@@ -2363,7 +2363,13 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 52 (2026-12-24): design reviews of the phone app's setup, unlock and transaction pages (phone only, local)
+## Phase 53 (2026-12-24): where "A new version of Clarity is ready." stands (website, local)
+- **[Owner]** "The reload notice looks off" (screenshot of the unlock page). It lay over the moon, which showed through its glass as a grey smudge, with the bright outline the owner had turned down before; in the app it covered the menu, the date and Add.
+- **[Rule]** The message covers nothing that is needed, and it is not glass. Unlock page: in the page, above "Encrypted on this device". App: over the tabs, where messages are (those move up above it). Form: under its title (`NoticeSlot`). Over the menu and a transaction's page it waits. Starter and setup pages: at the top, because their buttons are at the bottom.
+- **[Implementation]** `ui/UpdateBanner.tsx`, `useTopSlot` in `ui/BehindBanner.tsx`, `.update-note` in `base.css`. Words, order of buttons and the question about unsaved work are unchanged. Test: `e2e/update.spec.ts`.
+- **[Limit]** On a small phone (375 by 667) it is partly below the edge of the unlock page; after unlocking it is offered over the tabs.
+
+## Phase 52 (2026-12-24): design reviews of the phone app's setup, unlock and transaction pages (phone only, pushed in `040c9cf`)
 - **[Owner]** "Run the design reviews on the phone screens". impeccable native audit and no-slop-ui, in one context, without Simulator pictures; Daybreak kept. Audit score, own judgement: 12 of 20 before, 15 after.
 - **[Rule]** `KeyboardAvoidingView` takes `behavior="padding"` on both systems: Expo's Android apps are edge to edge, so the window no longer makes room for the keyboard by itself. Do not add `softwareKeyboardLayoutMode: pan`.
 - **[Rule]** A screen with steps of its own calls `useSystemBack(onBack, busy)` (`ui/systemBack.ts`), or Android's Back leaves the app.

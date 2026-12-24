@@ -6,6 +6,7 @@ import { useRouter } from '../lib/router';
 import { TEST_MODE, TEST_PASSPHRASE, useSession, type LockReason } from '../state/session';
 import { TRUST_CHOICES, type TrustDays } from '../platform/deviceTrust';
 import { Field } from '../ui/Field';
+import { NoticeSlot } from '../ui/BehindBanner';
 import { Dialog } from '../ui/Dialog';
 
 type View = 'passphrase' | 'recovery' | 'help';
@@ -216,6 +217,7 @@ export function LockScreen() {
         </section>
 
         <div className="lk-end">
+          <NoticeSlot />
           <p className="auth-foot"><ShieldCheck size={14} aria-hidden /> {tr('Encrypted on this device. No account, no server.', 'Cifrado en este dispositivo. Sin cuenta, sin servidor.')}</p>
           <button type="button" className="auth-help auth-preview-link" onClick={() => navigate('/preview/sign-in')}>{tr('Preview: account sign-in (coming later)', 'Vista previa: inicio de sesión con cuenta (más adelante)')}</button>
         </div>

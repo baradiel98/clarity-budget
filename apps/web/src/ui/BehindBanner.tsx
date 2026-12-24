@@ -10,6 +10,8 @@ const listeners = new Set<() => void>();
 const setSlots = (next: HTMLElement[]) => { slots = next; for (const fn of listeners) fn(); };
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 const topSlot = () => slots.at(-1) ?? null;
+/** The place that is on top now: the page, the unlock page or the newest dialog. */
+export const useTopSlot = () => useSyncExternalStore(subscribe, topSlot);
 
 /** An empty place in the layout (it takes no room until the message is in it). */
 export function NoticeSlot() {
@@ -23,7 +25,7 @@ export function NoticeSlot() {
 /** Phase 11B: another tab saved while a form is open here. The form stays; the numbers are marked as out of date. */
 export function BehindBanner() {
   const { behind, showLatest } = useSession();
-  const slot = useSyncExternalStore(subscribe, topSlot);
+  const slot = useTopSlot();
   const ref = useRef<HTMLDivElement>(null);
   // the message makes its own room; if the field being typed in was scrolled up to where the message stays, bring it down
   useLayoutEffect(() => {
