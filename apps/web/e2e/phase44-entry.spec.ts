@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fresh, PASS } from './helpers';
 
-/** Phase 44: the starter page and the six setup pages, one sun. Dates here are the helpers' own: Thursday Sep 3, 2026. */
+/** Phase 44: the six setup pages, one sun. Dates here are the helpers' own: Thursday Sep 3, 2026. */
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const step = (page: Page, n: number) => expect(page.getByRole('img', { name: `Step ${n} of 6` })).toBeVisible();
 /** Nothing typed or said inside the sun is cut by its edge: every corner of it is inside the circle. */

@@ -25,7 +25,6 @@ export function Welcome() {
   const [busy, setBusy] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   if (step === 'restore') return <Restore onBack={() => setStep('welcome')} />;
 
@@ -79,21 +78,21 @@ export function Welcome() {
     <main className="wl">
       <header className="wl-top">
         <span className="wl-brand"><img src="/favicon.svg" alt="" /><span>Clarity</span></span>
-        <button className="wl-restore" onClick={() => setStep('restore')}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
+        <button className="btn wl-restore" onClick={() => setStep('restore')}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
       </header>
       <div className="wl-say">
-        <h1>{tr('Understand\nyour money.\nPrivately.', 'Entiende\ntu dinero.\nEn privado.')}</h1>
+        <h1>{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</h1>
+        <p className="wl-sub">{tr('See what’s safe to spend and what’s coming next.', 'Ve cuánto puedes gastar y lo que viene.')}</p>
         {session.notice && <p className="callout" role="status" data-testid="welcome-notice">{session.notice}</p>}
       </div>
-      <WelcomePreview slot={slot} />
+      <WelcomePreview />
       <div className="wl-end">
-        <button className="en-go wl-start" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
         <div className="wl-acts">
-          <button className="wl-demo" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
-          <span className="wl-tour" ref={setSlot} />
+          <button className="btn btn-lg btn-block wl-start" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
+          <button className="btn btn-lg btn-block wl-demo" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
         </div>
         <details className="wl-private" data-testid="welcome-privacy">
-          <summary><LockKeyhole size={16} aria-hidden /><span>{tr('Encrypted on this device. No account, no bank login.', 'Cifrado en este dispositivo. Sin cuenta ni acceso a tu banco.')}</span><ChevronDown size={16} aria-hidden className="chev" /></summary>
+          <summary><LockKeyhole size={18} aria-hidden /><span>{tr('Encrypted on this device. No account, no bank login.', 'Cifrado en este dispositivo. Sin cuenta ni acceso a tu banco.')}</span><ChevronDown size={18} aria-hidden className="chev" /></summary>
           <ul>
             <li>{tr('There is no server holding your finances.', 'Ningún servidor guarda tus finanzas.')}</li>
             <li>{tr('You add transactions yourself or import a statement file.', 'Tú agregas los movimientos o importas un archivo de estado de cuenta.')}</li>
@@ -139,15 +138,12 @@ function Restore({ onBack }: { onBack: () => void }) {
     }
   };
   return (
-    <form className="en" onSubmit={(e) => { e.preventDefault(); void restore(); }}>
-      <EntryTop onBack={onBack} />
-      <div className="en-w en-head">
-        <h1>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</h1>
-        <p>{tr('Choose a', 'Elige un archivo')} <code>.claritybackup</code> {tr('file made on this or another device (web, iPhone or Android).', 'hecho en este u otro dispositivo (web, iPhone o Android).')}</p>
-      </div>
-      <div className="en-w en-body">
+    <div className="center-screen wl-step">
+      <form className="panel" onSubmit={(e) => { e.preventDefault(); void restore(); }}>
+        <h1 className="t-title1">{tr('Restore a backup', 'Restaurar una copia de seguridad')}</h1>
+        <p className="muted t-callout">{tr('Choose a', 'Elige un archivo')} <code>.claritybackup</code> {tr('file made on this or another device (web, iPhone or Android).', 'hecho en este u otro dispositivo (web, iPhone o Android).')}</p>
         {!file ? (
-          <button type="button" className="btn btn-secondary btn-block en-file" onClick={() => void choose()}><Upload size={16} /> {tr('Choose backup file', 'Elegir archivo de copia de seguridad')}</button>
+          <button type="button" className="btn btn-secondary btn-block" onClick={() => void choose()}><Upload size={16} /> {tr('Choose backup file', 'Elegir archivo de copia de seguridad')}</button>
         ) : (
           <div className="stack">
             <div className="callout">
@@ -167,9 +163,11 @@ function Restore({ onBack }: { onBack: () => void }) {
           </div>
         )}
         {error && <p className="error-text" role="alert">{error}</p>}
-      </div>
-      <div className="en-sky en-low"><Orb /></div>
-      <div className="en-w en-ground"><button type="submit" className="en-go" disabled={!file || !secret || busy} aria-busy={busy}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Restore', 'Restaurar')}</button></div>
-    </form>
+        <div className="dialog-foot">
+          <button type="button" className="btn btn-ghost" onClick={onBack}>{tr('Back', 'Atrás')}</button>
+          <button type="submit" className="btn btn-primary" disabled={!file || !secret || busy} aria-busy={busy}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Restore', 'Restaurar')}</button>
+        </div>
+      </form>
+    </div>
   );
 }
