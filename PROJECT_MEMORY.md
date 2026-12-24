@@ -2373,6 +2373,8 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Implementation]** One paycheck: its next payday is the sun and the two after it are small ones. Two or more: a card each. Each page is seen from its top (`EntryTop` scrolls there), also after a scrolled one.
 - **[Rule]** `light-dark()` is for colours only. Around a whole gradient Safari's engine refuses it (`CSS.supports` false in WebKitGTK 2.52) and nothing is drawn; put it inside the gradient, or choose dark as `tokens.css` does.
 - **[Mistake, fixed]** Reduce Motion's global rule (`transition-duration: 1ms` on everything) makes every property a transition, font size included: a longer balance was drawn one frame in its old size, out over the sun. Text whose size follows typing needs `transition-property: none`. Found only because a test failed some of the time; repeat such a test before calling it noise.
+- **[Mistake, fixed]** The first push of this (`bb74f0f`) did not go live: Render runs `npm run build -w @clarity/web`, which checks types first, and the PDF reader's worker module had no declaration. The message had been seen and called harmless, and `vite build` and the root `typecheck` both skip that check. Now `npm run typecheck` includes the website.
+- **[Rule]** Before a push, run Render's own command in a clean clone: `npm ci && npm run build -w @clarity/web`.
 - **[Open]** The phone app keeps its own starter and setup pages. Not checked on a real iPhone or Android.
 
 ## Phase 43 (2026-12-23): a budget from a PDF (web only, owner-approved, local, not pushed)
