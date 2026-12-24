@@ -1,12 +1,13 @@
 import { tr } from '@clarity/shared';
-import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
-import { INSIGHTS_PAGE, INSIGHT_ACKNOWLEDGE, INSIGHT_CHANGED, INSIGHT_DISMISS_NOTE_SAVED, INSIGHT_REVIEWED, INSIGHT_TOAST, INSIGHTS_DISMISS_NOTE, type InsightMark } from '@clarity/insights';
+import { useRef, useState, type ReactNode } from 'react';
+import { Animated, View } from 'react-native';
+import { INSIGHTS_PAGE, INSIGHT_ACKNOWLEDGE, INSIGHT_CHANGED, INSIGHT_DISMISS_NOTE_SAVED, INSIGHT_REVIEWED, INSIGHT_TOAST, INSIGHTS_DISMISS_NOTE, INSIGHTS_SHOW_DISMISSED, type InsightMark } from '@clarity/insights';
 import { useInsightStates } from '../state/insights';
 import { Button, LinkButton } from '../ui/Button';
 import { Badge } from '../ui/Card';
 import { IconBubble } from '../ui/ListRow';
 import { T } from '../ui/Text';
+import { useFollow } from '../ui/motion';
 import { useTheme } from '../ui/theme';
 import { Unfold } from '../ui/Unfold';
 import { useToast } from '../ui/Toast';
@@ -28,6 +29,13 @@ export function DismissNote({ testID }: { testID?: string }) {
   return <T variant="footnote" color="textTertiary" testID={testID}>{saved ? INSIGHT_DISMISS_NOTE_SAVED : INSIGHTS_DISMISS_NOTE}</T>;
 }
 
+/** "Show N dismissed" under the findings: it opens with the first one dismissed and closes with the last one back. */
+export function Restore({ count, onPress, testID, gap }: { count: number; onPress: () => void; testID: string; gap: number }) {
+  const last = useRef(count);
+  if (count > 0) last.current = count; // while it closes it still says what it said
+  return <Unfold open={count > 0} gap={gap}><LinkButton title={INSIGHTS_SHOW_DISMISSED(last.current)} onPress={onPress} testID={testID} /></Unfold>;
+}
+
 /**
  * Phase 28: every finding reads the same way: a name, one plain sentence, at most one main button. What it was compared
  * with, the payments behind it and the other choices are under More. Cautions stay in view.
@@ -37,8 +45,10 @@ export function Finding({ testID, toggleID, first, icon, title, badges, line, no
 }) {
   const { c: col } = useTheme();
   const [open, setOpen] = useState(false);
+  // Phase 55: once the finding above it has gone, it moves up to the title instead of jumping there
+  const apart = useFollow(first ? 0 : 1, { native: false });
   return (
-    <View testID={testID} style={{ gap: 8, paddingTop: first ? 4 : 14, marginTop: first ? 0 : 8, borderTopWidth: first ? 0 : 1, borderTopColor: col.border }}>
+    <Animated.View testID={testID} style={{ gap: 8, paddingTop: apart.interpolate({ inputRange: [0, 1], outputRange: [4, 14] }), marginTop: apart.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }), borderTopWidth: first ? 0 : 1, borderTopColor: col.border }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
         <IconBubble>{icon}</IconBubble>
         <View style={{ flex: 1, gap: 4 }}>
@@ -62,7 +72,7 @@ export function Finding({ testID, toggleID, first, icon, title, badges, line, no
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{actions}</View>
         </View>
       )}</Unfold>
-    </View>
+    </Animated.View>
   );
 }
 

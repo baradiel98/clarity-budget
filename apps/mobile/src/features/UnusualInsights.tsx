@@ -2,7 +2,7 @@ import { tr } from '@clarity/shared';
 import { Copy, Repeat2, Store, TrendingUp } from 'lucide-react-native';
 import { View } from 'react-native';
 import {
-  INSIGHTS_LOADING, INSIGHTS_PAGE, INSIGHTS_SHOW_DISMISSED, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
+  INSIGHTS_LOADING, INSIGHTS_PAGE, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
   UNUSUAL_NONE, UNUSUAL_NONE_TITLE, UNUSUAL_TITLE, unusualLine, type UnusualCard,
 } from '@clarity/insights';
 import { useInsightStates, useUnusualView } from '../state/insights';
@@ -11,7 +11,8 @@ import { Button, LinkButton } from '../ui/Button';
 import { Badge, Card } from '../ui/Card';
 import { T } from '../ui/Text';
 import { useTheme } from '../ui/theme';
-import { Fact, Facts, Finding, HowCompared, StateActions } from './InsightControls';
+import { LeavingRows, Unfold } from '../ui/Unfold';
+import { Fact, Facts, Finding, HowCompared, Restore, StateActions } from './InsightControls';
 
 const ICON = { duplicate: Copy, large: TrendingUp, new_payee: Store, frequency: Repeat2 } as const;
 
@@ -31,10 +32,10 @@ export function UnusualInsights() {
           <>
             {v.state === 'insufficient_history' && <T testID="unusual-insufficient">{UNUSUAL_INSUFFICIENT_TITLE}</T>}
             {v.state === 'none' && <T testID="unusual-none">{UNUSUAL_NONE_TITLE}</T>}
-            {v.state === 'ready' && v.cards.length === 0 && <T testID="unusual-all-dismissed">{tr('All unusual-activity findings are dismissed for now.', 'Por ahora se descartaron todos los hallazgos de actividad inusual.')}</T>}
-            {v.cards.map((c, i) => <Unusual key={c.id} c={c} first={i === 0} />)}
+            <Unfold gap={6} open={v.state === 'ready' && v.cards.length === 0}><T testID="unusual-all-dismissed">{tr('All unusual-activity findings are dismissed for now.', 'Por ahora se descartaron todos los hallazgos de actividad inusual.')}</T></Unfold>
+            <LeavingRows gap={6} rows={v.cards.map((c, i) => ({ key: c.id, node: <Unusual c={c} first={i === 0} /> }))} />
             {v.moreCount > 0 && <T variant="footnote" color="textTertiary" testID="unusual-more">{tr(`${v.moreCount} more not listed.`, `${v.moreCount} más sin mostrar.`)}</T>}
-            {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => void states.restore(v.dismissedKeys)} testID="unusual-restore" />}
+            <Restore gap={6} count={v.dismissedCount} onPress={() => void states.restore(v.dismissedKeys)} testID="unusual-restore" />
             <HowCompared testID="unusual-how">
               {v.state === 'none' && <T variant="footnote" color="textTertiary">{UNUSUAL_NONE}</T>}
               {v.state === 'insufficient_history' && <T variant="footnote" color="textTertiary">{UNUSUAL_INSUFFICIENT}</T>}

@@ -13,6 +13,7 @@ import { useData } from '../state/session';
 import { Glass } from './Glass';
 import { createReveal, RevealContext } from './motion';
 import { Ground } from './Sky';
+import { Press } from './Press';
 import { T } from './Text';
 import { space, useTheme } from './theme';
 
@@ -51,11 +52,11 @@ export function TopActions({ title }: { title?: string }) {
   const frame = { flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: space.lg } as const; // on the sky (Phase 27)
   const ink = c.text;
   const add = (
-    <Pressable accessibilityRole="button" accessibilityLabel={TERMS.addTransaction} testID="top-add" hitSlop={4}
+    <Press to={0.95} accessibilityRole="button" accessibilityLabel={TERMS.addTransaction} testID="top-add" hitSlop={4}
       onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setAddPrefill(null); router.push('/add'); }}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, marginLeft: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: cta, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      style={{ width: 44, height: 44, borderRadius: 22, marginLeft: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: cta }}>
       <Plus size={24} color={ctaText} strokeWidth={2.4} />
-    </Pressable>
+    </Press>
   );
   const press = (label: string, path: string, icon: ReactNode, testID: string, style?: object) => (
     <Pressable key={path} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(path as never)} testID={testID} hitSlop={4}

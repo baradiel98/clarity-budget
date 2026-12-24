@@ -1,4 +1,7 @@
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { DoneTick } from '../ui/DoneTick';
+import { MovingRow } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, saveCaptured } from '@clarity/data';
@@ -160,8 +163,8 @@ export function CapturePage() {
         </div>
       )}
 
-      {st.drafts.length > 0 && (
-        <>
+      <AnimatePresence initial={false}>{st.drafts.length > 0 && (
+        <MovingRow key="drafts" className="capture-drafts" gap={16}>
           <div className="capture-bar" data-testid="capture-summary">
             <div className="capture-totals">
               <strong>{tr(`${st.drafts.length} draft${st.drafts.length === 1 ? '' : 's'}`, `${st.drafts.length} borrador${st.drafts.length === 1 ? '' : 'es'}`)}</strong>
@@ -179,18 +182,18 @@ export function CapturePage() {
           {demo && <p className="hint">{tr('Sample data: approving is turned off in demo mode.', 'Datos de ejemplo: aprobar está desactivado en el modo de ejemplo.')}</p>}
           <p className="hint capture-note">{tr('Drafts don’t change your balances, budget or Safe to Spend until you approve them.', 'Los borradores no cambian tus saldos, tu presupuesto ni Disponible para gastar hasta que los apruebes.')}</p>
           {batch.notes.map((n) => <p key={n} className="callout capture-batch-note" data-testid="capture-batch-note"><Info size={14} aria-hidden /> {n}</p>)}
-          <div className="capture-list stagger">
-            {st.drafts.map((d) => (
-              <DraftCard key={d.id} d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} cur={cur} saving={saving || demo}
-                onChange={(p) => update(d.id, p)} onRemove={() => remove(d.id)} onApprove={() => void approve([d.id])} />
-            ))}
+          <div className="capture-list">
+            <AnimatePresence initial={false}>{st.drafts.map((d) => (
+              <MovingRow key={d.id} gap={12}><DraftCard d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} cur={cur} saving={saving || demo}
+                onChange={(p) => update(d.id, p)} onRemove={() => remove(d.id)} onApprove={() => void approve([d.id])} /></MovingRow>
+            ))}</AnimatePresence>
           </div>
-        </>
-      )}
+        </MovingRow>
+      )}</AnimatePresence>
 
       {st.saved > 0 && st.drafts.length === 0 && (
-        <div className="capture-done" role="status">
-          <Check size={16} aria-hidden /> {tr('Saved', 'Se guardó')} {st.saved} {tr('transaction', 'movimiento')}{st.saved === 1 ? '' : 's'} {tr('from Capture.', 'desde Capture.')} <Link to="/transactions">{tr('View transactions', 'Ver movimientos')} <ArrowRight size={13} /></Link>
+        <div className="capture-done arrive-in" role="status">
+          <DoneTick size={18} /> {tr('Saved', 'Se guardó')} {st.saved} {tr('transaction', 'movimiento')}{st.saved === 1 ? '' : 's'} {tr('from Capture.', 'desde Capture.')} <Link to="/transactions">{tr('View transactions', 'Ver movimientos')} <ArrowRight size={13} /></Link>
         </div>
       )}
     </div>

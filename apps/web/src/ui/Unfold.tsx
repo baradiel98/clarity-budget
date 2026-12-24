@@ -46,6 +46,26 @@ export function LeavingPart({ children, ...rest }: { children: ReactNode; classN
   );
 }
 
+/**
+ * Phase 55: a row of a list that changes (inside AnimatePresence): new, it opens to its own height; gone, it closes, and what is
+ * below follows instead of jumping. `gap` is the list's own (a flex column; a grid would keep the gap to the end). The row
+ * itself brings its padding, so this wrapper can shrink to nothing. A whole list can be one too, so it goes with its last row.
+ */
+export function MovingRow({ children, gap = 0, as = 'div', className, testId }: { children: ReactNode; gap?: number; as?: 'div' | 'li'; className?: string; testId?: string }) {
+  const still = useReducedMotion();
+  const present = useIsPresent();
+  const [rested, setRested] = useState(false);
+  const Tag = motion[as];
+  const shut = { height: 0, opacity: 0, marginBottom: -gap }, transition = { duration: still ? 0 : 0.26, ease: EASE };
+  return (
+    <Tag className={className} data-testid={testId} data-leaving={present ? undefined : ''} inert={!present} style={{ minWidth: 0, flex: 'none', overflow: rested && present ? 'visible' : 'hidden' }}
+      onAnimationStart={() => setRested(false)} onAnimationComplete={() => setRested(true)}
+      initial={shut} animate={{ height: 'auto', opacity: 1, marginBottom: 0 }} exit={{ ...shut, transition }} transition={transition}>
+      {children}
+    </Tag>
+  );
+}
+
 /** A list you work through (inside AnimatePresence): a row that is dealt with closes up; while it does, nothing in it can be reached. */
 export function LeavingItem({ children, className, testId }: { children: ReactNode; className: string; testId: string }) {
   const still = useReducedMotion();

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import {
   INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_INSUFFICIENT,
   INSIGHTS_INSUFFICIENT_TITLE, INSIGHTS_INTRO, INSIGHTS_LIKELY_HINT, INSIGHTS_LIKELY_TITLE, INSIGHTS_LOADING, INSIGHTS_NONE, INSIGHTS_PAGE,
-  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, SCHEDULE_PROPOSAL_UI, repeatedLine, scheduleProposal, type InsightCard,
+  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_TITLE, SCHEDULE_PROPOSAL_UI, repeatedLine, scheduleProposal, type InsightCard,
 } from '@clarity/insights';
 import { useSession, useStore } from '../src/state/session';
 import { useToast } from '../src/ui/Toast';
@@ -19,7 +19,8 @@ import { Badge, Card } from '../src/ui/Card';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
-import { DismissNote, Fact, Facts, Finding, HowCompared, StateActions } from '../src/features/InsightControls';
+import { LeavingRows } from '../src/ui/Unfold';
+import { DismissNote, Fact, Facts, Finding, HowCompared, Restore, StateActions } from '../src/features/InsightControls';
 
 /**
  * Phase 6B: repeated payments found in the recorded transactions (packages/insights). Read-only: nothing here changes a
@@ -48,14 +49,18 @@ export default function Insights() {
                 <Button small kind="secondary" title={TERMS.importStatement} onPress={() => router.push('/import')} />
               </View>
             </View>
-          ) : view.state === 'all_dismissed' ? (
-            <View testID="insights-all-dismissed" style={{ gap: 4 }}>
-              <T>{INSIGHTS_ALL_DISMISSED_TITLE}</T>
-              <T variant="footnote" color="textTertiary">{INSIGHTS_ALL_DISMISSED}</T>
-            </View>
-          ) : ([['likely', view.likely], ['possible', view.possible]] as const).map(([key, cards], k) =>
-            cards.length === 0 ? null : <View key={key} testID={`insights-${key}`}>{cards.map((c, i) => <Insight key={c.id} c={c} first={i === 0 && (k === 0 || view.likely.length === 0)} />)}</View>)}
-          {view && view.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(view.dismissedCount)} onPress={() => void states.restore(view.dismissedKeys)} testID="insights-restore" />}
+          ) : (
+            // a group closes with its last finding in it; the line that all are dismissed opens meanwhile, so the card shrinks once instead of dipping
+            <LeavingRows gap={8} rows={[...([['likely', view.likely], ['possible', view.possible]] as const).flatMap(([key, cards], k) => (cards.length === 0 ? [] : [{ key, node: (
+              <View testID={`insights-${key}`}><LeavingRows rows={cards.map((c, i) => ({ key: c.id, node: <Insight c={c} first={i === 0 && (k === 0 || view.likely.length === 0)} /> }))} /></View>
+            ) }])), ...(view.likely.length + view.possible.length === 0 ? [{ key: 'none', node: (
+              <View testID="insights-all-dismissed" style={{ gap: 4 }}>
+                <T>{INSIGHTS_ALL_DISMISSED_TITLE}</T>
+                <T variant="footnote" color="textTertiary">{INSIGHTS_ALL_DISMISSED}</T>
+              </View>
+            ) }] : [])]} />
+          )}
+          {view && <Restore gap={8} count={view.dismissedCount} onPress={() => void states.restore(view.dismissedKeys)} testID="insights-restore" />}
           {view && (
             <HowCompared testID="insights-how">
               {view.state === 'none' && <T variant="footnote" color="textTertiary">{INSIGHTS_NONE}</T>}

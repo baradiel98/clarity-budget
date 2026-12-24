@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { reduceMotion, useDrawIn, useReveal } from './motion';
+import { reduceMotion, useCatchUp, useDrawIn, useReveal } from './motion';
 import { mixHex, useTheme } from './theme';
 
 /** Two waves side by side, so moving by half the width repeats without a seam (the web's Budget.tsx). */
@@ -15,6 +15,7 @@ export function Liquid({ pct, color, label, index }: { pct: number; color: strin
   const rise = useDrawIn({ native: true, start: rv.seen, duration: 1500, delay: Math.min(index, 8) * 90 });
   const wave = useRef(new Animated.Value(0)).current;
   const share = Math.max(0, Math.min(100, pct));
+  const behind = useCatchUp(share); // Phase 55: a level that changed rises or sinks to it
   const moving = share > 0 && share < 100;
   useEffect(() => {
     if (!moving) return;
@@ -32,7 +33,9 @@ export function Liquid({ pct, color, label, index }: { pct: number; color: strin
   return (
     <View ref={rv.ref} pointerEvents="none" {...(label ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label } : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const })} testID="liquid"
       onLayout={(e) => { setH(e.nativeEvent.layout.height); setW(e.nativeEvent.layout.width); rv.onLayout(); }} style={{ position: 'absolute', inset: 0 }}>
-      <Animated.View testID="liquid-fill" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${share}%`, backgroundColor: fill, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [(h * share) / 100 + 12, 0] }) }] }}>
+      <Animated.View testID="liquid-fill" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${share}%`, backgroundColor: fill, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [(h * share) / 100 + 12, 0] }) }, { translateY: behind.interpolate({ inputRange: [-100, 100], outputRange: [h, -h] }) }] }}>
+        {/* under the tile's edge: what shows while a falling level is still above its new place */}
+        <View style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: h, backgroundColor: fill }} />
         {moving && (
           <Animated.View style={{ position: 'absolute', left: 0, top: -10, width: w * 2, height: 11, transform: [{ translateX: wave.interpolate({ inputRange: [0, 1], outputRange: [0, -w] }) }] }}>
             <Svg width="100%" height="100%" viewBox="0 0 200 12" preserveAspectRatio="none"><Path d={WAVE} fill={fill} /></Svg>

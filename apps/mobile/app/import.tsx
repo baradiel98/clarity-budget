@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import * as ExpoCrypto from 'expo-crypto';
 import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch, type ImportDecision } from '@clarity/data';
@@ -20,10 +20,13 @@ import { Money } from '../src/ui/Money';
 import { Segmented } from '../src/ui/Segmented';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
-import { useTheme } from '../src/ui/theme';
-import { Unfold } from '../src/ui/Unfold';
+import { DoneTick } from '../src/ui/DoneTick';
+import { space, useTheme } from '../src/ui/theme';
+import { Arrive, Unfold } from '../src/ui/Unfold';
 import { useToast } from '../src/ui/Toast';
 import { Chip } from './add';
+
+const STAGES = ['choose', 'map', 'review', 'done'] as const;
 
 interface Row extends ImportCandidate {
   editKind: ImportDecision['kind'];
@@ -46,7 +49,7 @@ export default function ImportScreen() {
   const toast = useToast();
   const { c } = useTheme();
   const cur = data.settings.baseCurrency;
-  const [stage, setStage] = useState<'choose' | 'map' | 'review' | 'done'>('choose');
+  const [stage, setStage] = useState<(typeof STAGES)[number]>('choose');
   const [accountId, setAccountId] = useState(data.settings.defaultAccountId ?? data.accounts.find((a) => !a.archived)?.id ?? '');
   const [file, setFile] = useState<{ name: string; hash: string; table: RawTable; guess: MappingGuess } | null>(null);
   const [dateFormat, setDateFormat] = useState<DateFormat | ''>('');
@@ -149,6 +152,8 @@ export default function ImportScreen() {
   // Phase 4A.5.9: pending items that could explain the statement difference (cleared at the bank, still pending here)
   const reconPending = recon && !recon.note && recon.differenceCents !== 0 ? [...new Map([...(recon.pendingMatches ?? []).flat(), ...(recon.pendingPartial ?? [])].map((t) => [t.id, t])).values()] : [];
   const [reconUnrelated, setReconUnrelated] = useState(false);
+  const [turn, setTurn] = useState({ stage, way: 0 });
+  if (turn.stage !== stage) setTurn({ stage, way: STAGES.indexOf(stage) > STAGES.indexOf(turn.stage) ? 14 : -14 });
   const setRow = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
 
   const commit = async () => {
@@ -179,6 +184,8 @@ export default function ImportScreen() {
       {error && <T color="negative" accessibilityRole="alert">{error}</T>}
       {busy && <ActivityIndicator />}
 
+      {/* Phase 55: the next step comes from the right, the one before from the left; the first is simply there */}
+      <Turn key={stage} way={turn.way}>
       {stage === 'choose' && (
         <Card>
           <Field label={tr('Import into', 'Importar a')}>
@@ -324,7 +331,7 @@ export default function ImportScreen() {
 
       {stage === 'done' && (
         <Card>
-          <T variant="title2" color="positive">{tr('Import complete', 'Importación completa')}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><DoneTick size={26} color={c.positive} /><T variant="title2" color="positive" style={{ flex: 1 }}>{tr('Import complete', 'Importación completa')}</T></View>
           {(() => { const b = data.importBatches.find((x) => x.id === batchId); return b ? <T testID="import-result">{describeImportResult(b)}</T> : null; })()}
           <T color="textSecondary">{tr('Balances and forecast are updated. The statement file was not kept.', 'Los saldos y el pronóstico están actualizados. No se guardó el archivo del estado de cuenta.')}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
@@ -334,8 +341,14 @@ export default function ImportScreen() {
           </View>
         </Card>
       )}
+      </Turn>
     </SubScreen>
   );
+}
+
+function Turn({ way, children }: { way: number; children: ReactNode }) {
+  const style = { gap: space.xl };
+  return way === 0 ? <View style={style}>{children}</View> : <Arrive sideways from={way} style={style}>{children}</Arrive>;
 }
 
 function columnSummary(g: MappingGuess): string {

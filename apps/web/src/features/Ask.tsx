@@ -1,4 +1,6 @@
 import { ArrowRight, Info, RotateCcw } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MovingRow } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ASK_UI, askAnnouncement, BASIS_LABEL, handoffOf, HANDOFF_UI, evidenceRecords, explanationFor, isStale, MAX_QUESTION_LENGTH, workingActions, type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction } from '@clarity/ask';
 import { formatShortDate, tr } from '@clarity/shared';
@@ -74,9 +76,9 @@ export function Ask() {
         </div>
       )}
       <ol className="ask-history" data-testid="ask-history" aria-label={tr('Answers, newest first', 'Respuestas, la más reciente primero')}>
-        {entries.map((e) => (
-          <li key={e.id}><EntryCard entry={e} onAsk={run} /></li>
-        ))}
+        <AnimatePresence initial={false}>{entries.map((e) => (
+          <MovingRow key={e.id} as="li" gap={16}><EntryCard entry={e} onAsk={run} /></MovingRow>
+        ))}</AnimatePresence>
       </ol>
     </div>
   );

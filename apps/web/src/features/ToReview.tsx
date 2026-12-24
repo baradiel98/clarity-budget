@@ -96,7 +96,7 @@ export function ToReview() {
       </div>
       {/* the last row closes up first, then "All caught up" takes its place */}
       <AnimatePresence mode="wait" initial={false}>{v.count === 0 ? (
-        <div key="empty" className="card empty" data-testid="review-empty">
+        <div key="empty" className="card empty arrive-in" data-testid="review-empty">
           <div className="ico"><ListChecks size={24} aria-hidden /></div>
           <div className="t-headline">{TO_REVIEW_UI.emptyTitle}</div>
           <div className="t-callout">{TO_REVIEW_UI.empty}</div>

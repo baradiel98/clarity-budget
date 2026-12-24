@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { AccessibilityInfo, Animated, Dimensions, Easing, type View } from 'react-native';
 
 type ViewInstance = ComponentRef<typeof View>;
@@ -127,6 +127,27 @@ export function useFollow(to: number, { duration = MOTION.slow, easing = EASE_OU
     });
     return () => { live = false; run?.stop(); };
   }, [to, duration, easing, native, v]);
+  return v;
+}
+
+/**
+ * Phase 55: how far a level still is from where it now belongs. What is drawn has its final size in its props at once; this
+ * starts at the old size less the new one and runs to 0, so the level moves there. 0 on first show and under Reduce Motion.
+ */
+export function useCatchUp(to: number, duration = 700): Animated.Value {
+  const v = useRef(new Animated.Value(0)).current;
+  const was = useRef(to);
+  const run = useRef({ off: 0, at: 0 });
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = to;
+    if (from === to || stillNow()) return;
+    // changed again on the way: it goes on from where it is (worked out here: the native side has the running value)
+    const { off, at } = run.current, off2 = from - to + off * (1 - EASE_OUT(Math.min(1, (Date.now() - at) / duration)));
+    run.current = { off: off2, at: Date.now() };
+    v.setValue(off2);
+    Animated.timing(v, { toValue: 0, duration, easing: EASE_OUT, useNativeDriver: true }).start();
+  }, [to, duration, v]);
   return v;
 }
 

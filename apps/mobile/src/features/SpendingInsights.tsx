@@ -3,7 +3,7 @@ import { TrendingDown, TrendingUp } from 'lucide-react-native';
 import { View } from 'react-native';
 import {
   SPENDING_INSUFFICIENT, SPENDING_INSUFFICIENT_TITLE, SPENDING_INTRO, SPENDING_MORE, SPENDING_NONE, SPENDING_NONE_TITLE, SPENDING_TITLE,
-  INSIGHTS_LOADING, INSIGHTS_PAGE, INSIGHTS_SHOW_DISMISSED, spendingLine, type SpendingCard,
+  INSIGHTS_LOADING, INSIGHTS_PAGE, spendingLine, type SpendingCard,
 } from '@clarity/insights';
 import { useInsightStates, useSpendingView } from '../state/insights';
 import { openTx } from '../state/nav';
@@ -11,7 +11,8 @@ import { LinkButton } from '../ui/Button';
 import { Badge, Card } from '../ui/Card';
 import { T } from '../ui/Text';
 import { useTheme } from '../ui/theme';
-import { Fact, Facts, Finding, HowCompared, StateActions } from './InsightControls';
+import { LeavingRows, Unfold } from '../ui/Unfold';
+import { Fact, Facts, Finding, HowCompared, Restore, StateActions } from './InsightControls';
 
 /**
  * Phase 6D: changes in recorded spending, on the Insights screen (packages/insights `buildSpendingView`). Read-only:
@@ -29,10 +30,10 @@ export function SpendingInsights() {
           <>
             {v.state === 'insufficient_history' && <T testID="spending-insufficient">{SPENDING_INSUFFICIENT_TITLE}</T>}
             {v.state === 'none' && <T testID="spending-none">{SPENDING_NONE_TITLE}</T>}
-            {v.state === 'ready' && v.cards.length === 0 && <T testID="spending-all-dismissed">{tr('All spending changes are dismissed for now.', 'Por ahora se descartaron todos los cambios de gasto.')}</T>}
-            {v.cards.map((c, i) => <Change key={c.id} c={c} first={i === 0} />)}
+            <Unfold gap={6} open={v.state === 'ready' && v.cards.length === 0}><T testID="spending-all-dismissed">{tr('All spending changes are dismissed for now.', 'Por ahora se descartaron todos los cambios de gasto.')}</T></Unfold>
+            <LeavingRows gap={6} rows={v.cards.map((c, i) => ({ key: c.id, node: <Change c={c} first={i === 0} /> }))} />
             {v.moreCount > 0 && <T variant="footnote" color="textTertiary" testID="spending-more">{SPENDING_MORE(v.moreCount)}</T>}
-            {v.dismissedCount > 0 && <LinkButton title={INSIGHTS_SHOW_DISMISSED(v.dismissedCount)} onPress={() => void states.restore(v.dismissedKeys)} testID="spending-restore" />}
+            <Restore gap={6} count={v.dismissedCount} onPress={() => void states.restore(v.dismissedKeys)} testID="spending-restore" />
             <HowCompared testID="spending-how">
               <View testID="spending-checked" style={{ gap: 4 }}>
                 {v.state === 'none' && <T variant="footnote" color="textTertiary">{SPENDING_NONE}</T>}

@@ -1,5 +1,6 @@
 import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
 import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks, MessageSquareText, Sparkles } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, BANK_TODAY_UI, buildBalanceDay, buildBudgetView, buildHomeTimeline, buildHomeView, buildMonthChecklist, buildSkyDays, cardRows, catchUp, HOME_UI, nextUp, NEXT_UP_PHONE, NEXT_UP_WIDE, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp, type NextUpRow } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
@@ -15,7 +16,7 @@ import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
 import { SunArc } from '../ui/SunArc';
-import { Unfold } from '../ui/Unfold';
+import { MovingRow, Unfold } from '../ui/Unfold';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -160,7 +161,7 @@ export function Home() {
             ) : (
               <>
                 {rows.length === 0 && <p className="g11-pad t-callout muted" data-testid="upcoming-none">{tr(`Nothing scheduled through ${formatShortDate(checklist.to)}.`, `Nada programado hasta el ${formatShortDate(checklist.to)}.`)}</p>}
-                <div data-testid="upcoming">{rows.slice(0, limit).map(nextRow)}<Unfold open={allRows}>{() => rows.slice(limit).map(nextRow)}</Unfold></div>
+                <div data-testid="upcoming"><AnimatePresence initial={false}>{rows.slice(0, limit).map((r) => <MovingRow key={r.item.id}>{nextRow(r)}</MovingRow>)}</AnimatePresence><Unfold open={allRows}>{() => <AnimatePresence initial={false}>{rows.slice(limit).map((r) => <MovingRow key={r.item.id}>{nextRow(r)}</MovingRow>)}</AnimatePresence>}</Unfold></div>
                 {rows.length > limit && <button className="g11-row g11-link" data-testid="next-up-more" aria-expanded={allRows} onClick={() => setAllRows((v) => !v)}>{allRows ? HOME_UI.fewer : HOME_UI.more(rows.length - limit)}</button>}
                 {doneCount > 0 && (
                   <>
@@ -352,9 +353,9 @@ export function Home() {
       </>
     );
     return canAct ? (
-      <button key={u.id} className="g11-row up-row h11-check nx-row" aria-label={`${verb}: ${u.label}`} aria-describedby={`nx-${u.id} nxl-${u.id}`} title={verb}
+      <button className="g11-row up-row h11-check nx-row" aria-label={`${verb}: ${u.label}`} aria-describedby={`nx-${u.id} nxl-${u.id}`} title={verb}
         onClick={() => ui.openAdd({ occurrenceRef: { recurringId: u.occurrence!.recurringId, originalDate: u.occurrence!.originalDate }, occurrenceName: u.label, amountCents: u.occurrence!.amountCents || undefined })}>{inner}</button>
-    ) : <div key={u.id} className="g11-row up-row h11-check nx-row">{inner}</div>;
+    ) : <div className="g11-row up-row h11-check nx-row">{inner}</div>;
   }
 }
 

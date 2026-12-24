@@ -12,12 +12,13 @@ import { Group, GroupRow } from '../ui/Group';
 import { DayBlock } from '../ui/DayBlock';
 import { PaceLine } from './PaceLine';
 import { BudgetRing } from '../ui/BudgetRing';
-import { Money } from '../ui/Money';
+import { Money, Settle } from '../ui/Money';
 import { StatusBadge } from '../ui/status';
+import { Press } from '../ui/Press';
 import { T } from '../ui/Text';
 import { SunArc } from '../ui/SunArc';
 import { HEADLINE, useTheme } from '../ui/theme';
-import { FoldArrow, Unfold } from '../ui/Unfold';
+import { FoldArrow, LeavingRows, Unfold } from '../ui/Unfold';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
@@ -69,7 +70,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
   const upcomingRow = ({ item: u, leavesCents }: (typeof rows)[number], i: number) => {
     const can = !!u.occurrence && u.status !== 'skipped';
     return (
-      <Pressable key={u.id} testID="upcoming-row" accessibilityRole={can ? 'button' : undefined} accessibilityLabel={`${upcomingSpoken(u, cur)}${leavesCents === null ? '' : ` ${HOME_UI.leaves} ${formatCents(leavesCents, cur)}.`}`} disabled={!can}
+      <Pressable testID="upcoming-row" accessibilityRole={can ? 'button' : undefined} accessibilityLabel={`${upcomingSpoken(u, cur)}${leavesCents === null ? '' : ` ${HOME_UI.leaves} ${formatCents(leavesCents, cur)}.`}`} disabled={!can}
         onPress={() => actions.add({ occurrenceRef: { recurringId: u.occurrence!.recurringId, originalDate: u.occurrence!.originalDate }, occurrenceName: u.label, ...(u.occurrence!.amountCents ? { amountCents: u.occurrence!.amountCents } : {}) })}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 8, borderTopWidth: i === 0 && pastDue.count === 0 ? 0 : 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
         <DayBlock date={u.date} />
@@ -108,7 +109,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         <View testID="safe-to-spend">
           {sts.cents < 0
             ? <View><T variant="footnote" color="negative" style={{ fontFamily: 'Inter_600SemiBold' }}>{TERMS.shortBy}</T><Money cents={sts.shortfallCents} currency={cur} variant="hero" color="negative" splitCents numberOfLines={1} adjustsFontSizeToFit style={HEADLINE} /></View>
-            : <Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={HEADLINE} />}
+            : <Settle on={sts.cents}><Money cents={sts.cents} currency={cur} variant="hero" splitCents numberOfLines={1} adjustsFontSizeToFit style={HEADLINE} /></Settle>}
         </View>
         <T variant="callout" color="textSecondary">
           {!short && perDay && <T variant="callout" num testID="sts-per-day" style={{ fontFamily: 'Inter_700Bold' }}>{formatCents(perDay.cents, cur)} {tr('a day', 'al día')}</T>}
@@ -122,10 +123,10 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
         {sts.excludedIncome.length > 0 && (
           <T variant="footnote" testID="sts-excluded" color="textSecondary" style={{ marginTop: 4 }}>{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, `${sts.excludedIncome.length} ${sts.excludedIncome.length > 1 ? 'ingresos no se cuentan' : 'ingreso no se cuenta'} porque el monto es estimado, desconocido o aún no registrado.`)}</T>
         )}
-        <Pressable testID="home-afford" onPress={() => actions.open('/afford')} accessibilityRole="button" accessibilityLabel={TERMS.canIAfford}
-          style={({ pressed }) => ({ marginTop: 14, minHeight: 54, borderRadius: 27, backgroundColor: cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Press to={0.98} testID="home-afford" onPress={() => actions.open('/afford')} accessibilityRole="button" accessibilityLabel={TERMS.canIAfford}
+          style={{ marginTop: 14, minHeight: 54, borderRadius: 27, backgroundColor: cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <T style={{ fontFamily: 'Inter_700Bold', fontSize: 17, color: ctaText }}>{TERMS.canIAfford}</T>
-        </Pressable>
+        </Press>
       </View>
 
       {/* 2. Needs attention */}
@@ -170,8 +171,8 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           <>
             {toCome.length === 0 && <GroupRow first={pastDue.count === 0}><T color="textSecondary" testID="upcoming-none">{tr(`Nothing scheduled through ${formatShortDate(checklist.to)}.`, `Nada programado hasta el ${formatShortDate(checklist.to)}.`)}</T></GroupRow>}
             <View testID="upcoming">
-              {rows.slice(0, NEXT_UP_PHONE).map(upcomingRow)}
-              <Unfold open={open.rows}>{() => rows.slice(NEXT_UP_PHONE).map((x, i) => upcomingRow(x, i + NEXT_UP_PHONE))}</Unfold>
+              <LeavingRows rows={rows.slice(0, NEXT_UP_PHONE).map((x, i) => ({ key: x.item.id, node: upcomingRow(x, i) }))} />
+              <Unfold open={open.rows}>{() => <LeavingRows rows={rows.slice(NEXT_UP_PHONE).map((x, i) => ({ key: x.item.id, node: upcomingRow(x, i + NEXT_UP_PHONE) }))} />}</Unfold>
             </View>
             {rows.length > NEXT_UP_PHONE && <GroupRow><LinkButton title={open.rows ? HOME_UI.fewer : HOME_UI.more(rows.length - NEXT_UP_PHONE)} onPress={() => toggle('rows')} testID="next-up-more" /></GroupRow>}
             {checklist.done.length > 0 && (

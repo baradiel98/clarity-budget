@@ -9,9 +9,9 @@ import { EASE_OUT, MOTION, reduceMotion, stillNow, useDrawIn, useFollow } from '
  * closed it is not there at all. The content is laid out in full from the first frame: only the opening around it moves,
  * so amounts are never drawn part-way. Under Reduce Motion it opens and closes at once.
  */
-export function Unfold({ open, children, style, gap = 0, onClosed }: { open: boolean; children: ReactNode | (() => ReactNode); style?: ViewStyle; /** The parent's `gap`, so the space above it grows too instead of jumping. */ gap?: number; onClosed?: () => void }) {
-  const v = useRef(new Animated.Value(open ? 1 : 0)).current;
-  const [st, setSt] = useState({ open, moving: false });
+export function Unfold({ open, children, style, gap = 0, arrives = false, onClosed }: { open: boolean; /** New on a page that was already there: it opens instead of being there at once. */ arrives?: boolean; children: ReactNode | (() => ReactNode); style?: ViewStyle; /** The parent's `gap`, so the space above it grows too instead of jumping. */ gap?: number; onClosed?: () => void }) {
+  const v = useRef(new Animated.Value(open && !arrives ? 1 : 0)).current;
+  const [st, setSt] = useState({ open: open && !arrives, moving: false });
   const [h, setH] = useState(0);
   const closed = useRef(onClosed);
   useLayoutEffect(() => { closed.current = onClosed; });
@@ -71,12 +71,13 @@ export function withLeaving(before: readonly LeavingRow[], now: readonly Leaving
 /**
  * A list you work through: a row that is dealt with closes up instead of vanishing under the finger. Groups of rows can be
  * its rows too (`gap`: the parent's), so a group closes with its last row in it; `empty` shows once nothing is left.
+ * Phase 55: a row that joins the list while it is on screen opens in its place, and `empty` opens once the last one is shut.
  */
 export function LeavingRows({ rows, gap, empty }: { rows: readonly LeavingRow[]; gap?: number; empty?: ReactNode }) {
   const shown = useRef<readonly LeavingRow[]>(rows);
+  const known = shown.current;
   const [, again] = useReducer((n: number) => n + 1, 0);
   const all = stillNow() ? rows.map((r) => ({ ...r, gone: false })) : withLeaving(shown.current, rows);
   useLayoutEffect(() => { shown.current = all; });
-  if (all.length === 0) return empty;
-  return all.map((r) => <Unfold key={r.key} open={!r.gone} gap={gap} onClosed={() => { shown.current = shown.current.filter((x) => x.key !== r.key); again(); }}>{r.node}</Unfold>);
+  return <>{all.map((r) => <Unfold key={r.key} open={!r.gone} arrives={!known.some((x) => x.key === r.key)} gap={gap} onClosed={() => { shown.current = shown.current.filter((x) => x.key !== r.key); again(); }}>{r.node}</Unfold>)}{empty && <Unfold open={all.length === 0} gap={gap}>{empty}</Unfold>}</>;
 }

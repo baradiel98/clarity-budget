@@ -1,17 +1,18 @@
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View, type PressableProps, type ViewStyle } from 'react-native';
+import { Press } from './Press';
 import { T } from './Text';
 import { useTheme } from './theme';
 
 type Kind = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-export function Button({ title, kind = 'primary', icon, busy, small, style, onPress, disabled, ...rest }: Omit<PressableProps, 'style'> & { title: string; kind?: Kind; icon?: ReactNode; busy?: boolean; small?: boolean; style?: ViewStyle }) {
+export function Button({ title, kind = 'primary', icon, busy, small, style, onPress, disabled, ...rest }: Omit<PressableProps, 'style' | 'children'> & { title: string; kind?: Kind; icon?: ReactNode; busy?: boolean; small?: boolean; style?: ViewStyle }) {
   const { c, cta, ctaText, well } = useTheme(); // Phase 27: the main action in the colour's own ink
   const bg = kind === 'primary' ? cta : kind === 'danger' ? c.negative : kind === 'secondary' ? well : 'transparent';
   const fg = kind === 'primary' ? 'accentText' : kind === 'danger' ? 'accentText' : kind === 'ghost' ? 'textSecondary' : 'text';
   return (
-    <Pressable
+    <Press dim={0.85}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
       disabled={disabled || busy}
@@ -19,7 +20,7 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress?.(e);
       }}
-      style={({ pressed }) => [
+      style={[
         {
           minHeight: small ? 36 : 50,
           paddingHorizontal: small ? 14 : 20,
@@ -30,15 +31,14 @@ export function Button({ title, kind = 'primary', icon, busy, small, style, onPr
           justifyContent: 'center',
           flexDirection: 'row',
           gap: 8,
-          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          opacity: disabled ? 0.45 : 1,
         },
         style,
       ]}
       {...rest}
     >
       {busy ? <ActivityIndicator color={kind === 'primary' ? ctaText : c.text} /> : <>{icon ? <View>{icon}</View> : null}<T variant={small ? 'footnote' : 'headline'} color={fg} style={{ fontFamily: 'Inter_600SemiBold', textAlign: 'center', ...(kind === 'primary' ? { color: ctaText } : {}) }}>{title}</T></>}
-    </Pressable>
+    </Press>
   );
 }
 

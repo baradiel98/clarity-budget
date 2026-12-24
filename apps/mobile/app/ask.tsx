@@ -16,7 +16,7 @@ import { Field, Input } from '../src/ui/Field';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { FONT, font, useTheme } from '../src/ui/theme';
-import { FoldArrow, Unfold } from '../src/ui/Unfold';
+import { FoldArrow, LeavingRows, Unfold } from '../src/ui/Unfold';
 
 /**
  * Phase 7C: Ask Clarity on mobile. Answers come only from packages/ask (validated there) and are shown with the same
@@ -80,7 +80,7 @@ export default function AskScreen() {
         </View>
       )}
       <View testID="ask-history" accessibilityLabel={tr('Answers, newest first', 'Respuestas, la más reciente primero')} style={{ gap: 16 }}>
-        {entries.map((e) => <EntryCard key={e.id} entry={e} onAsk={run} />)}
+        <LeavingRows gap={16} rows={entries.map((e) => ({ key: String(e.id), node: <EntryCard entry={e} onAsk={run} /> }))} />
       </View>
     </SubScreen>
   );

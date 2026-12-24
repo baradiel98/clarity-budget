@@ -1,4 +1,6 @@
 import { FlaskConical, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MovingRow, Unfold } from '../ui/Unfold';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   changedDays, describeEdit, editBadge, engineInput, evaluate, issuesByField, occurrenceChoices, pendingMoneyIn, proposeEdits, realExceptionOf,
@@ -166,13 +168,14 @@ export function WhatIf() {
         <section className="card" aria-labelledby="h-changes" data-testid="whatif-changes">
           {/* Visual V4: adding sits with the changes it adds to */}
           <div className="card-head"><h2 className="card-title" id="h-changes">{tr(`Changes (${edits.length})`, `Cambios (${edits.length})`)}</h2><button className="btn btn-primary btn-sm" onClick={() => setChooser(true)} data-testid="whatif-add"><Plus size={14} /> {WHATIF_ADD}</button></div>
-          {edits.length === 0 ? <p className="t-callout muted" data-testid="whatif-empty" style={{ margin: 0 }}>{WHATIF_EMPTY}</p> : (
+          <Unfold open={edits.length === 0}><p className="t-callout muted" data-testid="whatif-empty" style={{ margin: 0 }}>{WHATIF_EMPTY}</p></Unfold>
             <ul className="whatif-list">
-              {edits.map((e) => {
+              <AnimatePresence initial={false}>{edits.map((e) => {
                 const d = describeEdit(e, data);
                 const errs = invalid ? Object.values(issuesByField(invalid, e.id)) : [];
                 return (
-                  <li key={e.id} className={`whatif-card ${errs.length ? 'invalid' : ''}`} id={`whatif-card-${e.id}`} tabIndex={-1} data-testid="whatif-card" aria-label={tr(`${WHATIF_BADGE} change: ${d.title}, ${d.detail}`, `Cambio de ${WHATIF_BADGE}: ${d.title}, ${d.detail}`)}>
+                  <MovingRow key={e.id} as="li" gap={8}>
+                  <div role="group" className={`whatif-card ${errs.length ? 'invalid' : ''}`} id={`whatif-card-${e.id}`} tabIndex={-1} data-testid="whatif-card" aria-label={tr(`${WHATIF_BADGE} change: ${d.title}, ${d.detail}`, `Cambio de ${WHATIF_BADGE}: ${d.title}, ${d.detail}`)}>
                     <div className="whatif-card-main">
                       <span className="badge whatif" data-testid="whatif-badge">{editBadge(e, today)}</span>
                       <div className="t" data-testid="whatif-card-title">{d.title}</div>
@@ -184,11 +187,11 @@ export function WhatIf() {
                       <button className="btn btn-ghost btn-sm" id={`whatif-edit-${e.id}`} aria-label={tr(`Edit ${d.title}`, `Editar ${d.title}`)} onClick={() => setForm({ kind: e.kind, edit: e })} data-testid="whatif-edit"><Pencil size={14} /> {tr('Edit', 'Editar')}</button>
                       <button className="btn btn-ghost btn-sm" aria-label={tr(`Remove ${d.title}`, `Quitar ${d.title}`)} onClick={() => remove(e.id)} data-testid="whatif-remove"><Trash2 size={14} /> {tr('Remove', 'Quitar')}</button>
                     </div>
-                  </li>
+                  </div>
+                  </MovingRow>
                 );
-              })}
+              })}</AnimatePresence>
             </ul>
-          )}
         </section>
 
         <section className="card" aria-labelledby="h-results" aria-busy={busy} data-testid="whatif-results">
@@ -201,8 +204,8 @@ export function WhatIf() {
             </div>
           )}
           {!current && !invalid && <p className="t-callout muted" data-testid="whatif-pending">{WHATIF_CALCULATING}</p>}
-          {current && !result && <Baseline outcome={current.baseline} currency={cur} onExplain={ui.explain} />}
-          {ok && <Results r={ok} edits={edits} today={today} currency={cur} scope={scope} setScope={setScope} onExplain={ui.explain} />}
+          {current && !result && <div className="arrive"><Baseline outcome={current.baseline} currency={cur} onExplain={ui.explain} /></div>}
+          {ok && <div className="arrive"><Results r={ok} edits={edits} today={today} currency={cur} scope={scope} setScope={setScope} onExplain={ui.explain} /></div>}
         </section>
       </div>
 

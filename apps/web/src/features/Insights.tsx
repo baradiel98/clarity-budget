@@ -2,10 +2,12 @@ import { Repeat } from 'lucide-react';
 import {
   INSIGHTS_ALL_DISMISSED, INSIGHTS_ALL_DISMISSED_TITLE, INSIGHTS_ALREADY_SCHEDULED, INSIGHTS_BOUNDARY, INSIGHTS_INSUFFICIENT,
   INSIGHTS_INSUFFICIENT_TITLE, INSIGHTS_INTRO, INSIGHTS_LIKELY_HINT, INSIGHTS_LIKELY_TITLE, INSIGHTS_LOADING, INSIGHTS_NONE, INSIGHTS_PAGE,
-  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_TITLE, INSIGHTS_VIEW_TRANSACTIONS, SCHEDULE_PROPOSAL_UI, repeatedLine, scheduleProposal, type InsightCard,
+  INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_TITLE, INSIGHTS_VIEW_TRANSACTIONS, SCHEDULE_PROPOSAL_UI, repeatedLine, scheduleProposal, type InsightCard,
   type ScheduleProposal,
 } from '@clarity/insights';
+import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
+import { MovingRow } from '../ui/Unfold';
 import { useSession, useStore } from '../state/session';
 import { useToast } from '../ui/Toast';
 import { RecurringDialog } from './Planning';
@@ -14,7 +16,7 @@ import { SPENDING_TITLE, UNUSUAL_TITLE } from '@clarity/insights';
 import { useRouter } from '../lib/router';
 import { useInsightStates, useInsightsView, useSpendingView, useUnusualView } from '../state/insights';
 import { PageHero } from '../ui/PageHero';
-import { DismissNote, Finding, StateActions } from './InsightControls';
+import { DismissNote, Finding, FindingList, Restore, StateActions } from './InsightControls';
 import { useUi } from '../state/ui';
 import { SpendingInsights } from './SpendingInsights';
 import { UnusualInsights } from './UnusualInsights';
@@ -70,14 +72,13 @@ export function Insights() {
               <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
             </div>
           </div>
-        ) : view.state === 'all_dismissed' ? (
-          <div className="insight-empty" data-testid="insights-all-dismissed"><p>{INSIGHTS_ALL_DISMISSED_TITLE}</p><p className="hint">{INSIGHTS_ALL_DISMISSED}</p></div>
         ) : (
           <>
-            {([['likely', view.likely], ['possible', view.possible]] as const).map(([key, cards]) => cards.length > 0 && <div key={key} className="insight-list" data-testid={`insights-${key}`}>{cards.map((c) => <Insight key={c.id} c={c} />)}</div>)}
+            <AnimatePresence initial={false}>{view.state === 'all_dismissed' && <MovingRow key="all" gap={10}><div className="insight-empty" data-testid="insights-all-dismissed"><p>{INSIGHTS_ALL_DISMISSED_TITLE}</p><p className="hint">{INSIGHTS_ALL_DISMISSED}</p></div></MovingRow>}</AnimatePresence>
+            {([['likely', view.likely], ['possible', view.possible]] as const).map(([key, cards]) => <FindingList key={key} testId={`insights-${key}`} cards={cards}>{(c) => <Insight c={c} />}</FindingList>)}
           </>
         )}
-        {view && view.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" onClick={() => void states.restore(view.dismissedKeys)} data-testid="insights-restore">{INSIGHTS_SHOW_DISMISSED(view.dismissedCount)}</button>}
+        {view && <Restore count={view.dismissedCount} onClick={() => void states.restore(view.dismissedKeys)} testId="insights-restore" />}
         {view && (
           <details className="inline-more section-about" data-testid="insights-how">
             <summary>{INSIGHTS_PAGE.how}</summary>

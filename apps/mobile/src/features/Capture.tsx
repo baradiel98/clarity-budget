@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Info, ShieldCheck, Trash2 } from 'lucide-react-native';
+import { AlertTriangle, Info, ShieldCheck, Trash2 } from 'lucide-react-native';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
@@ -10,7 +10,9 @@ import { Button } from '../ui/Button';
 import { DateField } from '../ui/DateField';
 import { Field, Input } from '../ui/Field';
 import { T } from '../ui/Text';
+import { DoneTick } from '../ui/DoneTick';
 import { FONT, radius, useTheme } from '../ui/theme';
+import { Arrive, LeavingRows } from '../ui/Unfold';
 import { AmountNote } from '../ui/AmountNote';
 
 /**
@@ -156,19 +158,19 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
               <T variant="footnote" color="textSecondary" style={{ flex: 1 }}>{n}</T>
             </View>
           ))}
-          {st.drafts.map((d) => (
-            <DraftCard key={d.id} d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} today={today} cur={cur} busy={saving || !!disabled}
+          <LeavingRows gap={12} rows={st.drafts.map((d) => ({ key: d.id, node: (
+            <DraftCard d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} today={today} cur={cur} busy={saving || !!disabled}
               onChange={(p) => update(d.id, p)} onRemove={() => captureStore.set((s) => ({ drafts: s.drafts.filter((x) => x.id !== d.id) }))} onApprove={() => void doApprove([d.id])} />
-          ))}
+          ) }))} />
           <Button testID="approve-all" title={ready.length === st.drafts.length ? tr(`Approve all ${ready.length}`, `Aprobar los ${ready.length}`) : tr(`Approve ${ready.length} ready`, `Aprobar ${ready.length} listos`)} disabled={ready.length === 0 || saving || disabled} busy={saving} onPress={() => void doApprove(ready.map((d) => d.id))} />
           <Button kind="ghost" title={tr('Discard all', 'Descartar todo')} onPress={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })} />
         </View>
       )}
       {st.saved > 0 && st.drafts.length === 0 && (
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.positiveSoft, borderRadius: 12, padding: 12 }}>
-          <Check size={16} color={c.positive} />
+        <Arrive style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.positiveSoft, borderRadius: 12, padding: 12 }}>
+          <DoneTick size={18} color={c.positive} />
           <T color="positive" testID="capture-saved">{tr(`Saved ${st.saved} transaction${st.saved === 1 ? '' : 's'} from Capture.`, `${st.saved === 1 ? 'Se guardó 1 movimiento' : `Se guardaron ${st.saved} movimientos`} desde Capturar.`)}</T>
-        </View>
+        </Arrive>
       )}
     </View>
   );

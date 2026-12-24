@@ -26,14 +26,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (was.store && was.store !== store) setItems((xs) => xs.filter((x) => x.id > was.last));
     shown.current = { store, last: items.at(-1)?.id ?? (was.store === store ? was.last : 0) };
   }, [store, items]);
+  /** It goes the way it came, also when its button was pressed (Phase 55); the button works once. */
+  const leave = useCallback((id: number) => {
+    setItems((xs) => xs.map((x) => (x.id === id ? { ...x, leaving: true } : x)));
+    setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), exitMs());
+  }, []);
   const show = useCallback((t: Omit<ToastItem, 'id'>) => {
     const id = ++seq.current;
     setItems((xs) => [...xs.slice(-2), { ...t, id }]);
-    setTimeout(() => {
-      setItems((xs) => xs.map((x) => (x.id === id ? { ...x, leaving: true } : x)));
-      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), exitMs());
-    }, t.action ? 7000 : 4000);
-  }, []);
+    setTimeout(() => leave(id), t.action ? 7000 : 4000);
+  }, [leave]);
   return (
     <Ctx.Provider value={show}>
       {children}
@@ -44,9 +46,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {t.action && (
               <button
                 className="btn btn-sm btn-secondary"
+                disabled={!!t.leaving}
                 onClick={() => {
                   t.action!.run();
-                  setItems((xs) => xs.filter((x) => x.id !== t.id));
+                  leave(t.id);
                 }}
               >
                 {t.action.label}

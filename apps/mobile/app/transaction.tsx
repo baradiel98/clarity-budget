@@ -19,6 +19,7 @@ import { Liquid } from '../src/ui/Liquid';
 import { MerchantHistory } from '../src/ui/MerchantHistory';
 import { Money } from '../src/ui/Money';
 import { Ground } from '../src/ui/Sky';
+import { Press } from '../src/ui/Press';
 import { T } from '../src/ui/Text';
 import { FONT, useTheme } from '../src/ui/theme';
 import { useToast } from '../src/ui/Toast';
@@ -119,10 +120,10 @@ function Page({ id }: { id: string }) {
         </Svg>
       )}
       {/* first, so a screen reader meets the way out first */}
-      <Pressable accessibilityRole="button" accessibilityLabel={tr('Close', 'Cerrar')} testID="tx-close" onPress={() => router.back()}
-        style={({ pressed }) => ({ position: 'absolute', zIndex: 2, top, right: 14, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: scheme === 'dark' ? '#2A2844' : '#FFFFFF', borderWidth: 1, borderColor: c.border, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <Press to={0.96} accessibilityRole="button" accessibilityLabel={tr('Close', 'Cerrar')} testID="tx-close" onPress={() => router.back()}
+        style={{ position: 'absolute', zIndex: 2, top, right: 14, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: scheme === 'dark' ? '#2A2844' : '#FFFFFF', borderWidth: 1, borderColor: c.border }}>
         <X size={20} color={c.text} />
-      </Pressable>
+      </Press>
       <ScrollView contentContainerStyle={{ paddingTop: top + 20, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 16) + 92, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', gap: 4, marginBottom: 8 }}>
           <CatCircle icon={icon} color={own} size={76} />
@@ -165,11 +166,11 @@ function Page({ id }: { id: string }) {
 function Act({ icon: Icon, label, onPress, main, disabled }: { icon: LucideIcon; label: string; onPress: () => void; main?: boolean; disabled?: boolean }) {
   const { c, cta, ctaText } = useTheme(), ink = main ? ctaText : c.text;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }}
-      style={({ pressed }) => ({ flexShrink: 1, minHeight: 56, minWidth: 66, borderRadius: 30, paddingHorizontal: main ? 24 : 12, alignItems: 'center', justifyContent: 'center', flexDirection: main ? 'row' : 'column', gap: main ? 8 : 2, backgroundColor: main ? cta : 'transparent', opacity: disabled ? 0.5 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+    <Press to={0.96} dim={0.8} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }}
+      style={{ flexShrink: 1, minHeight: 56, minWidth: 66, borderRadius: 30, paddingHorizontal: main ? 24 : 12, alignItems: 'center', justifyContent: 'center', flexDirection: main ? 'row' : 'column', gap: main ? 8 : 2, backgroundColor: main ? cta : 'transparent', opacity: disabled ? 0.5 : 1 }}>
       <Icon size={main ? 18 : 20} color={ink} />
       <T maxFontSizeMultiplier={1.3} numberOfLines={1} style={{ color: ink, fontFamily: FONT.semibold, ...(main ? { fontSize: 16, lineHeight: 21 } : { fontSize: 13, lineHeight: 17 }) }}>{label}</T>
-    </Pressable>
+    </Press>
   );
 }
 

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { reduceMotion } from './motion';
+import { reduceMotion, stillNow } from './motion';
 import { useTheme } from './theme';
 
 /** The web's four soft colours (daybreak.css): size and place in % of the screen, and one way of the drift in ms. */
@@ -11,6 +11,8 @@ const GLOWS = [
   { w: 170, h: 90, left: -22, top: 42, ms: 26_000, solid: 0.3 },
   { w: 100, h: 56, left: 28, top: 36, ms: 20_000, solid: 0.25 },
 ] as const;
+/** How long a new sky takes to cover the old (ms), as on the web. */
+const BLEND = 360;
 const STARS = [[9, 7, 1.2], [24, 19, 1], [38, 5, 1.2], [57, 15, 1], [71, 8, 1.3], [88, 21, 1], [15, 34, 1.1], [47, 30, 1.2], [79, 40, 1], [31, 45, 1]] as const;
 
 /**
@@ -19,7 +21,15 @@ const STARS = [[9, 7, 1.2], [24, 19, 1], [38, 5, 1.2], [57, 15, 1], [71, 8, 1.3]
  * Transparency. Decorative: no touches, nothing for screen readers.
  */
 export function Sky({ stars = true }: { /** The setup and unlock pages have their own, only around the moon. */ stars?: boolean }) {
-  const { sky, skyStrength, solid, scheme, bg } = useSky();
+  const look = useSky(), { solid } = look;
+  // Phase 55: another colour, or light and dark, fades in over the sky it replaces
+  const [worn, setWorn] = useState<{ now: SkyLook; before: SkyLook | null }>({ now: look, before: null });
+  if (worn.now.id !== look.id) setWorn({ now: look, before: stillNow() ? null : worn.now });
+  useEffect(() => {
+    if (!worn.before) return;
+    const t = setTimeout(() => setWorn((w) => ({ ...w, before: null })), BLEND + 60);
+    return () => clearTimeout(t);
+  }, [worn]);
   const drift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (solid) return;
@@ -35,7 +45,20 @@ export function Sky({ stars = true }: { /** The setup and unlock pages have thei
   }, [drift, solid]);
   if (solid) return null;
   return (
-    <View testID="sky" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, overflow: 'hidden', backgroundColor: bg, opacity: 1 }}>
+    <View testID="sky" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', inset: 0, overflow: 'hidden', backgroundColor: look.bg }}>
+      {worn.before && <Layer key={worn.before.id} look={worn.before} drift={drift} stars={stars} />}
+      <Layer key={worn.now.id} look={worn.now} drift={drift} stars={stars} fades={!!worn.before} />
+    </View>
+  );
+}
+
+/** One sky, on its own ground, so a new one covers the old as it fades in. */
+function Layer({ look, drift, stars, fades = false }: { look: SkyLook; drift: Animated.Value; stars: boolean; fades?: boolean }) {
+  const { sky, skyStrength, scheme, bg } = look;
+  const seen = useRef(new Animated.Value(fades ? 0 : 1)).current;
+  useEffect(() => { if (fades) Animated.timing(seen, { toValue: 1, duration: BLEND, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(); }, [fades, seen]);
+  return (
+    <Animated.View style={{ position: 'absolute', inset: 0, backgroundColor: bg, opacity: seen }}>
       <View style={{ position: 'absolute', inset: 0, opacity: skyStrength }}>
         {GLOWS.map((g, i) => {
           const way = i % 2 ? -1 : 1; // neighbours drift apart
@@ -55,13 +78,17 @@ export function Sky({ stars = true }: { /** The setup and unlock pages have thei
         })}
       </View>
       {stars && scheme === 'dark' && <Svg testID="stars" width="100%" height="100%" style={{ position: 'absolute' }}>{STARS.map(([x, y, r]) => <Circle key={x} cx={`${x}%`} cy={`${y}%`} r={r} fill="#FFFFFF" fillOpacity={0.55} />)}</Svg>}
-    </View>
+    </Animated.View>
   );
 }
 
+type SkyLook = ReturnType<typeof useSky>;
 function useSky() {
   const { p, scheme, oled, solid, c } = useTheme();
-  return useMemo(() => ({ sky: (scheme === 'dark' ? p.skyDark : p.sky).slice(1), skyStrength: oled ? 0.45 : 1, solid, scheme, bg: c.bg }), [p, scheme, oled, solid, c.bg]);
+  return useMemo(() => {
+    const sky = (scheme === 'dark' ? p.skyDark : p.sky).slice(1);
+    return { id: [scheme, oled, c.bg, ...sky].join(), sky, skyStrength: oled ? 0.45 : 1, solid, scheme, bg: c.bg };
+  }, [p, scheme, oled, solid, c.bg]);
 }
 
 /** A whole screen on the sky. The ground under it is opaque, so one screen never shows through another as they slide. */

@@ -17,10 +17,11 @@ import { CategoryIcon } from '../../src/ui/icons';
 import { Liquid } from '../../src/ui/Liquid';
 import { Meter } from '../../src/ui/Meter';
 import { Note } from '../../src/ui/Note';
-import { Money } from '../../src/ui/Money';
+import { Money, Settle } from '../../src/ui/Money';
 import { Screen } from '../../src/ui/Screen';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
 import { SpendingRing } from '../../src/ui/Charts';
+import { Press } from '../../src/ui/Press';
 import { T } from '../../src/ui/Text';
 import { FONT, HEADLINE, space, useTheme } from '../../src/ui/theme';
 import { Arrive, Unfold } from '../../src/ui/Unfold';
@@ -86,7 +87,7 @@ export default function BudgetScreen() {
           of what, and one bar with today on it */}
       <Card testID="budget-hero">
         <T style={{ fontFamily: FONT.semibold }}>{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</T>
-        <Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" splitCents testID="budget-left" numberOfLines={1} adjustsFontSizeToFit color={b.remainingCents < 0 ? 'negative' : 'text'} style={HEADLINE} />
+        <Settle on={b.remainingCents}><Money cents={Math.abs(b.remainingCents)} currency={cur} variant="hero" splitCents testID="budget-left" numberOfLines={1} adjustsFontSizeToFit color={b.remainingCents < 0 ? 'negative' : 'text'} style={HEADLINE} /></Settle>
         <T variant="callout" color="textSecondary"><Money cents={b.spentBudgetedCents} currency={cur} variant="callout" color="textSecondary" testID="budget-spent" /> {tr('spent of', 'gastados de')} <Money cents={b.budgetedCents} currency={cur} variant="callout" color="textSecondary" testID="budget-total" /></T>
         <View style={{ marginTop: 14, marginBottom: 6 }}>
           <Meter large pct={v.totalPct} over={b.remainingCents < 0} mark={mark} testID="budget-meter"
@@ -184,9 +185,9 @@ export default function BudgetScreen() {
     const open = editing === r.categoryId;
     const plannedCents = v.plannedByCategory.get(r.categoryId) ?? 0;
     return (
-      <Pressable key={r.categoryId} testID={`budget-${r.categoryId}`} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint={tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
+      <Press to={0.98} key={r.categoryId} testID={`budget-${r.categoryId}`} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint={tr('Changes or removes the monthly budget', 'Cambia o quita el presupuesto mensual')}
         onPress={() => setEditing(open ? null : r.categoryId)}
-        style={({ pressed }) => [box, { flex: 1, minHeight: 168, overflow: 'hidden', paddingHorizontal: narrow ? 12 : 15, paddingTop: 14, paddingBottom: 12, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+        style={[box, { flex: 1, minHeight: 168, overflow: 'hidden', paddingHorizontal: narrow ? 12 : 15, paddingTop: 14, paddingBottom: 12 }]}>
         <Liquid index={i} pct={pct} color={r.over ? liquidOver : liquid[i % liquid.length]!} label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <T style={[{ flex: 1, fontFamily: FONT.semibold }, narrow && { fontSize: 14, lineHeight: 19 }]}>{r.name}</T>
@@ -205,7 +206,7 @@ export default function BudgetScreen() {
           <T variant="footnote" num><Money cents={r.spentCents} currency={cur} variant="footnote" /> {tr('spent of', 'gastados de')} <Money cents={r.budgetCents ?? 0} currency={cur} variant="footnote" /></T>
           {plannedCents !== 0 && <T variant="footnote" testID={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(plannedCents, cur))}</T>}
         </View>
-      </Pressable>
+      </Press>
     );
   }
 

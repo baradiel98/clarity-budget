@@ -2,12 +2,12 @@ import { tr } from '@clarity/shared';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import {
   SPENDING_INSUFFICIENT, SPENDING_INSUFFICIENT_TITLE, SPENDING_INTRO, SPENDING_MORE, SPENDING_NONE, SPENDING_NONE_TITLE, SPENDING_TITLE,
-  INSIGHTS_LOADING, INSIGHTS_PAGE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_VIEW_TRANSACTIONS, spendingLine, type SpendingCard,
+  INSIGHTS_LOADING, INSIGHTS_PAGE, INSIGHTS_VIEW_TRANSACTIONS, spendingLine, type SpendingCard,
 } from '@clarity/insights';
 import { useRouter } from '../lib/router';
 import { useInsightStates, useSpendingView } from '../state/insights';
 import { useUi } from '../state/ui';
-import { Finding, StateActions } from './InsightControls';
+import { Finding, FindingList, Restore, StateActions } from './InsightControls';
 
 /**
  * Phase 6D: changes in recorded spending, on the Insights screen (packages/insights `buildSpendingView`). Read-only:
@@ -26,9 +26,9 @@ export function SpendingInsights() {
           {v.state === 'insufficient_history' && <p className="insight-empty" data-testid="spending-insufficient">{SPENDING_INSUFFICIENT_TITLE}</p>}
           {v.state === 'none' && <p className="insight-empty" data-testid="spending-none">{SPENDING_NONE_TITLE}</p>}
           {v.state === 'ready' && v.cards.length === 0 && <p className="insight-empty" data-testid="spending-all-dismissed">{tr('All spending changes are dismissed for now.', 'Por ahora se descartaron todos los cambios de gasto.')}</p>}
-          {v.cards.length > 0 && <div className="insight-list">{v.cards.map((c) => <Change key={c.id} c={c} />)}</div>}
+          <FindingList cards={v.cards}>{(c) => <Change c={c} />}</FindingList>
           {v.moreCount > 0 && <p className="hint" data-testid="spending-more">{SPENDING_MORE(v.moreCount)}</p>}
-          {v.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" onClick={() => void states.restore(v.dismissedKeys)} data-testid="spending-restore">{INSIGHTS_SHOW_DISMISSED(v.dismissedCount)}</button>}
+          <Restore count={v.dismissedCount} onClick={() => void states.restore(v.dismissedKeys)} testId="spending-restore" />
           <details className="inline-more section-about" data-testid="spending-how">
             <summary>{INSIGHTS_PAGE.how}</summary>
             {v.state === 'none' && <p className="hint">{SPENDING_NONE}</p>}

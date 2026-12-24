@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, CopyCheck, FileUp, Link2, ListChecks, ShieldCheck, Upload } from 'lucide-react';
+import { DoneTick } from '../ui/DoneTick';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch as undoImport, type ImportDecision } from '@clarity/data';
 import {
@@ -18,7 +19,8 @@ import { AccountSelect, CategorySelect } from './AddTransaction';
 import { ImportClient, ReaderUnavailableError, type Analysis } from './importClient';
 import { Spinner } from '../ui/Spinner';
 
-type Stage = 'choose' | 'map' | 'review' | 'done';
+const STAGES = ['choose', 'map', 'review', 'done'] as const;
+type Stage = (typeof STAGES)[number];
 interface Row extends ImportCandidate {
   editKind: ImportDecision['kind'];
   editCategory: string | null;
@@ -199,6 +201,9 @@ export function ImportPage() {
     setStage('done');
   };
 
+  const [turn, setTurn] = useState({ stage, way: '' });
+  if (turn.stage !== stage) setTurn({ stage, way: STAGES.indexOf(stage) > STAGES.indexOf(turn.stage) ? 'step-next' : 'step-back' });
+
   const setRow = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const dataRows = analysis ? dataRowCount(analysis.nonBlankRows, hasHeader) : 0;
   const colOptions = analysis ? (hasHeader ? analysis.guess.headers : analysis.guess.headers.map((_, i) => tr(`Column ${i + 1}`, `Columna ${i + 1}`))) : [];
@@ -225,8 +230,8 @@ export function ImportPage() {
       </div>
 
       <ol className="stepper" aria-label={tr('Import steps', 'Pasos de importación')}>
-        {(['choose', 'map', 'review', 'done'] as Stage[]).map((st, i) => {
-          const at = ['choose', 'map', 'review', 'done'].indexOf(stage);
+        {STAGES.map((st, i) => {
+          const at = STAGES.indexOf(stage);
           return <li key={st} className={`step ${i === at ? 'on' : i < at ? 'done' : ''}`} aria-current={i === at ? 'step' : undefined}><span>{[tr('Choose a statement', 'Elegir un estado de cuenta'), tr('Check how it is read', 'Revisar cómo se lee'), tr('Review transactions', 'Revisar movimientos'), tr('Done', 'Listo')][i]}</span></li>;
         })}
       </ol>
@@ -243,6 +248,8 @@ export function ImportPage() {
         </div>
       )}
 
+      {/* Phase 55: the next step comes from the right, the one before from the left */}
+      <div key={stage} className={turn.way}>
       {stage === 'choose' && (
         <div className="card stack">
           <Field label={tr('Import into account', 'Importar a la cuenta')}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
@@ -518,7 +525,7 @@ export function ImportPage() {
 
       {stage === 'done' && result && (
         <div className="card empty" data-testid="import-done">
-          <div className="ico" style={{ background: 'var(--c-positive-soft)', color: 'var(--c-positive)' }}><CheckCircle2 size={26} /></div>
+          <div className="ico" style={{ background: 'var(--c-positive-soft)', color: 'var(--c-positive)' }}><DoneTick size={26} /></div>
           <div className="t-title2">{tr('Import complete', 'Importación completa')}</div>
           {(() => { const b = data.importBatches.find((x) => x.id === result.batchId); return b ? <div className="t-callout" data-testid="import-result">{describeImportResult(b)}</div> : null; })()}
           <div className="t-callout">{tr('Your balances and forecast are updated. The statement file was not kept.', 'Tus saldos y tu pronóstico están actualizados. El archivo del estado de cuenta no se guardó.')}</div>
@@ -530,6 +537,7 @@ export function ImportPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

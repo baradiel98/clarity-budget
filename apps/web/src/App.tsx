@@ -1,6 +1,7 @@
 import { Menu, Landmark, Lightbulb, Lock, MessageSquareText, Plus, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import type { NavIconName } from '@clarity/design-system';
 import { NavIcon } from './ui/NavIcon';
+import { blend } from './lib/motion';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, formatLongWeekdayDate, TERMS, tr, WHATIF_TITLE } from '@clarity/shared';
@@ -93,6 +94,7 @@ function Unlocked() {
   const darkStyle = data.settings.darkStyle ?? 'dim';
   const bars = barStyleOf(data.settings);
   const look = lookOf(data.settings);
+  const worn = useRef(false);
   // Phase 19d: Classic bars (solid, docked) are an attribute on the root; Liquid needs none. Phase 19f: so is Clear
   useEffect(() => {
     const root = document.documentElement;
@@ -102,19 +104,25 @@ function Unlocked() {
   }, [bars]);
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'system') delete root.dataset.theme;
-    else root.dataset.theme = theme;
-    // Phase 11A: OLED swaps in wherever the app is dark (tokens.css); Dim needs no attribute
-    if (darkStyle === 'oled') root.dataset.darkStyle = 'oled';
-    else delete root.dataset.darkStyle;
-    // Phase 27: the colour. It stays on the lock screen of an open tab; a fresh page starts in Daybreak (index.html).
-    root.dataset.look = look;
-    // the browser's own bar takes the sky's base colour
     const dark = matchMedia('(prefers-color-scheme: dark)');
+    // the browser's own bar takes the sky's base colour
     const paint = () => { const bg = getComputedStyle(root).getPropertyValue('--c-bg').trim(); document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => { m.content = bg; }); };
-    paint();
+    let live = true;
+    const wear = () => {
+      if (theme === 'system') delete root.dataset.theme;
+      else root.dataset.theme = theme;
+      // Phase 11A: OLED swaps in wherever the app is dark (tokens.css); Dim needs no attribute
+      if (darkStyle === 'oled') root.dataset.darkStyle = 'oled';
+      else delete root.dataset.darkStyle;
+      // Phase 27: the colour. It stays on the lock screen of an open tab; a fresh page starts in Daybreak (index.html).
+      root.dataset.look = look;
+      paint();
+    };
+    // Phase 55: chosen here, it blends in; what was already chosen is simply there when the app opens
+    if (worn.current) blend(() => { if (live) wear(); }); else wear();
+    worn.current = true;
     dark.addEventListener('change', paint);
-    return () => dark.removeEventListener('change', paint);
+    return () => { live = false; dark.removeEventListener('change', paint); };
   }, [theme, darkStyle, look]);
   if (!data.settings.onboardingComplete || session.introActive || session.pendingRecoveryKey) return <Onboarding />;
   // Phase 7B: Ask Clarity's session history lives here, keyed to the open workspace: a lock, demo exit or restore unmounts it

@@ -11,6 +11,7 @@ import { useDrawIn, useFollow } from '../ui/motion';
 import { useSystemBack } from '../ui/systemBack';
 import { NightStars, SunFill } from '../ui/Orb';
 import { Sky } from '../ui/Sky';
+import { Press } from '../ui/Press';
 import { T } from '../ui/Text';
 import { EntryTheme, FONT, useTheme } from '../ui/theme';
 
@@ -114,12 +115,12 @@ export function Go({ title, busy, disabled, onPress }: { title: string; busy?: b
   const { c, cta, ctaText } = useTheme();
   const e = useEntry();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }} disabled={disabled || busy}
+    <Press to={0.98} accessibilityRole="button" accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }} disabled={disabled || busy}
       onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }}
-      style={({ pressed }) => ({ minHeight: 58, borderRadius: 29, paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: disabled ? e.pane : cta, borderWidth: 1, borderColor: disabled ? e.paneLine : 'transparent', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      style={{ minHeight: 58, borderRadius: 29, paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: disabled ? e.pane : cta, borderWidth: 1, borderColor: disabled ? e.paneLine : 'transparent' }}>
       {busy && <ActivityIndicator color={ctaText} />}
       <T maxFontSizeMultiplier={1.4} style={{ fontSize: 18, lineHeight: 24, textAlign: 'center', fontFamily: FONT.semibold, color: disabled ? c.textSecondary : ctaText }}>{title}</T>
-    </Pressable>
+    </Press>
   );
 }
 

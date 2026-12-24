@@ -1,13 +1,13 @@
 import { tr } from '@clarity/shared';
 import { Copy, Repeat2, Store, TrendingUp } from 'lucide-react';
 import {
-  INSIGHTS_LOADING, INSIGHTS_PAGE, INSIGHTS_SHOW_DISMISSED, INSIGHTS_VIEW_TRANSACTIONS, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
+  INSIGHTS_LOADING, INSIGHTS_PAGE, INSIGHTS_VIEW_TRANSACTIONS, UNUSUAL_INSUFFICIENT, UNUSUAL_INSUFFICIENT_TITLE, UNUSUAL_INTRO,
   UNUSUAL_NONE, UNUSUAL_NONE_TITLE, UNUSUAL_TITLE, unusualLine, type UnusualCard,
 } from '@clarity/insights';
 import { useRouter } from '../lib/router';
 import { useInsightStates, useUnusualView } from '../state/insights';
 import { useUi } from '../state/ui';
-import { Finding, StateActions } from './InsightControls';
+import { Finding, FindingList, Restore, StateActions } from './InsightControls';
 
 const ICON = { duplicate: Copy, large: TrendingUp, new_payee: Store, frequency: Repeat2 } as const;
 
@@ -29,9 +29,9 @@ export function UnusualInsights() {
           {v.state === 'insufficient_history' && <p className="insight-empty" data-testid="unusual-insufficient">{UNUSUAL_INSUFFICIENT_TITLE}</p>}
           {v.state === 'none' && <p className="insight-empty" data-testid="unusual-none">{UNUSUAL_NONE_TITLE}</p>}
           {v.state === 'ready' && v.cards.length === 0 && <p className="insight-empty" data-testid="unusual-all-dismissed">{tr('All unusual-activity findings are dismissed for now.', 'Por ahora se descartaron todos los hallazgos de actividad inusual.')}</p>}
-          {v.cards.length > 0 && <div className="insight-list">{v.cards.map((c) => <Unusual key={c.id} c={c} />)}</div>}
+          <FindingList cards={v.cards}>{(c) => <Unusual c={c} />}</FindingList>
           {v.moreCount > 0 && <p className="hint" data-testid="unusual-more">{tr(`${v.moreCount} more not listed.`, `${v.moreCount} más sin mostrar.`)}</p>}
-          {v.dismissedCount > 0 && <button className="btn btn-ghost btn-sm" onClick={() => void states.restore(v.dismissedKeys)} data-testid="unusual-restore">{INSIGHTS_SHOW_DISMISSED(v.dismissedCount)}</button>}
+          <Restore count={v.dismissedCount} onClick={() => void states.restore(v.dismissedKeys)} testId="unusual-restore" />
           <details className="inline-more section-about" data-testid="unusual-how">
             <summary>{INSIGHTS_PAGE.how}</summary>
             {v.state === 'none' && <p className="hint">{UNUSUAL_NONE}</p>}

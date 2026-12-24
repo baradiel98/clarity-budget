@@ -1,5 +1,6 @@
 import { CheckCircle2, CircleAlert, CircleMinus } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Unfold } from '../ui/Unfold';
 import { engineInput } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
 import { whatIfRecordLabel } from '@clarity/data';
@@ -56,13 +57,15 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
       <div className="stack">
         {handoff && <p className="hint" style={{ margin: 0 }} data-testid="afford-handoff-note">{HANDOFF_FILLED}</p>}
         <Field label={tr('How much?', '¿Cuánto?')}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus data-testid="afford-amount" />}</Field>
+        {/* Phase 55: the answer opens under the fields; kept in one block with them, so the space above it opens too */}
+        <div>
         <div className="form-grid">
           <Field label={tr('What is it? (optional)', '¿Qué es? (opcional)')} className="full">{(id) => <input id={id} className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={tr('e.g. New headphones', 'p. ej. Audífonos nuevos')} />}</Field>
           <Field label={tr('Pay with', 'Pagar con')}>{(id) => <AccountSelect id={id} value={accountId} onChange={setAccountId} />}</Field>
           <Field label={tr('When', 'Cuándo')}>{(id) => <input id={id} className="input" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
         </div>
-        {result && (
-          <div className="card" style={{ background: 'var(--c-surface-muted)', border: 0 }} data-testid="afford-result" aria-live="polite">
+        <Unfold open={!!result}>{() => result && (
+          <div className="card" style={{ background: 'var(--c-surface-muted)', border: 0, marginTop: 'var(--space-lg)' }} data-testid="afford-result" aria-live="polite">
             <div className={`row ${tone}`} style={{ fontWeight: 600, fontSize: 'var(--fs-lg)' }} data-testid="afford-headline"><Icon size={20} /> {result.headline}</div>
             {result.verdict !== 'unverified' && <div className="facts" style={{ borderTop: 0, paddingTop: 0 }}>
               <div><div className="k">{tr(`${TERMS.safeToSpend} now`, `${TERMS.safeToSpend} ahora`)}</div><div className="v"><Money cents={result.before.cents} currency={cur} /></div></div>
@@ -74,7 +77,8 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
             {result.notes.map((n) => <p key={n} className="t-footnote muted" style={{ marginBottom: 0 }} data-testid="afford-note">{n}</p>)}
             <p className="hint" style={{ marginBottom: 0 }}>{tr('This is a what-if. Nothing has been saved.', 'Esto es una simulación. No se guardó nada.')}</p>
           </div>
-        )}
+        )}</Unfold>
+        </div>
       </div>
     </Dialog>
   );

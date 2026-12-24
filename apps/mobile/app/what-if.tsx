@@ -27,6 +27,7 @@ import { Segmented } from '../src/ui/Segmented';
 import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { FONT, useTheme } from '../src/ui/theme';
+import { Arrive, LeavingRows } from '../src/ui/Unfold';
 import { WarningList } from '../src/ui/WarningList';
 import { Chip } from './add';
 import { AmountNote } from '../src/ui/AmountNote';
@@ -145,11 +146,11 @@ export default function WhatIfScreen() {
         </View>
 
         <Card title={tr(`Changes (${edits.length})`, `Cambios (${edits.length})`)} right={<Button small title={WHATIF_ADD} onPress={() => setForm({ kind: null })} testID="whatif-add" />}>
-          {edits.length === 0 ? <T color="textSecondary" testID="whatif-empty">{WHATIF_EMPTY}</T> : edits.map((e) => {
+          <LeavingRows empty={<T color="textSecondary" testID="whatif-empty">{WHATIF_EMPTY}</T>} rows={edits.map((e) => {
             const d = describeEdit(e, data);
             const errs = invalid ? Object.values(issuesByField(invalid, e.id)) : [];
-            return (
-              <View key={e.id} testID="whatif-card" accessible={false} style={{ borderWidth: 1, borderColor: errs.length ? c.negative : c.border, borderLeftWidth: 3, borderLeftColor: errs.length ? c.negative : c.accent, backgroundColor: errs.length ? c.negativeSoft : c.surface, borderRadius: 6, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, gap: 2 }}>
+            return { key: e.id, node: (
+              <View testID="whatif-card" accessible={false} style={{ borderWidth: 1, borderColor: errs.length ? c.negative : c.border, borderLeftWidth: 3, borderLeftColor: errs.length ? c.negative : c.accent, backgroundColor: errs.length ? c.negativeSoft : c.surface, borderRadius: 6, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 8, gap: 2 }}>
                 <WhatIfTag label={editBadge(e, today)} testID="whatif-badge" />
                 <T style={{ fontFamily: FONT.semibold }} testID="whatif-card-title">{d.title}</T>
                 <T variant="footnote" color="textSecondary">{d.detail}</T>
@@ -160,8 +161,8 @@ export default function WhatIfScreen() {
                   <LinkButton title={tr('Remove', 'Quitar')} color="negative" accessibilityLabel={tr(`Remove ${d.title}`, `Quitar ${d.title}`)} onPress={() => remove(e.id)} testID="whatif-remove" />
                 </View>
               </View>
-            );
-          })}
+            ) };
+          })} />
         </Card>
 
         <Card title={edits.length ? tr(`${WHATIF_BEFORE} vs ${WHATIF_AFTER.toLowerCase()}`, `${WHATIF_BEFORE} contra ${WHATIF_AFTER.toLowerCase()}`) : tr('Your forecast now', 'Tu pronóstico ahora')}>
@@ -174,13 +175,13 @@ export default function WhatIfScreen() {
           )}
           {!current && !invalid && !busy && <T color="textSecondary">{WHATIF_CALCULATING}</T>}
           {current && !result && (
-            <View testID="whatif-baseline" style={{ gap: 6 }}>
+            <Arrive testID="whatif-baseline" style={{ gap: 6 }}>
               <Line label={tr('Safe to Spend', 'Disponible para gastar')}><Money cents={current.baseline.safeToSpend.cents} currency={cur} /></Line>
               <Line label={tr('Lowest point', 'Punto más bajo')}><Money cents={current.baseline.safeToSpend.lowPoint.cents} currency={cur} /></Line>
               <Line label={tr('Month-end', 'Fin de mes')}><Money cents={current.baseline.dashboard.monthEnd.cents} currency={cur} /></Line>
-            </View>
+            </Arrive>
           )}
-          {ok && <Results r={ok} edits={edits} today={today} currency={cur} scope={scope} setScope={setScope} />}
+          {ok && <Arrive><Results r={ok} edits={edits} today={today} currency={cur} scope={scope} setScope={setScope} /></Arrive>}
         </Card>
       </ScrollView>
     </Ground>

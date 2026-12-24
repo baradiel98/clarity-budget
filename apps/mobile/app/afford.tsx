@@ -17,6 +17,7 @@ import { Money } from '../src/ui/Money';
 import { Ground } from '../src/ui/Sky';
 import { T } from '../src/ui/Text';
 import { useTheme } from '../src/ui/theme';
+import { Unfold } from '../src/ui/Unfold';
 import { Chip } from './add';
 
 /** What-if only: runs the engine's Safe to Spend with one hypothetical purchase. Nothing is saved. */
@@ -49,7 +50,7 @@ export default function Afford() {
           {data.accounts.filter((a) => !a.archived).map((a) => <Chip key={a.id} label={a.name} on={a.id === accountId} onPress={() => setAccountId(a.id)} />)}
         </ScrollView>
         <DateField label={tr('When', 'Cuándo')} value={date} minimum={today} onChange={setDate} testID="afford-date" />
-        {r && (
+        <Unfold open={!!r} gap={14}>{() => r && (
           <Card>
             <T variant="title2" color={tone} testID="afford-headline">{r.headline}</T>
             {r.verdict !== 'unverified' && <>
@@ -64,7 +65,7 @@ export default function Afford() {
             {r.notes.map((n) => <T key={n} variant="footnote" color="textSecondary">{n}</T>)}
             <T variant="caption" color="textTertiary" style={{ marginTop: 6 }}>{tr('This is a what-if. Nothing has been saved.', 'Esto es una simulación. No se guardó nada.')}</T>
           </Card>
-        )}
+        )}</Unfold>
       </ScrollView>
       <View style={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: c.border, gap: 8 }}>
         <Keypad value={amount} onChange={setAmount} />

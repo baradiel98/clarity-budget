@@ -11,7 +11,7 @@ import { useData, useSession } from '../src/state/session';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
 import { IconBubble } from '../src/ui/ListRow';
-import { Money } from '../src/ui/Money';
+import { Money, Settle } from '../src/ui/Money';
 import { SubScreen } from '../src/ui/SubScreen';
 import { T } from '../src/ui/Text';
 import { useToast } from '../src/ui/Toast';
@@ -56,7 +56,7 @@ export default function NetWorthScreen() {
       )}
       <Card testID="nw-hero">
         <T variant="callout" color="textTertiary" testID="nw-whose">{owner === 'all' ? tr('Net worth', 'Patrimonio neto') : tr(`Net worth · ${ownerLabel}`, `Patrimonio neto · ${ownerLabel}`)}</T>
-        <Money cents={v.netCents} currency={cur} variant="hero" splitCents testID="nw-total" numberOfLines={1} adjustsFontSizeToFit />
+        <Settle on={v.netCents}><Money cents={v.netCents} currency={cur} variant="hero" splitCents testID="nw-total" numberOfLines={1} adjustsFontSizeToFit /></Settle>
         <ChangeChip v={v} />
         {v.trend.points.length > 1 && <Chart points={v.trend.points} currency={cur} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 20, marginTop: 12 }}>
