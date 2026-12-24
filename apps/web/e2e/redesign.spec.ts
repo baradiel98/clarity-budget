@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, toTransactions, openFullForm, section } from './helpers';
+import { fresh, onboard, toDashboard, toTransactions, openFullForm, section, toEdit } from './helpers';
 
 async function addGroceries(page: Page, amount: string) {
   await openFullForm(page);
@@ -60,10 +60,11 @@ test.describe('dashboard', () => {
     await expect(page.getByTestId('month-end')).toHaveText('$4,800.00');
   });
 
-  test('recent transactions open the editor', async ({ page }) => {
+  test('recent transactions open to be read, with the editor behind Edit', async ({ page }) => {
     await addGroceries(page, '60');
     await toTransactions(page);
     await page.locator('table.data').getByRole('button', { name: /Corner Market/ }).first().click();
+    await toEdit(page, 'Corner Market');
     await expect(page.getByRole('dialog')).toContainText('Edit transaction');
   });
 });

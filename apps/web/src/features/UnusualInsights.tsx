@@ -56,7 +56,7 @@ function Unusual({ c }: { c: UnusualCard }) {
         <span className="badge warn" data-testid="unusual-kind">{c.kindLabel}</span>
         {c.currencyNote && <span className="badge" data-testid="unusual-currency">{c.currencyNote}</span>}
       </>}
-      main={c.transactionId ? <button className="btn btn-secondary btn-sm" data-testid="unusual-open" onClick={() => ui.openAdd({ editId: c.transactionId! })}>{tr('Open transaction', 'Abrir movimiento')}</button> : view}
+      main={c.transactionId ? <button className="btn btn-secondary btn-sm" data-testid="unusual-open" onClick={(ev) => ui.openTx(c.transactionId!, ev.currentTarget)}>{tr('Open transaction', 'Abrir movimiento')}</button> : view}
       actions={<>{c.transactionId && view}<StateActions c={c} title={`${c.title} (${c.kindLabel.toLowerCase()})`} label={`${c.kindLabel}, ${c.title}, ${c.dateText}`} prefix="unusual" /></>}>
       <h4>{INSIGHTS_PAGE.compared}</h4>
       <p className="t-callout" data-testid="unusual-reason">{c.reason}</p>
@@ -68,7 +68,7 @@ function Unusual({ c }: { c: UnusualCard }) {
       <ul className="insight-evidence" aria-label={tr(`Transactions for ${c.title}`, `Movimientos de ${c.title}`)} data-testid="unusual-evidence">
         {c.evidence.map((e) => (
           <li key={e.transactionId}>
-            <button className="btn-link" onClick={() => ui.openAdd({ editId: e.transactionId })} aria-label={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)}>{e.dateText}</button>
+            <button className="btn-link" onClick={(ev) => ui.openTx(e.transactionId, ev.currentTarget)} aria-label={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)}>{e.dateText}</button>
             <span className="muted">{e.label} · {e.accountName}{e.note ? ` · ${e.note}` : ''}</span>
             <span className="num">{e.amountText}</span>
           </li>

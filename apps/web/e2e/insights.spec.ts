@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { toEdit } from './helpers';
 
 /**
  * Phase 6B: the Insights screen through the real UI in Chromium (production build). Sample data (Fri, Nov 13, 2026) has
@@ -94,9 +95,12 @@ test('Likely and Possible, the facts, why and the supporting payments; open one;
   await expect(rows.first()).toContainText('Nov 3');
   await expect(rows.first()).toContainText('Everyday Checking');
   await expect(rows.first()).toContainText('$45.00');
-  // a supporting payment opens in the usual edit dialog; closing it changes nothing
+  // a supporting payment opens to be read, its usual form behind Edit; closing it changes nothing
   await rows.first().getByRole('button').click();
+  await toEdit(page, /city gym/i);
   await expect(page.getByRole('dialog').getByTestId('merchant')).toHaveValue(/city gym/i);
+  await page.keyboard.press('Escape'); // back to its page, then out
+  await expect(page.getByRole('dialog').getByTestId('tx-amount')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6b-1440-light-insights.png`, fullPage: true });

@@ -33,7 +33,7 @@ test('a week opens by keyboard and closes; its parts add up to the bar; the purc
   expect(await sum(page)).toBe(155157);
   const buy = card.getByTestId('week-purchase').first();
   await buy.click();
-  await expect(page.getByRole('dialog', { name: 'Edit transaction' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByTestId('tx-amount')).toBeVisible(); // Phase 47: read first
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(buy).toBeFocused();

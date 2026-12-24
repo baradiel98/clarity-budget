@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, onboard, toDashboard, toEdit } from './helpers';
 import { scan, type Finding } from './spanish';
 
 /**
@@ -73,6 +73,7 @@ test('still waiting after a reload and unlock; saving the edit form settles a ro
   await expect(page.getByTestId('home-to-review')).toContainText('3 imported transactions to review');
   await page.getByTestId('home-to-review').getByRole('button').click();
   await rows(page).filter({ hasText: 'BEST BUY' }).locator('.rv-name').click();
+  await toEdit(page);
   await page.getByTestId('save-tx').click();
   await expect(rows(page)).toHaveCount(2);
 });

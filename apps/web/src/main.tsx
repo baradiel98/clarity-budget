@@ -16,6 +16,7 @@ import './styles/entry.css'; // Phase 44: the setup pages, after daybreak.css
 import './styles/budgetpdf.css'; // Phase 43: a budget from a PDF
 import './styles/settings.css'; // Phase 37: the Settings list and its sections
 import './styles/moremenu.css'; // Phase 46: what the menu button opens on phones
+import './styles/txpage.css'; // Phase 47: a transaction's page
 import './styles/clearglass.css'; // Clear glass on the Budget screen, after daybreak.css
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';

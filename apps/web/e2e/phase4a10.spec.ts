@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 4A.10 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026; Safe to Spend
@@ -54,6 +54,7 @@ test('Mark paid offers the existing $65 payment; linking it adds nothing and rem
   await go(page, '/transactions');
   await expect(page.locator('table.data tbody tr').filter({ hasText: 'Verizon Wireless' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Verizon Wireless' }).click();
+  await toEdit(page);
   const e = page.getByRole('dialog');
   await expect(e.getByTestId('linked-occurrence')).toContainText('Records the scheduled payment Phone due Nov 22.');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4a10-02-edit-linked.png`, fullPage: false });

@@ -2363,14 +2363,26 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 46 (2026-12-24): what ☰ opens on phones (website, local)
+## Phase 47 (2026-12-24): a transaction opens as a page to read first (website, local)
+- **[Owner decision]** "Yes" to building the approved drawing. A tap on a transaction, anywhere in the website, opens a page to read; Edit, Split, Notes and Delete are on it. Superseded: a tap opened the form at once.
+- **[Rule]** The keyboard (Enter, E) and a double-click in the computer's table still go straight to the form.
+- **[Implementation]** `features/TransactionPage.tsx`, `styles/txpage.css`, `variant="page"` in `ui/Dialog.tsx`, `ui/usePullDown.ts` (native touch listeners; it follows the finger only from the top of the page and downwards). `ui/Liquid.tsx` and `ui/txView.tsx` are shared with Budget and Transactions, so figures, colours and marks cannot differ.
+- **[Rule]** What is left in the budget comes from `buildBudgetView`, never worked out a second time. Only spending and refunds in the main currency, in a category with a budget, show it.
+- **[Rule]** Open it with the button that was tapped: `ui.openTx(id, e.currentTarget)` (Safari does not focus tapped buttons).
+- **[Rule]** Cancel or Escape in the form goes back to the page; Save and Delete close both.
+- **[Lesson]** "Here in November" for the only purchase of that month just repeated the amount: it now names the month before.
+- **[Lesson]** In tests, wait for the page after the first Escape before pressing the second. `toEdit()` in `e2e/helpers.ts` goes from the page to the form.
+- **[Open question]** The unlock screen (`Lock.tsx`, `.auth` in base.css) still has the old look: always dark, `#070B14` under a navy clock strip, a peach link on a blue page. The owner noticed it on 2026-12-24. A drawing in the style of the setup pages was sent; not authorized yet.
+- **[Limit]** The phone app does not have this page. Not checked on a real iPhone.
+
+## Phase 46 (2026-12-24): what ☰ opens on phones (website, live since `b74f991`)
 - **[Owner decision]** The sheet at the bottom ("a square at the bottom of the app") is gone; the owner asked for a better design.
 - **[Implementation]** `features/MoreMenu.tsx`, `styles/moremenu.css`, `variant="sky"` in `ui/Dialog.tsx`: the chosen colour's sky opens as a circle out of the button and closes back into it, with ✕ exactly where ☰ was. Net worth (the same total as its page) in the sun or moon; Insights, Ask Clarity, Clarity Capture and Import Statement as glass tiles; Settings, Privacy Center and Lock in one glass pill. Same places, names and order as before.
 - **[Owner, 2026-12-24]** "Can you make it a bit more animated and nice? Not too much": one gesture of about 0.7 s. ☰ turns into ✕ (three small pictures, one line each, so the graphics chip turns them); the sun rises from behind the horizon and sets on closing; the tiles follow in one short wave (60 to 170 ms). Nothing loops, a tile can be tapped while it is still coming up, closing halfway turns round from there, and Reduce Motion only fades.
 - **[Mistake not to repeat]** Safari does not focus a button when it is tapped, so what opens from a button is given the button (`from`), never `document.activeElement`.
 - **[Kept]** `.more-list` still styles What-If's chooser. The phone app's More is a full page already and is unchanged.
 
-## Phase 45 (2026-12-24): the six setup pages on the phone app (phone only, local)
+## Phase 45 (2026-12-24): the six setup pages on the phone app (phone only, pushed in `b74f991`)
 - **[Owner decision]** "Add the new setup pages to the mobile app too": the six pages of Phase 44 only. The phone's starter page and Restore a backup are unchanged.
 - **[Implementation]** `src/features/EntryStep.tsx` (page, ground, panes, chips, switches), `src/ui/Orb.tsx` (sun / moon), `EntryTheme` and `SunTheme` in `ui/theme.tsx`; pages in `Welcome.tsx` (passphrase) and `Onboarding.tsx`. No new dependency; questions, order, saving, encryption and warnings are the same.
 - **[Different from the website on purpose]** The main button stays at the bottom of the screen; the balance keeps the phone's keypad and its "overdrawn" switch (the keypad has no minus), so there the sun rises from behind the keypad; a day is changed with the phone's own picker (on iPhone the calendar takes the sun's place until Done); twice a month keeps any two days. New on the phone: Back on the paycheck and bill pages, a button that shows the passphrase, and the "amount unknown" notes on the first overview, all as the website has them.

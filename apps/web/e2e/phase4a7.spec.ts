@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, openFullForm } from './helpers';
+import { fresh, onboard, toDashboard, openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 4A.7 through the real UI in Chromium (production build). Capture saves nothing in sample-data (demo) mode, so
@@ -97,13 +97,18 @@ test('a card payment with a recorded return can\'t be deleted (Edit dialog and l
   await expect(page.getByText(/Nothing was deleted: This card payment can't be deleted while a return is recorded against it/)).toBeVisible();
   await expect(page.locator('table.data tbody tr').filter({ hasText: '$100.00' })).toHaveCount(4);
   await page.getByRole('checkbox', { name: 'Select To Store card' }).uncheck();
-  // the Edit dialog: Delete shows why
+  // its page (Phase 47) and the Edit dialog: Delete shows why
   await page.getByRole('button', { name: 'To Store card' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByTestId('tx-error')).toContainText("This card payment can't be deleted while a return is recorded against it: “Returned payment” (Sep 3, $100.00). Delete the return first");
+  await toEdit(page, 'To Store card');
   const dlg = page.getByRole('dialog');
   await dlg.getByRole('button', { name: 'Delete' }).click();
   await expect(dlg.getByTestId('form-error')).toContainText("This card payment can't be deleted while a return is recorded against it: “Returned payment” (Sep 3, $100.00). Delete the return first");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4a7-02-delete-refused.png`, fullPage: false });
   await dlg.getByRole('button', { name: 'Cancel' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, '/');
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$950.00');
   // delete the return (the payment counts as on its way again: still $950), then the payment

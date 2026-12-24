@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 4A.5.18 through the real UI (production build, sample data; today Fri, Nov 13, 2026). A Store card owing $250
@@ -112,6 +112,7 @@ test('opening balance: a pending $50 from before "New checking" was added counts
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,871.42');
   await page.getByRole('link', { name: 'Transactions' }).first().click();
   await page.getByRole('button', { name: 'Old hold', exact: true }).first().click();
+  await toEdit(page, 'Old hold');
   await expect(page.getByRole('dialog').getByTestId('opening-posted')).toContainText('because the balance you entered was the posted balance');
   await page.getByRole('dialog').getByRole('button', { name: 'It had already posted when I added New checking' }).click();
   await go(page, '/');

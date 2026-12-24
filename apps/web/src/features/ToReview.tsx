@@ -72,7 +72,7 @@ export function ToReview() {
       <LeavingItem key={tx.id} className="rv-row" testId="review-row">
         <span className={`cat-icon sm cc ${tx.amountCents > 0 ? 'inflow' : ''}`} style={color ? ({ '--cc': color } as CSSProperties) : undefined} aria-hidden><CategoryIcon name={catId ? cats.get(catId)?.icon : undefined} size={15} /></span>
         <div className="rv-what">
-          <button className="btn-link rv-name" onClick={() => ui.openAdd({ editId: tx.id })}>{name}</button>
+          <button className="btn-link rv-name" onClick={(ev) => ui.openTx(tx.id, ev.currentTarget)}>{name}</button>
           <div className="rv-meta">{formatShortDate(tx.date)} · {accounts.get(tx.accountId)?.name}</div>
           {raw && raw.trim().toLowerCase() !== name.trim().toLowerCase() && <div className="rv-raw">{raw}</div>}
         </div>

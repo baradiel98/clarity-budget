@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 4A.5.15 through the real UI (production build, sample data: Safe to Spend $2,421.42; today Fri, Nov 13, 2026).
@@ -54,6 +54,7 @@ test('a card payment pending at both banks is counted once; "Why this number?" n
   // the card issuer posts it (checking still pending): nothing moves
   await page.getByRole('link', { name: 'Transactions' }).first().click();
   await page.getByRole('button', { name: 'From Everyday Checking', exact: true }).first().click();
+  await toEdit(page);
   const e = page.getByRole('dialog');
   await e.getByTestId('transfer-status').selectOption({ label: 'Posted by the card issuer · not yet by the paying bank' }); // Phase 4A.5.17 card wording
   await e.getByTestId('save-tx').click();

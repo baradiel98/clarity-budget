@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 4A.5.17 through the real UI (production build, sample data; today Fri, Nov 13, 2026). A Store card owing $250
@@ -73,6 +73,7 @@ test('F3/F4: before the return, the explanation says what to do if it fails; the
   await page.getByRole('link', { name: 'Transactions' }).first().click();
   await expect(page.getByTestId('transfer-settlement').filter({ hasText: 'Not posted by either bank yet' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'From Everyday Checking', exact: true }).first().click();
+  await toEdit(page);
   await page.getByRole('dialog').getByTestId('transfer-status').selectOption({ label: 'Sent · awaiting posting by the card issuer' });
   await page.getByRole('dialog').getByTestId('save-tx').click();
   await expect(page.getByTestId('transfer-settlement').filter({ hasText: 'Sent from Everyday Checking · awaiting posting by Store card' }).first()).toBeVisible();

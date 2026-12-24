@@ -1,5 +1,5 @@
 import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { addTransaction, deleteTransaction, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
@@ -81,7 +81,7 @@ function initialFrom(prefill: AddPrefill | undefined, existing: Transaction[] | 
   };
 }
 
-export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill?: AddPrefill; onClose: () => void; fromWhatIf?: boolean }) {
+export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromWhatIf }: { prefill?: AddPrefill; onClose: () => void; /** Phase 47: leaving without saving, when that is not simply closing. */ onBack?: () => void; fromWhatIf?: boolean }) {
   const data = useData();
   const { today } = useSession();
   const run = useRun();
@@ -107,8 +107,17 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
   // Phase 4A.5.14: for a transfer, `pending` is the sending leg and `toPending` the receiving leg (shown as one visible
   // "Status" choice); switching the type carries the state over visibly, never as a hidden setting
   const [toPending, setToPending] = useState(init.toPending);
-  const [splits, setSplits] = useState(init.splits);
-  const [more, setMore] = useState(init.splits.length > 0 || !!init.notes || init.pending);
+  // Phase 47: Split on the transaction's page is the first "Add part" already done
+  const start = prefill?.start;
+  const [splits, setSplits] = useState(start === 'split' && !init.splits.length ? [{ categoryId: init.categoryId ?? '', amount: init.amount }, { categoryId: '', amount: '' }] : init.splits);
+  const [more, setMore] = useState(init.splits.length > 0 || !!init.notes || init.pending || !!start);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!start) return;
+    const el = start === 'notes' ? moreRef.current?.querySelector('textarea') : [...(moreRef.current?.querySelectorAll('select') ?? [])].find((x, i, all) => !x.value || i === all.length - 1);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'center' });
+  }, [start]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dupConfirmed, setDupConfirmed] = useState(false);
   // Phase 4A.9: null = not chosen → ticked only for a strong suggestion (evidence beyond amount and date)
@@ -308,7 +317,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
   return (
     <Dialog
       title={isEdit ? tr('Edit transaction', 'Editar movimiento') : prefill?.occurrenceName ? tr(`Record ${prefill.occurrenceName}`, `Registrar ${prefill.occurrenceName}`) : TERMS.addTransaction}
-      onClose={onClose}
+      onClose={onBack}
       footer={
         <>
           {isEdit && (
@@ -316,7 +325,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
               <Trash2 size={15} /> {tr('Delete', 'Eliminar')}
             </button>
           )}
-          <button type="button" className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button>
+          <button type="button" className="btn btn-ghost" onClick={onBack}>{tr('Cancel', 'Cancelar')}</button>
           <button type="submit" form="tx-form" className="btn btn-primary" disabled={busy || isAdjustment} aria-busy={busy} data-testid="save-tx">
             {busy && <Spinner />}{linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')} <kbd aria-hidden="true" style={{ background: 'transparent', color: 'inherit', borderColor: 'currentColor', opacity: 0.9 }}>↵</kbd>
           </button>
@@ -360,7 +369,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
         {!linkingTx && <>
         {!prefill?.occurrenceRef && !isEdit && <Segmented label={tr('Type', 'Tipo')} value={kind} options={KINDS()} onChange={(k) => { changeKind(k); if (!categoryTouched) setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} block />}
         <Field label={tr('Amount', 'Monto')} error={errors.amount}>
-          {(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus aria-invalid={!!errors.amount} data-testid="amount" />}
+          {(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus={!start} aria-invalid={!!errors.amount} data-testid="amount" />}
         </Field>
         <div className="form-grid">
           {kind !== 'transfer' && (
@@ -469,7 +478,7 @@ export function AddTransactionDialog({ prefill, onClose, fromWhatIf }: { prefill
         )}
 
         {kind !== 'transfer' && (
-          <div>
+          <div ref={moreRef}>
             {!more && <button type="button" className="btn-link" onClick={() => setMore(true)}>{tr('Notes, split or pending', 'Notas, dividir o pendiente')}</button>}
             <Unfold open={more}>{() => (
               <div className="stack">

@@ -69,7 +69,7 @@ function Change({ c }: { c: SpendingCard }) {
       <ul className="insight-evidence" aria-label={tr(`Transactions in ${c.periodText} for ${c.title}`, `Movimientos de ${c.periodText} para ${c.title}`)} data-testid="spending-evidence">
         {c.evidence.map((e) => (
           <li key={`${e.transactionId}:${e.amountText}`}>
-            <button className="btn-link" onClick={() => ui.openAdd({ editId: e.transactionId })} aria-label={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)}>{e.dateText}</button>
+            <button className="btn-link" onClick={(ev) => ui.openTx(e.transactionId, ev.currentTarget)} aria-label={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)}>{e.dateText}</button>
             <span className="muted">{e.label} · {e.accountName}</span>
             <span className="num">{e.amountText}</span>
           </li>

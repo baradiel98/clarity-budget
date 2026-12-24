@@ -1,0 +1,55 @@
+/* Phase 47: a transaction opens as a page to read first (features/TransactionPage, ui/Dialog variant "page"). On a phone it
+   slides up over the app and follows the finger down; on a wider screen it is a panel in the middle. A transition, not
+   keyframes, so closing it on the way up turns it round from there. */
+.page-overlay { padding: 0 !important; place-items: end stretch !important; background: none; animation: none !important; }
+.page-overlay::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--c-overlay); transition: opacity 300ms ease; }
+.paper { --paper-line: var(--glass-line, var(--c-border)); position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: calc(100dvh - env(safe-area-inset-top) - 44px); overflow: hidden; border-radius: 34px 34px 0 0; color: var(--c-text);
+  background: radial-gradient(95% 420px at 50% 0, color-mix(in srgb, var(--cc, var(--c-accent)) 34%, transparent), transparent), linear-gradient(160deg, color-mix(in srgb, var(--sky-1, transparent) 30%, transparent), transparent 45%, color-mix(in srgb, var(--sky-3, transparent) 38%, transparent)), var(--c-bg);
+  box-shadow: inset 0 0 0 1px var(--paper-line), 0 -20px 50px -20px rgb(0 0 0 / 0.4); transition: translate 440ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease; }
+.paper:focus { outline: none; }
+@starting-style { .page-overlay:not(.still)::before { opacity: 0; } .page-overlay:not(.still) .paper { translate: 0 100%; } }
+.page-overlay.closing::before { opacity: 0; transition-duration: 240ms; }
+.page-overlay.closing .paper { translate: 0 102%; transition-duration: 260ms; }
+.page-overlay.still .liquid { animation: none; }
+.paper-grab { position: absolute; z-index: 3; left: 50%; top: 0; width: 88px; height: 32px; translate: -50% 0; cursor: pointer; } .paper-grab::before { content: ''; position: absolute; left: 24px; top: 10px; width: 40px; height: 5px; border-radius: 3px; background: currentColor; opacity: 0.38; }
+html:root body .paper > .dlg-close { position: absolute; z-index: 3; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50% !important; background: var(--glass-well, var(--c-surface)) !important; border: 1px solid var(--paper-line) !important; color: var(--c-text); }
+.paper-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: none; padding: 36px 16px 112px; }
+.paper-foot { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 0 12px max(16px, env(safe-area-inset-bottom)); pointer-events: none; }
+
+/* what is on it */
+.txp-head { display: flex; flex-direction: column; align-items: center; text-align: center; container-type: inline-size; }
+.txp-icon { display: grid; place-items: center; width: 78px; height: 78px; margin-bottom: 12px; border-radius: 50%; background: color-mix(in srgb, var(--cc, var(--c-text-secondary)) 18%, var(--glass-well, var(--c-surface))); box-shadow: inset 0 0 0 1px var(--paper-line); color: light-dark(var(--cc, var(--c-text)), color-mix(in srgb, var(--cc, var(--c-text)) 45%, #fff)); }
+.txp-head h2 { max-width: 100%; margin: 0; padding: 0 8px; font-size: 21px; line-height: 27px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.txp-amt { margin: 4px 0; font: 700 min(54px, calc(100cqw / (var(--len) * 0.6)))/1.12 var(--font-num); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; white-space: nowrap; } .txp-amt.pos { color: var(--c-positive); }
+.txp-date { margin: 0; font-size: 15px; line-height: 21px; color: var(--c-text-secondary); }
+.txp-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; } .txp-badges:empty { display: none; } .txp-badges .badge { min-height: 26px; height: auto; padding: 3px 11px; border-radius: 13px; white-space: normal; font-size: 13px; }
+.txp-pane { position: relative; margin-top: 12px; border-radius: 26px; background: var(--glass, var(--c-surface)); box-shadow: inset 0 0 0 1px var(--paper-line), 0 14px 34px -22px rgb(0 0 0 / 0.42); } .txp-head + .txp-pane { margin-top: 20px; }
+.txp-pane dl { margin: 0; } .txp-pane dl > div, .txp-before > button { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 18px; font-size: 16px; line-height: 22px; } .txp-pane dl > div + div, .txp-before { border-top: 1px solid var(--c-border); }
+.txp-pane dt { flex: none; max-width: 55%; margin: 0; color: var(--c-text-secondary); } .txp-pane dd { margin: 0; min-width: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.txp-before > button { align-items: center; gap: 8px; width: 100%; min-height: 48px; border: 0; background: none; color: var(--c-text); font: inherit; font-size: 16px; text-align: left; cursor: pointer; } .txp-before > button > span { margin-right: auto; color: var(--c-text-secondary); } .txp-before b { font-weight: 600; } .txp-before button > svg { flex: none; margin-right: -4px; color: var(--c-text-secondary); transition: rotate 200ms cubic-bezier(0.23, 1, 0.32, 1); } .txp-before [aria-expanded='true'] > svg { rotate: 180deg; }
+html:root body .txp-before .mh12 { margin: 0; padding: 4px 18px 16px; border: 0; background: none; box-shadow: none; } .txp-before .mh12 > h3 { display: none; } /* its heading is the line above it */
+.txp-budget { isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 104px; box-sizing: border-box; padding: 14px 18px; }
+.txp-budget p { margin: 0; font-size: 16px; line-height: 22px; } .txp-budget b { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; } .txp-budget small { font-size: 16px; } .txp-budget svg { vertical-align: -3px; } .txp-budget .liquid svg { vertical-align: baseline; }
+.txp-text { padding: 13px 18px 15px; } .txp-text h3 { margin: 0 0 2px; font-size: 15px; line-height: 21px; font-weight: 500; color: var(--c-text-secondary); } .txp-text p { margin: 0; font-size: 16px; line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.txp-more { margin: 14px 18px 0; font-size: 15px; line-height: 22px; color: var(--c-text-secondary); } .txp-more p { margin: 0; } .txp-more p + p { margin-top: 8px; }
+.txp-error { margin: 14px 18px 0; font-size: 15px; line-height: 21px; }
+
+/* the actions, on glass over the page */
+.txp-acts { pointer-events: auto; display: flex; gap: 2px; max-width: 100%; padding: 4px; border-radius: 34px; background: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.12)); box-shadow: inset 0 0 0 1px var(--paper-line), 0 14px 34px -14px rgb(0 0 0 / 0.45); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+.txp-acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 66px; min-height: 56px; padding: 4px 10px; border: 0; border-radius: 30px; background: none; color: var(--c-text); font: 600 13px/17px var(--font-sans); cursor: pointer; transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.txp-acts .on { flex-direction: row; gap: 8px; padding: 0 22px; background: var(--cta, var(--c-accent)); color: var(--cta-text, var(--c-on-accent)); font-size: 16px; line-height: 21px; }
+.txp-acts button:active { scale: 0.96; } .paper :is(button, a):focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .txp-acts button:not(.on):hover { background: var(--glass-well, var(--c-surface-muted)); } }
+@media (max-width: 359px) { .txp-acts button { min-width: 58px; padding: 4px 6px; } .txp-acts .on { padding: 0 16px; } .paper-scroll { padding-inline: 12px; } }
+
+@media (min-width: 561px) {
+  .page-overlay { place-items: center !important; padding: 24px !important; }
+  .paper { width: 440px; height: auto; max-height: min(820px, 100%); border-radius: 34px; box-shadow: inset 0 0 0 1px var(--paper-line), 0 30px 80px -20px rgb(0 0 0 / 0.5); } .paper-grab { display: none; }
+  @starting-style { .page-overlay:not(.still) .paper { translate: 0 28px; opacity: 0; } }
+  .page-overlay.closing .paper { translate: 0 28px; opacity: 0; transition-duration: 200ms, 160ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper, .page-overlay.closing .paper { transition: opacity 160ms ease; } .page-overlay.closing .paper { translate: none; opacity: 0; } .txp-acts button { scale: none !important; } .txp-before button > svg { transition: none; }
+  @starting-style { .page-overlay:not(.still) .paper { translate: none; opacity: 0; } }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .paper { --paper-line: var(--c-border-strong); background: var(--c-bg); } .txp-pane, .txp-acts { background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }

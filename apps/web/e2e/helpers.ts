@@ -61,6 +61,15 @@ export async function openFullForm(page: Page, press: () => Promise<void> = () =
   await expect(page.getByTestId('save-tx')).toBeVisible();
 }
 
+/** Phase 47 (owner's decision): a transaction opens as a page to read first; its form is behind Edit. */
+export async function toEdit(page: Page, name?: string | RegExp) {
+  const paper = page.getByRole('dialog', name === undefined ? {} : { name });
+  await expect(paper.getByTestId('tx-amount')).toBeVisible();
+  await expect(page.getByTestId('save-tx')).toHaveCount(0);
+  await paper.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit transaction' })).toBeVisible();
+}
+
 export async function addExpense(page: Page, amount: string, merchant: string) {
   await openFullForm(page);
   await page.getByTestId('amount').fill(amount);

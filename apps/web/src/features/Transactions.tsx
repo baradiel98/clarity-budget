@@ -1,8 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronRight, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { deleteTransactions, queryTransactions, recategorize as recategorizeOps, TO_REVIEW_UI, toReviewCount, transferSettlement } from '@clarity/data';
-import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
-import { addDays, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, type Transaction, tr } from '@clarity/shared';
+import { deleteTransactions, queryTransactions, recategorize as recategorizeOps, TO_REVIEW_UI, toReviewCount } from '@clarity/data';
+import { currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, periodTotals } from '@clarity/engine';
+import { addDays, endOfMonth, formatMonthYear, formatShortDate, startOfMonth, TERMS, type Transaction, tr } from '@clarity/shared';
 import { isFresh } from '../state/fresh';
 import { NARROW, useMedia } from '../lib/media';
 import { useRouter } from '../lib/router';
@@ -12,6 +12,7 @@ import { useUi } from '../state/ui';
 import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
+import { describeTx, TxBadges, txColor, type TxLook } from '../ui/txView';
 import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
 import { Dialog } from '../ui/Dialog';
@@ -67,6 +68,8 @@ export function Transactions() {
 
   const accounts = useMemo(() => new Map(data.accounts.map((a) => [a.id, a])), [data.accounts]);
   const categories = useMemo(() => new Map(data.categories.map((c) => [c.id, c])), [data.categories]);
+
+  const look: TxLook = { data, today, accounts, categories, colors };
 
   // Phase 7A: the shared search (packages/data `queryTransactions`); the web screen also searches the bank's raw description.
   const rows = useMemo(
@@ -323,63 +326,22 @@ export function Transactions() {
     </div>
   );
 
-  function describe(t: Transaction) {
-    const cat = t.categoryId ? categories.get(t.categoryId) : undefined;
-    const acct = accounts.get(t.accountId);
-    const other = t.transferGroupId ? data.transactions.find((x) => x.transferGroupId === t.transferGroupId && x.id !== t.id) : undefined;
-    const icon = t.kind === 'transfer' ? 'transfer' : t.kind === 'adjustment' ? 'adjustment' : cat?.icon;
-    const name = t.kind === 'transfer' ? `${t.amountCents < 0 ? tr('To', 'A') : tr('From', 'De')} ${other ? accounts.get(other.accountId)?.name ?? '' : ''}` : t.merchant || (t.kind === 'income' ? tr('Income', 'Ingreso') : tr('No description', 'Sin descripción'));
-    const catName = t.splits?.length ? t.splits.map((x) => categories.get(x.categoryId)?.name).join(', ') : t.kind === 'transfer' ? tr('Transfer', 'Transferencia') : t.kind === 'adjustment' ? tr('Adjustment', 'Ajuste') : cat?.name ?? tr('Uncategorized', 'Sin categoría');
-    const inflow = t.amountCents > 0 && t.kind !== 'transfer';
-    return { cat, acct, icon, name, catName, inflow };
-  }
-
   // (a function declaration: this code sits after the component's return, so only hoisted declarations exist)
   function toggle(id: string) {
     setSelected((prev) => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
-  }
-
-  // (a function declaration, like the others here: this code sits after the component's return)
-  function settlement(t: Transaction) {
-    return transferSettlement(t, data.transactions, data.accounts);
-  }
-  function badges(t: Transaction) {
-    // Phase 4A.5.8 (D7): kept for history but not added to the balance again, with the reason
-    const acc = data.accounts.find((a) => a.id === t.accountId);
-    const hist = acc ? historyStatus(acc, t, balanceAsOfDate(acc, data.transactions)) : null;
-    const reason = hist ? (hist.kind === 'included' ? HISTORY_ONLY_REASON(formatShortDate(hist.asOf)) : BEFORE_OPENING_REASON(formatShortDate(hist.asOf))) : '';
-    return (
-      <>
-        {hist && <span className="badge" title={reason} aria-label={reason} data-testid="history-only">{hist.kind === 'included' ? `${HISTORY_ONLY_BADGE} · ${formatShortDate(hist.asOf)}` : BEFORE_OPENING_BADGE}</span>}
-        {/* Phase 4A.5.14: a transfer leg says where the transfer is in its settlement; one side posting is never "posted" for both */}
-        {settlement(t) ? <span className="badge warn wrap" data-testid="transfer-settlement">{settlement(t)}</span> : t.status === 'pending' && <span className="badge warn">{tr('Pending', 'Pendiente')}</span>}
-        {t.kind === 'refund' && <span className="badge pos">{tr('Refund', 'Reembolso')}</span>}
-        {t.kind === 'adjustment' && <span className="badge" title={t.adjustmentReason}>{tr('Adjustment', 'Ajuste')}</span>}
-        {t.splits?.length ? <span className="badge">{tr('Split', 'Dividido')}</span> : null}
-        {t.provenance.source === 'import' && <span className="badge hide-mobile" title={t.provenance.rawDescription}>{tr('Imported', 'Importado')}</span>}
-        {t.statementMatch && <span className="badge" data-testid="statement-match" title={tr(`Matched to the statement row “${t.statementMatch.rawDescription}” on ${formatShortDate(t.statementMatch.date)}; posted then. No second transaction was added.`, `Coincide con la fila “${t.statementMatch.rawDescription}” del estado de cuenta del ${formatShortDate(t.statementMatch.date)}; se procesó entonces. No se agregó un segundo movimiento.`)}>{tr('Matched to statement', 'Coincide con el estado de cuenta')}</span>}
-        {t.date > today && <span className="badge accent">{tr('Planned', 'Planeado')}</span>}
-      </>
-    );
   }
 
   /**
    * Phone row: line 1 = name (wraps, never cut) + amount; line 2 = date · category (+ badges).
    * The account is in the row's accessible description and in the edit sheet it opens.
    */
-  /** Phase 10J: the category's colour fills the icon's circle (income is green; transfers and splits stay neutral). */
-  function ccStyle(t: Transaction, inflow: boolean): CSSProperties | undefined {
-    const c = !inflow && t.kind !== 'transfer' && !t.splits?.length && t.categoryId ? colors.get(t.categoryId) : undefined;
-    return c ? ({ '--cc': c } as CSSProperties) : undefined;
-  }
-
   /** Phase 23: the dot beside the category's name; money in is green, as its amount is. */
   function dotStyle(t: Transaction, inflow: boolean): CSSProperties | undefined {
-    return inflow ? ({ '--cc': 'var(--c-positive)' } as CSSProperties) : ccStyle(t, inflow);
+    return inflow ? ({ '--cc': 'var(--c-positive)' } as CSSProperties) : txColor(look, t, inflow);
   }
 
   function item(t: Transaction) {
-    const { acct, name, catName, inflow, icon } = describe(t);
+    const { acct, name, catName, inflow, icon } = describeTx(look, t);
     const amount = <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />;
     return (
       <li key={t.id} data-row={t.id} className={['tx-item', selecting ? 'selecting' : '', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
@@ -388,15 +350,15 @@ export function Transactions() {
             <input type="checkbox" aria-label={tr(`Select ${name}`, `Seleccionar ${name}`)} checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
           </label>
         )}
-        <button className="tx-main" onClick={() => ui.openAdd({ editId: t.id })} aria-describedby={`acct-${t.id}`}>
-          <span className={`cat-icon cc ${inflow ? 'inflow' : ''}`} style={ccStyle(t, inflow)} aria-hidden><CategoryIcon name={icon} size={19} /></span>
+        <button className="tx-main" onClick={(e) => ui.openTx(t.id, e.currentTarget)} aria-describedby={`acct-${t.id}`}>
+          <span className={`cat-icon cc ${inflow ? 'inflow' : ''}`} style={txColor(look, t, inflow)} aria-hidden><CategoryIcon name={icon} size={19} /></span>
           <span className="tx-l1">
             <span className="tx-n">{name}</span>
             <span className={`tx-amt num ${inflow ? 'pos' : ''}`}>{amount}</span>
           </span>
           <span className="tx-l2">
             <span><span className="tx-when">{formatShortDate(t.date)} · </span><span className={`h12-pill ${dotStyle(t, inflow) ? '' : 'plain'}`} style={dotStyle(t, inflow)}>{catName}</span></span>
-            {badges(t)}
+            <TxBadges look={look} t={t} />
           </span>
           <span className="sr-only" id={`acct-${t.id}`}>{tr(`Account: ${acct?.name ?? 'unknown'}. Opens details to view or edit.`, `Cuenta: ${acct?.name ?? 'desconocida'}. Abre los detalles para ver o editar.`)}</span>
         </button>
@@ -405,7 +367,7 @@ export function Transactions() {
   }
 
   function row(t: Transaction) {
-    const { cat, acct, icon, name, catName } = describe(t);
+    const { cat, acct, icon, name, catName } = describeTx(look, t);
     return (
       <tr
         key={t.id}
@@ -414,7 +376,7 @@ export function Transactions() {
         // Phase 5A.3 (F1): focusable for ↑/↓ (not a Tab stop); selection is conveyed by each row's checkbox
         tabIndex={-1}
         onClick={() => setCursor(t.id)}
-        onDoubleClick={() => ui.openAdd({ editId: t.id })}
+        onDoubleClick={() => ui.openAdd({ editId: t.id })} // like Enter and E: straight to the form
       >
         <td className="w-check" onClick={(e) => e.stopPropagation()}>
           <label className="check-hit"><input type="checkbox" aria-label={tr(`Select ${name}`, `Seleccionar ${name}`)} checked={selected.has(t.id)} onChange={() => toggle(t.id)} /></label>
@@ -422,11 +384,11 @@ export function Transactions() {
         <td className="num muted" style={{ whiteSpace: 'nowrap' }}>{formatShortDate(t.date)}</td>
         <td>
           <div className="tx-name">
-            <span className={`cat-icon sm cc ${t.amountCents > 0 && t.kind !== 'transfer' ? 'inflow' : ''}`} style={ccStyle(t, t.amountCents > 0 && t.kind !== 'transfer')} aria-hidden><CategoryIcon name={icon} size={15} /></span>
+            <span className={`cat-icon sm cc ${t.amountCents > 0 && t.kind !== 'transfer' ? 'inflow' : ''}`} style={txColor(look, t, t.amountCents > 0 && t.kind !== 'transfer')} aria-hidden><CategoryIcon name={icon} size={15} /></span>
             <div style={{ minWidth: 0 }}>
               <div className="row" style={{ gap: 6 }}>
-                <button className="btn-link" onClick={() => ui.openAdd({ editId: t.id })}>{name}</button>
-                {badges(t)}
+                <button className="btn-link" onClick={(e) => ui.openTx(t.id, e.currentTarget)}>{name}</button>
+                <TxBadges look={look} t={t} />
               </div>
             </div>
           </div>

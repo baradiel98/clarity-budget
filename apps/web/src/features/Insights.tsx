@@ -145,7 +145,7 @@ function Insight({ c }: { c: InsightCard }) {
         <ul className="insight-evidence" aria-label={tr(`Payments to ${c.payee}`, `Pagos a ${c.payee}`)} data-testid="insight-evidence">
           {c.evidence.map((e) => (
             <li key={e.transactionId}>
-              <button className="btn-link" onClick={() => ui.openAdd({ editId: e.transactionId })} aria-label={tr(`Open payment: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`, `Abrir pago: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`)}>{e.dateText}</button>
+              <button className="btn-link" onClick={(ev) => ui.openTx(e.transactionId, ev.currentTarget)} aria-label={tr(`Open payment: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`, `Abrir pago: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`)}>{e.dateText}</button>
               <span className="muted">{e.accountName}</span>
               <span className="num">{e.amountText}</span>
             </li>

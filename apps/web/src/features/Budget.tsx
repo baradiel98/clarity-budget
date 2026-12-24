@@ -11,6 +11,7 @@ import { useRouter } from '../lib/router';
 import { useData, useRun, useSession } from '../state/session';
 import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
+import { Liquid } from '../ui/Liquid';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
 import { PageHero } from '../ui/PageHero';
@@ -171,9 +172,7 @@ export function Budget() {
     const planned = view.plannedByCategory.get(r.categoryId) ?? 0;
     return (
       <div key={r.categoryId} className={`budget-row ltile ${r.over ? 'over' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--f': pct, '--k': Math.min(i, 8) } as CSSProperties}>
-        <span className="liquid" role="img" aria-label={tr(`${pct}% of budget spent`, `${pct}% del presupuesto gastado`)}>
-          {pct > 0 && pct < 100 && <><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg><svg className="back" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden><path d={WAVE} /></svg></>}
-        </span>
+        <Liquid pct={pct} />
         <span className="name"><button onClick={() => open(r.categoryId)} aria-label={tr(`${r.name}: view transactions`, `${r.name}: ver movimientos`)}>{r.name}</button><span className="cat-icon"><CategoryIcon name={r.icon} size={18} /></span></span>
         <span className="col-left">
           {r.over ? <span key="over" className="left-text value-in"><AlertTriangle size={18} aria-hidden /> <small>{tr('Over by', 'Excedido por')}</small> <Money cents={-(r.remainingCents ?? 0)} currency={cur} animate /></span>
@@ -208,7 +207,6 @@ export function Budget() {
   }
 }
 
-const WAVE = 'M0 6Q12.5 0 25 6T50 6T75 6T100 6T125 6T150 6T175 6T200 6V12H0Z';
 
 function BudgetInput({ row }: { row: BudgetRow }) {
   const data = useData();

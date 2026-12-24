@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 4A.11 through the real UI in Chromium (production build, sample data; demo mode, so no idle lock).
@@ -84,6 +84,7 @@ test('D2: the Phone bill deleted after its payment was linked: the Edit form exp
   await page.getByRole('button', { name: 'Delete Phone' }).click();
   await go(page, '/transactions');
   await page.getByRole('button', { name: 'Verizon Wireless' }).click();
+  await toEdit(page);
   const e = page.getByRole('dialog');
   await expect(e.getByTestId('linked-occurrence')).toHaveAttribute('data-state', 'item_missing');
   await expect(e.getByTestId('linked-occurrence')).toContainText("Linked to a scheduled payment whose scheduled item was deleted. Unlink it to clear the link (it isn't moved to any other item).");
@@ -91,6 +92,7 @@ test('D2: the Phone bill deleted after its payment was linked: the Edit form exp
   await e.getByRole('button', { name: 'Unlink' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Verizon Wireless' }).click();
+  await toEdit(page);
   await expect(page.getByRole('dialog').getByTestId('linked-occurrence')).toHaveCount(0);
   await expect(page.getByRole('dialog').getByTestId('amount')).toHaveValue('65.00');
   await expect(page.locator('table.data tbody tr').filter({ hasText: 'Verizon Wireless' })).toHaveCount(1);

@@ -23,6 +23,7 @@ import { AccountPreview } from './features/AccountPreview';
 import { Ask } from './features/Ask';
 import { AddTransactionDialog } from './features/AddTransaction';
 import { QuickAddDialog } from './features/QuickAdd';
+import { TransactionPage } from './features/TransactionPage';
 import { AffordDialog } from './features/Afford';
 import { Budget } from './features/Budget';
 import { BUDGET_PDF_TITLE, BudgetFromPdf } from './features/BudgetFromPdf';
@@ -173,6 +174,7 @@ function Shell() {
   const { today } = session;
   const { path, search, navigate } = useRouter();
   const [add, setAdd] = useState<AddPrefill | null>(null);
+  const [tx, setTx] = useState<{ id: string; from?: HTMLElement | undefined; still?: boolean } | null>(null); // Phase 47: the transaction being read
   const [afford, setAfford] = useState(false);
   const [explain, setExplain] = useState<Explanation | null>(null);
   const [help, setHelp] = useState(false);
@@ -193,7 +195,7 @@ function Shell() {
   }, [liquid, clear]);
   const demo = session.phase.kind === 'ready' && session.phase.demo;
 
-  const ui = useMemo<UiApi>(() => ({ openAdd: (p) => setAdd(p ?? {}), openAfford: () => setAfford(true), explain: setExplain }), []);
+  const ui = useMemo<UiApi>(() => ({ openAdd: (p) => setAdd(p ?? {}), openTx: (id, from) => setTx({ id, from }), openAfford: () => setAfford(true), explain: setExplain }), []);
   const anyOpen = add !== null || afford || explain !== null || help || more;
   // Read through a ref set during render: the listener below is re-registered only in an effect (after paint), so a key
   // pressed just after a dialog closed could still see the old "open" state and be dropped.
@@ -342,7 +344,10 @@ function Shell() {
       {/* Phase 30: a plain Add opens Quick add; anything prefilled, and an empty workspace, the full form */}
       {add !== null && Object.keys(add).length === 0 && data.accounts.some((a) => !a.archived) && path !== '/what-if'
         ? <QuickAddDialog onClose={() => setAdd(null)} onMore={setAdd} />
-        : add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
+        : add !== null && <AddTransactionDialog prefill={add} onClose={() => { setAdd(null); setTx(null); }} fromWhatIf={path === '/what-if'}
+          // Phase 47: Cancel goes back to the page Edit was on; saving or deleting closes both
+          {...(tx ? { onBack: () => { setAdd(null); setTx({ ...tx, still: true }); } } : {})} />}
+      {tx && add === null && <TransactionPage key={tx.id} id={tx.id} from={tx.from} still={!!tx.still} onEdit={(start) => setAdd({ editId: tx.id, ...(start ? { start } : {}) })} onClose={() => setTx(null)} />}
       {afford && <AffordDialog onClose={() => setAfford(false)} />}
       {explain && <ExplainDialog ex={explain} currency={explain.currency ?? data.settings.baseCurrency} onClose={() => setExplain(null)} />}
       {more && <MoreMenu from={more} onClose={() => setMore(null)} onLock={demo ? undefined : () => session.lock('manual')} />}

@@ -49,7 +49,7 @@ vec3 sky(vec2 p) {
 }
 float box(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float below(float y) { return clamp((v.y - y) * ${SCENE} + .5, 0., 1.); }
-// the wave of the tiles (\`WAVE\` in Budget.tsx): 200 units long, 12 high
+// the wave of the tiles (\`WAVE\` in Liquid.tsx): 200 units long, 12 high
 float crest(vec4 w) { return w.z <= 0. ? uLiquid.x : w.y + w.w * (6. - 3. * sin((v.x - w.x) / w.z * 8. * 3.14159265)) / 12.; }
 void main() {
   if (uIsSky) { o = vec4(sky(v), 1.); return; }

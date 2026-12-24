@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { toEdit } from './helpers';
 
 /**
  * Phase 6D: spending changes on the Insights screen, through the real UI in Chromium (production build). Sample data,
@@ -67,8 +68,12 @@ test('a change: period, recorded amount, median, change; the transactions behind
   await expect(card.getByTestId('spending-accounts')).toContainText('Not included: Visa Card');
   await expect(card.getByTestId('spending-evidence')).toContainText(/hardware store/i);
   await card.getByTestId('spending-evidence').getByRole('button').first().click();
+  await toEdit(page, /hardware store/i);
   await expect(page.getByRole('dialog').getByTestId('merchant')).toHaveValue(/hardware store/i);
+  await page.keyboard.press('Escape'); // back to its page, then out
+  await expect(page.getByRole('dialog').getByTestId('tx-amount')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6d-1440-light-spending.png`, fullPage: true });
   // dismiss: hidden for the session, restorable, nothing else changes
   const before = await cards.count();

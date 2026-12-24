@@ -39,7 +39,7 @@ export function WeekCard({ week }: { week: WeekBucket }) {
         <div className="wkc-buys" style={step()}>
           <h3>{WEEK_UI.largest}</h3>
           {d.purchases.map((t) => (
-            <button key={t.id} type="button" onClick={() => ui.openAdd({ editId: t.id })} data-testid="week-purchase">
+            <button key={t.id} type="button" onClick={(ev) => ui.openTx(t.id, ev.currentTarget)} data-testid="week-purchase">
               <span className="wkc-name">{t.merchant || tr('Expense', 'Gasto')} <small>{formatShortDate(t.date)}</small></span> <span className="num">{formatCents(-t.amountCents, cur)}</span><ChevronRight size={16} aria-hidden />
             </button>
           ))}

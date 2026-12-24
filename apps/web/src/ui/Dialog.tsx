@@ -5,6 +5,7 @@ import { Zoom } from '@animate-ui/react/primitives/effects/zoom';
 import { Slide } from '@animate-ui/react/primitives/effects/slide';
 import { exitMs } from '../lib/motion';
 import { NoticeSlot } from './BehindBanner';
+import { usePullDown } from './usePullDown';
 
 interface Props {
   title: string;
@@ -12,8 +13,13 @@ interface Props {
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
-  variant?: 'dialog' | 'drawer' | 'sky';
-  /** The button that opened it, for the sky: Safari does not focus a button when it is tapped, so focus cannot tell. */
+  /** 'page' (Phase 47): slides up over the app and can be pulled down; its children bring the heading, with id `labelId`. */
+  variant?: 'dialog' | 'drawer' | 'sky' | 'page';
+  /** 'page': shown again after a form over it was cancelled, so it is simply there. */
+  still?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  /** The button that opened it, for the sky and a page: Safari does not focus a button when it is tapped, so focus cannot tell. */
   from?: HTMLElement | null;
   /** id for aria-labelledby */
   labelId?: string;
@@ -30,7 +36,7 @@ const DIALOG = '[role="dialog"]';
  * Closing by Escape, backdrop or the close button plays a short exit first. A dialog that the
  * parent removes itself (for example after saving) disappears immediately: work never waits for motion.
  */
-export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title', nothingToLose, from }: Props) {
+export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title', nothingToLose, from, still, className = '', style }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   /** Animate UI's Zoom/Slide pass this to the dialog element (asChild); the focus logic reads ref.current. */
   const setRef = useCallback((el: HTMLElement | null) => { ref.current = el as HTMLDivElement | null; }, []);
@@ -46,8 +52,9 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
     if (closingRef.current) return;
     closingRef.current = true;
     setClosing(true);
-    setTimeout(() => closeRef.current(), variant === 'sky' && exitMs() ? 240 : exitMs());
+    setTimeout(() => closeRef.current(), exitMs() && (variant === 'sky' ? 240 : variant === 'page' ? 260 : exitMs()));
   }, [variant]);
+  usePullDown(ref, variant === 'page', requestClose);
   useEffect(() => {
     const el = ref.current;
     const prev = opener && opener !== document.body && !el?.contains(opener) ? opener : null;
@@ -57,8 +64,8 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
     if (el && under && !under.isConnected && under.dataset.unsaved && !nothingToLose) el.dataset.unsaved = 'dialog';
     // Respect a field that already took focus (autoFocus); otherwise prefer the first form field.
     if (el && !el.contains(document.activeElement)) {
-      // the sky menu is a page of places to go: its name is read first, and Tab goes to the first of them
-      const first = variant === 'sky' ? null : el.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select, textarea') ?? el.querySelector<HTMLElement>('button:not(.dlg-close)');
+      // the sky menu is a page of places to go and a transaction's page is there to be read: the name first, then Tab
+      const first = variant === 'sky' || variant === 'page' ? null : el.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select, textarea') ?? el.querySelector<HTMLElement>('button:not(.dlg-close)');
       (first ?? el).focus();
     }
     const onKey = (e: KeyboardEvent) => {
@@ -102,6 +109,19 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
       <button className="icon-btn dlg-close" onClick={requestClose} aria-label={tr('Close', 'Cerrar')}><span className="sm-x" aria-hidden>{[5, 12, 19].map((y) => <svg key={y} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={`M4 ${y}h16`} /></svg>)}</span></button>
       <NoticeSlot />
       {children}
+    </div>
+  );
+  if (variant === 'page') return (
+    <div className={`overlay page-overlay ${closing ? 'closing' : ''} ${still ? 'still' : ''}`} onClick={(e) => e.target === e.currentTarget && requestClose()}>
+      <div ref={setRef} className={`paper ${className}`} style={style} role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
+        <span className="paper-grab" aria-hidden onClick={requestClose} />
+        <button className="icon-btn dlg-close" onClick={requestClose} aria-label={tr('Close', 'Cerrar')}><X size={20} /></button>
+        <div className="paper-scroll" data-scroll>
+          <NoticeSlot />
+          {children}
+        </div>
+        {footer && <div className="paper-foot">{footer}</div>}
+      </div>
     </div>
   );
   return (

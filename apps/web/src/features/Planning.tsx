@@ -505,7 +505,7 @@ export function Planning() {
                     const amount = formatCents(e.amountCents, e.currency, { sign: 'always' });
                     return (
                       <li key={e.key}>
-                        <button type="button" className="paid-row" data-testid="paid-row" onClick={() => ui.openAdd({ editId: e.tx.id })}
+                        <button type="button" className="paid-row" data-testid="paid-row" onClick={(ev) => ui.openTx(e.tx.id, ev.currentTarget)}
                           aria-label={tr(`${e.name}. ${verb} ${formatShortDate(e.paidDate)}${due ? `, ${due}` : ''}. ${amount}, ${where}. ${e.statusLabel}. Open the transaction.`, `${e.name}. ${verb} ${formatShortDate(e.paidDate)}${due ? `, ${due}` : ''}. ${amount}, ${where}. ${e.statusLabel}. Abrir el movimiento.`)}>
                           <span className={`cat-icon paid-icon ${e.kind === 'income' ? 'inflow' : ''}`} aria-hidden>{e.kind === 'income' ? <ArrowDownLeft size={14} /> : e.toAccountName ? <ArrowLeftRight size={14} /> : <ArrowUpRight size={14} />}</span>
                           <span className="paid-main">

@@ -52,7 +52,7 @@ export function LowPointPanel({ v, scopeName, onDayDetails, fold = false }: { v:
                           <span>{c.label}</span>
                           <span className={`badge ${c.estimated ? 'est' : ''}`}>{c.basisLabel}</span>
                           {c.source.kind === 'transaction' ? (
-                            <button className="btn-link t-footnote" onClick={() => ui.openAdd({ editId: (c.source as { transactionId: string }).transactionId })} aria-label={tr(`Open transaction: ${c.label}`, `Abrir movimiento: ${c.label}`)}>{tr('Open transaction', 'Abrir movimiento')}</button>
+                            <button className="btn-link t-footnote" onClick={(ev) => ui.openTx((c.source as { transactionId: string }).transactionId, ev.currentTarget)} aria-label={tr(`Open transaction: ${c.label}`, `Abrir movimiento: ${c.label}`)}>{tr('Open transaction', 'Abrir movimiento')}</button>
                           ) : c.source.kind === 'scheduled' ? (
                             <span className="t-footnote muted">{LOW_SCHEDULED_SOURCE(c.source.name, c.label, formatWeekdayDate(c.source.dueDate))}</span>
                           ) : null}

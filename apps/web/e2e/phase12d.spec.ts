@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 12D (owner-approved combined design) in Chromium. Hand-checked (sample data, Fri, Nov 13, 2026):
@@ -43,6 +43,7 @@ test('Edit transaction › the merchant’s recorded history by month; three mon
   await sample(page, 1280);
   await page.evaluate(() => { history.pushState({}, '', '/transactions'); dispatchEvent(new PopStateEvent('popstate')); });
   await page.locator('table.data').getByRole('button', { name: 'Whole Foods', exact: true }).first().click();
+  await toEdit(page, 'Whole Foods');
   const dlg = page.getByRole('dialog', { name: 'Edit transaction' });
   const h = dlg.getByTestId('merchant-history');
   await expect(h.getByRole('heading')).toHaveText('Whole Foods, recorded · by month');
@@ -54,7 +55,10 @@ test('Edit transaction › the merchant’s recorded history by month; three mon
   await h.getByTestId('merchant-more').click();
   await expect(months).toHaveCount(6);
   await expect(h.getByTestId('merchant-more')).toHaveText('Show fewer');
+  await page.keyboard.press('Escape'); // back to its page, then out
+  await expect(page.getByRole('dialog', { name: 'Whole Foods' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await openFullForm(page, () => page.getByRole('button', { name: 'Add Transaction' }).first().click());
   await expect(page.getByRole('dialog').getByTestId('merchant-history')).toHaveCount(0); // not when adding
 });

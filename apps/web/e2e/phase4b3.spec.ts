@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toEdit } from './helpers';
 
 /**
  * Phase 4B.3 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026).
@@ -36,12 +37,16 @@ test('collapsed by default; opens and closes from the keyboard; lists the three 
   // paid on the due date: no separate due date is shown
   await expect(rows(page).nth(0)).not.toContainText('due');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4b3-01-paid-1440.png`, fullPage: false });
-  // open the transaction (the normal Edit form), from the keyboard
+  // open the transaction from the keyboard: its page says what it pays, and Edit has the normal form
   await rows(page).nth(0).focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByTestId('tx-link')).toHaveText('Records the scheduled payment Rent due Nov 1.');
+  await toEdit(page, 'Rent');
   const d = page.getByRole('dialog');
   await expect(d.getByTestId('linked-occurrence')).toContainText('Records the scheduled payment Rent due Nov 1.');
   await expect(d.getByTestId('amount')).toHaveValue('1450.00');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Rent' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await toggle.click();
@@ -86,6 +91,7 @@ test('a bill paid early and still pending, a card payment awaiting the card issu
   await expect(rows(page).filter({ hasText: 'Phone' })).toHaveCount(1);
   // unlink the Phone payment from its Edit form: it leaves the history and the bill is due again
   await phone.click();
+  await toEdit(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Unlink' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('paid-count')).toHaveText('4 items');

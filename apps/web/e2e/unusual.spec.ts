@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, toEdit } from './helpers';
 
 /**
  * Phase 6E: unusual activity on the Insights screen, through the real UI in Chromium (production build). Sample data,
@@ -88,8 +88,12 @@ test('an unusually large purchase and a possible duplicate: reason, baseline, hi
   await expect(large.getByTestId('unusual-evidence').locator('li').first()).toContainText('This purchase');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6e-1440-light-unusual.png`, fullPage: true });
   await large.getByTestId('unusual-open').click();
+  await toEdit(page, /whole foods/i);
   await expect(page.getByRole('dialog').getByTestId('merchant')).toHaveValue(/whole foods/i);
+  await page.keyboard.press('Escape'); // back to its page, then out
+  await expect(page.getByRole('dialog').getByTestId('tx-amount')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   // dismiss for the session; restore; nothing else changes
   await dup.getByTestId('unusual-dismiss').click();
   await expect(page.getByText(/dismissed for this session\. Nothing was deleted or changed\./)).toBeVisible();

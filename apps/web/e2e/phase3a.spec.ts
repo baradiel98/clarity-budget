@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails, openPlanning, openFullForm } from './helpers';
+import { openDetails, openPlanning, openFullForm, toEdit } from './helpers';
 import { NO_DATA_ROWS_MESSAGE } from '@clarity/import';
 
 const PHONES = [320, 360, 390, 430];
@@ -110,8 +110,10 @@ test.describe('2. Transactions on phones', () => {
       const wf = list.getByRole('button', { name: /Whole Foods/ }).first();
       await expect(wf).toHaveAccessibleDescription(/Account: Visa Card/);
       await wf.click();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      await toEdit(page, /whole foods/i); // Phase 47: read first
       await expect(page.getByRole('dialog').getByLabel('Account')).toHaveValue(/.+/);
+      await page.keyboard.press('Escape'); // back to its page, then out
+      await expect(page.getByRole('dialog').getByTestId('tx-amount')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       // Phase 10C: checkboxes appear in select mode (no permanent column on phones)
