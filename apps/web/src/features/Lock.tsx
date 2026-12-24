@@ -11,8 +11,9 @@ import { Dialog } from '../ui/Dialog';
 type View = 'passphrase' | 'recovery' | 'help';
 
 /**
- * Unlock screen. Always dark: it is the brand moment people see every time they open Clarity,
- * and the user's theme preference is inside the encrypted data, so it cannot be read yet.
+ * Unlock screen. Phase 48: Daybreak's sky, with the sun coming up (a full moon where the app is dark). Light or dark
+ * follows the device on a fresh page, because the user's own setting is inside the encrypted data; in a tab that was
+ * already open, that setting stays.
  * Behavior is unchanged from before the redesign: session.unlock() does all the cryptography.
  */
 export function LockScreen() {
@@ -22,6 +23,7 @@ export function LockScreen() {
   const [secret, setSecret] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [shown, setShown] = useState(false);
   const [caps, setCaps] = useState(false);
   const [shake, setShake] = useState(0);
@@ -34,8 +36,6 @@ export function LockScreen() {
   const inFlight = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const ids = { title: useId(), desc: useId(), field: useId(), err: useId(), caps: useId() };
-
-  useForcedDark();
 
   useEffect(() => {
     let live = true;
@@ -99,18 +99,32 @@ export function LockScreen() {
   };
   const hasPasskey = !!session.passkey;
 
+  // Phase 48: the sample data again, after setup. It lives in memory only; what is stored on this device stays locked.
+  const explore = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setOpening(true);
+    setError(null);
+    try {
+      navigate('/');
+      await session.startDemo();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      inFlight.current = false;
+      setOpening(false);
+    }
+  };
+
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.('CapsLock') ?? false);
   const isPass = view === 'passphrase';
   const describedBy = [ids.desc, error ? ids.err : null, caps && isPass ? ids.caps : null].filter(Boolean).join(' ');
 
   return (
-    <main className="auth">
+    <main className="auth lk">
+      <div className="lk-sky" aria-hidden><i className="lk-orb" /></div>
+      <div className="lk-ground">
       <div className="auth-col">
-        <div className="auth-brand">
-          <img src="/favicon.svg" alt="" width={40} height={40} />
-          <span>Clarity</span>
-        </div>
-
         <section className="auth-panel" aria-labelledby={ids.title} key={view}>
           {view === 'help' ? (
             <HelpView titleId={ids.title} hasRecovery={hasRecovery} onRecovery={() => go('recovery')} onBack={() => go('passphrase')} onErase={() => setErase(true)} />
@@ -135,7 +149,7 @@ export function LockScreen() {
                 </>
               )}
               {TEST_MODE && <p className="auth-status">{tr(`Test mode: the sample data passphrase is “${TEST_PASSPHRASE}”.`, `Modo de prueba: la frase de contraseña de los datos de ejemplo es “${TEST_PASSPHRASE}”.`)}</p>}
-              <label className="auth-label" htmlFor={ids.field}>{isPass ? tr('Passphrase', 'Frase de contraseña') : tr('Recovery key', 'Clave de recuperación')}</label>
+              <label className="sr-only" htmlFor={ids.field}>{isPass ? tr('Passphrase', 'Frase de contraseña') : tr('Recovery key', 'Clave de recuperación')}</label>
               <div className={`auth-input ${error ? 'invalid' : ''}`} data-shake={shake ? (shake % 2 ? 'a' : 'b') : undefined}>
                 <input
                   ref={input}
@@ -152,7 +166,7 @@ export function LockScreen() {
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  placeholder={isPass ? undefined : 'XXXX-XXXX-XXXX-…'}
+                  placeholder={isPass ? tr('Passphrase', 'Frase de contraseña') : 'XXXX-XXXX-XXXX-…'}
                   aria-invalid={!!error}
                   aria-describedby={describedBy}
                 />
@@ -195,14 +209,17 @@ export function LockScreen() {
                   <button type="button" className="auth-link" onClick={() => go('passphrase')} disabled={busy}><ArrowLeft size={15} aria-hidden /> {tr('Use passphrase instead', 'Usar la frase de contraseña')}</button>
                 )}
               </div>
-              <div className="auth-rule" />
               <button type="button" className="auth-help" onClick={() => go('help')} disabled={busy}>{tr('Forgot your passphrase?', '¿Olvidaste tu frase de contraseña?')}</button>
+              {isPass && <button type="button" className="auth-help" onClick={() => void explore()} disabled={busy || opening} aria-busy={opening} data-testid="lock-demo">{opening && <span className="auth-spinner" aria-hidden />}{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>}
             </form>
           )}
         </section>
 
-        <p className="auth-foot"><ShieldCheck size={14} aria-hidden /> {tr('Encrypted on this device. No account, no server.', 'Cifrado en este dispositivo. Sin cuenta, sin servidor.')}</p>
-        <button type="button" className="auth-help auth-preview-link" onClick={() => navigate('/preview/sign-in')}>{tr('Preview: account sign-in (coming later)', 'Vista previa: inicio de sesión con cuenta (más adelante)')}</button>
+        <div className="lk-end">
+          <p className="auth-foot"><ShieldCheck size={14} aria-hidden /> {tr('Encrypted on this device. No account, no server.', 'Cifrado en este dispositivo. Sin cuenta, sin servidor.')}</p>
+          <button type="button" className="auth-help auth-preview-link" onClick={() => navigate('/preview/sign-in')}>{tr('Preview: account sign-in (coming later)', 'Vista previa: inicio de sesión con cuenta (más adelante)')}</button>
+        </div>
+      </div>
       </div>
       {erase && <DeleteEverything onClose={() => setErase(false)} onDone={() => setErase(false)} title={tr('Erase data on this device', 'Borrar los datos de este dispositivo')} />}
     </main>

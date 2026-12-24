@@ -25,6 +25,8 @@ export type LockReason = 'manual' | 'idle' | 'expired' | 'suspended' | 'forgotte
 /** Test mode: dev server and the separate test site only (compiled out of production). */
 export const TEST_MODE: boolean = __CLARITY_TEST_MODE__;
 const TEST_DB = 'clarity-test';
+/** Phase 48: Settings turns these off in the sample data; refused here too, because real data may lie behind it. */
+const NOT_IN_SAMPLE = () => tr('Not available in the sample data. Exit the demo first.', 'No disponible en los datos de ejemplo. Primero sal del ejemplo.');
 /** Protects only the sample data in the separate test database; never used for real data. */
 export const TEST_PASSPHRASE = 'clarity sample data';
 
@@ -271,7 +273,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { vaultId, generation } = store.workspaceRef; // Phase 9K: the workspace the lock screen will stand for
     const show = () => {
       if (!stillCurrent()) return done();
-      if (reason !== 'elsewhere' || p.demo) return setPhase((cur) => (mine(cur) ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', reason, workspace: { vaultId, generation } }) : cur));
+      // Phase 48: the sample data can be opened from the lock screen, so what follows it depends on what is on this device
+      if (p.demo) {
+        setPhase({ kind: 'loading' });
+        return void startup().then(setPhase);
+      }
+      if (reason !== 'elsewhere') return setPhase((cur) => (mine(cur) ? { kind: 'locked', reason, workspace: { vaultId, generation } } : cur));
       // Phase 9I: changed elsewhere. If the other tab deleted the database, this tab's connection is closed for good:
       // start again with a new one, and show the lock screen only if a workspace is still there to unlock.
       if (adapterInstance?.closedByOtherTab) adapterInstance = null;
@@ -297,7 +304,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       pendingLock.current.delete(store);
       show();
     });
-  }, []);
+  }, [startup]);
   // the waiting screen ends when the next screen (lock screen or welcome) is set
   useEffect(() => {
     if (phase.kind !== 'ready') setLockingFor(null);
@@ -499,6 +506,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return !!meta && hasRecoveryKey(meta);
       },
       async restore(text, secret) {
+        if (phaseRef.current.kind === 'ready' && phaseRef.current.demo) throw new Error(NOT_IN_SAMPLE()); // Phase 48: never the data behind it
         const previous = phaseRef.current.kind === 'ready' ? phaseRef.current.store : null; // Settings › Restore while unlocked
         const adapter = await getAdapter();
         const replaced = await storedRef(adapter); // Phase 9I: other tabs holding this workspace are told after the restore
@@ -530,12 +538,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       exitDemo() {
         const p = phaseRef.current;
+        captureStore.clear(); // Phase 48: drafts made from the sample data must not wait in the real data
         if (p.kind === 'ready') void p.store.lockWhenSettled(); // sample data in memory only; never cleared mid-write
         setPhase({ kind: 'loading' });
         void startup().then(setPhase);
       },
       lock,
       async wipe() {
+        if (phaseRef.current.kind === 'ready' && phaseRef.current.demo) throw new Error(NOT_IN_SAMPLE()); // Phase 48: never the data behind it
         const adapter = await getAdapter();
         const deleted = await storedRef(adapter); // Phase 9I: told to other tabs once deleted
         // Phase 9K: delete only the workspace this tab holds, or the one its lock screen stands for, in one transaction

@@ -150,6 +150,9 @@ test('on a computer: a panel; double-click, Enter and E still go straight to the
   const box = (await paper(page).boundingBox())!;
   expect(box.width).toBe(440);
   expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThan(2);
+  for (const k of ['n', '?', '2']) await page.keyboard.press(k); // the app's shortcuts wait behind it
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(page).toHaveURL(/\/transactions/);
   await page.mouse.click(20, 450); // beside it
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(name).toBeFocused();

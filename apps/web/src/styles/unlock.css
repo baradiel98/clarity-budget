@@ -1,0 +1,72 @@
+/* Phase 48: the unlock page. The chosen colour's sky, the sun coming up over the horizon (a full moon where the app is dark),
+   and the ground with the passphrase on it. `.auth` alone (base.css) is still the look of the account sign-in preview. */
+.auth.lk {
+  /* 180 on a phone: Unlock stays above the keyboard. Never so low that a phone's clock lies on the sun. */
+  --h: max(calc(env(safe-area-inset-top) + 118px), clamp(132px, 21.4svh, 180px));
+  --auth-line: color-mix(in srgb, var(--c-text) 16%, transparent); --auth-line-strong: light-dark(#FFFFFFB8, #FFFFFF40); --auth-field: light-dark(#FFFFFFA8, #FFFFFF1C);
+  display: block; place-items: normal; padding: 0; background: none; /* block children obey justify-items in newer browsers */
+}
+@media (min-width: 700px) and (min-height: 700px) { .auth.lk { --h: clamp(196px, 34svh, 320px); } }
+
+/* ── the sky ── */
+.lk-sky { position: relative; height: var(--h); overflow: hidden; pointer-events: none; }
+.lk-orb { --at: 0.872; position: absolute; left: 50%; top: calc(var(--h) * (var(--at) - 0.9)); width: calc(var(--h) * 1.8); aspect-ratio: 1; margin-left: calc(var(--h) * -0.9);
+  background: url('../assets/unlock-sun.webp') center / 100% no-repeat; animation: lk-rise 900ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+:root[data-theme='dark'] .lk-orb { --at: 0.63; background: url('../assets/unlock-moon.webp') center / 35.6% no-repeat, radial-gradient(closest-side, #FFF3D64D 33%, #E3DDF02E 44%, #C9CCFF12 62%, transparent 86%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .lk-orb { --at: 0.63; background: url('../assets/unlock-moon.webp') center / 35.6% no-repeat, radial-gradient(closest-side, #FFF3D64D 33%, #E3DDF02E 44%, #C9CCFF12 62%, transparent 86%); } }
+@keyframes lk-rise { from { opacity: 0; translate: 0 calc(var(--h) * 0.42); } }
+
+/* its own stars, which scroll away with the moon: over words they look like accents and full stops */
+:root:has(.lk) .sky > b { display: none; }
+.lk-sky::before { content: ''; position: absolute; inset: 0; opacity: calc(var(--night, 0) * 0.85); background-repeat: no-repeat; background-image: radial-gradient(circle at 7% 14%, #FFF3D6 1px, transparent 1.6px), radial-gradient(circle at 15% 46%, #fff 0.7px, transparent 1.2px), radial-gradient(circle at 22% 22%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 11% 78%, #FFF3D6 1px, transparent 1.6px), radial-gradient(circle at 27% 70%, #fff 0.7px, transparent 1.2px), radial-gradient(circle at 33% 10%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 31% 40%, #FFF3D6 1px, transparent 1.6px), radial-gradient(circle at 45% 7%, #fff 0.7px, transparent 1.2px), radial-gradient(circle at 61% 9%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 68% 30%, #FFF3D6 1px, transparent 1.6px), radial-gradient(circle at 74% 12%, #fff 0.7px, transparent 1.2px), radial-gradient(circle at 82% 52%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 79% 82%, #FFF3D6 1px, transparent 1.6px), radial-gradient(circle at 90% 20%, #fff 0.7px, transparent 1.2px), radial-gradient(circle at 94% 64%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 97% 38%, #FFF3D6 1px, transparent 1.6px), radial-gradient(circle at 3% 55%, #fff 0.7px, transparent 1.2px), radial-gradient(circle at 70% 66%, #fff 1.3px, transparent 1.9px); }
+
+/* ── the ground ── */
+.lk-ground { position: relative; box-sizing: border-box; min-height: calc(100dvh - var(--h)); display: flex;
+  padding: 22px max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  background-color: light-dark(#FFFFFF70, #08091885); background-image: radial-gradient(240px 130px at 50% 0, light-dark(#FFE3A8A6, #FFF3D61F), transparent); box-shadow: inset 0 1px 0 light-dark(#FFFFFFB8, #FFFFFF26); }
+@media (max-width: 359px) { .lk-ground { padding-inline: 18px; } }
+.lk .auth-col { width: min(420px, 100%); margin: 0 auto; gap: 0; animation: none; }
+.lk .auth-panel { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.lk .auth-title { margin: 0 0 6px; font-size: 29px; line-height: 34px; font-weight: 700; letter-spacing: -0.034em; }
+.lk .auth-sub { margin: 0 0 14px; font-size: 16px; line-height: 22px; }
+.lk .auth-status { margin: -4px 0 12px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--c-text); font-size: 15px; line-height: 20px; font-weight: 600; }
+
+.lk .auth-input { height: 56px; border-radius: 28px; }
+.lk .auth-input:focus-within { border-color: var(--c-focus); box-shadow: 0 0 0 1px var(--c-focus); }
+.lk .auth-input.invalid { border-color: var(--c-negative); } .lk .auth-input.invalid:focus-within { box-shadow: 0 0 0 1px var(--c-negative); }
+.lk .auth-input input { padding: 0 4px 0 20px; border-radius: 28px; font-size: 17px; } .lk .auth-input input.mono { padding-right: 20px; font-size: 16px; }
+.lk .auth-input input::placeholder { color: var(--c-text-secondary); }
+.lk .auth-eye { width: 48px; height: 48px; margin-right: 4px; border-radius: 50%; color: var(--c-text-secondary); }
+.lk .auth-msgs { min-height: 0; margin: 0; } .lk .auth-msgs > * { padding-top: 8px; } .lk .auth-error svg { margin-top: 3px; }
+
+.lk .auth-remember { margin: 6px 0; }
+.lk .auth-check { width: 100%; min-height: 44px; flex-direction: row-reverse; justify-content: space-between; font-size: 17px; }
+.lk .auth-check input { appearance: none; position: relative; flex: none; width: 52px; height: 32px; border-radius: 16px !important; background: color-mix(in srgb, var(--c-text) 50%, transparent); transition: background 160ms ease; }
+.lk .auth-check input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.lk .auth-check input:checked { background: var(--c-accent); } .lk .auth-check input:checked::after { translate: 20px 0; background: var(--c-bg-elevated); }
+.lk .auth-check input:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.lk .auth-days { box-sizing: border-box; display: flex; width: 100%; border-radius: 24px; } .lk .auth-day { flex: 1; display: grid; place-items: center; min-height: 40px; padding: 0 8px; border-radius: 20px; font-size: 15px; }
+.lk .auth-day.on { background: var(--c-text); color: var(--c-bg-elevated); }
+.lk .auth-remember-hint { margin: 0 0 14px; color: var(--c-text-secondary); }
+
+.lk .auth-primary { height: 56px; border-radius: 28px; background: var(--c-text); color: var(--c-bg-elevated); box-shadow: none; font-size: 18px; transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease; }
+.lk .auth-primary:hover:not(:disabled) { background: var(--c-text); box-shadow: none; opacity: 0.92; } .lk .auth-primary:active:not(:disabled) { background: var(--c-text); transform: none; scale: 0.98; }
+.lk .auth-primary:disabled { background: var(--c-text); box-shadow: none; }
+.lk .auth-primary.auth-primary-quiet, .lk .auth-primary.auth-primary-quiet:is(:hover, :active, :disabled) { background: var(--auth-field); color: var(--c-text); box-shadow: inset 0 0 0 1px var(--auth-line-strong); }
+.lk .auth-spinner { border-color: color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; }
+.lk .auth-passkey { margin: 0 0 8px; } .lk .auth-hint { color: var(--c-text-secondary); text-align: center; } .lk .auth-remember-hint { text-align: start; } .lk .auth-or { margin: 14px 0 10px; color: var(--c-text-secondary); }
+
+/* the quiet actions: each a full 44 px to tap */
+.lk .auth-secondary { margin-top: 10px; min-height: 0; } .lk .auth-secondary:empty { display: none; }
+.lk .auth-link { justify-content: center; min-height: 44px; margin: 0; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; }
+.lk .auth-help { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 14px; border-radius: 22px; color: var(--c-text); font-size: 16px; }
+.lk :is(.auth-link, .auth-help):focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; }
+@media (hover: hover) { .lk :is(.auth-link, .auth-help):hover:not(:disabled) { color: inherit; background: var(--auth-field); } }
+.lk-end { display: grid; justify-items: center; margin-top: auto; padding-top: 22px; } .lk .auth-foot { color: var(--c-text-secondary); font-size: 13px; line-height: 20px; } .lk .auth-preview-link { min-height: 44px; margin: 0; font-size: 14px; color: var(--c-text-secondary); }
+
+.lk .auth-steps { margin: 0 0 20px; } .lk .auth-steps .auth-link { margin: 4px 0 -8px -14px; }
+.lk .auth-danger { height: 52px; border-radius: 26px; border-color: currentColor; background: none; } .lk .auth-back { margin: 12px auto 0; }
+
+@media (prefers-reduced-motion: reduce) { .lk-orb, .lk .auth-panel { animation: none; } .lk .auth-check input, .lk .auth-check input::after, .lk .auth-primary { transition: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .auth.lk { --auth-field: var(--c-surface); --auth-line-strong: var(--c-border-strong); } .lk-ground { background: var(--c-bg); } }
+@media (forced-colors: active) { .lk .auth-check input { appearance: auto; } .lk .auth-check input::after { display: none; } .lk .auth-primary, .lk .auth-help { border: 1px solid ButtonText; } }

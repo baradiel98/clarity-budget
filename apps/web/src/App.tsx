@@ -196,7 +196,7 @@ function Shell() {
   const demo = session.phase.kind === 'ready' && session.phase.demo;
 
   const ui = useMemo<UiApi>(() => ({ openAdd: (p) => setAdd(p ?? {}), openTx: (id, from) => setTx({ id, from }), openAfford: () => setAfford(true), explain: setExplain }), []);
-  const anyOpen = add !== null || afford || explain !== null || help || more;
+  const anyOpen = add !== null || tx !== null || afford || explain !== null || help || more;
   // Read through a ref set during render: the listener below is re-registered only in an effect (after paint), so a key
   // pressed just after a dialog closed could still see the old "open" state and be dropped.
   const anyOpenRef = useRef(anyOpen);

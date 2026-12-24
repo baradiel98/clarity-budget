@@ -30,16 +30,18 @@ const field = (page: Page) => page.getByLabel('Passphrase', { exact: true });
 const unlockBtn = (page: Page) => page.getByRole('button', { name: 'Unlock', exact: true });
 
 test.describe('unlock screen', () => {
-  test('branding, copy, forced dark theme and no console errors', async ({ page }) => {
+  test('copy, the theme of the device (Phase 48; it was always dark before) and no console errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(e.message));
     await page.emulateMedia({ colorScheme: 'light' });
     await lockedVault(page);
-    await expect(page.locator('.auth-brand')).toHaveText('Clarity');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unlock Clarity');
+    await expect(page.locator('.lk-orb')).toBeVisible();
     await expect(page.getByText('Your financial world, securely stored on this device.')).toBeVisible();
     await expect(page.getByText('Encrypted on this device. No account, no server.')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    expect(await page.evaluate(() => document.documentElement.dataset.theme ?? null)).toBeNull();
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.auth-title')!).color)).toBe('rgb(28, 25, 48)'); // dark ink on a light page
     await expect(field(page)).toBeFocused();
     // the button is never shown disabled just because the field is empty
     await expect(unlockBtn(page)).toBeEnabled();
@@ -102,7 +104,7 @@ test.describe('unlock screen', () => {
     await expect(field(page)).toHaveValue('secret words here');
   });
 
-  test('keyboard order: field → show → remember → Unlock → recovery key → help', async ({ page }) => {
+  test('keyboard order: field → show → remember → Unlock → recovery key → help → sample data', async ({ page }) => {
     await lockedVault(page);
     await expect(field(page)).toBeFocused();
     await page.keyboard.press('Tab');
@@ -115,6 +117,9 @@ test.describe('unlock screen', () => {
     await expect(page.getByRole('button', { name: 'Use recovery key instead' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Forgot your passphrase?' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Explore sample data' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: "Can't unlock Clarity?" })).toBeVisible();
   });
@@ -178,16 +183,16 @@ test.describe('unlock screen', () => {
     await lockedVault(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(100);
-    // Every view fits a 390px screen with 16px side margins (panel 358px), with no horizontal scroll.
+    // Every view fits a 390px screen with 24px side margins (panel 342px, Phase 48), with no horizontal scroll.
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-      expect(Math.round((await page.locator('.auth-panel').boundingBox())!.width)).toBe(358);
+      expect(Math.round((await page.locator('.auth-panel').boundingBox())!.width)).toBe(342);
     };
     await fits();
     const box = (await unlockBtn(page).boundingBox())!;
     // An iPhone keyboard covers roughly the bottom 340px of an 844px screen.
     expect(box.y + box.height).toBeLessThan(844 - 340);
-    expect(box.x).toBeGreaterThanOrEqual(16);
+    expect(box.x).toBeGreaterThanOrEqual(24);
     await page.getByRole('button', { name: 'Use recovery key instead' }).click();
     await fits();
     await page.getByRole('button', { name: 'Forgot your passphrase?' }).click();

@@ -2363,6 +2363,21 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
+## Phase 48 (2026-12-24): the unlock page, and the sample data from it (website, local)
+- **[Owner decision]** "Yes, build the unlock page with the sample data link". Daybreak's sky; the sun comes up over the horizon in light, a full moon with seas and craters stands among stars in dark. "Explore sample data" is a quiet link under "Forgot your passphrase?".
+- **[Rejected by the owner]** A plain circle for the sun or the moon here ("doesnt look like a moon or sun just circles"). The setup pages and the ☰ menu still have plain circles; redrawing them was offered, not authorized.
+- **[Superseded]** The unlock page was always dark. It now follows the device on a fresh page, because the appearance chosen in Settings is inside the encrypted data; a tab that was already open keeps the chosen appearance and colour.
+- **[Implementation]** `styles/unlock.css` (`.auth.lk`), `features/Lock.tsx`, `assets/unlock-sun.webp` (71 KB) and `assets/unlock-moon.webp` (17 KB), drawn by code for Clarity, not photos and not copied. `webp` is in the offline list (`vite.config.ts`). The rise is one CSS animation of 900 ms; Reduce Motion shows it in place.
+- **[Kept]** `features/AccountPreview.tsx` still has the old dark `.auth` look and `useForcedDark`.
+- **[Rule]** The sample data lives in memory only. Restore, delete and change passphrase are disabled in its Settings, and `restore()` and `wipe()` also refuse underneath, because real data may lie behind it. Leaving it goes through `startup()`: the unlock page if there is data on the device, otherwise the starter page. Capture drafts are cleared on leaving.
+- **[Fixed]** A message such as "Added My own shop −$12.34", with its Undo, stayed on the screen for up to 7 seconds after Lock. Messages now go with the data they were made in (`ui/Toast.tsx`); one created together with the new data stays (the warning after a restore).
+- **[Fixed]** Keyboard shortcuts (N, ?, 1 to 5) worked behind an open transaction page (a slip of Phase 47).
+- **[Lesson]** `.auth` has `place-items: center`; newer browsers apply `justify-items` to block children too, which shrank the sky to nothing. A new layout on an old class must reset it.
+- **[Lesson]** Stars behind words look like accents and full stops, and lower the contrast. They stay above the horizon and scroll with it.
+- **[Verified]** Full Playwright suite: 795 passed, 10 skipped; unit: 1,638 passed, 1 skipped.
+- **[Verified]** Contrast at least 6.6 in all six colours, light and dark. WebKitGTK on Linux: sun, moon, sample data and back, unlock. **[Needs verification]** A real iPhone.
+- **[Limit]** The phone app has its own unlock page, unchanged.
+
 ## Phase 47 (2026-12-24): a transaction opens as a page to read first (website, local)
 - **[Owner decision]** "Yes" to building the approved drawing. A tap on a transaction, anywhere in the website, opens a page to read; Edit, Split, Notes and Delete are on it. Superseded: a tap opened the form at once.
 - **[Rule]** The keyboard (Enter, E) and a double-click in the computer's table still go straight to the form.
@@ -2372,7 +2387,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Rule]** Cancel or Escape in the form goes back to the page; Save and Delete close both.
 - **[Lesson]** "Here in November" for the only purchase of that month just repeated the amount: it now names the month before.
 - **[Lesson]** In tests, wait for the page after the first Escape before pressing the second. `toEdit()` in `e2e/helpers.ts` goes from the page to the form.
-- **[Open question]** The unlock screen (`Lock.tsx`, `.auth` in base.css) still has the old look: always dark, `#070B14` under a navy clock strip, a peach link on a blue page. The owner noticed it on 2026-12-24. A drawing in the style of the setup pages was sent; not authorized yet.
+- **[Superseded by Phase 48]** The unlock screen still had the old look (always dark) when the owner noticed it on 2026-12-24.
 - **[Limit]** The phone app does not have this page. Not checked on a real iPhone.
 
 ## Phase 46 (2026-12-24): what ☰ opens on phones (website, live since `b74f991`)

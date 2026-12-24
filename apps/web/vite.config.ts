@@ -99,7 +99,7 @@ export default defineConfig(({ command }) => {
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,wasm}'],
         // Phase 43: the PDF reader (over 1 MB) is fetched when someone uses it, not with every new version
         globIgnores: ['**/budgetPdf.worker-*.js'],
         navigateFallback: '/index.html',
