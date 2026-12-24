@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Menu, MessageSquareText, Plus, Sparkles } from 'lucide-react-native';
 import { useMemo, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { barStyleOf } from '@clarity/data';
 import { DESTINATIONS, TERMS, tr } from '@clarity/shared';
@@ -99,7 +99,7 @@ export function Screen({ title, subtitle, right, children, tabBar = true, ...res
   return (
     <RevealContext.Provider value={reveal}>
     <Ground>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       {tabBar && <TopActions title={title} />}
       <ScrollView
         contentInsetAdjustmentBehavior="never"

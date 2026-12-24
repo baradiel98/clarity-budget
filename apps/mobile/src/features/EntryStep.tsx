@@ -1,12 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { ChevronLeft } from 'lucide-react-native';
-import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
+import type { Text as RNText } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { tr } from '@clarity/shared';
 import { Input } from '../ui/Field';
 import { useDrawIn, useFollow } from '../ui/motion';
+import { useSystemBack } from '../ui/systemBack';
 import { NightStars, SunFill } from '../ui/Orb';
 import { Sky } from '../ui/Sky';
 import { T } from '../ui/Text';
@@ -35,16 +37,21 @@ export function useEntry() {
 /** The screen without the phone's own bars. Short: an iPhone SE, for example. */
 export const useShort = () => { const { height } = useWindowDimensions(), i = useSafeAreaInsets(); return height - i.top - i.bottom < 700; };
 export const useGutter = () => (useWindowDimensions().width < 360 ? 18 : 24);
+/** The same on a phone; on a tablet the page is a column of at most 560 in the middle, and only the sky and the ground go to the sides. */
+export const useSide = () => { const { width } = useWindowDimensions(); return Math.max(useGutter(), (width - 560) / 2); };
+/** Text set large in the phone's settings: a name and its value go under each other instead of side by side. */
+export const useLargeText = () => useWindowDimensions().fontScale > 1.3;
 
-interface PageProps { step: number; title: string; sub?: string | undefined; /** A long question: a little smaller, with its note. */ long?: boolean; onBack?: () => void; onSkip?: () => void; busy?: boolean; /** What stays at the bottom. */ foot: ReactNode; /** The ground already starts higher up the page (`Earth`). */ grounded?: boolean; children: ReactNode }
+interface PageProps { step: number; title: string; sub?: string | undefined; /** A long question: a little smaller, with its note. */ long?: boolean; onBack?: () => void; onSkip?: () => void; busy?: boolean; /** What stays at the bottom. */ foot: ReactNode; /** Why the button did not go on: over it, where it is always seen. */ error?: string | null; /** The ground already starts higher up the page (`Earth`). */ grounded?: boolean; children: ReactNode }
 export const EntryPage = (p: PageProps) => <EntryTheme><Page {...p} /></EntryTheme>;
 
-function Page({ step, title, sub, long, onBack, onSkip, busy, foot, grounded, children }: PageProps) {
+function Page({ step, title, sub, long, onBack, onSkip, busy, foot, error, grounded, children }: PageProps) {
   const { c } = useTheme();
-  const e = useEntry(), pad = useGutter(), insets = useSafeAreaInsets(), { width } = useWindowDimensions();
+  const e = useEntry(), pad = useSide(), insets = useSafeAreaInsets(), { width } = useWindowDimensions();
+  useSystemBack(onBack, busy);
   const size = long ? Math.max(24, Math.min(29, width * 0.067)) : Math.max(27, Math.min(33, width * 0.075));
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior="padding">
       <Sky stars={false} />
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + 8, paddingHorizontal: pad, zIndex: 2 }}>
         <View style={{ flex: 1, minHeight: 44, alignItems: 'flex-start' }}>
@@ -68,7 +75,7 @@ function Page({ step, title, sub, long, onBack, onSkip, busy, foot, grounded, ch
       {/* each page is seen from its top, also when the one before was scrolled */}
       <ScrollView key={step} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={{ paddingHorizontal: pad, paddingTop: 16, gap: 8, zIndex: 2 }}>
-          <T accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontSize: size, lineHeight: size * 1.18, letterSpacing: size * -0.034, fontFamily: FONT.bold }}>{title}</T>
+          <Title size={size} follow={step > 1}>{title}</Title>
           {sub && <T color="textSecondary" style={long ? { fontSize: 15, lineHeight: 21 } : { fontSize: 17, lineHeight: 24 }}>{sub}</T>}
         </View>
         {children}
@@ -78,10 +85,22 @@ function Page({ step, title, sub, long, onBack, onSkip, busy, foot, grounded, ch
           <Defs><LinearGradient id={e.dark ? 'earthDark' : 'earth'} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={e.earth} /><Stop offset="1" stopColor={e.earthLow} /></LinearGradient></Defs>
           <Rect width="100%" height="100%" fill={`url(#${e.dark ? 'earthDark' : 'earth'})`} />
         </Svg>
+        {!!error && <View style={{ paddingBottom: 12 }}><Trouble>{error}</Trouble></View>}
         {foot}
       </View>
     </KeyboardAvoidingView>
   );
+}
+
+/** A new page starts, for a screen reader, at its question: the button that was pressed stays where it is, so nothing else would tell. The first page starts in its field. */
+function Title({ size, follow, children }: { size: number; follow: boolean; children: string }) {
+  const ref = useRef<ComponentRef<typeof RNText>>(null);
+  useEffect(() => {
+    if (!follow) return;
+    const t = setTimeout(() => { if (ref.current) AccessibilityInfo.sendAccessibilityEvent?.(ref.current, 'focus'); }, 350);
+    return () => clearTimeout(t);
+  }, [follow]);
+  return <T ref={ref} accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontSize: size, lineHeight: size * 1.18, letterSpacing: size * -0.034, fontFamily: FONT.bold }}>{children}</T>;
 }
 
 function Dot({ now, done }: { now: boolean; done: boolean }) {
@@ -116,11 +135,11 @@ export function Horizon({ height, from = 'centre', children }: { height: number;
 }
 
 /** What is asked above the sun. */
-export const Body = ({ children }: { children: ReactNode }) => <View style={{ zIndex: 2, paddingHorizontal: useGutter(), paddingTop: 18, gap: 14 }}>{children}</View>;
+export const Body = ({ children }: { children: ReactNode }) => <View style={{ zIndex: 2, paddingHorizontal: useSide(), paddingTop: 18, gap: 14 }}>{children}</View>;
 
 /** The ground, where it starts above the main button. */
 export function Earth({ children, gap = 12 }: { children: ReactNode; gap?: number }) {
-  const e = useEntry(), pad = useGutter();
+  const e = useEntry(), pad = useSide();
   return <View style={{ zIndex: 2, paddingHorizontal: pad, paddingTop: 18, gap, backgroundColor: e.earth, borderTopWidth: 1, borderTopColor: e.horizon }}>{children}</View>;
 }
 
@@ -136,7 +155,11 @@ export function Row({ first, children, style, testID }: { first?: boolean; child
 }
 
 export const Words = ({ children, soft, ...rest }: { children: ReactNode; soft?: boolean; testID?: string }) => <T color={soft ? 'textSecondary' : 'text'} style={soft ? { fontSize: 14, lineHeight: 19 } : { fontSize: 17, lineHeight: 23 }} {...rest}>{children}</T>;
-export const Trouble = ({ children }: { children: ReactNode }) => <T color="negative" accessibilityRole="alert" style={{ fontSize: 15, lineHeight: 21, fontFamily: FONT.semibold }}>{children}</T>;
+/** What is wrong, said aloud too: an iPhone does not read an alert by itself. `quiet` while something is still being typed. */
+export function Trouble({ children, quiet }: { children: string; quiet?: boolean }) {
+  useEffect(() => { if (!quiet) AccessibilityInfo.announceForAccessibility(children); }, [children, quiet]);
+  return <T color="negative" accessibilityRole="alert" style={{ fontSize: 15, lineHeight: 21, fontFamily: FONT.semibold }}>{children}</T>;
+}
 
 /** A field on a pane. The ring around it is the focus. */
 export function PaneInput({ style, invalid, onFocus, onBlur, ...rest }: ComponentProps<typeof Input>) {

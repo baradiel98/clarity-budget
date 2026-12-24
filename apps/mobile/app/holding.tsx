@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { closeHolding, createHolding, deleteHolding, NET_WORTH_UI as UI, removeHoldingValue, renameHolding, setHoldingOwner, setHoldingValue } from '@clarity/data';
 import { OwnerChips, ownerValue } from '../src/ui/OwnerChips';
@@ -27,9 +27,11 @@ export default function HoldingScreen() {
   const h = id ? data.holdings.find((x) => x.id === id) : undefined;
   const insets = useSafeAreaInsets();
   return (
+    <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'android'} style={{ flex: 1 }}>{/* an iPhone makes room by itself */}
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32, gap: 16 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {id && !h ? <T color="textSecondary">{tr('This item was removed.', 'Este elemento se quitó.')}</T> : h ? <Update h={h} /> : <Add defaultOwner={ownerValue(data, owner)} />}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

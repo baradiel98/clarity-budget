@@ -2,7 +2,7 @@ import { tr } from '@clarity/shared';
 import { Eye, EyeOff, Fingerprint, ScanFace } from 'lucide-react-native';
 import { RECOVERY_RESET_UI } from '@clarity/data';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, KeyboardAvoidingView, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -12,6 +12,7 @@ import { Input } from '../ui/Field';
 import { useDrawIn } from '../ui/motion';
 import { NightStars, Picture } from '../ui/Orb';
 import { Sky } from '../ui/Sky';
+import { useSystemBack } from '../ui/systemBack';
 import { T } from '../ui/Text';
 import { FONT, useTheme } from '../ui/theme';
 import { useGutter } from './EntryStep';
@@ -106,9 +107,11 @@ export function LockScreen() {
     void open('unlock', () => s.unlock(isPass ? { passphrase: secret } : { recoveryKey: secret }));
   };
   const BioIcon = s.biometric.label === 'Face ID' || s.biometric.label === 'face unlock' ? ScanFace : Fingerprint;
+  const other = () => { setMode(isPass ? 'recovery' : 'passphrase'); setSecret(''); setShown(false); setError(null); };
+  useSystemBack(isPass ? undefined : other, !!busy);
   const eye = shown ? tr('Hide passphrase', 'Ocultar frase de contraseña') : tr('Show passphrase', 'Mostrar frase de contraseña');
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior="padding">
       <Sky stars={false} />
       <ScrollView keyboardShouldPersistTaps="handled" alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1 }}>
         <LockSky h={lockSkyHeight(height, insets.top)} />
@@ -137,7 +140,7 @@ export function LockScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16, marginTop: 8 }}>
-              <Quiet title={isPass ? tr('Use recovery key instead', 'Usar la clave de recuperación') : tr('Use passphrase instead', 'Usar la frase de contraseña')} disabled={!!busy} onPress={() => { setMode(isPass ? 'recovery' : 'passphrase'); setSecret(''); setShown(false); setError(null); }} />
+              <Quiet title={isPass ? tr('Use recovery key instead', 'Usar la clave de recuperación') : tr('Use passphrase instead', 'Usar la frase de contraseña')} disabled={!!busy} onPress={other} />
               <Quiet
                 title={tr('Lost both?', '¿Perdiste ambas?')}
                 disabled={!!busy}
@@ -166,7 +169,7 @@ export function LockScreen() {
 
 function Quiet({ title, onPress, disabled, testID }: { title: string; onPress: () => void; disabled?: boolean; testID?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} testID={testID} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed || disabled ? 0.6 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} testID={testID} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, maxWidth: '100%', justifyContent: 'center', opacity: pressed || disabled ? 0.6 : 1 })}>
       <T style={{ fontSize: 16, lineHeight: 22, fontFamily: FONT.semibold }}>{title}</T>
     </Pressable>
   );

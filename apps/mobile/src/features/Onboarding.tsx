@@ -15,7 +15,7 @@ import { Orb } from '../ui/Orb';
 import { T } from '../ui/Text';
 import { FONT, useTheme } from '../ui/theme';
 import { Unfold } from '../ui/Unfold';
-import { Body, Earth, EntryPage, FieldRow, fitAmount, Go, Horizon, Pane, PaneInput, Row, SunChip, SwitchRow, Trouble, useEntry, useGutter, useShort, Words } from './EntryStep';
+import { Body, Earth, EntryPage, FieldRow, fitAmount, Go, Horizon, Pane, PaneInput, Row, SunChip, SwitchRow, useEntry, useLargeText, useShort, useSide, Words } from './EntryStep';
 
 type Freq = 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'none';
 
@@ -47,9 +47,16 @@ export function RecoveryKeyView({ recoveryKey, onDone }: { recoveryKey: string; 
   );
 }
 
+/** Four groups fit on a line, whichever letters they are, also with the phone's text set large: a key broken elsewhere is copied wrong. */
+export function keySize(groups: readonly string[], room: number, most: number, scale: number) {
+  const wide = (s: string) => [...s].reduce((n, ch) => n + (/[MW]/.test(ch) ? 1.02 : /[A-Z]/.test(ch) ? 0.77 : ch === '-' ? 0.48 : 0.69), 0);
+  const line = [groups.slice(0, 4), groups.slice(4)].map((g) => `${g.join('-')}-`).reduce((a, b) => (wide(a) > wide(b) ? a : b));
+  return Math.floor(Math.min(most, (room / scale - line.length * 0.6) / wide(line)) * 10) / 10;
+}
+
 function KeyPane({ recoveryKey }: { recoveryKey: string }) {
-  const e = useEntry(), { width } = useWindowDimensions(), groups = recoveryKey.split('-');
-  const size = Math.max(16, Math.min(21, width * 0.05));
+  const e = useEntry(), { width, fontScale } = useWindowDimensions(), side = useSide(), groups = recoveryKey.split('-');
+  const size = keySize(groups, width - 2 * side - 38, Math.min(21, width * 0.05), Math.min(1.15, Math.max(1, fontScale)));
   return (
     <Pane style={{ paddingVertical: 18, gap: 16 }}>
       {/* one text, dashes included, so that it is copied and read whole; the dashes are quiet */}
@@ -94,7 +101,7 @@ function CodeBoxes({ label, length, value, onChange }: { label: string; length: 
 }
 
 export function Onboarding() {
-  const pad = useGutter(), ink = useTheme().scheme === 'dark' ? '#FFFFFF' : '#101A3D';
+  const pad = useSide(), ink = useTheme().scheme === 'dark' ? '#FFFFFF' : '#101A3D';
   const s = useSession(), short = useShort();
   const data = useData();
   const run = useRun();
@@ -181,16 +188,15 @@ export function Onboarding() {
   }
 
   return (
-    <EntryPage step={5} busy={busy} onBack={() => { setError(null); setStep(1); }} onSkip={() => void finish(false)} title={tr('Any big bill coming up?', '¿Viene alguna factura grande?')} sub={tr('Optional. Rent, a loan or a card payment is a good start.', 'Opcional. La renta, un préstamo o un pago de tarjeta es un buen comienzo.')}
+    <EntryPage step={5} busy={busy} error={error} onBack={() => { setError(null); setStep(1); }} onSkip={() => void finish(false)} title={tr('Any big bill coming up?', '¿Viene alguna factura grande?')} sub={tr('Optional. Rent, a loan or a card payment is a good start.', 'Opcional. La renta, un préstamo o un pago de tarjeta es un buen comienzo.')}
       grounded foot={<Go title={busy ? tr('Saving…', 'Guardando…') : tr('See my overview', 'Ver mi resumen')} busy={busy} onPress={() => void finish(true)} />}>
       <DaySun label={tr('Due date', 'Fecha de vencimiento')} value={billDate} onChange={setBillDate} />
       <Earth>
         <Pane>
-          <FieldRow first label={tr('Name', 'Nombre')}><PaneInput value={billName} onChangeText={setBillName} accessibilityLabel={tr('Name', 'Nombre')} style={{ textAlign: 'right' }} /></FieldRow>
-          <FieldRow label={tr('Amount', 'Monto')} note={<AmountNote text={billAmount} currency={cur} />}><AmountField value={billAmount} onChange={setBillAmount} label={tr('Amount', 'Monto')} /></FieldRow>
+          <FieldRow first label={tr('Name', 'Nombre')}><PaneInput value={billName} onChangeText={(v) => { setBillName(v); setError(null); }} accessibilityLabel={tr('Name', 'Nombre')} style={{ textAlign: 'right' }} /></FieldRow>
+          <FieldRow label={tr('Amount', 'Monto')} note={<AmountNote text={billAmount} currency={cur} />}><AmountField value={billAmount} onChange={(v) => { setBillAmount(v); setError(null); }} label={tr('Amount', 'Monto')} /></FieldRow>
           <SwitchRow label={tr('Repeats every month', 'Se repite cada mes')} value={billMonthly} onChange={setBillMonthly} />
         </Pane>
-        {error && <Trouble>{error}</Trouble>}
       </Earth>
     </EntryPage>
   );
@@ -203,9 +209,10 @@ const amountStyle = (size: number) => ({ fontSize: size, lineHeight: Math.round(
 /** The balance on the rising sun; the keypad is on the ground under it. */
 function BalanceSun({ cents, currency, today }: { cents: number; currency: CurrencyCode; today: ISODate }) {
   // the Spanish label takes two lines
-  const es = getLocale() === 'es', short = useShort(), size = Math.min(useWindowDimensions().width - 20, 420);
+  const es = getLocale() === 'es', short = useShort(), { width, fontScale } = useWindowDimensions(), size = Math.min(width - 20, 420);
+  const larger = fontScale > 1 ? 40 : 0; // the words grow a little with the phone's text, and take one more line
   return (
-    <Horizon height={short ? (es ? 152 : 136) : es ? 216 : 194} from="top">
+    <Horizon height={(short ? (es ? 152 : 136) : es ? 216 : 194) + larger} from="top">
       <Orb size={size} style={{ marginTop: 10, marginBottom: -size }} inside={{ justifyContent: 'flex-start', paddingTop: short ? 26 : 30 }}>
         <T maxFontSizeMultiplier={1.1} style={{ ...label17, fontFamily: FONT.semibold, maxWidth: size * 0.6 }}>{tr('Current checking balance', 'Saldo actual de la cuenta de cheques')}</T>
         <Money cents={cents} currency={currency} maxFontSizeMultiplier={1} numberOfLines={1} style={amountStyle(fitAmount(formatCents(cents, currency), size * 0.78, short ? (es ? 42 : 48) : 56))} />
@@ -227,12 +234,12 @@ const DayWords = ({ label, date }: { label: string; date: ISODate | undefined })
 /** A day as the sun shows it. A tap on it opens the phone's own picker: on iPhone the calendar takes the sun's place until Done. `fixed`: a day that follows from another answer. */
 function DaySun({ label, value, minimum, onChange, fixed, later }: { label: string; value: ISODate | undefined; minimum?: ISODate; onChange?: (d: ISODate) => void; fixed?: boolean; later?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const { scheme } = useTheme(), size = later ? 252 : 280;
+  const { scheme } = useTheme(), { width } = useWindowDimensions(), size = later ? 252 : 280;
   const calendar = open && Platform.OS === 'ios', picker = open && value && onChange && <DayPicker value={value} onChange={onChange} minimum={minimum} onClose={() => setOpen(false)} />;
   return (
     <Horizon height={later ? 324 : 316}>
       {calendar ? (
-        <View testID="day-calendar" style={{ alignSelf: 'stretch', marginHorizontal: 14, marginVertical: 12, padding: 10, borderRadius: 28, backgroundColor: scheme === 'dark' ? '#16224F' : '#FFFFFF' }}>
+        <View testID="day-calendar" style={{ alignSelf: 'stretch', marginHorizontal: Math.max(14, (width - 460) / 2), marginVertical: 12, padding: 10, borderRadius: 28, backgroundColor: scheme === 'dark' ? '#16224F' : '#FFFFFF' }}>
           {picker}
           <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T style={{ ...label17, fontFamily: FONT.semibold }}>{tr('Done', 'Listo')}</T></Pressable>
         </View>
@@ -339,9 +346,9 @@ function PayCard({ p, index, today, currency, onChange, onRemove }: PayProps & {
 
 /** The last page: the month's end is the sun, and the figures it comes from are on the ground. */
 function Overview({ dash, currency, today, onDone }: { dash: ReturnType<typeof buildDashboard>; currency: CurrencyCode; today: ISODate; onDone: () => void }) {
-  const month = monthNameLong(parseISO(today).m), size = useBigSun(), narrow = useWindowDimensions().width < 360;
+  const month = monthNameLong(parseISO(today).m), size = useBigSun(), large = useLargeText(), narrow = useWindowDimensions().width < 360 || large;
   const low = dash.lowestThroughMonthEnd, counted = countedOutflows(dash);
-  const fact = (name: string, value: ReactNode) => <View key={name} style={narrow ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 } : { flexShrink: 1, maxWidth: '36%', justifyContent: 'flex-end' }}><Words soft>{name}</Words>{value}</View>;
+  const fact = (name: string, value: ReactNode) => <View key={name} style={large ? {} : narrow ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 } : { flexShrink: 1, maxWidth: '36%', justifyContent: 'flex-end' }}><Words soft>{name}</Words>{value}</View>;
   const figure = { fontSize: 20, lineHeight: 28, fontFamily: FONT.bold } as const;
   return (
     <EntryPage step={6} title={tr(`Here's your ${month}.`, `Así se ve tu ${month}.`)} grounded foot={<Go title={tr('Go to my dashboard', 'Ir a mi panel')} onPress={onDone} />}>
@@ -352,7 +359,7 @@ function Overview({ dash, currency, today, onDone }: { dash: ReturnType<typeof b
         </Orb>
       </Horizon>
       <Earth>
-        <View style={narrow ? { gap: 4 } : { flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        <View style={narrow ? { gap: large ? 10 : 4 } : { flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
           {fact(TERMS.lowestBalance, <Money cents={low.cents} currency={currency} color={low.cents < 0 ? 'negative' : 'text'} style={figure} maxFontSizeMultiplier={1.2} />)}
           {fact(tr('Lowest point', 'Punto más bajo'), <T style={figure} maxFontSizeMultiplier={1.2}>{formatShortDate(low.date)}</T>)}
           {fact(tr('Safe to Spend', 'Disponible para gastar'), <Money cents={dash.safeToSpend.cents} currency={currency} color={dash.safeToSpend.cents < 0 ? 'negative' : 'text'} style={figure} maxFontSizeMultiplier={1.2} />)}

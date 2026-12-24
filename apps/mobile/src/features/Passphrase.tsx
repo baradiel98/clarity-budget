@@ -28,7 +28,7 @@ export function PassphraseFields({ pass, confirm, setPass, setConfirm, showError
         <Row style={{ paddingVertical: 12 }}>
           <Words soft>{tr('Confirm passphrase', 'Confirmar frase de contraseña')}</Words>
           <PaneInput {...typed} value={confirm} onChangeText={setConfirm} invalid={mismatch} accessibilityLabel={tr('Confirm passphrase', 'Confirmar frase de contraseña')} />
-          {mismatch && <Trouble>{tr('Passphrases do not match.', 'Las frases de contraseña no coinciden.')}</Trouble>}
+          {mismatch && <Trouble quiet={!showErrors}>{tr('Passphrases do not match.', 'Las frases de contraseña no coinciden.')}</Trouble>}
         </Row>
       </>
     );

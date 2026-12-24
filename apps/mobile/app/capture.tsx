@@ -2,7 +2,7 @@ import { tr } from '@clarity/shared';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { captureTextWith } from '@clarity/ask';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { saveCaptured } from '@clarity/data';
@@ -37,7 +37,7 @@ export default function CaptureScreen() {
   const insets = useSafeAreaInsets();
   const { c } = useTheme();
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
       <Sky />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
         <LinkButton title={tr('Close', 'Cerrar')} color="textSecondary" onPress={() => router.back()} />

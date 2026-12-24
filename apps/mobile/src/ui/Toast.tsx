@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { barStyleOf } from '@clarity/data';
 import { useSession } from '../state/session';
@@ -44,6 +44,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastItem) => {
     if (timer.current) clearTimeout(timer.current);
     setItem(t);
+    // Android reads a live region by itself; an iPhone has to be told, after what it is saying now
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(t.message, { queue: true });
     timer.current = setTimeout(hide, t.action ? 6000 : 3500);
   }, [hide]);
   return (
@@ -52,10 +54,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {item && (
         <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 84, transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [0, insets.bottom + 200] }) }] }} accessibilityLiveRegion="polite">
           <Glass clear={clear} testID={clear ? 'toast-clear' : 'toast-glass'} style={{ borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 }}>
-            <T style={{ flex: 1 }} variant="callout">{item.message}</T>
+            <T style={{ flex: 1 }} variant="callout" maxFontSizeMultiplier={1.4} numberOfLines={item.action ? 3 : undefined}>{item.message}</T>
             {item.action && (
-              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => { item.action!.run(); hide(); }}>
-                <T variant="callout" color="accent" style={{ fontFamily: FONT.semibold }}>{item.action.label}</T>
+              <Pressable accessibilityRole="button" hitSlop={12} onPress={() => { item.action!.run(); hide(); }}>
+                <T variant="callout" maxFontSizeMultiplier={1.4} color="accent" style={{ fontFamily: FONT.semibold }}>{item.action.label}</T>
               </Pressable>
             )}
           </Glass>

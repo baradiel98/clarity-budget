@@ -2,12 +2,12 @@ import * as Haptics from 'expo-haptics';
 import { Redirect, router } from 'expo-router';
 import { AlertTriangle, NotebookPen, Pencil, Trash2, X, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Alert, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { barStyleOf, budgetRowPct, buildBudgetView, deleteProblem, deleteTransaction, linkedOccurrenceState, merchantHistory } from '@clarity/data';
 import { formatCents, formatMonthYear, formatShortDate, formatWeekdayDate, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, monthNameLong, tr, type ISODate, type Transaction, type WorkspaceData } from '@clarity/shared';
-import { fitAmount } from '../src/features/EntryStep';
+import { fitAmount, useLargeText } from '../src/features/EntryStep';
 import { useUndo } from '../src/state/changes';
 import { deletingTx, readTx, setAddPrefill, takeTx } from '../src/state/nav';
 import { useData, useRun, useSession } from '../src/state/session';
@@ -79,7 +79,7 @@ function Page({ id }: { id: string }) {
   const size = fitAmount(formatCents(t.amountCents, cur, { sign: 'always' }), Math.min(width, 520) - 40, 54);
 
   const edit = (start?: 'notes') => { setAddPrefill({ editId: t.id, fromPage: true, ...(start ? { start } : {}) }); router.push('/add'); };
-  const fail = (m: string) => { setError(m); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); };
+  const fail = (m: string) => { setError(m); AccessibilityInfo.announceForAccessibility(m); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); };
   const remove = async () => {
     setBusy(true);
     setLast(live);
@@ -174,11 +174,11 @@ function Act({ icon: Icon, label, onPress, main, disabled }: { icon: LucideIcon;
 }
 
 function Fact({ name, value, first }: { name: string; value: ReactNode; first: boolean }) {
-  const { c } = useTheme();
+  const { c } = useTheme(), large = useLargeText();
   return (
-    <View accessible style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16, paddingHorizontal: 18, paddingVertical: 13, borderTopWidth: first ? 0 : 1, borderTopColor: c.border }}>
-      <T color="textSecondary" style={{ flexShrink: 0, maxWidth: '55%', fontSize: 16, lineHeight: 22 }}>{name}</T>
-      <T num style={{ flex: 1, textAlign: 'right', fontSize: 16, lineHeight: 22, fontFamily: FONT.semibold }}>{value}</T>
+    <View accessible style={{ flexDirection: large ? 'column' : 'row', justifyContent: 'space-between', gap: large ? 0 : 16, paddingHorizontal: 18, paddingVertical: 13, borderTopWidth: first ? 0 : 1, borderTopColor: c.border }}>
+      <T color="textSecondary" style={{ flexShrink: 0, ...(large ? {} : { maxWidth: '55%' }), fontSize: 16, lineHeight: 22 }}>{name}</T>
+      <T num style={{ ...(large ? {} : { flex: 1, textAlign: 'right' }), fontSize: 16, lineHeight: 22, fontFamily: FONT.semibold }}>{value}</T>
     </View>
   );
 }

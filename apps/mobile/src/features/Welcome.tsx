@@ -11,10 +11,11 @@ import { Field, Input } from '../ui/Field';
 import { useFollow } from '../ui/motion';
 import { Orb } from '../ui/Orb';
 import { Segmented } from '../ui/Segmented';
+import { useSystemBack } from '../ui/systemBack';
 import { T } from '../ui/Text';
 import { BrandTheme, useTheme } from '../ui/theme';
 import { FoldArrow, Unfold } from '../ui/Unfold';
-import { Body, EntryPage, Go, Horizon, Pane, Row, SwitchRow, Trouble } from './EntryStep';
+import { Body, EntryPage, Go, Horizon, Pane, Row, SwitchRow } from './EntryStep';
 import { Panel } from './Panel';
 import { PassphraseFields, passphraseValid } from './Passphrase';
 import { WelcomePreview } from './WelcomePreview';
@@ -55,7 +56,7 @@ function Steps() {
     // the sun comes up as the passphrase gets stronger, and says so once it is good enough
     const check = checkPassphrase(pass);
     return (
-      <EntryPage step={1} onBack={() => setStep('welcome')} title={tr('Create your passphrase', 'Crea tu frase de contraseña')} sub={tr('It encrypts your data on this phone. We never see it and can\'t reset it.', 'Cifra tus datos en este teléfono. Nunca los vemos y no podemos restablecerla.')}
+      <EntryPage step={1} busy={busy} error={error} onBack={() => setStep('welcome')} title={tr('Create your passphrase', 'Crea tu frase de contraseña')} sub={tr('It encrypts your data on this phone. We never see it and can\'t reset it.', 'Cifra tus datos en este teléfono. Nunca los vemos y no podemos restablecerla.')}
         foot={<Go title={busy ? tr('Encrypting…', 'Cifrando…') : tr('Continue', 'Continuar')} busy={busy} onPress={() => void create()} />}>
         <Body>
           <Pane>
@@ -63,7 +64,6 @@ function Steps() {
             <SwitchRow label={tr('Create a recovery key (recommended)', 'Crear una clave de recuperación (recomendado)')} hint={tr('A second key that unlocks your data if you forget the passphrase.', 'Una segunda clave que desbloquea tus datos si olvidas la frase de contraseña.')} value={withRecovery} onChange={setWithRecovery} />
           </Pane>
           {!withRecovery && <Pane><Row first><Check label={tr('I understand that if I forget my passphrase, my data cannot be recovered by anyone.', 'Entiendo que si olvido mi frase de contraseña, nadie podrá recuperar mis datos.')} value={ack} onChange={setAck} /></Row></Pane>}
-          {error && <Trouble>{error}</Trouble>}
         </Body>
         <StrengthSun score={check.ok ? check.score : 0} says={check.ok ? check.message : ''} />
       </EntryPage>
@@ -145,6 +145,7 @@ export function Restore({ onBack, replacing }: { onBack: () => void; replacing?:
   const [secret, setSecret] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useSystemBack(replacing ? undefined : onBack, busy); // replacing: a screen of its own in Settings
   const choose = async () => {
     setError(null);
     try {

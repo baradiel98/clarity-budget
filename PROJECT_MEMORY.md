@@ -2363,7 +2363,17 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 51 (2026-12-24): the phone app gets the real sun and moon, the unlock page and the transaction page (phone only, local)
+## Phase 52 (2026-12-24): design reviews of the phone app's setup, unlock and transaction pages (phone only, local)
+- **[Owner]** "Run the design reviews on the phone screens". impeccable native audit and no-slop-ui, in one context, without Simulator pictures; Daybreak kept. Audit score, own judgement: 12 of 20 before, 15 after.
+- **[Rule]** `KeyboardAvoidingView` takes `behavior="padding"` on both systems: Expo's Android apps are edge to edge, so the window no longer makes room for the keyboard by itself. Do not add `softwareKeyboardLayoutMode: pan`.
+- **[Rule]** A screen with steps of its own calls `useSystemBack(onBack, busy)` (`ui/systemBack.ts`), or Android's Back leaves the app.
+- **[Rule]** An iPhone does not read alerts by itself: `Trouble`, the transaction page's error and the message bar are announced; a new setup page moves the screen reader to its question.
+- **[Rule]** Large text in the phone's settings (`useLargeText`, above 1.3): name and value go under each other. The recovery key always breaks after four groups (`keySize`). Setup's error stands over the button (`error` of `EntryPage`): step 5's was hidden below it.
+- **[Implementation]** Tablets: setup is a column of 560 (`useSide`).
+- **[Open]** On tablets the balance page's sun floats whole instead of standing on the horizon. Setup's switch is drawn, Security uses the system's. Close button colours are fixed values. Targets are 44, Android advises 48. The sky keeps moving on covered screens.
+- **[Verified]** 491 phone tests, types, lint, iOS and Android bundles; the web export at 320, 375, 390 and 440 px, at 1.8 times text, and at tablet size. **[Needs verification]** Real phones: the Android keyboard and Back, VoiceOver, TalkBack.
+
+## Phase 51 (2026-12-24): the phone app gets the real sun and moon, the unlock page and the transaction page (phone only, pushed in `06da254`)
 - **[Owner]** "Update the phone app too": what Phases 47, 48 and 49 gave the website.
 - **[Implementation]** Art as PNG in `apps/mobile/assets/` (`sun`, `sun-setup`, `moon`, `moon-setup`, 740 KB together), made from the website's pictures; `sun-setup` has its upper rays faded in the picture, so nothing is masked live. `ui/Orb.tsx` (`Orb`, `NightStars`, `Picture`); `Sky stars={false}` on setup, unlock and transaction pages.
 - **[Implementation]** `features/Lock.tsx`: sky, sun or moon, ground; Face ID, wording and the deletion flow are unchanged. "Explore sample data" opens the sample from there. An empty Unlock says what is missing, as on the website.
