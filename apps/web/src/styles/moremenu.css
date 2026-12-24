@@ -1,0 +1,43 @@
+/* Phase 46: what ☰ opens on phones (features/MoreMenu). No box: the sky opens as a circle from the button (--x, --y, set by
+   ui/Dialog) and closes back into it. A transition, not keyframes, so closing it halfway open turns it round from there. */
+.skymenu { --shut: circle(23px at var(--x) var(--y)); position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; overflow: hidden; background: var(--c-bg); color: var(--c-text);
+  clip-path: circle(142vmax at var(--x) var(--y)); clip-path: circle(hypot(100vw, 100lvh) at var(--x) var(--y)); transition: clip-path 460ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease; }
+.skymenu:focus { outline: none; }
+.skymenu > .sky { position: absolute; z-index: -1; }
+@starting-style { .skymenu { clip-path: var(--shut); } .sm-orb { translate: 0 90px; } }
+.skymenu.closing { clip-path: var(--shut); transition-duration: 260ms, 260ms; pointer-events: none; }
+.sm-head { position: relative; z-index: 1; pointer-events: none; flex: none; display: grid; place-items: center; height: calc(var(--y) + 31px); padding-top: calc(var(--y) - 23px); box-sizing: border-box; }
+.sm-head h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; }
+html:root body .skymenu .dlg-close { position: absolute; z-index: 2; left: calc(var(--x) - 23px); top: calc(var(--y) - 23px); width: 46px; height: 46px; border-radius: 50% !important; background: var(--sm-pane) !important; border: 1px solid var(--glass-line, var(--c-border)) !important; color: var(--c-text); }
+.skymenu { --sm-pane: light-dark(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.11)); --sm-ground: light-dark(rgb(255 255 255 / 0.42), rgb(8 9 24 / 0.42)); }
+.sm-scroll { flex: 1; min-height: 0; margin-top: -80px; padding-top: 80px; /* room for the glow */ display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+
+/* the sun, coming up over the horizon; as big as the room above the tools allows */
+.sm-sun { position: relative; flex: 1 0 156px; container-type: size; clip-path: inset(-120px 0 0); }
+.sm-orb { --s: clamp(206px, 100cqh, min(100cqw - 72px, 310px)); --sun-ink: light-dark(#3A1720, #1D2340); --moon: radial-gradient(circle at 36% 26%, #FFFDF6, #F3EBDB 46%, #D5C9B6);
+  position: absolute; left: calc(50% - var(--s) / 2); top: max(4px, 100cqh - var(--s) * 0.95); width: var(--s); height: var(--s); border-radius: 50%; color: var(--sun-ink); text-decoration: none; transition: translate 620ms cubic-bezier(0.23, 1, 0.32, 1), scale 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+/* the chosen colour's own sun, lit from above */
+.sm-orb .orb { background: linear-gradient(165deg, color-mix(in srgb, var(--sun) 30%, #FFF3D2), color-mix(in srgb, var(--sun) 88%, #FFF3D2) 50%, color-mix(in srgb, var(--sun) 62%, #FF8573)); box-shadow: 0 0 80px light-dark(color-mix(in srgb, var(--sun) 65%, transparent), #FFF3D638); }
+:root[data-theme='dark'] .sm-orb .orb { background: var(--moon); } @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .sm-orb .orb { background: var(--moon); } }
+.sm-orb .orb { --w: 100%; --room: calc(var(--s) * 0.82); --big: 50px; }
+.sm-orb .orb-in { gap: 2px; padding-bottom: 7%; } .sm-orb svg { margin-bottom: 4px; } .sm-orb .orb-s { font-size: 15px; line-height: 20px; max-width: 190px; }
+
+/* the ground */
+.sm-ground { flex: none; padding: 16px max(16px, calc(50% - 240px)) max(16px, env(safe-area-inset-bottom)); background: var(--sm-ground); box-shadow: inset 0 1px 0 var(--glass-line, var(--c-border)); }
+.sm-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sm-ground :is(a, button) { box-sizing: border-box; min-width: 0; border: 0; color: var(--c-text); font: inherit; text-decoration: none; cursor: pointer; transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.sm-ground svg { flex: none; color: var(--c-accent); }
+.sm-ground .sm-tools > a { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 92px; padding: 14px 16px 12px; border-radius: 26px; background: var(--sm-pane); box-shadow: inset 0 0 0 1px var(--glass-line, var(--c-border)); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.sm-ground .sm-foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 14px; padding: 4px; border-radius: 34px; background: var(--sm-pane); box-shadow: inset 0 0 0 1px var(--glass-line, var(--c-border)); }
+.sm-ground .sm-foot > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 6px 4px; border-radius: 30px; background: none; font-size: 14px !important; line-height: 17px !important; font-weight: 600; text-align: center; } .sm-foot svg { width: 21px; height: 21px; }
+.sm-ground [aria-current='page'] { box-shadow: inset 0 0 0 2px var(--c-accent); }
+.skymenu :is(a, button):focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.skymenu :is(.sm-ground a, .sm-ground button, .sm-orb, .dlg-close):active { scale: 0.97; }
+@media (hover: hover) and (pointer: fine) { .sm-foot > :hover { background: var(--sm-pane); } }
+@media (max-width: 359px) { .sm-ground .sm-tools > a { font-size: 16px; padding: 12px 14px 10px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .skymenu, .skymenu.closing { clip-path: none; transition: opacity 160ms ease; } .sm-orb { transition: none; } .skymenu :is(a, button) { scale: none !important; }
+  @starting-style { .skymenu { clip-path: none; opacity: 0; } .sm-orb { translate: none; } }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .skymenu { --sm-pane: var(--c-surface); --sm-ground: var(--c-bg); --glass-line: var(--c-border-strong); } }

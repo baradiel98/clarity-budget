@@ -28,15 +28,15 @@ test('the Safe to Spend hero: every line of text on the sky (Phase 27) stays ≥
   for (const c of new Set(colours)) expect(skyContrast(c), c).toBeGreaterThanOrEqual(4.5);
 });
 
-test('More is the Liquid Glass menu tier (heavy blur, 55 % wash) and turns solid under more contrast', async ({ page }) => {
+test('More is glass on the sky (Phase 46) and turns solid under more contrast', async ({ page }) => {
   await sample(page);
   await page.locator('.appbar').getByRole('button', { name: 'More' }).click();
-  const dlg = page.locator('.dialog:has(.more-list)');
-  await expect(dlg).toBeVisible();
-  const look = () => dlg.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backdropFilter]);
-  expect(await look()).toEqual(['color(srgb 0.976471 0.988235 1 / 0.55)', 'blur(22px) saturate(1.6)']);
+  const tile = page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Insights' });
+  await expect(tile).toBeVisible();
+  const look = () => tile.evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await look()).toBe('rgba(255, 255, 255, 0.66)');
   await page.emulateMedia({ contrast: 'more' });
-  await expect.poll(look).toEqual([DAY.light.surface, 'none']);
+  await expect.poll(look).toBe(DAY.light.surface);
   // form dialogs stay solid (readability first)
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'no-preference' });

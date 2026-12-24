@@ -1,6 +1,6 @@
 import { tr } from '@clarity/shared';
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Zoom } from '@animate-ui/react/primitives/effects/zoom';
 import { Slide } from '@animate-ui/react/primitives/effects/slide';
 import { exitMs } from '../lib/motion';
@@ -12,7 +12,9 @@ interface Props {
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
-  variant?: 'dialog' | 'drawer';
+  variant?: 'dialog' | 'drawer' | 'sky';
+  /** The button that opened it, for the sky: Safari does not focus a button when it is tapped, so focus cannot tell. */
+  from?: HTMLElement | null;
   /** id for aria-labelledby */
   labelId?: string;
   /** Phase 12B: what is entered here isn't work to keep (filters, a confirmation), so a reload needn't ask. */
@@ -28,7 +30,7 @@ const DIALOG = '[role="dialog"]';
  * Closing by Escape, backdrop or the close button plays a short exit first. A dialog that the
  * parent removes itself (for example after saving) disappears immediately: work never waits for motion.
  */
-export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title', nothingToLose }: Props) {
+export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title', nothingToLose, from }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   /** Animate UI's Zoom/Slide pass this to the dialog element (asChild); the focus logic reads ref.current. */
   const setRef = useCallback((el: HTMLElement | null) => { ref.current = el as HTMLDivElement | null; }, []);
@@ -39,23 +41,24 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
   const closingRef = useRef(false);
   // The element that opened the dialog, read during the first render: by the time effects run, a field
   // inside the dialog may already have taken focus (autoFocus), so the effect can no longer see the opener.
-  const [opener] = useState(() => (typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null));
+  const [opener] = useState(() => from ?? (typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null));
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
     setClosing(true);
-    setTimeout(() => closeRef.current(), exitMs());
-  }, []);
+    setTimeout(() => closeRef.current(), variant === 'sky' && exitMs() ? 240 : exitMs());
+  }, [variant]);
   useEffect(() => {
     const el = ref.current;
     const prev = opener && opener !== document.body && !el?.contains(opener) ? opener : null;
     if (el && opener) openers.set(el, opener);
     // what was entered in the dialog this one replaces came along, so it is still something to lose
-    const from = opener?.closest<HTMLElement>(DIALOG);
-    if (el && from && !from.isConnected && from.dataset.unsaved && !nothingToLose) el.dataset.unsaved = 'dialog';
+    const under = opener?.closest<HTMLElement>(DIALOG);
+    if (el && under && !under.isConnected && under.dataset.unsaved && !nothingToLose) el.dataset.unsaved = 'dialog';
     // Respect a field that already took focus (autoFocus); otherwise prefer the first form field.
     if (el && !el.contains(document.activeElement)) {
-      const first = el.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select, textarea') ?? el.querySelector<HTMLElement>('button:not(.dlg-close)');
+      // the sky menu is a page of places to go: its name is read first, and Tab goes to the first of them
+      const first = variant === 'sky' ? null : el.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select, textarea') ?? el.querySelector<HTMLElement>('button:not(.dlg-close)');
       (first ?? el).focus();
     }
     const onKey = (e: KeyboardEvent) => {
@@ -88,9 +91,19 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
       }
       back?.focus();
     };
-  }, [requestClose, opener, nothingToLose]);
+  }, [requestClose, opener, nothingToLose, variant]);
   /** Phase 12B: something was entered here, so a reload or Back would lose it (lib/unsaved). */
   const onInput = () => { if (!nothingToLose && ref.current && !ref.current.dataset.unsaved) ref.current.dataset.unsaved = 'dialog'; };
+  /** Where the button that opened it is, so that the sky opens out of it and ✕ lies where it was. */
+  const [at] = useState(() => { const r = variant === 'sky' && opener && opener !== document.body ? opener.getBoundingClientRect() : null; return r?.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : { x: 39, y: 39 }; });
+  if (variant === 'sky') return (
+    <div ref={setRef} className={`skymenu ${closing ? 'closing' : ''}`} style={{ '--x': `${at.x}px`, '--y': `${at.y}px` } as CSSProperties} role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
+      <div className="sm-head"><h2 id={labelId}>{title}</h2></div>
+      <button className="icon-btn dlg-close" onClick={requestClose} aria-label={tr('Close', 'Cerrar')}><X size={20} /></button>
+      <NoticeSlot />
+      {children}
+    </div>
+  );
   return (
     <div onInput={onInput} className={`overlay ${variant === 'drawer' ? 'drawer-overlay' : ''} ${closing ? 'closing' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       {variant === 'drawer' ? (

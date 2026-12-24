@@ -12,6 +12,7 @@ import { InsightsProvider } from './state/insights';
 import { AskProvider, workspaceKey } from './state/ask';
 import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
 import { ExplainDialog } from './ui/Explain';
+import { MoreMenu } from './features/MoreMenu';
 import { Dialog } from './ui/Dialog';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { useReducedMotion } from 'motion/react';
@@ -175,7 +176,7 @@ function Shell() {
   const [afford, setAfford] = useState(false);
   const [explain, setExplain] = useState<Explanation | null>(null);
   const [help, setHelp] = useState(false);
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState<HTMLElement | null>(null); // the ☰ it opens from
   // Phase 17: the phone top bar's round controls get liquid-glass refraction (Chromium only; inert elsewhere)
   const appbarRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion(); // reduced motion: no screen fade and no sliding highlight (MotionConfig drops only transforms)
@@ -300,7 +301,7 @@ function Shell() {
               the left, Ask and Capture in one pill, then Add. */}
           {liquid ? (
             <header className="appbar appbar-liquid" aria-label="Clarity" ref={appbarRef}>
-              <button className="ibtn lg-surface appbar-menu" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Menu size={20} aria-hidden /></button>
+              <button className="ibtn lg-surface appbar-menu" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={(e) => setMore(e.currentTarget)}><Menu size={20} aria-hidden /></button>
               <div className="appbar-right">
                 <div className="appbar-actions lg-surface appbar-pill">
                   <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={19} aria-hidden /></Link>
@@ -314,7 +315,7 @@ function Shell() {
               <span className="appbar-title" aria-hidden>{screenTitle(path, today)}</span>
               <div className="appbar-actions">
                 <Link to="/ask" className="ibtn" aria-label={DESTINATIONS.ask.title} title={DESTINATIONS.ask.title}><MessageSquareText size={22} strokeWidth={1.9} aria-hidden /></Link>
-                <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={() => setMore(true)}><Menu size={22} strokeWidth={1.9} aria-hidden /></button>
+                <button className="ibtn" aria-label={TERMS.tabs.more} title={TERMS.tabs.more} aria-haspopup="dialog" aria-current={inMore ? 'page' : undefined} onClick={(e) => setMore(e.currentTarget)}><Menu size={22} strokeWidth={1.9} aria-hidden /></button>
                 {addButton}
               </div>
             </header>
@@ -344,22 +345,7 @@ function Shell() {
         : add !== null && <AddTransactionDialog prefill={add} onClose={() => setAdd(null)} fromWhatIf={path === '/what-if'} />}
       {afford && <AffordDialog onClose={() => setAfford(false)} />}
       {explain && <ExplainDialog ex={explain} currency={explain.currency ?? data.settings.baseCurrency} onClose={() => setExplain(null)} />}
-      {more && (
-        <Dialog title={TERMS.tabs.more} onClose={() => setMore(false)}>
-          {/* Phase 10B: Reports first (a main destination on wide screens), then the tools, then Settings, privacy and Lock */}
-          <div className="more-list" onClick={() => setMore(false)}>
-            <Link to="/net-worth" className="nav-item"><Landmark size={19} /> {DESTINATIONS.netWorth.title}</Link>
-            <Link to="/insights" className="nav-item"><Lightbulb size={19} /> {DESTINATIONS.insights.title}</Link>
-            <Link to="/ask" className="nav-item"><MessageSquareText size={19} /> {DESTINATIONS.ask.title}</Link>
-            <Link to="/capture" className="nav-item"><Sparkles size={19} /> {DESTINATIONS.capture.title}</Link>
-            <Link to="/import" className="nav-item"><Upload size={19} /> {TERMS.importStatement}</Link>
-            <div className="more-sep" role="separator" />
-            <Link to="/settings" className="nav-item"><SettingsIcon size={19} /> {TERMS.tabs.settings}</Link>
-            <Link to="/privacy" className="nav-item"><ShieldCheck size={19} /> {TERMS.privacyCenter}</Link>
-            {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={19} /> {tr('Lock', 'Bloquear')}</button>}
-          </div>
-        </Dialog>
-      )}
+      {more && <MoreMenu from={more} onClose={() => setMore(null)} onLock={demo ? undefined : () => session.lock('manual')} />}
       {help && (
         <Dialog title={tr('Keyboard shortcuts', 'Atajos de teclado')} onClose={() => setHelp(false)}>
           <div className="list">

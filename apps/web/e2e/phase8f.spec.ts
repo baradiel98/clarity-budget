@@ -86,7 +86,7 @@ test('compact navigation (390px): More lists the tools (Insights, Ask Clarity, â
   // Phase 10G: More is in the phone top bar
   await page.getByRole('button', { name: 'More', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'More' });
-  await expect(dialog.getByRole('link')).toHaveText(['Net worth', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 10B order + Net worth (19a), Reports now a tab (11A)
+  await expect(dialog.getByRole('link')).toHaveText([/^Net worth/, 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 10B order + Net worth (19a), Reports now a tab (11A)
   expect(await noSideScroll(page)).toBe(true);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/8f-more-390.png` });
   await dialog.getByRole('link', { name: 'Ask Clarity' }).click();

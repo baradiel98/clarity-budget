@@ -224,8 +224,7 @@ test.describe('navigation', () => {
     const more = page.getByRole('button', { name: 'More', exact: true }); // Phase 10G: in the top bar
     await more.click();
     const sheet = page.getByRole('dialog', { name: 'More' });
-    await expect(sheet.getByRole('link')).toHaveText(['Net worth', 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 19a: Net worth first
-    await expect(sheet.getByRole('separator')).toHaveCount(1);
+    await expect(sheet.getByRole('link')).toHaveText([/^Net worth/, 'Insights', 'Ask Clarity', 'Clarity Capture', 'Import Statement', 'Settings', 'Privacy Center']); // Phase 19a: Net worth first (with its total, Phase 46)
     await sheet.getByRole('link', { name: 'Insights' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Insights' })).toBeVisible();
     await expect(more).toHaveAttribute('aria-current', 'page');
