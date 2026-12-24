@@ -99,7 +99,7 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
   if (variant === 'sky') return (
     <div ref={setRef} className={`skymenu ${closing ? 'closing' : ''}`} style={{ '--x': `${at.x}px`, '--y': `${at.y}px` } as CSSProperties} role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
       <div className="sm-head"><h2 id={labelId}>{title}</h2></div>
-      <button className="icon-btn dlg-close" onClick={requestClose} aria-label={tr('Close', 'Cerrar')}><X size={20} /></button>
+      <button className="icon-btn dlg-close" onClick={requestClose} aria-label={tr('Close', 'Cerrar')}><span className="sm-x" aria-hidden>{[5, 12, 19].map((y) => <svg key={y} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={`M4 ${y}h16`} /></svg>)}</span></button>
       <NoticeSlot />
       {children}
     </div>

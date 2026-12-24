@@ -2366,6 +2366,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 ## Phase 46 (2026-12-24): what ☰ opens on phones (website, local)
 - **[Owner decision]** The sheet at the bottom ("a square at the bottom of the app") is gone; the owner asked for a better design.
 - **[Implementation]** `features/MoreMenu.tsx`, `styles/moremenu.css`, `variant="sky"` in `ui/Dialog.tsx`: the chosen colour's sky opens as a circle out of the button and closes back into it, with ✕ exactly where ☰ was. Net worth (the same total as its page) in the sun or moon; Insights, Ask Clarity, Clarity Capture and Import Statement as glass tiles; Settings, Privacy Center and Lock in one glass pill. Same places, names and order as before.
+- **[Owner, 2026-12-24]** "Can you make it a bit more animated and nice? Not too much": one gesture of about 0.7 s. ☰ turns into ✕ (three small pictures, one line each, so the graphics chip turns them); the sun rises from behind the horizon and sets on closing; the tiles follow in one short wave (60 to 170 ms). Nothing loops, a tile can be tapped while it is still coming up, closing halfway turns round from there, and Reduce Motion only fades.
 - **[Mistake not to repeat]** Safari does not focus a button when it is tapped, so what opens from a button is given the button (`from`), never `document.activeElement`.
 - **[Kept]** `.more-list` still styles What-If's chooser. The phone app's More is a full page already and is unchanged.
 

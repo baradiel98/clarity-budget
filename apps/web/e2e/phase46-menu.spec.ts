@@ -97,3 +97,69 @@ test('a real workspace: Lock is beside Settings and locks; the total is the bala
   await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible();
   await expect(menu).toHaveCount(0);
 });
+
+test('one gesture: the sun rises from behind the horizon, the tiles follow in order, ☰ turns into ✕; closed early, it turns back without a jump', async ({ page }) => {
+  await sample(page, 390, 844);
+  /** Every frame from the tap until all has settled. The menu's own clock is read, not the machine's: `early` puts it 150 ms in and closes it there. */
+  const film = (early: boolean) => page.evaluate((early) => new Promise<{ length: number; frames: { sun: number; tiles: number[]; line: string }[] }>((done) => {
+    const frames: { sun: number; tiles: number[]; line: string }[] = [];
+    let length = 0;
+    const f = () => {
+      const m = document.querySelector('.skymenu');
+      if (!m) { done({ length, frames }); return; }
+      const read = () => frames.push({ sun: m.querySelector('.sm-orb')!.getBoundingClientRect().top, tiles: [...m.querySelectorAll('.sm-tools > a, .sm-foot')].map((e) => Number(getComputedStyle(e).opacity)), line: getComputedStyle(m.querySelector('.sm-x svg')!).transform });
+      const moving = m.getAnimations({ subtree: true }).filter((x) => x instanceof CSSTransition);
+      if (!length) moving.forEach((x) => { x.currentTime = 0; }); // from its very start, however late this frame is
+      read();
+      if (!length) {
+        length = Math.max(...moving.map((x) => Number(x.effect!.getComputedTiming().endTime)));
+        if (early) { moving.forEach((x) => { x.currentTime = 150; }); read(); document.querySelector<HTMLElement>('.skymenu .dlg-close')!.click(); }
+      } else if (!early && moving.length === 0) { done({ length, frames }); return; }
+      requestAnimationFrame(f);
+    };
+    // the moment it is on the page, before it is drawn
+    new MutationObserver((_, o) => { if (document.querySelector('.skymenu')) { o.disconnect(); f(); } }).observe(document.body, { childList: true, subtree: true });
+    document.querySelector<HTMLElement>('.appbar-menu')!.click();
+  }), early);
+
+  const { length, frames: rise } = await film(false), first = rise[0]!, end = rise.at(-1)!;
+  expect(length).toBeGreaterThan(300);
+  expect(length).toBeLessThanOrEqual(900); // the glow is the last to settle
+  expect(first.sun).toBeGreaterThan(end.sun + 200); // most of it is under the horizon at first
+  expect(rise.every((x, i) => i === 0 || x.sun <= rise[i - 1]!.sun + 0.5)).toBe(true); // only ever up
+  expect(rise.every((x) => x.tiles.every((o, i) => i === 0 || o <= x.tiles[i - 1]! + 0.01))).toBe(true); // never out of order
+  expect(first.tiles).toEqual([0, 0, 0, 0, 0]);
+  expect(end.tiles).toEqual([1, 1, 1, 1, 1]);
+  expect(end.line).not.toBe(first.line);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const early = (await film(true)).frames.slice(1); // from where it was when it was closed
+  expect(early[0]!.sun).toBeGreaterThan(end.sun + 5); // not up yet
+  expect(early[0]!.sun).toBeLessThan(first.sun - 5);
+  expect(early.every((x, k) => k === 0 || x.sun >= early[k - 1]!.sun - 0.5)).toBe(true); // it only goes down from there
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('nothing has to be waited for: a tile tapped while it is still coming up opens its page', async ({ page }) => {
+  await sample(page, 390, 844);
+  // 160 ms in by the menu's own clock, and held there while it is tapped
+  const { opacity, hit } = await page.evaluate(() => new Promise<{ opacity: number; hit: string | null }>((r) => {
+    new MutationObserver((_, o) => {
+      const m = document.querySelector('.skymenu');
+      if (!m) return;
+      o.disconnect();
+      m.getAnimations({ subtree: true }).forEach((x) => { if (x instanceof CSSTransition) { x.pause(); x.currentTime = 160; } });
+      const tile = m.querySelector('.sm-tools > a')!, q = tile.getBoundingClientRect(), a = document.elementFromPoint(q.x + 30, q.y + 30)?.closest('a');
+      const seen = { opacity: Number(getComputedStyle(tile).opacity), hit: a?.textContent ?? null };
+      a?.click();
+      r(seen);
+    }).observe(document.body, { childList: true, subtree: true });
+    document.querySelector<HTMLElement>('.appbar-menu')!.click();
+  }));
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1); // still coming up
+  expect(hit).toBe('Insights');
+  await expect(page).toHaveURL(/\/insights$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
