@@ -20,7 +20,7 @@ jest.mock('../src/state/session', () => ({
 
 import { router } from 'expo-router';
 import Planning from '../app/(tabs)/planning';
-import { takeAddPrefill } from '../src/state/nav';
+import { takeTx } from '../src/state/nav';
 import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
 /**
@@ -57,8 +57,8 @@ describe('Planning · Paid this month (mobile)', () => {
     // opening a row opens its transaction in the normal Edit screen
     const tx = mockData.transactions.find((t) => t.occurrenceRef?.recurringId === phone.id && t.occurrenceRef.originalDate === '2026-11-22')!;
     await act(async () => { fireEvent.press(rows[3]!); });
-    expect(takeAddPrefill()).toEqual({ editId: tx.id });
-    expect(router.push).toHaveBeenCalledWith('/add');
+    expect(takeTx()).toBe(tx.id);
+    expect(router.push).toHaveBeenCalledWith('/transaction'); // Phase 51: its page to read; Edit is on it
     // collapses again; nothing was recalculated or changed
     await act(async () => { fireEvent.press(ui.getByTestId('paid-toggle')); });
     expect(ui.queryAllByTestId('paid-row')).toHaveLength(0);

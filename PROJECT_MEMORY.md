@@ -2363,6 +2363,18 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
+## Phase 51 (2026-12-24): the phone app gets the real sun and moon, the unlock page and the transaction page (phone only, local)
+- **[Owner]** "Update the phone app too": what Phases 47, 48 and 49 gave the website.
+- **[Implementation]** Art as PNG in `apps/mobile/assets/` (`sun`, `sun-setup`, `moon`, `moon-setup`, 740 KB together), made from the website's pictures; `sun-setup` has its upper rays faded in the picture, so nothing is masked live. `ui/Orb.tsx` (`Orb`, `NightStars`, `Picture`); `Sky stars={false}` on setup, unlock and transaction pages.
+- **[Implementation]** `features/Lock.tsx`: sky, sun or moon, ground; Face ID, wording and the deletion flow are unchanged. "Explore sample data" opens the sample from there. An empty Unlock says what is missing, as on the website.
+- **[Rule]** Real data can lie behind the sample data: there, `setBiometric`, `restore` and `wipe` refuse, and `lock` and `exitDemo` lead to the unlock page. **[Found]** Turning Face ID on inside the sample would have replaced the real key.
+- **[Rule]** One way in at a time on the unlock page (`inFlight`): the sample never opens while Face ID or a passphrase is being checked.
+- **[Implementation]** `app/transaction.tsx`, opened with `openTx(id)` from every place that lists a transaction; `ui/txView.tsx` names and marks it the same in the list and on the page. Edit and Notes open the form with `fromPage`; saving or deleting there closes both (`router.dismiss(2)`), Cancel goes back to the page.
+- **[Limit]** No Split button: the phone's form cannot change a split (it says to use the web app). Splits are shown. **[Proposal]** Editing splits on the phone.
+- **[Mistake, fixed]** A hand-off that is cleared while it is read (`useState(takeX)`) was gone when React started the first drawing over: the page went to Home. Read it while drawing, clear it in an effect (`readTx`, `readAddPrefill`). The Add form had the same weakness.
+- **[Rule]** Words on the moon: ink `#171C36`; "Change date" on a light pill. Measured, every text on these screens has 4.5 to 1 (3 to 1 when large). In Spanish on a small iPhone the balance page's sun is 16 px higher and its amount smaller, or the ground cuts the amount.
+- **[Verified]** 482 phone tests, types, lint, iOS and Android bundles; the app's web export at 320, 375, 390 and 440 px, light and dark, English and Spanish. **[Lesson]** In that export gradients vanish when a hidden tab has the same ids: rename the ids before a picture. **[Needs verification]** A real iPhone and Android phone: Face ID, the sheet's pull-down, the glass, VoiceOver and TalkBack.
+
 ## Phase 50 (2026-12-24): design review skills
 - **[Owner]** "Skills, keep Daybreak": of a pasted design-tooling setup, only the review skills are installed. Its look (true black, one blue accent, solid cards, no glow, no pills) does not replace Daybreak.
 - **[Rule]** What fits Daybreak applies to all UI work: nothing clipped, 44 pt targets, short interruptible motion that respects Reduce Motion, real content only (sample data labelled), no emoji icons. For every screen: say its direction in 2-3 sentences first, look at it at 390 and 440 pt, then report what the reviews flagged and what changed.
@@ -2398,7 +2410,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** Stars behind words look like accents and full stops, and lower the contrast. They stay above the horizon and scroll with it.
 - **[Verified]** Full Playwright suite: 795 passed, 10 skipped; unit: 1,638 passed, 1 skipped.
 - **[Verified]** Contrast at least 6.6 in all six colours, light and dark. WebKitGTK on Linux: sun, moon, sample data and back, unlock. **[Needs verification]** A real iPhone.
-- **[Limit]** The phone app has its own unlock page, unchanged.
+- **[Superseded by Phase 51]** The phone app had its own unlock page.
 
 ## Phase 47 (2026-12-24): a transaction opens as a page to read first (website, live since `4523811`)
 - **[Owner decision]** "Yes" to building the approved drawing. A tap on a transaction, anywhere in the website, opens a page to read; Edit, Split, Notes and Delete are on it. Superseded: a tap opened the form at once.
@@ -2410,7 +2422,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** "Here in November" for the only purchase of that month just repeated the amount: it now names the month before.
 - **[Lesson]** In tests, wait for the page after the first Escape before pressing the second. `toEdit()` in `e2e/helpers.ts` goes from the page to the form.
 - **[Superseded by Phase 48]** The unlock screen still had the old look (always dark) when the owner noticed it on 2026-12-24.
-- **[Limit]** The phone app does not have this page. Not checked on a real iPhone.
+- The phone app has this page since Phase 51. **[Limit]** Not checked on a real iPhone.
 
 ## Phase 46 (2026-12-24): what ☰ opens on phones (website, live since `b74f991`)
 - **[Owner decision]** The sheet at the bottom ("a square at the bottom of the app") is gone; the owner asked for a better design.

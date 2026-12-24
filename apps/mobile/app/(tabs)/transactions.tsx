@@ -3,13 +3,13 @@ import { ChevronRight, ListChecks, Search } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { barStyleOf, deleteProblem, deleteTransaction, queryTransactions, TO_REVIEW_UI, toReviewCount, transferSettlement } from '@clarity/data';
-import { balanceAsOfDate, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, historyStatus, periodTotals } from '@clarity/engine';
-import { addDays, TX_PLANNED_NOT_INCLUDED, BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, startOfMonth, TERMS, tr } from '@clarity/shared';
-import { setAddPrefill } from '../../src/state/nav';
+import { barStyleOf, deleteProblem, deleteTransaction, queryTransactions, TO_REVIEW_UI, toReviewCount } from '@clarity/data';
+import { currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, periodTotals } from '@clarity/engine';
+import { addDays, TX_PLANNED_NOT_INCLUDED, endOfMonth, formatMonthYear, formatShortDate, formatWeekdayDate, startOfMonth, TERMS, tr } from '@clarity/shared';
+import { openTx } from '../../src/state/nav';
 import { useUndo } from '../../src/state/changes';
 import { useData, useRun, useSession } from '../../src/state/session';
-import { Badge, SectionTitle, useBox } from '../../src/ui/Card';
+import { SectionTitle, useBox } from '../../src/ui/Card';
 import { Input } from '../../src/ui/Field';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
 import { DemoBanner, TopActions } from '../../src/ui/Screen';
@@ -21,6 +21,7 @@ import { Ground } from '../../src/ui/Sky';
 import { T } from '../../src/ui/Text';
 import { useTheme } from '../../src/ui/theme';
 import { useToast } from '../../src/ui/Toast';
+import { describeTx, TxBadges, txColorId, txHistoryOnly, type TxLook } from '../../src/ui/txView';
 
 type Period = 'this' | 'last' | '90' | 'all';
 
@@ -40,6 +41,7 @@ export default function Transactions() {
   const range = period === 'this' ? [startOfMonth(today), endOfMonth(today)] : period === 'last' ? [startOfMonth(addDays(startOfMonth(today), -1)), endOfMonth(addDays(startOfMonth(today), -1))] : period === '90' ? [addDays(today, -89), today] : ['0000-01-01', '9999-12-31'];
   const cats = useMemo(() => new Map(data.categories.map((x) => [x.id, x])), [data.categories]);
   const accts = useMemo(() => new Map(data.accounts.map((x) => [x.id, x])), [data.accounts]);
+  const look = useMemo<TxLook>(() => ({ data, today, accounts: accts, categories: cats }), [data, today, accts, cats]);
   // Phase 7A: the shared search (packages/data `queryTransactions`): payee, notes and category name; newest first.
   const rows = useMemo(() => queryTransactions(data.transactions, cats, { from: range[0]!, to: range[1]!, text: q }), [data.transactions, range[0], range[1], q, cats]); // eslint-disable-line react-hooks/exhaustive-deps
   const sections = useMemo(() => {
@@ -119,39 +121,29 @@ export default function Transactions() {
         ) : null)}
         renderItem={({ item: t, index, section }) => {
           const last = index === section.data.length - 1;
-          const cat = t.categoryId ? cats.get(t.categoryId) : undefined;
-          // Phase 4A.5.8 (D7): kept for history but not added to the balance again, with the reason
-          const acc = accts.get(t.accountId);
-          const hist = acc ? historyStatus(acc, t, balanceAsOfDate(acc, data.transactions)) : null;
-          const histReason = hist ? (hist.kind === 'included' ? HISTORY_ONLY_REASON(formatShortDate(hist.asOf)) : BEFORE_OPENING_REASON(formatShortDate(hist.asOf))) : '';
-          // Phase 4A.5.14: where a transfer leg is in its settlement ("Sent · awaiting deposit"), never "posted" for both sides
-          const settle = transferSettlement(t, data.transactions, data.accounts);
-          const other = t.transferGroupId ? data.transactions.find((x) => x.transferGroupId === t.transferGroupId && x.id !== t.id) : undefined;
-          const title = t.kind === 'transfer' ? `${t.amountCents < 0 ? tr('To', 'A') : tr('From', 'De')} ${other ? accts.get(other.accountId)?.name ?? '' : ''}` : t.merchant || (t.kind === 'income' ? tr('Income', 'Ingreso') : tr('No description', 'Sin descripción'));
+          const { cat, acct: acc, icon, name: title, inflow } = describeTx(look, t), colorId = txColorId(t);
+          const histReason = txHistoryOnly(look, t)?.reason ?? '';
           return (
             <Pressable
               testID="tx-row"
               accessibilityRole="button"
               accessibilityLabel={`${title}, ${cat?.name ?? ''}, ${formatWeekdayDate(t.date)}, ${accts.get(t.accountId)?.name ?? ''}${histReason ? `. ${histReason}` : ''}`}
               accessibilityHint={tr('Opens the transaction. Long press to delete.', 'Abre el movimiento. Mantén presionado para eliminar.')}
-              onPress={() => { setAddPrefill({ editId: t.id }); router.push('/add'); }}
+              onPress={() => openTx(t.id)}
               onLongPress={() => { const why = deleteProblem(data, t.id); if (why) { Alert.alert(tr('Can\'t delete this payment', 'No se puede eliminar este pago'), why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), title, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { const r = await run((ctx) => deleteTransaction(ctx, t.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); else toast({ message: tr(`Nothing was deleted: ${r.errors.map((e) => e.message).join(' ')}`, `No se eliminó nada: ${r.errors.map((e) => e.message).join(' ')}`) }); } }]); }}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16, overflow: 'hidden', backgroundColor: pressed ? c.surfaceMuted : box.backgroundColor, borderColor: c.border, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 1, borderTopWidth: index === 0 ? 1 : 0, borderTopLeftRadius: index === 0 ? 20 : 0, borderTopRightRadius: index === 0 ? 20 : 0, borderBottomLeftRadius: last ? 20 : 0, borderBottomRightRadius: last ? 20 : 0 })}
             >
               <Glow id={t.id} />
-              <CatCircle icon={t.splits?.length ? 'tag' : t.kind === 'transfer' ? 'transfer' : cat?.icon ?? 'tag'} inflow={t.amountCents > 0 && t.kind !== 'transfer'} color={t.splits?.length || t.kind === 'transfer' || !t.categoryId ? undefined : colors.get(t.categoryId)} />
+              <CatCircle icon={icon} inflow={inflow} color={colorId ? colors.get(colorId) : undefined} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T numberOfLines={1} style={{ fontFamily: 'Inter_600SemiBold' }}>{title}</T>
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                   <T variant="footnote" color="textSecondary" testID="tx-meta">{formatShortDate(t.date)} · {t.splits?.length ? tr('Split', 'Dividido') : t.kind === 'transfer' ? tr('Transfer', 'Transferencia') : cat?.name ?? tr('Uncategorized', 'Sin categoría')}</T>
-                  {hist && <Badge label={hist.kind === 'included' ? `${HISTORY_ONLY_BADGE} · ${formatShortDate(hist.asOf)}` : BEFORE_OPENING_BADGE} />}
-                  {settle ? <Badge label={settle} tone="warn" /> : t.status === 'pending' && <Badge label={tr('Pending', 'Pendiente')} tone="warn" />}
-                  {t.statementMatch && <Badge label={tr('Matched to statement', 'Coincide con el estado de cuenta')} />}
-                  {t.date > today && <Badge label={tr('Planned', 'Planeado')} tone="accent" />}
+                  <TxBadges look={look} t={t} />
                 </View>
                 {histReason ? <T variant="caption" color="textTertiary" testID="history-only">{histReason}</T> : null}
               </View>
-              <Money cents={t.amountCents} currency={acc?.currency ?? cur} sign="always" color={t.amountCents > 0 && t.kind !== 'transfer' ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
+              <Money cents={t.amountCents} currency={acc?.currency ?? cur} sign="always" color={inflow ? 'positive' : 'text'} style={{ fontFamily: 'Inter_600SemiBold' }} />
             </Pressable>
           );
         }}

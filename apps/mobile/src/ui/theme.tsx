@@ -75,7 +75,7 @@ export function EntryTheme({ children }: { children: ReactNode }) {
 /** On the sun, or on the moon: the words are always dark, whatever the theme. */
 export function SunTheme({ children }: { children: ReactNode }) {
   const t = useTheme();
-  const value = useMemo<Theme>(() => { const ink = t.scheme === 'dark' ? '#1D2340' : '#3A1720'; return { ...t, c: { ...t.c, text: ink, textSecondary: ink, textTertiary: ink, negative: '#8E1A16' } }; }, [t]);
+  const value = useMemo<Theme>(() => { const ink = t.scheme === 'dark' ? '#171C36' : '#3A1720'; return { ...t, c: { ...t.c, text: ink, textSecondary: ink, textTertiary: ink, negative: '#8E1A16' } }; }, [t]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

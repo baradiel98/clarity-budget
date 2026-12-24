@@ -1,5 +1,4 @@
 import { tr } from '@clarity/shared';
-import { router } from 'expo-router';
 import { TrendingDown, TrendingUp } from 'lucide-react-native';
 import { View } from 'react-native';
 import {
@@ -7,7 +6,7 @@ import {
   INSIGHTS_LOADING, INSIGHTS_PAGE, INSIGHTS_SHOW_DISMISSED, spendingLine, type SpendingCard,
 } from '@clarity/insights';
 import { useInsightStates, useSpendingView } from '../state/insights';
-import { setAddPrefill } from '../state/nav';
+import { openTx } from '../state/nav';
 import { LinkButton } from '../ui/Button';
 import { Badge, Card } from '../ui/Card';
 import { T } from '../ui/Text';
@@ -72,7 +71,7 @@ function Change({ c, first }: { c: SpendingCard; first: boolean }) {
         <T variant="footnote" color="textTertiary" style={{ marginTop: 4 }}>{tr(`${c.periodText}: ${c.evidence.length} transaction${c.evidence.length === 1 ? '' : 's'}`, `${c.periodText}: ${c.evidence.length} ${c.evidence.length === 1 ? 'movimiento' : 'movimientos'}`)}</T>
         {c.evidence.map((e) => (
           <LinkButton key={`${e.transactionId}:${e.amountText}`} title={`${e.dateText} · ${e.label} · ${e.amountText}`} accessibilityLabel={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)}
-            onPress={() => { setAddPrefill({ editId: e.transactionId }); router.push('/add'); }} testID="spending-evidence-row" />
+            onPress={() => openTx(e.transactionId)} testID="spending-evidence-row" />
         ))}
       </View>
     </Finding>

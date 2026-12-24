@@ -47,7 +47,8 @@ import Reports from '../app/(tabs)/reports';
 import Settings from '../app/(tabs)/settings';
 import TabsLayout from '../app/(tabs)/_layout';
 import Add from '../app/add';
-import { setAddPrefill } from '../src/state/nav';
+import TransactionScreen from '../app/transaction';
+import { openTx, setAddPrefill } from '../src/state/nav';
 import Afford from '../app/afford';
 import Ask from '../app/ask';
 import Balance from '../app/balance';
@@ -151,6 +152,30 @@ describe('every mobile screen in Spanish', () => {
     await act(async () => { await fireEvent.press(home.getByTestId('pace-head')); });
     expect(home.getByTestId('pace-body')).toBeTruthy();
     expect(englishIn(home)).toEqual([]);
+  });
+
+  it('Phase 51: the transaction page has no English words, for every kind of transaction', async () => {
+    const one = (f: (t: WorkspaceData['transactions'][number]) => boolean) => mockData.transactions.find(f)!;
+    const spent = one((t) => t.kind === 'expense' && !!t.categoryId && !t.splits?.length);
+    const [a, b] = mockData.categories.filter((c) => c.id !== spent.categoryId);
+    const extra = [
+      { ...spent, id: 'x_split', categoryId: null, splits: [{ categoryId: a!.id, amountCents: -100 }, { categoryId: b!.id, amountCents: spent.amountCents + 100 }] },
+      { ...spent, id: 'x_adjust', kind: 'adjustment' as const, categoryId: null, merchant: '', adjustmentReason: 'Diferencia' },
+      { ...spent, id: 'x_from', kind: 'transfer' as const, categoryId: null, merchant: '', transferGroupId: 'x_g', accountId: mockData.accounts[0]!.id, amountCents: -900 },
+      { ...spent, id: 'x_to', kind: 'transfer' as const, categoryId: null, merchant: '', transferGroupId: 'x_g', accountId: mockData.accounts[1]!.id, amountCents: 900 },
+      { ...spent, id: 'x_refund', kind: 'refund' as const, amountCents: 500 },
+      { ...spent, id: 'x_none', categoryId: null, merchant: '', notes: 'Con recibo', date: '2026-11-30', status: 'pending' as const },
+    ];
+    mockData = { ...mockData, transactions: [...mockData.transactions, ...extra] };
+    for (const id of [spent.id, one((t) => t.kind === 'income').id, ...extra.map((t) => t.id), 'gone']) {
+      openTx(id);
+      const ui = await render(<Wrap><TransactionScreen /></Wrap>);
+      expect(ui.queryByTestId(id === 'gone' ? 'tx-gone' : 'tx-amount')).toBeTruthy();
+      expect(englishIn(ui)).toEqual([]);
+      const before = ui.queryByTestId('tx-before');
+      if (before) { await act(async () => { fireEvent.press(before); }); expect(ui.getByTestId('merchant-history')).toBeTruthy(); expect(englishIn(ui)).toEqual([]); }
+      await ui.unmount();
+    }
   });
 
   it('To review with rows waiting (a category open), and its line on Home and Transactions, have no English words', async () => {

@@ -20,7 +20,7 @@ jest.mock('../src/state/session', () => ({
 import { router } from 'expo-router';
 import Insights from '../app/insights';
 import { InsightsProvider } from '../src/state/insights';
-import { takeAddPrefill } from '../src/state/nav';
+import { takeTx } from '../src/state/nav';
 import { UNUSUAL_TODAY, unusualWorkspace } from '../../../packages/insights/test/fixtures/unusual';
 
 /**
@@ -65,10 +65,10 @@ describe('Insights · unusual activity (mobile)', () => {
     const rows = within(large).getAllByTestId('unusual-evidence-row');
     expect(rows).toHaveLength(10);
     await act(async () => { fireEvent.press(rows[1]!); });
-    expect(router.push).toHaveBeenCalledWith('/add');
-    expect(takeAddPrefill()).toEqual({ editId: mockData.transactions.find((t) => t.merchant === 'Corner Grocery' && t.date === '2026-10-25')!.id });
+    expect(router.push).toHaveBeenCalledWith('/transaction'); // Phase 51: its page to read; Edit is on it
+    expect(takeTx()).toBe(mockData.transactions.find((t) => t.merchant === 'Corner Grocery' && t.date === '2026-10-25')!.id);
     await act(async () => { fireEvent.press(within(large).getByTestId('unusual-open')); });
-    expect(takeAddPrefill()).toEqual({ editId: mockData.transactions.find((t) => t.merchant === 'Corner Grocery' && t.date === '2026-11-08')!.id });
+    expect(takeTx()).toBe(mockData.transactions.find((t) => t.merchant === 'Corner Grocery' && t.date === '2026-11-08')!.id);
   });
 
   it('currencies stay separate: the euro finding is in euros and marked', async () => {

@@ -30,7 +30,7 @@ export default function Security() {
 
   return (
     <SubScreen title={tr('Security', 'Seguridad')}>
-      <Card title={tr('Biometric unlock', 'Desbloqueo biométrico')}>
+      {!demo && <Card title={tr('Biometric unlock', 'Desbloqueo biométrico')}>
         {s.biometric.available ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <T style={{ flex: 1 }}>{tr(`Unlock with ${s.biometric.label}`, `Desbloquear con ${s.biometric.label}`)}</T>
@@ -51,13 +51,13 @@ export default function Security() {
           <T color="textSecondary">{tr('Not available. Set up Face ID, Touch ID or a fingerprint in your phone\'s settings first. (In Expo Go on iPhone, Face ID requires a development build.)', 'No disponible. Primero configura Face ID, Touch ID o una huella digital en los ajustes del teléfono. (En Expo Go en iPhone, Face ID requiere una compilación de desarrollo.)')}</T>
         )}
         <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>{tr(`A copy of the encryption key is kept in the phone's secure hardware (${'Keychain / Keystore'}) and released only after biometric verification. Your passphrase still works.`, `Se guarda una copia de la clave de cifrado en el hardware seguro del teléfono (${'Keychain / Keystore'}) y solo se libera tras la verificación biométrica. Tu frase de contraseña sigue funcionando.`)}</T>
-      </Card>
+      </Card>}
 
       {!demo && <RecoveryReset />}
 
       <Card title={tr('Passphrase', 'Frase de contraseña')}>
         {!changing ? (
-          <Button title={tr('Change passphrase', 'Cambiar frase de contraseña')} kind="secondary" small onPress={() => setChanging(true)} />
+          <Button title={tr('Change passphrase', 'Cambiar frase de contraseña')} kind="secondary" small disabled={demo} onPress={() => setChanging(true)} />
         ) : (
           <View style={{ gap: 14 }}>
             <Field label={tr('Current passphrase', 'Frase de contraseña actual')} error={error}><Input value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" /></Field>
@@ -90,7 +90,7 @@ export default function Security() {
           </View>
         )}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-          <Button title={hasRecovery ? tr('Create new key', 'Crear clave nueva') : tr('Create key', 'Crear clave')} small kind="secondary" onPress={async () => { setNewKey(await store.regenerateRecoveryKey()); setHasRecovery(true); }} />
+          <Button title={hasRecovery ? tr('Create new key', 'Crear clave nueva') : tr('Create key', 'Crear clave')} small kind="secondary" disabled={demo} onPress={async () => { setNewKey(await store.regenerateRecoveryKey()); setHasRecovery(true); }} />
           {hasRecovery && <Button title={tr('Remove', 'Quitar')} small kind="ghost" onPress={() => Alert.alert(tr('Remove the recovery key?', '¿Quitar la clave de recuperación?'), tr('Only your passphrase will unlock your data.', 'Solo tu frase de contraseña desbloqueará tus datos.'), [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { await store.removeRecoveryKey(); setHasRecovery(false); setNewKey(null); } }])} />}
         </View>
       </Card>

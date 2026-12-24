@@ -3,7 +3,7 @@ import { formatLongWeekdayDate } from '@clarity/shared';
 import { backupDue } from '@clarity/data';
 import { HomeView } from '../../src/features/Home';
 import { useInsightCount } from '../../src/state/insights';
-import { setAddPrefill, setExplain } from '../../src/state/nav';
+import { openTx, setAddPrefill, setExplain } from '../../src/state/nav';
 import { useData, useSession, useStore } from '../../src/state/session';
 import { Screen } from '../../src/ui/Screen';
 
@@ -23,7 +23,7 @@ export default function Home() {
         actions={{
           explain: (ex) => { setExplain(ex); router.push('/explain'); },
           open: (path) => router.push(path),
-          add: (p) => { setAddPrefill(p); router.push('/add'); },
+          add: (p) => { if (p?.editId) return openTx(p.editId); setAddPrefill(p); router.push('/add'); },
         }}
       />
     </Screen>

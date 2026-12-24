@@ -1,10 +1,9 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildLowPointExplanation, LOW_CARD, LOW_SCHEDULED_SOURCE, LOW_NO_DROP, LOW_NOTHING, LOW_SOURCE, LOW_TITLE } from '@clarity/insights';
 import type { DailyLedger } from '@clarity/engine';
 import { formatWeekdayDate, LEDGER_DAY_LABEL, tr } from '@clarity/shared';
-import { setAddPrefill } from '../state/nav';
+import { openTx } from '../state/nav';
 import { LinkButton } from '../ui/Button';
 import { Badge } from '../ui/Card';
 import { T } from '../ui/Text';
@@ -58,7 +57,7 @@ export function LowPointPanel({ ledger, scopeName, onDayDetails, fold = false }:
                         <T variant="caption" color="textTertiary">{tr(`Balance after ${x.balanceAfterText}`, `Saldo después: ${x.balanceAfterText}`)}</T>
                       </View>
                       {x.source.kind === 'transaction' ? (
-                        <LinkButton title={tr('Open transaction', 'Abrir movimiento')} accessibilityLabel={tr(`Open transaction: ${x.label}`, `Abrir movimiento: ${x.label}`)} onPress={() => { setAddPrefill({ editId: (x.source as { transactionId: string }).transactionId }); router.push('/add'); }} />
+                        <LinkButton title={tr('Open transaction', 'Abrir movimiento')} accessibilityLabel={tr(`Open transaction: ${x.label}`, `Abrir movimiento: ${x.label}`)} onPress={() => openTx((x.source as { transactionId: string }).transactionId)} />
                       ) : x.source.kind === 'scheduled' ? (
                         <T variant="caption" color="textTertiary">{LOW_SCHEDULED_SOURCE(x.source.name, x.label, formatWeekdayDate(x.source.dueDate))}</T>
                       ) : null}

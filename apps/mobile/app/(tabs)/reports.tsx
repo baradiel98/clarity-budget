@@ -6,7 +6,7 @@ import { Animated, Pressable, View } from 'react-native';
 import { buildReportsView, buildWeekSpending, categoryColorIndex, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
 import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS, tr } from '@clarity/shared';
-import { setAddPrefill } from '../../src/state/nav';
+import { openTx, setAddPrefill } from '../../src/state/nav';
 import { useData, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/Card';
@@ -83,7 +83,7 @@ export default function ReportsScreen() {
               <T color="textSecondary">{tr(`spent through ${formatShortDate(today)}`, `gastado hasta el ${formatShortDate(today)}`)}</T>
             </View>
             {weeklyLine && <T variant="footnote" color="textSecondary" testID="report-by-week-line" style={{ marginBottom: 14 }}>{weeklyLine}</T>}
-            <WeeklyBars w={weekly} currency={cur} today={today} detail={(week) => <WeekCard data={data} today={today} week={week} onOpen={(editId) => { setAddPrefill({ editId }); router.push('/add'); }} />} />
+            <WeeklyBars w={weekly} currency={cur} today={today} detail={(week) => <WeekCard data={data} today={today} week={week} onOpen={openTx} />} />
           </Card>
           <Card title={tr('This week', 'Esta semana')} testID="report-week">
             <WeekBars week={week} colors={weekColors} names={catNames} currency={cur} />

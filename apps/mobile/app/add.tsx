@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addTransaction, deleteProblem, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, deleteTransaction, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
@@ -8,7 +8,7 @@ import { ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { Check } from '../src/features/Welcome';
 import { QuickAdd } from '../src/features/QuickAdd';
-import { takeAddPrefill, type AddPrefill } from '../src/state/nav';
+import { deletingTx, readAddPrefill, takeAddPrefill, type AddPrefill } from '../src/state/nav';
 import { useSave, useUndo } from '../src/state/changes';
 import { useFormSync } from '../src/state/formSync';
 import { useData, useRun, useSession } from '../src/state/session';
@@ -34,7 +34,8 @@ export { Chip }; // Phase 10M: shared (also used by DayChips)
 
 /** Phase 30: a plain Add opens Quick add; anything prefilled, "More options", and a workspace without accounts open the full form. */
 export default function AddScreen() {
-  const [prefill, setPrefill] = useState(takeAddPrefill);
+  const [prefill, setPrefill] = useState(readAddPrefill);
+  useEffect(() => { takeAddPrefill(); }, []);
   const anyAccount = useData().accounts.some((a) => !a.archived);
   return prefill || !anyAccount ? <AddForm prefill={prefill ?? {}} /> : <QuickAdd onMore={setPrefill} />;
 }
@@ -47,6 +48,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
   const undoLast = useUndo();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const close = () => (prefill.fromPage ? router.dismiss(2) : router.back()); // its page closes with it; Cancel goes back to it
   const { c } = useTheme();
   const cur = data.settings.baseCurrency;
 
@@ -71,10 +73,12 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
   // Phase 4A.5.8: null = not chosen yet → default rule (ticked when dated before the confirmed date, D6); edits start from the stored state
   const [included, setIncluded] = useState<boolean | null>(src ? !!src.includedInBalance : null);
   const [toIncluded, setToIncluded] = useState<boolean | null>(src ? !!existing?.find((t) => t.id !== src.id)?.includedInBalance : null);
-  const [more, setMore] = useState(!src && !!prefill.notes);
+  const toNotes = prefill.start === 'notes';
+  const [more, setMore] = useState(toNotes || (!src && !!prefill.notes));
   // Phase 4B.5: the form scrolls above a fixed keypad; opening "Notes or pending" adds fields at its end, so bring them into view
   const form = useRef<ScrollViewInstance>(null);
   const openMore = () => { setMore(true); setTimeout(() => form.current?.scrollToEnd({ animated: true }), 50); };
+  const atNotes = useRef(false); // opened with Notes on the transaction's page: seen once it is laid out
   const [dupConfirmed, setDupConfirmed] = useState(false);
   // Phase 4A.9: null = not chosen → ticked only for a strong suggestion (evidence beyond amount and date)
   const [linkOccChoice, setLinkOcc] = useState<boolean | null>(null);
@@ -179,7 +183,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
       setBusy(false);
       if (!r.ok) return fail(r.errors.map((e) => e.message).join(' '));
       toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
-      router.back();
+      close();
       return;
     }
     if (cents <= 0) return fail(tr('Enter an amount greater than zero.', 'Escribe un monto mayor que cero.'));
@@ -192,7 +196,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
       if (!rr.ok) removedHere.current = false;
       if (!rr.ok) return fail(rr.errors.map((e) => e.message).join(' '));
       toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
-      router.back();
+      close();
       return;
     }
     if (kind !== 'income' && kind !== 'transfer' && !merchant.trim()) return fail(tr('Add a merchant or description.', 'Agrega un comercio o una descripción.'));
@@ -220,7 +224,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
     if (!r.ok) return fail(r.errors.map((e) => e.message).join(' '));
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     toast({ message: `${isEdit ? tr('Saved', 'Se guardó') : tr('Added', 'Se agregó')} ${label}`, action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
-    router.back();
+    close();
   };
   const fail = (m: string) => {
     setError(m);
@@ -234,7 +238,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
         <View style={{ padding: 20, gap: 16 }}>
           <T variant="title2" accessibilityRole="header">{tr('Edit transaction', 'Editar movimiento')}</T>
           <T accessibilityRole="alert" testID="edit-gone">{FORM_CHANGED.gone}</T>
-          <Button title={tr('Close', 'Cerrar')} onPress={() => router.back()} />
+          <Button title={tr('Close', 'Cerrar')} onPress={() => close()} />
         </View>
       </Ground>
     );
@@ -246,7 +250,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
         <LinkButton title={tr('Cancel', 'Cancelar')} color="textSecondary" onPress={() => router.back()} />
         <T variant="headline" accessibilityRole="header">{isEdit ? tr('Edit transaction', 'Editar movimiento') : prefill.occurrenceName ? tr(`Record ${prefill.occurrenceName}`, `Registrar ${prefill.occurrenceName}`) : TERMS.addTransaction}</T>
         {isEdit ? (
-          <LinkButton title={tr('Delete', 'Eliminar')} color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { removedHere.current = true; const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) { toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } else { removedHere.current = false; fail(r.errors.map((e) => e.message).join(' ')); } } }]); }} />
+          <LinkButton title={tr('Delete', 'Eliminar')} color="negative" onPress={() => { const why = deleteProblem(data, src!.id); if (why) { fail(why); return; } Alert.alert(tr('Delete this transaction?', '¿Eliminar este movimiento?'), undefined, [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Delete', 'Eliminar'), style: 'destructive', onPress: async () => { removedHere.current = true; deletingTx.id = src!.id; const r = await run((ctx) => deleteTransaction(ctx, src!.id), { undoLabel: tr('Delete', 'Eliminar') }); if (r.ok) { toast({ message: tr('Transaction deleted', 'Movimiento eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); close(); } else { removedHere.current = false; deletingTx.id = null; fail(r.errors.map((e) => e.message).join(' ')); } } }]); }} />
         ) : <View style={{ width: 52 }} />}
       </View>
       <ScrollView ref={form} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 16 }}>
@@ -274,7 +278,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
           return (
             <View testID="linked-occurrence" style={{ gap: 8, backgroundColor: linkState.state === 'ok' ? c.surface : c.warningSoft, borderRadius: 12, padding: 12 }}>
               <T variant="footnote" testID={`linked-occurrence-${linkState.state}`}>{text}</T>
-              <Button small kind="secondary" title={tr('Unlink', 'Desvincular')} accessibilityLabel={tr('Unlink from the scheduled payment', 'Desvincular del pago programado')} onPress={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente de pago`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } else fail(r.errors.map((e) => e.message).join(' ')); }} />
+              <Button small kind="secondary" title={tr('Unlink', 'Desvincular')} accessibilityLabel={tr('Unlink from the scheduled payment', 'Desvincular del pago programado')} onPress={async () => { const r = await run((ctx) => unlinkTransactionFromOccurrence(ctx, existing![0]!.id), { undoLabel: tr(`Unlinked from ${name}`, `Se desvinculó de ${name}`) }); if (r.ok) { toast({ message: linkState.state === 'ok' ? tr(`Unlinked from ${name}; it counts as due again`, `Se desvinculó de ${name}; vuelve a contar como pendiente de pago`) : tr('Link removed', 'Vínculo eliminado'), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); close(); } else fail(r.errors.map((e) => e.message).join(' ')); }} />
             </View>
           );
         })()}
@@ -315,7 +319,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
         {preOpening && (
           <View testID="opening-posted" style={{ gap: 6 }}>
             <T variant="footnote" color="textSecondary">{OPENING_POSTED_HINT(preOpening.name, formatShortDate(preOpening.openingDate))}</T>
-            <Button title={OPENING_POSTED_LABEL(preOpening.name)} kind="secondary" small onPress={async () => { const r = await saveNow((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${preOpening.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${preOpening.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); router.back(); } }} />
+            <Button title={OPENING_POSTED_LABEL(preOpening.name)} kind="secondary" small onPress={async () => { const r = await saveNow((ctx) => markPostedBeforeOpening(ctx, existing![0]!.id), { undoLabel: tr('Marked as already in the opening balance', 'Marcado como ya incluido en el saldo inicial') }); if (r.ok) { toast({ message: tr(`Marked as already in ${preOpening.name}'s opening balance`, `Marcado como ya incluido en el saldo inicial de ${preOpening.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); close(); } }} />
           </View>
         )}
         {kind === 'transfer' && (
@@ -343,10 +347,12 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
         {src?.splits?.length ? <T variant="footnote" color="textSecondary">{tr(`This transaction is split across ${src.splits.length} categories. Its split stays as is; change the split on the web app. If you change the amount, the parts must still add up.`, `Este movimiento está dividido en ${src.splits.length} categorías. La división se mantiene; cámbiala en la app web. Si cambias el monto, las partes deben seguir sumando el total.`)}</T> : null}
         {date > today && <T variant="footnote" color="textSecondary">{tr(`Dated in the future: shown as planned until ${formatShortDate(date)}.`, `Con fecha futura: se muestra como planeado hasta el ${formatShortDate(date)}.`)}</T>}
         {more ? (
+          <View onLayout={(e) => { if (toNotes && !atNotes.current) { atNotes.current = true; form.current?.scrollTo({ y: e.nativeEvent.layout.y - 12, animated: false }); } }}>
           <Arrive style={{ gap: 12 }}>
-            <Field label={tr('Notes', 'Notas')}><Input value={notes} onChangeText={setNotes} multiline style={{ minHeight: 72, paddingTop: 12 }} /></Field>
+            <Field label={tr('Notes', 'Notas')}><Input value={notes} onChangeText={setNotes} multiline autoFocus={toNotes} accessibilityLabel={tr('Notes', 'Notas')} style={{ minHeight: 72, paddingTop: 12 }} /></Field>
             {kind !== 'transfer' && <Check label={tr('Pending (not yet cleared)', 'Pendiente (aún no procesado)')} value={pending} onChange={setPending} />}
           </Arrive>
+          </View>
         ) : (
           kind !== 'transfer' && <LinkButton title={tr('Notes or pending', 'Notas o pendiente')} onPress={openMore} />
         )}

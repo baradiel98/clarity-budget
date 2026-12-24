@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { barStyleOf } from '@clarity/data';
@@ -21,6 +21,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   // Phase 19h: the toast is glass like the bars, so it follows the Bar style. The provider sits above
   // the lock screen, so the style is read only while a workspace is open (toasts only appear then).
   const { phase } = useSession();
+  // Phase 51 (the website's Phase 48): a message can name a purchase, and its Undo belongs to the data it was made in. It goes
+  // with that data: at a lock, and on entering or leaving the sample data. One that arrives with new data stays ("Backup restored").
+  const store = phase?.kind === 'ready' ? phase.store : null;
+  const was = useRef<{ store: typeof store; item: ToastItem | null }>({ store, item: null });
+  useLayoutEffect(() => {
+    const w = was.current;
+    if (w.store && w.store !== store && item && item === w.item) { if (timer.current) clearTimeout(timer.current); setItem(null); }
+    was.current = { store, item };
+  }, [store, item]);
   const settings = phase?.kind === 'ready' ? phase.store?.data?.settings : undefined; // tolerant: some test doubles of the session carry no phase
   const clear = !!settings && barStyleOf(settings) === 'clear';
   // Phase 31: it slides, never fades: glass that is part see-through loses its blur on iOS
@@ -45,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <Glass clear={clear} testID={clear ? 'toast-clear' : 'toast-glass'} style={{ borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 }}>
             <T style={{ flex: 1 }} variant="callout">{item.message}</T>
             {item.action && (
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => { item.action!.run(); hide(); }}>
+              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => { item.action!.run(); hide(); }}>
                 <T variant="callout" color="accent" style={{ fontFamily: FONT.semibold }}>{item.action.label}</T>
               </Pressable>
             )}

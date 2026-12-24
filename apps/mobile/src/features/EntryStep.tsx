@@ -7,7 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { tr } from '@clarity/shared';
 import { Input } from '../ui/Field';
 import { useDrawIn, useFollow } from '../ui/motion';
-import { SunFill } from '../ui/Orb';
+import { NightStars, SunFill } from '../ui/Orb';
 import { Sky } from '../ui/Sky';
 import { T } from '../ui/Text';
 import { EntryTheme, FONT, useTheme } from '../ui/theme';
@@ -45,7 +45,7 @@ function Page({ step, title, sub, long, onBack, onSkip, busy, foot, grounded, ch
   const size = long ? Math.max(24, Math.min(29, width * 0.067)) : Math.max(27, Math.min(33, width * 0.075));
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Sky />
+      <Sky stars={false} />
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: insets.top + 8, paddingHorizontal: pad, zIndex: 2 }}>
         <View style={{ flex: 1, minHeight: 44, alignItems: 'flex-start' }}>
           {onBack && (
@@ -109,6 +109,7 @@ export function Horizon({ height, from = 'centre', children }: { height: number;
   const up = useDrawIn({ native: true }); // it rises once as the page opens
   return (
     <View pointerEvents="box-none" style={{ flexGrow: 1, minHeight: height + 70, marginTop: -70, paddingTop: 70, overflow: 'hidden' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 74, bottom: '24%' }}><NightStars /></View>
       <Animated.View pointerEvents="box-none" style={{ flexGrow: 1, alignItems: 'center', justifyContent: from === 'centre' ? 'center' : from === 'top' ? 'flex-start' : 'flex-end', opacity: up, transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }}>{children}</Animated.View>
     </View>
   );

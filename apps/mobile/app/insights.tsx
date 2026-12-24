@@ -13,7 +13,7 @@ import { TERMS, tr } from '@clarity/shared';
 import { useInsightStates, useInsightsView, useSpendingView, useUnusualView } from '../src/state/insights';
 import { SpendingInsights } from '../src/features/SpendingInsights';
 import { UnusualInsights } from '../src/features/UnusualInsights';
-import { setAddPrefill } from '../src/state/nav';
+import { openTx, setAddPrefill } from '../src/state/nav';
 import { Button, LinkButton } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
 import { SubScreen } from '../src/ui/SubScreen';
@@ -119,7 +119,7 @@ function Insight({ c, first }: { c: InsightCard; first: boolean }) {
       <View style={{ gap: 4 }} testID="insight-evidence">
         {c.evidence.map((e) => (
           <LinkButton key={e.transactionId} title={`${e.dateText} · ${e.accountName} · ${e.amountText}`} accessibilityLabel={tr(`Open payment: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`, `Abrir pago: ${c.payee}, ${e.dateText}, ${e.amountText}, ${e.accountName}`)}
-            onPress={() => { setAddPrefill({ editId: e.transactionId }); router.push('/add'); }} testID="insight-evidence-row" />
+            onPress={() => openTx(e.transactionId)} testID="insight-evidence-row" />
         ))}
       </View>
     </Finding>

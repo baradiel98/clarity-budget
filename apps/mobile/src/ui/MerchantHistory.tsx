@@ -14,7 +14,7 @@ const SHOWN = 3;
  * Phase 12D (owner-approved combined design), the native twin of the web MerchantHistory: in Edit, this merchant's
  * recorded history by month (same currency), newest first; three months, the rest on request.
  */
-export function MerchantHistory({ data, txId, today }: { data: WorkspaceData; txId: string; today: string }) {
+export function MerchantHistory({ data, txId, today, plain }: { data: WorkspaceData; txId: string; today: string; /** Inside a pane, under a line that already names it. */ plain?: boolean }) {
   const { c } = useTheme();
   const h = useMemo(() => merchantHistory(data, txId, today), [data, txId, today]);
   const [all, setAll] = useState(false);
@@ -35,8 +35,8 @@ export function MerchantHistory({ data, txId, today }: { data: WorkspaceData; tx
     </View>
   );
   return (
-    <View testID="merchant-history" style={{ gap: 4, backgroundColor: c.surface, borderRadius: 14, padding: 14 }}>
-      <T variant="footnote" color="textSecondary" accessibilityRole="header" style={{ fontFamily: 'Inter_700Bold' }}>{tr(`${h.merchant}, recorded · by month`, `${h.merchant}, registrado · por mes`)}</T>
+    <View testID="merchant-history" style={plain ? { gap: 4, paddingHorizontal: 18, paddingBottom: 14 } : { gap: 4, backgroundColor: c.surface, borderRadius: 14, padding: 14 }}>
+      {!plain && <T variant="footnote" color="textSecondary" accessibilityRole="header" style={{ fontFamily: 'Inter_700Bold' }}>{tr(`${h.merchant}, recorded · by month`, `${h.merchant}, registrado · por mes`)}</T>}
       {h.months.slice(0, SHOWN).map(month)}
       <Unfold open={all} gap={4} style={{ gap: 4 }}>{() => h.months.slice(SHOWN).map((m, i) => month(m, i + SHOWN))}</Unfold>
       {h.months.length > SHOWN && <LinkButton title={all ? tr('Show fewer', 'Mostrar menos') : tr(`Show ${h.months.length - SHOWN} earlier month${h.months.length - SHOWN === 1 ? '' : 's'}`, `Mostrar ${h.months.length - SHOWN} ${h.months.length - SHOWN === 1 ? 'mes anterior' : 'meses anteriores'}`)} onPress={() => setAll((v) => !v)} />}

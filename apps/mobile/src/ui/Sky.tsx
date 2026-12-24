@@ -18,7 +18,7 @@ const STARS = [[9, 7, 1.2], [24, 19, 1], [38, 5, 1.2], [57, 15, 1], [71, 8, 1.3]
  * dark. Gradients moved by transforms on the UI thread only; still under Reduce Motion, and not drawn at all under Reduce
  * Transparency. Decorative: no touches, nothing for screen readers.
  */
-export function Sky() {
+export function Sky({ stars = true }: { /** The setup and unlock pages have their own, only around the moon. */ stars?: boolean }) {
   const { sky, skyStrength, solid, scheme, bg } = useSky();
   const drift = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -54,7 +54,7 @@ export function Sky() {
           );
         })}
       </View>
-      {scheme === 'dark' && <Svg testID="stars" width="100%" height="100%" style={{ position: 'absolute' }}>{STARS.map(([x, y, r]) => <Circle key={x} cx={`${x}%`} cy={`${y}%`} r={r} fill="#FFFFFF" fillOpacity={0.55} />)}</Svg>}
+      {stars && scheme === 'dark' && <Svg testID="stars" width="100%" height="100%" style={{ position: 'absolute' }}>{STARS.map(([x, y, r]) => <Circle key={x} cx={`${x}%`} cy={`${y}%`} r={r} fill="#FFFFFF" fillOpacity={0.55} />)}</Svg>}
     </View>
   );
 }
@@ -65,7 +65,7 @@ function useSky() {
 }
 
 /** A whole screen on the sky. The ground under it is opaque, so one screen never shows through another as they slide. */
-export function Ground({ children, style, testID }: { children: ReactNode; style?: ViewStyle; testID?: string }) {
+export function Ground({ children, style, testID, stars }: { children: ReactNode; style?: ViewStyle; testID?: string; stars?: boolean }) {
   const { c } = useTheme();
-  return <View testID={testID} style={[{ flex: 1, backgroundColor: c.bg }, style]}><Sky />{children}</View>;
+  return <View testID={testID} style={[{ flex: 1, backgroundColor: c.bg }, style]}><Sky {...(stars === undefined ? {} : { stars })} />{children}</View>;
 }

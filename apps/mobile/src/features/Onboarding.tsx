@@ -42,7 +42,7 @@ export function RecoveryKeyView({ recoveryKey, onDone }: { recoveryKey: string; 
         <Warn>{tr('If you lose both your passphrase and this recovery key, no one, including us, can recover your data.', 'Si pierdes tu frase de contraseña y esta clave de recuperación, nadie, ni nosotros, puede recuperar tus datos.')}</Warn>
         <CodeBoxes label={tr(`To confirm, type the last group (${last.length} characters)`, `Para confirmar, escribe el último grupo (${last.length} caracteres)`)} length={last.length} value={check} onChange={setCheck} />
       </Body>
-      <Horizon height={96} from="bottom"><Orb size={300} style={{ marginBottom: -214 }} /></Horizon>
+      <Horizon height={116} from="bottom"><Orb size={184} style={{ marginBottom: -80 }} /></Horizon>
     </EntryPage>
   );
 }
@@ -203,12 +203,12 @@ const amountStyle = (size: number) => ({ fontSize: size, lineHeight: Math.round(
 /** The balance on the rising sun; the keypad is on the ground under it. */
 function BalanceSun({ cents, currency, today }: { cents: number; currency: CurrencyCode; today: ISODate }) {
   // the Spanish label takes two lines
-  const short = useShort(), size = Math.min(useWindowDimensions().width - 20, 420);
+  const es = getLocale() === 'es', short = useShort(), size = Math.min(useWindowDimensions().width - 20, 420);
   return (
-    <Horizon height={short ? 136 : getLocale() === 'es' ? 216 : 194} from="top">
+    <Horizon height={short ? (es ? 152 : 136) : es ? 216 : 194} from="top">
       <Orb size={size} style={{ marginTop: 10, marginBottom: -size }} inside={{ justifyContent: 'flex-start', paddingTop: short ? 26 : 30 }}>
         <T maxFontSizeMultiplier={1.1} style={{ ...label17, fontFamily: FONT.semibold, maxWidth: size * 0.6 }}>{tr('Current checking balance', 'Saldo actual de la cuenta de cheques')}</T>
-        <Money cents={cents} currency={currency} maxFontSizeMultiplier={1} numberOfLines={1} style={amountStyle(fitAmount(formatCents(cents, currency), size * 0.78, short ? 48 : 56))} />
+        <Money cents={cents} currency={currency} maxFontSizeMultiplier={1} numberOfLines={1} style={amountStyle(fitAmount(formatCents(cents, currency), size * 0.78, short ? (es ? 42 : 48) : 56))} />
         {!short && <T maxFontSizeMultiplier={1.1} style={{ fontSize: 15, lineHeight: 20, textAlign: 'center', maxWidth: 236 }}>{BALANCE_ENTRY_SHORT}</T>}
         <T testID="onb-today" maxFontSizeMultiplier={1.1} style={{ fontSize: 14, lineHeight: 20, opacity: 0.85 }}>{tr(`Today, ${formatWeekdayDate(today)}`, `Hoy, ${formatWeekdayDate(today)}`)}</T>
       </Orb>
@@ -256,7 +256,7 @@ function DaySun({ label, value, minimum, onChange, fixed, later }: { label: stri
 
 function Pill({ children }: { children: string }) {
   const { scheme } = useTheme();
-  return <View style={{ marginTop: 10, minHeight: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: scheme === 'dark' ? 'rgba(29, 35, 64, 0.1)' : 'rgba(255, 255, 255, 0.56)' }}><T maxFontSizeMultiplier={1.15} style={{ fontSize: 16, lineHeight: 21, fontFamily: FONT.semibold }}>{children}</T></View>;
+  return <View style={{ marginTop: 10, minHeight: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: scheme === 'dark' ? 'rgba(255, 255, 255, 0.45)' : 'rgba(255, 255, 255, 0.56)' }}><T maxFontSizeMultiplier={1.15} style={{ fontSize: 16, lineHeight: 21, fontFamily: FONT.semibold }}>{children}</T></View>;
 }
 
 const FREQS = (): { value: PayDraft['freq']; label: string }[] => [{ value: 'weekly', label: tr('Weekly', 'Semanal') }, { value: 'biweekly', label: tr('Every 2 weeks', 'Cada 2 semanas') }, { value: 'twice', label: tr('Twice a month', 'Dos veces al mes') }, { value: 'monthly', label: tr('Monthly', 'Mensual') }];
@@ -304,7 +304,7 @@ function OnePay({ p, today, onChange }: PayProps) {
           <View accessible accessibilityLabel={upcomingText(dates)} testID="pay-preview-0" style={{ position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', justifyContent: 'center', gap: narrow ? 40 : 64 }}>
             {dates.slice(1).map((d) => (
               <View key={d} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: scheme === 'dark' ? '#EFE6D4' : '#FFB37A', boxShadow: `0px 0px 18px 0px ${scheme === 'dark' ? 'rgba(255, 243, 214, 0.31)' : 'rgba(255, 178, 125, 0.56)'}` }} />
+                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: scheme === 'dark' ? '#EFE6D4' : '#FFCB66', boxShadow: `0px 0px 18px 0px ${scheme === 'dark' ? 'rgba(255, 243, 214, 0.31)' : 'rgba(255, 178, 125, 0.56)'}` }} />
                 <T maxFontSizeMultiplier={1.2} style={{ fontSize: 18, lineHeight: 24, fontFamily: FONT.semibold }}>{formatShortDate(d)}</T>
               </View>
             ))}

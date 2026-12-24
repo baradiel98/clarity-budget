@@ -20,7 +20,7 @@ jest.mock('../src/state/session', () => ({
 import { router } from 'expo-router';
 import Insights from '../app/insights';
 import { InsightsProvider } from '../src/state/insights';
-import { takeAddPrefill } from '../src/state/nav';
+import { takeTx } from '../src/state/nav';
 import { SPENDING_TODAY, spendingWorkspace } from '../../../packages/insights/test/fixtures/spending';
 
 /**
@@ -80,8 +80,8 @@ describe('Insights · spending changes (mobile)', () => {
       'Open transaction: Market refund, Oct 22, +$60.00', 'Open transaction: Market, Oct 20, −$260.00', 'Open transaction: Costco, Oct 12, −$100.00', 'Open transaction: Market, Oct 5, −$200.00',
     ]);
     await act(async () => { fireEvent.press(rows[2]!); });
-    expect(router.push).toHaveBeenCalledWith('/add');
-    expect(takeAddPrefill()).toEqual({ editId: mockData.transactions.find((t) => t.merchant === 'Costco')!.id });
+    expect(router.push).toHaveBeenCalledWith('/transaction'); // Phase 51: its page to read; Edit is on it
+    expect(takeTx()).toBe(mockData.transactions.find((t) => t.merchant === 'Costco')!.id);
   });
 
   it('dismiss for this session only; nothing stored or recalculated', async () => {

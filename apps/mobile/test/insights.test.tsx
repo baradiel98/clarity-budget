@@ -23,7 +23,7 @@ import Insights from '../app/insights';
 import SettingsTab from '../app/(tabs)/settings';
 import { HomeView } from '../src/features/Home';
 import { InsightsProvider } from '../src/state/insights';
-import { takeAddPrefill } from '../src/state/nav';
+import { takeTx } from '../src/state/nav';
 import { INSIGHTS_NOW, INSIGHTS_TODAY, insightsWorkspace } from '../../../packages/insights/test/fixtures/workspace';
 
 /**
@@ -105,9 +105,9 @@ describe('Insights (mobile)', () => {
     expect(rows).toHaveLength(4);
     expect(rows[0]).toHaveTextContent('Nov 3 · Everyday Checking · $45.00', { exact: false });
     await act(async () => { fireEvent.press(rows[0]!); });
-    expect(router.push).toHaveBeenCalledWith('/add');
+    expect(router.push).toHaveBeenCalledWith('/transaction'); // Phase 51: its page to read; Edit is on it
     const id = mockData.transactions.find((t) => t.merchant === 'City Gym' && t.date === '2026-11-03')!.id;
-    expect(takeAddPrefill()).toEqual({ editId: id });
+    expect(takeTx()).toBe(id);
   });
 
   it('dismiss for this session: hidden, counted, restorable; nothing stored or recalculated', async () => {

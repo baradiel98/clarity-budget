@@ -1,5 +1,4 @@
 import { tr } from '@clarity/shared';
-import { router } from 'expo-router';
 import { Copy, Repeat2, Store, TrendingUp } from 'lucide-react-native';
 import { View } from 'react-native';
 import {
@@ -7,7 +6,7 @@ import {
   UNUSUAL_NONE, UNUSUAL_NONE_TITLE, UNUSUAL_TITLE, unusualLine, type UnusualCard,
 } from '@clarity/insights';
 import { useInsightStates, useUnusualView } from '../state/insights';
-import { setAddPrefill } from '../state/nav';
+import { openTx } from '../state/nav';
 import { Button, LinkButton } from '../ui/Button';
 import { Badge, Card } from '../ui/Card';
 import { T } from '../ui/Text';
@@ -15,7 +14,6 @@ import { useTheme } from '../ui/theme';
 import { Fact, Facts, Finding, HowCompared, StateActions } from './InsightControls';
 
 const ICON = { duplicate: Copy, large: TrendingUp, new_payee: Store, frequency: Repeat2 } as const;
-const open = (id: string) => { setAddPrefill({ editId: id }); router.push('/add'); };
 
 /**
  * Phase 6E: unusual activity on the Insights screen (packages/insights `buildUnusualView`). Read-only and cautious:
@@ -58,7 +56,7 @@ function Unusual({ c, first }: { c: UnusualCard; first: boolean }) {
         <View testID="unusual-kind"><Badge label={c.kindLabel} tone="warn" /></View>
         {c.currencyNote && <View testID="unusual-currency"><Badge label={c.currencyNote} /></View>}
       </>}
-      main={c.transactionId && <Button small kind="secondary" title={tr('Open transaction', 'Abrir movimiento')} onPress={() => open(c.transactionId!)} testID="unusual-open" />}
+      main={c.transactionId && <Button small kind="secondary" title={tr('Open transaction', 'Abrir movimiento')} onPress={() => openTx(c.transactionId!)} testID="unusual-open" />}
       actions={<StateActions c={c} title={`${c.title} (${c.kindLabel.toLowerCase()})`} label={`${c.kindLabel}, ${c.title}, ${c.dateText}`} prefix="unusual" dismissKind="secondary" />}>
       <T variant="headline">{INSIGHTS_PAGE.compared}</T>
       <T color="textSecondary" testID="unusual-reason">{c.reason}</T>
@@ -69,7 +67,7 @@ function Unusual({ c, first }: { c: UnusualCard; first: boolean }) {
       <View style={{ gap: 4 }} testID="unusual-evidence">
         <T variant="footnote" color="textTertiary" testID="unusual-baseline">{c.baseline}</T>
         {c.evidence.map((e) => (
-          <LinkButton key={e.transactionId} title={`${e.dateText} · ${e.label} · ${e.amountText}${e.note ? ` · ${e.note}` : ''}`} accessibilityLabel={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)} onPress={() => open(e.transactionId)} testID="unusual-evidence-row" />
+          <LinkButton key={e.transactionId} title={`${e.dateText} · ${e.label} · ${e.amountText}${e.note ? ` · ${e.note}` : ''}`} accessibilityLabel={tr(`Open transaction: ${e.label}, ${e.dateText}, ${e.amountText}`, `Abrir movimiento: ${e.label}, ${e.dateText}, ${e.amountText}`)} onPress={() => openTx(e.transactionId)} testID="unusual-evidence-row" />
         ))}
       </View>
     </Finding>

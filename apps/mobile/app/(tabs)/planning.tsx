@@ -7,7 +7,7 @@ import { annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedge
 import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, relativeDay, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE, tr } from '@clarity/shared';
 import { LowPointPanel } from '../../src/features/LowPoint';
 import { ForecastChart } from '../../src/ui/ForecastChart';
-import { setAddPrefill, setExplain } from '../../src/state/nav';
+import { openTx, setAddPrefill, setExplain } from '../../src/state/nav';
 import { useSave, useUndo } from '../../src/state/changes';
 import { useData, useSession } from '../../src/state/session';
 import { Button, LinkButton } from '../../src/ui/Button';
@@ -383,7 +383,7 @@ export default function Planning() {
               const amount = formatCents(e.amountCents, e.currency, { sign: 'always' });
               return (
                 <ListRow key={e.key} testID="paid-row" last={i === paid.entries.length - 1} titleLines={0}
-                  onPress={() => { setAddPrefill({ editId: e.tx.id }); router.push('/add'); }}
+                  onPress={() => openTx(e.tx.id)}
                   accessibilityLabel={tr(`${e.name}. ${verb} ${formatShortDate(e.paidDate)}${due ? `, ${due}` : ''}. ${amount}, ${where}. ${e.statusLabel}. Opens the transaction.`, `${e.name}. ${verb} el ${formatShortDate(e.paidDate)}${due ? `, ${due}` : ''}. ${amount}, ${where}. ${e.statusLabel}. Abre el movimiento.`)}
                   icon={<IconBubble tone={e.kind === 'income' ? 'inflow' : 'neutral'}>{e.kind === 'income' ? <ArrowDownLeft size={16} color={c.positive} /> : e.toAccountName ? <ArrowLeftRight size={16} color={c.textSecondary} /> : <ArrowUpRight size={16} color={c.textSecondary} />}</IconBubble>}
                   title={e.name}

@@ -54,6 +54,8 @@ export function shouldLockOnResume(backgroundedAt: number | null, now: number, a
   return now - backgroundedAt >= Math.min(autoLockMinutes * 60_000, MAX_BACKGROUND_MS);
 }
 const adapter = new SQLiteAdapter();
+/** Phase 51: the sample data can be opened from the unlock page, so real data may lie behind it: nothing in it may touch that. */
+const NOT_IN_SAMPLE = () => tr('Not available in the sample data. Exit the demo first.', 'No disponible en los datos de ejemplo. Primero sal del ejemplo.');
 const onInput = () => !userActivity.mark();
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -87,16 +89,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
+  // Leaving the sample data: the unlock page if there is data on this phone, otherwise the starter page.
+  const exitDemo = useCallback(() => {
+    const p = phaseRef.current;
+    if (p.kind !== 'ready' || !p.demo) return;
+    captureStore.clear();
+    void p.store.lockWhenSettled(); // sample data in memory only; never cleared mid-write
+    setPhase({ kind: 'loading' });
+    void storedWipeExpectation(adapter).catch(() => null).then((w) => setPhase(w ? { kind: 'locked', workspace: w } : { kind: 'welcome' }));
+  }, []);
+
   // Phase 9F: the one lock used by the manual lock, the idle lock and the return-from-background lock. Nothing being
   // saved: locks at once, in the same update as before. A save running: no new change can start from this moment, the
   // workspace is covered, and the key is cleared (and the lock screen shown) as soon as that save finishes or fails.
   const lock = useCallback(() => {
     const p = phaseRef.current;
     if (p.kind !== 'ready') return;
+    if (p.demo) return exitDemo();
     captureStore.clear(); // drafts may describe spending: never keep them past a lock
     const store = p.store;
     const { vaultId, generation } = store.workspaceRef; // the workspace the lock screen will stand for
-    const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? (p.demo ? { kind: 'welcome' } : { kind: 'locked', workspace: { vaultId, generation } }) : cur));
+    const show = () => setPhase((cur) => (cur.kind === 'ready' && cur.store === store ? { kind: 'locked', workspace: { vaultId, generation } } : cur));
     if (pendingLock.current === store) return; // already waiting: one lock per save
     pendingLock.current = store;
     const settled = store.lockWhenSettled();
@@ -110,7 +123,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setLocking(false);
       show();
     });
-  }, []);
+  }, [exitDemo]);
 
   // Phase 9I: a store that finds its storage changed underneath it (a refused write) locks itself save-safely; show it.
   // (One app process on a phone, so this is not expected to happen; it keeps the screen in step if it ever does.)
@@ -208,6 +221,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       finishIntro: () => setIntroActive(false),
       biometric: bio,
       async setBiometric(on) {
+        if (phase.kind === 'ready' && phase.demo) throw new Error(NOT_IN_SAMPLE()); // its key would replace the real one
         if (on) {
           if (phase.kind !== 'ready') return false;
           await enableBiometric(phase.store.exportMasterKey());
@@ -241,6 +255,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
       },
       async restore(text, secret) {
+        if (phaseRef.current.kind === 'ready' && phaseRef.current.demo) throw new Error(NOT_IN_SAMPLE());
         const store = await WorkspaceStore.restoreBackup(adapter, provider, text, secret);
         // Phase 12B: copies exported from the data that was replaced go at once; any that can't is tried again at each check
         removeAllCopies();
@@ -265,14 +280,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await store.apply(ops);
         setPhase({ kind: 'ready', store, demo: true });
       },
-      exitDemo() {
-        const p = phaseRef.current;
-        if (p.kind === 'ready') void p.store.lockWhenSettled(); // sample data in memory only; never cleared mid-write
-        setPhase({ kind: 'loading' });
-        void storedWipeExpectation(adapter).catch(() => null).then((w) => setPhase(w ? { kind: 'locked', workspace: w } : { kind: 'welcome' }));
-      },
+      exitDemo,
       lock,
       async wipe() {
+        if (phaseRef.current.kind === 'ready' && phaseRef.current.demo) throw new Error(NOT_IN_SAMPLE());
         let fileLeft = false;
         // Phase 9K: only the workspace this session holds, or the one its lock screen shows; never "whatever is there"
         try {
@@ -299,7 +310,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return !keyGone ? 'key_left' : copiesGone && !fileLeft ? 'deleted' : 'incomplete';
       },
     }),
-    [phase, today, appActive, locking, pendingRecoveryKey, introActive, bio, lock],
+    [phase, today, appActive, locking, pendingRecoveryKey, introActive, bio, lock, exitDemo],
   );
   return (
     <SessionCtx.Provider value={session}>
