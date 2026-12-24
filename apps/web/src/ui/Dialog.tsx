@@ -6,6 +6,7 @@ import { Slide } from '@animate-ui/react/primitives/effects/slide';
 import { exitMs } from '../lib/motion';
 import { NoticeSlot } from './BehindBanner';
 import { usePullDown } from './usePullDown';
+import { useStill } from './useStill';
 
 interface Props {
   title: string;
@@ -55,6 +56,7 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
     setTimeout(() => closeRef.current(), exitMs() && (variant === 'sky' ? 240 : variant === 'page' ? 260 : exitMs()));
   }, [variant]);
   usePullDown(ref, variant === 'page', requestClose);
+  useStill(ref, variant === 'sky');
   useEffect(() => {
     const el = ref.current;
     const prev = opener && opener !== document.body && !el?.contains(opener) ? opener : null;

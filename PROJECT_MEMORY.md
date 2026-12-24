@@ -2363,9 +2363,23 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 48 (2026-12-24): the unlock page, and the sample data from it (website, local)
+## Phase 49 (2026-12-24): nothing moves under the open menu; the menu and the setup pages have a real sun and moon (website)
+- **[Owner]** "I dont like that you can scroll down when on the menu" (☰).
+- **[Rule]** The ☰ menu fits on the screen and does not scroll, upright and on its side, in both languages; the sun gives way first, then the tiles get lower. Only where it cannot fit (large text on a very small screen) can it be scrolled, so that Lock stays reachable.
+- **[Rule]** On touch screens the page behind any open panel or menu stays put: `html:has(.overlay, .skymenu) { overflow: hidden }` for `pointer: coarse` in base.css.
+- **[Implementation]** `ui/useStill.ts` refuses the finger's movement on the menu when nothing in it is longer than its room: Safari ignores `overscroll-behavior` there and pulls the page behind along. `.sm-scroll` is a size container (`menu`).
+- **[Found]** Quick add let the page behind it scroll; on its side the menu was 134 px longer than the screen, and 6 px on an iPhone SE in Spanish.
+- **[Owner]** "This menu page also a vague sun or moon": the menu has the unlock page's sun (rays from `unlock-sun.webp`, a crisp disc in CSS) and moon (`assets/menu-moon.webp`, 21 KB: the same moon, its seas paler and craters flatter where the words are). The sun is golden in every colour, as on the unlock page. "Do the six setup pages too": the same there. `.orb` in entry.css draws both; `ui/Orb` is one disc with the rays behind it.
+- **[Fixed]** On the setup pages in dark, stars lay behind the headings and read as stray full stops; stars are only around the moon now.
+- **[Rule]** Words on the sun and moon keep at least 4.5 to 1 against every point under them (tested).
+- **[Fixed]** In Safari's engine the sun's rays gave the menu something to scroll sideways to; Chrome did not show it. The test now measures sideways too.
+- **[Tests]** Unit 1,638 passed; full browser suite 798 passed, 10 skipped, 1 failed: phase31 "Paid this month … rests unclipped", which also fails now and then on `4523811` (2 of 24).
+- **[Open, older than this phase]** `ui/Unfold.tsx`: about 1 opening in 7 under test keeps `overflow: hidden` for good (Motion's `transitionEnd` is lost). The list is whole; only an outline at its edge could be cut. Not fixed.
+- **[Needs verification]** The drag itself on a real iPhone: Safari's touch behaviour cannot be tried here.
+
+## Phase 48 (2026-12-24): the unlock page, and the sample data from it (website, live since `4523811`)
 - **[Owner decision]** "Yes, build the unlock page with the sample data link". Daybreak's sky; the sun comes up over the horizon in light, a full moon with seas and craters stands among stars in dark. "Explore sample data" is a quiet link under "Forgot your passphrase?".
-- **[Rejected by the owner]** A plain circle for the sun or the moon here ("doesnt look like a moon or sun just circles"). The setup pages and the ☰ menu still have plain circles; redrawing them was offered, not authorized.
+- **[Rejected by the owner]** A plain circle for the sun or the moon here ("doesnt look like a moon or sun just circles"). The setup pages and the ☰ menu followed in Phase 49.
 - **[Superseded]** The unlock page was always dark. It now follows the device on a fresh page, because the appearance chosen in Settings is inside the encrypted data; a tab that was already open keeps the chosen appearance and colour.
 - **[Implementation]** `styles/unlock.css` (`.auth.lk`), `features/Lock.tsx`, `assets/unlock-sun.webp` (71 KB) and `assets/unlock-moon.webp` (17 KB), drawn by code for Clarity, not photos and not copied. `webp` is in the offline list (`vite.config.ts`). The rise is one CSS animation of 900 ms; Reduce Motion shows it in place.
 - **[Kept]** `features/AccountPreview.tsx` still has the old dark `.auth` look and `useForcedDark`.
@@ -2378,7 +2392,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Verified]** Contrast at least 6.6 in all six colours, light and dark. WebKitGTK on Linux: sun, moon, sample data and back, unlock. **[Needs verification]** A real iPhone.
 - **[Limit]** The phone app has its own unlock page, unchanged.
 
-## Phase 47 (2026-12-24): a transaction opens as a page to read first (website, local)
+## Phase 47 (2026-12-24): a transaction opens as a page to read first (website, live since `4523811`)
 - **[Owner decision]** "Yes" to building the approved drawing. A tap on a transaction, anywhere in the website, opens a page to read; Edit, Split, Notes and Delete are on it. Superseded: a tap opened the form at once.
 - **[Rule]** The keyboard (Enter, E) and a double-click in the computer's table still go straight to the form.
 - **[Implementation]** `features/TransactionPage.tsx`, `styles/txpage.css`, `variant="page"` in `ui/Dialog.tsx`, `ui/usePullDown.ts` (native touch listeners; it follows the finger only from the top of the page and downwards). `ui/Liquid.tsx` and `ui/txView.tsx` are shared with Budget and Transactions, so figures, colours and marks cannot differ.

@@ -4,7 +4,7 @@
 .en {
   --ink: light-dark(#101A3D, #FFFFFF); --soft: light-dark(#3A4672, #D9E2FF); --hair: light-dark(#101A3D24, #FFFFFF2B);
   --pane: linear-gradient(155deg, light-dark(#FFFFFFE6, #FFFFFF26), light-dark(#FFFFFFB8, #FFFFFF14)); --pane-line: light-dark(#FFFFFF, #FFFFFF30);
-  --sun: linear-gradient(165deg, #FFE9B8, #FFBE7A 52%, #FF8E6E); --moon: radial-gradient(circle at 36% 26%, #FFFDF6, #F3EBDB 46%, #D5C9B6); --sun-ink: light-dark(#3A1720, #1D2340); --earth: light-dark(#D8E8FF, #10245F);
+  --sun-ink: light-dark(#3A1720, #1D2340); --earth: light-dark(#D8E8FF, #10245F);
   --c-accent: light-dark(#2559DB, #8FB2FF); --c-focus: light-dark(#1D4BC2, #A9C5FF);
   --pad: max(24px, calc(50% - 260px));
   position: relative; box-sizing: border-box; min-height: 100dvh; display: flex; flex-direction: column; color: var(--ink);
@@ -13,11 +13,14 @@
 .en-w { position: relative; z-index: 2; padding-inline: var(--pad); }
 .en :focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 
-/* the sun */
-.orb { position: absolute; left: 50%; translate: -50% 0; width: var(--w); height: var(--w); border-radius: 50%; overflow: hidden; color: var(--sun-ink); background: var(--sun); box-shadow: 0 0 70px light-dark(#FFC98A99, #FFF3D638); }
-/* a gradient is chosen as tokens.css chooses dark: light-dark() is for colours only in the browsers people have */
-:root[data-theme='dark'] .orb { background: var(--moon); } @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .orb { background: var(--moon); } }
-.orb > i { position: absolute; border-radius: 50%; background: light-dark(transparent, #BFB29D3D); } .orb > i:nth-child(1) { width: 17%; height: 17%; left: 14%; top: 15%; } .orb > i:nth-child(2) { width: 8%; height: 8%; left: 76%; top: 20%; } .orb > i:nth-child(3) { width: 12%; height: 12%; left: 74%; top: 72%; } .orb > i:nth-child(4) { width: 6%; height: 6%; left: 20%; top: 76%; }
+/* Phase 49 (owner: "a vague sun or moon"): the unlock page's sun, with its rays, and its moon, drawn paler where the words
+   are. On the setup pages and in the ☰ menu. ::before is the rays (the glow in dark), the <i> is the disc. */
+.orb { position: absolute; left: 50%; translate: -50% 0; width: var(--w); height: var(--w); border-radius: 50%; color: var(--sun-ink); }
+.orb::before { content: ''; position: absolute; inset: -67%; background: url('../assets/unlock-sun.webp') center / 100% no-repeat; pointer-events: none; }
+.orb > i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, transparent 55%, #FFA03A66 100%), radial-gradient(circle, #FFF8DA, #FFEDB4 38%, #FFD676 74%, #FFC25A); }
+/* a picture is chosen as tokens.css chooses dark: light-dark() is for colours only in the browsers people have */
+:root[data-theme='dark'] .orb > i { background: url('../assets/menu-moon.webp') center / 100% no-repeat; } :root[data-theme='dark'] .orb::before { inset: 0; border-radius: 50%; background: none; box-shadow: 0 0 80px #FFF3D645; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .orb > i { background: url('../assets/menu-moon.webp') center / 100% no-repeat; } :root:not([data-theme='light']) .orb::before { inset: 0; border-radius: 50%; background: none; box-shadow: 0 0 80px #FFF3D645; } }
 .orb-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 9%; } .orb-in em { font-style: normal; }
 .orb-k { display: block; margin: 0; font-size: 17px; line-height: 23px; font-weight: 600; } .orb-s { margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; }
 .orb-v { display: block; font: 700 var(--fs)/1.16 var(--font-num); letter-spacing: -0.05em; white-space: nowrap; font-variant-numeric: tabular-nums; --fs: min(var(--big, 62px), calc(var(--room, 330px) / (var(--len, 9) * 0.585))); } .orb-v .money { font: inherit; letter-spacing: inherit; }
@@ -40,8 +43,8 @@
 .en-body .callout, .en-ground .callout, .en-pay .callout { background: var(--pane); color: var(--ink); border: 0; box-shadow: inset 0 0 0 1px var(--pane-line); border-radius: 20px; font-size: 16px; line-height: 23px; }
 
 /* where the sun is, page by page: it is cut off by the ground, never by the words above it */
-.en-sky { position: relative; z-index: 1; flex: 1 0 auto; min-height: var(--h); margin-top: -70px; padding-top: 70px; overflow: hidden; box-sizing: content-box; } .en-sky > .orb { animation: orb-up 700ms var(--ease-out) both; } @keyframes orb-up { from { transform: translateY(60px); opacity: 0; } }
-.en-low { --h: 96px; --w: 300px; } .en-low > .orb { top: auto; bottom: -214px; }
+.en-sky { position: relative; z-index: 1; flex: 1 0 auto; min-height: var(--h); margin-top: -70px; padding-top: 70px; overflow: hidden; overflow: clip; box-sizing: content-box; mask-image: linear-gradient(transparent, #000 70px); /* rays and stars end softly under the words above */ } .en-sky > .orb { animation: orb-up 700ms var(--ease-out) both; } @keyframes orb-up { from { transform: translateY(60px); opacity: 0; } }
+.en-low { --h: 116px; --w: 184px; } .en-low > .orb { top: auto; bottom: -80px; }
 .en-rise { --h: 184px; --w: 300px; } .en-rise > .orb { top: auto; bottom: -250px; animation: none; transform: translateY(calc(var(--lift) * -118px)); transition: transform 700ms var(--ease-out); } .en-rise .orb-in { justify-content: flex-start; padding-top: 58px; } .en-rise em { font-size: 19px; line-height: 25px; font-weight: 600; max-width: 200px; }
 .en-full { --w: min(100vw - 20px, 420px); --h: calc(var(--w) + 44px); --room: calc(var(--w) * 0.8); } .en-full > .orb, .en-date > .orb { top: calc(50% + 35px); translate: -50% -50%; }
 .en-date { --w: 280px; --h: 320px; } .en-date:has(.en-later) { --h: 356px; } .en-date:has(.en-later) > .orb { top: calc(50% + 12px); }
@@ -58,7 +61,7 @@ html body .en .en-amt .amount-wrap .input { width: calc(var(--len) * 1ch + 4px);
 .en-day { display: grid; justify-items: center; gap: 0; } .en-day em { font-size: 17px; line-height: 23px; font-weight: 500; }
 html body .en-day .input { width: auto; min-width: 148px; height: 40px; min-height: 40px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 20px !important; background: light-dark(#FFFFFF8F, #1D234017); box-shadow: none; color: inherit; font-size: 16px; font-weight: 600; text-align: center; color-scheme: light; } .en-day .input::-webkit-date-and-time-value { text-align: center; } html body .en-day .input:focus { outline: 2px solid var(--sun-ink); outline-offset: 2px; }
 .en-day .error-text { margin-top: 6px; }
-.en-later { position: absolute; inset: auto 0 14px; display: flex; justify-content: center; gap: 72px; } .en-later span { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 24px; font-weight: 600; } .en-later i { width: 26px; height: 26px; border-radius: 50%; background: light-dark(#FFB37A, #EFE6D4); box-shadow: 0 0 18px light-dark(#FFB27D90, #FFF3D650); }
+.en-later { position: absolute; inset: auto 0 14px; display: flex; justify-content: center; gap: 72px; } .en-later span { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 24px; font-weight: 600; } .en-later i { width: 26px; height: 26px; border-radius: 50%; background: light-dark(#FFCB66, #EFE6D4); box-shadow: 0 0 18px light-dark(#FFB27D90, #FFF3D650); }
 
 /* rows on a card: the name on the left, what was typed on the right */
 .en-row, .en-f { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; min-height: 56px; padding: 8px 0; margin: 0; box-sizing: border-box; font-size: 17px; line-height: 23px; } .en-row small { display: block; font-size: 14px; line-height: 19px; color: var(--soft); } .en-row b { font-weight: 700; white-space: nowrap; }

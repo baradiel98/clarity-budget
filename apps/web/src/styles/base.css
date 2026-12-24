@@ -2425,3 +2425,5 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .pl-body li:nth-child(2) i { animation-delay: 70ms; } .pl-body li:nth-child(3) i { animation-delay: 140ms; } .pl-body li:nth-child(4) i { animation-delay: 210ms; } .pl-body li:nth-child(5) i { animation-delay: 280ms; }
 @keyframes pl-grow { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .pl-track i, .pl-body .wkb-bars i { animation: none; } .qa-ic, .pl-chev { transition: none; } }
+/* Phase 49 (owner): on a touch screen the page behind an open panel or menu stays where it is. Phones show no scrollbar, so nothing shifts. */
+@media (pointer: coarse) { html:has(:is(.overlay, .skymenu)) { overflow: hidden; } }

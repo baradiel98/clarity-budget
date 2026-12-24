@@ -199,3 +199,33 @@ export async function section(page: Page, name: 'Accounts' | 'Household' | 'Cate
   await link.click();
   await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 }
+
+/** Phase 49: the lowest contrast of the words matching `sel` against every point that lies under them, as drawn. */
+export async function lowestContrast(page: Page, sel: string) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const words = await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].map((e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    const b = (e instanceof HTMLInputElement ? e : r).getBoundingClientRect();
+    // a field has its own ground; at a date's right end is the browser's little calendar
+    return { x: b.x, y: b.y, width: b.width - ((e as HTMLInputElement).type === 'date' ? 44 : 0), height: b.height, ink: getComputedStyle(e).color, text: (e as HTMLInputElement).value ?? e.textContent };
+  }).filter((b) => b.width > 2 && b.height > 2 && b.y >= 0 && b.y + b.height <= innerHeight), sel);
+  await page.evaluate((q) => document.querySelectorAll<HTMLElement>(q).forEach((e) => [e, ...e.querySelectorAll<HTMLElement>('*')].forEach((x) => { x.style.setProperty('color', 'transparent', 'important'); x.style.setProperty('transition', 'none', 'important'); })), sel);
+  await page.waitForTimeout(80);
+  const src = (await page.screenshot({ scale: 'css' })).toString('base64');
+  await page.evaluate((q) => document.querySelectorAll<HTMLElement>(q).forEach((e) => [e, ...e.querySelectorAll<HTMLElement>('*')].forEach((x) => { x.style.removeProperty('color'); x.style.removeProperty('transition'); })), sel);
+  return page.evaluate(async ([png, list]) => {
+    const lum = (r: number, g: number, b: number) => { const f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const i = new Image();
+    i.src = `data:image/png;base64,${png}`;
+    await i.decode();
+    const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d')!;
+    g.drawImage(i, 0, 0);
+    return list.map((w) => {
+      const [r, gr, b] = w.ink.match(/[\d.]+/g)!.map(Number), t = lum(r!, gr!, b!), d = g.getImageData(w.x, w.y, w.width, w.height).data;
+      let low = 99;
+      for (let k = 0; k < d.length; k += 4) { const l = lum(d[k]!, d[k + 1]!, d[k + 2]!); low = Math.min(low, (Math.max(l, t) + 0.05) / (Math.min(l, t) + 0.05)); }
+      return { text: w.text, low: Math.round(low * 100) / 100 };
+    });
+  }, [src, words] as const);
+}
