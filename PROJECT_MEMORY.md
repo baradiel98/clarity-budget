@@ -2363,6 +2363,13 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
+## Phase 50 (2026-12-24): design review skills
+- **[Owner]** "Skills, keep Daybreak": of a pasted design-tooling setup, only the review skills are installed. Its look (true black, one blue accent, solid cards, no glow, no pills) does not replace Daybreak.
+- **[Rule]** What fits Daybreak applies to all UI work: nothing clipped, 44 pt targets, short interruptible motion that respects Reduce Motion, real content only (sample data labelled), no emoji icons. For every screen: say its direction in 2-3 sentences first, look at it at 390 and 440 pt, then report what the reviews flagged and what changed.
+- **[Verified]** `no-slop-ui` is in `.claude/skills` (MIT, pinned in `skills-lock.json`); for dashboards, forms and tables. Where it flags glass, gradients, glow or pills, Daybreak wins and the conflict is reported.
+- **[Open]** `npx impeccable install -y --providers=claude --scope=project --no-hooks` failed: `impeccable.style` is blocked by this environment.
+- **[Rejected]** Tailwind and shadcn (a second styling system beside about 4,600 lines of CSS); Sonner (it injects a `<style>`, which the CSP blocks). **[Owner's do-not-install list]** react-bits, magicui, animate-ui, hallmark, taste-skill, ui-ux-pro-max, any MCP server. `@animate-ui/react` was approved in Phase 16 and is still used by 8 files; removing it was not asked for.
+
 ## Phase 49 (2026-12-24): nothing moves under the open menu; the menu and the setup pages have a real sun and moon (website, live since `47390f9`)
 - **[Owner]** "I dont like that you can scroll down when on the menu" (☰).
 - **[Rule]** The ☰ menu fits on the screen and does not scroll, upright and on its side, in both languages; the sun gives way first, then the tiles get lower. Only where it cannot fit (large text on a very small screen) can it be scrolled, so that Lock stays reachable.
