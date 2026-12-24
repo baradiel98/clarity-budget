@@ -58,6 +58,27 @@ export function BrandTheme({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/**
+ * Phase 45: the six setup pages (the website's `.en`, entry.css): the brand's blue sky, ink words, white panes, and the
+ * main button in ink by day and white at night. Shared parts (keypad, notes, errors) take these colours by themselves.
+ */
+export function EntryTheme({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const value = useMemo<Theme>(() => {
+    const dark = t.scheme === 'dark', ink = dark ? '#FFFFFF' : '#101A3D', soft = t.solid ? ink : dark ? '#D9E2FF' : '#3A4672';
+    const c: ColorScheme = { ...t.c, bg: dark ? '#0D1030' : '#CFE3FF', text: ink, textSecondary: soft, textTertiary: soft, accent: dark ? '#8FB2FF' : '#2559DB', accentText: dark ? '#0D1030' : '#FFFFFF', negative: dark ? '#FFB4AB' : '#A3201B',
+      border: dark ? 'rgba(255, 255, 255, 0.17)' : 'rgba(16, 26, 61, 0.14)', surfacePressed: dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(16, 26, 61, 0.08)' };
+    return { ...t, p: { ...t.p, ...BRAND }, c, cta: dark ? '#FFFFFF' : '#101A3D', ctaText: dark ? '#101A3D' : '#FFFFFF' };
+  }, [t]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+/** On the sun, or on the moon: the words are always dark, whatever the theme. */
+export function SunTheme({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const value = useMemo<Theme>(() => { const ink = t.scheme === 'dark' ? '#1D2340' : '#3A1720'; return { ...t, c: { ...t.c, text: ink, textSecondary: ink, textTertiary: ink, negative: '#8E1A16' } }; }, [t]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 export const useTheme = () => useContext(Ctx);
 
 export const FONT = {

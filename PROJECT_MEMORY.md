@@ -2363,6 +2363,14 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
+## Phase 45 (2026-12-24): the six setup pages on the phone app (phone only, local)
+- **[Owner decision]** "Add the new setup pages to the mobile app too": the six pages of Phase 44 only. The phone's starter page and Restore a backup are unchanged.
+- **[Implementation]** `src/features/EntryStep.tsx` (page, ground, panes, chips, switches), `src/ui/Orb.tsx` (sun / moon), `EntryTheme` and `SunTheme` in `ui/theme.tsx`; pages in `Welcome.tsx` (passphrase) and `Onboarding.tsx`. No new dependency; questions, order, saving, encryption and warnings are the same.
+- **[Different from the website on purpose]** The main button stays at the bottom of the screen; the balance keeps the phone's keypad and its "overdrawn" switch (the keypad has no minus), so there the sun rises from behind the keypad; a day is changed with the phone's own picker (on iPhone the calendar takes the sun's place until Done); twice a month keeps any two days. New on the phone: Back on the paycheck and bill pages, a button that shows the passphrase, and the "amount unknown" notes on the first overview, all as the website has them.
+- **[Owner decision, 2026-12-24]** Setup no longer says "2× month" / "2 al mes": it uses the words the rest of the app has, "Twice a month" / "Dos veces al mes" and "Every 2 weeks". Not "every 15th day", which the owner floated: any two days can be chosen, and they are not always 15 days apart.
+- **[Fixed]** The day chips said "1st, 5th" in Spanish; they are plain numbers now (also in the recurring form).
+- **[Picture of the phone app in a browser]** `expo export --platform web`, then in the exported copy only: stub `validatePath`, and let `withExclusiveTransactionAsync` run the task (expo-sqlite has none on the web). The system date picker does not draw there: check it on a device.
+
 ## Phase 44 (2026-12-23, corrected 2026-12-24): the six setup pages, one sun (web only, live since `4960c65`; the starter restored in the push of 2026-12-24)
 - **[Owner]** "I dont like how it looks design wise" (the paycheck step), "Show me more design options for the starter screen", "And the pages for starter? Like the questions, can you also redesign?", then "Build the sun or moon style" (drawing E).
 - **[Owner]** "Honestly I liked the old one, what I actually meant to change was the six setup pages" (2026-12-24, after seeing it live).

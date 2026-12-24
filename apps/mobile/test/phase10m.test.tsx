@@ -165,7 +165,7 @@ describe('Two paychecks (mobile)', () => {
     await act(async () => { fireEvent.changeText(ui.getByLabelText('Name of paycheck 1'), 'My paycheck'); });
     await act(async () => { fireEvent.changeText(ui.getByLabelText('Name of paycheck 2'), 'Wife’s paycheck'); });
     const second = ui.getByTestId('pay-1');
-    await act(async () => { fireEvent.press(within(second).getByText('2× month')); });
+    await act(async () => { fireEvent.press(within(second).getByText('Twice a month')); });
     await act(async () => { fireEvent.press(within(second).getAllByText('5th')[0]!); });
     await act(async () => { fireEvent.press(within(second).getAllByText('20th')[1]!); });
     expect(ui.getByTestId('pay-preview-1')).toHaveTextContent('Next paydays: Fri, Nov 20 · Sat, Dec 5 · Sun, Dec 20');

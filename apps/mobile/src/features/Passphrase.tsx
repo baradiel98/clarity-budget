@@ -1,13 +1,38 @@
 import { tr } from '@clarity/shared';
-import { View } from 'react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { checkPassphrase } from '@clarity/security';
 import { Field, Input } from '../ui/Field';
 import { useTheme } from '../ui/theme';
+import { PaneInput, Row, Trouble, Words } from './EntryStep';
 
-export function PassphraseFields({ pass, confirm, setPass, setConfirm, showErrors, autoFocus = true }: { pass: string; confirm: string; setPass: (v: string) => void; setConfirm: (v: string) => void; showErrors: boolean; autoFocus?: boolean }) {
+export function PassphraseFields({ pass, confirm, setPass, setConfirm, showErrors, autoFocus = true, entry }: { pass: string; confirm: string; setPass: (v: string) => void; setConfirm: (v: string) => void; showErrors: boolean; autoFocus?: boolean; /** Phase 45: as two rows of the setup page's pane, with a button that shows what was typed; the sun there says how strong it is. */ entry?: boolean }) {
   const { c } = useTheme();
   const check = checkPassphrase(pass);
+  const [shown, setShown] = useState(false);
   const mismatch = (confirm.length > 0 || showErrors) && confirm !== pass;
+  if (entry) {
+    const typed = { secureTextEntry: !shown, autoCapitalize: 'none', autoCorrect: false, textContentType: 'newPassword' } as const;
+    const bad = showErrors && !check.ok, eye = shown ? tr('Hide passphrase', 'Ocultar frase de contraseña') : tr('Show passphrase', 'Mostrar frase de contraseña');
+    return (
+      <>
+        <Row first style={{ paddingVertical: 12 }}>
+          <Words soft>{tr('Passphrase', 'Frase de contraseña')}</Words>
+          <View>
+            <PaneInput {...typed} value={pass} onChangeText={setPass} autoComplete="new-password" invalid={bad} autoFocus={autoFocus} accessibilityLabel={tr('Passphrase', 'Frase de contraseña')} style={{ paddingRight: 48 }} />
+            <Pressable accessibilityRole="button" accessibilityLabel={eye} onPress={() => setShown((v) => !v)} testID="passphrase-eye" style={{ position: 'absolute', right: 0, top: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>{shown ? <EyeOff size={20} color={c.text} /> : <Eye size={20} color={c.text} />}</Pressable>
+          </View>
+          {bad ? <Trouble>{check.message}</Trouble> : !check.ok && <Words soft>{pass ? check.message : tr('At least 10 characters. A few unrelated words work well.', 'Al menos 10 caracteres. Unas cuantas palabras sin relación funcionan bien.')}</Words>}
+        </Row>
+        <Row style={{ paddingVertical: 12 }}>
+          <Words soft>{tr('Confirm passphrase', 'Confirmar frase de contraseña')}</Words>
+          <PaneInput {...typed} value={confirm} onChangeText={setConfirm} invalid={mismatch} accessibilityLabel={tr('Confirm passphrase', 'Confirmar frase de contraseña')} />
+          {mismatch && <Trouble>{tr('Passphrases do not match.', 'Las frases de contraseña no coinciden.')}</Trouble>}
+        </Row>
+      </>
+    );
+  }
   return (
     <View style={{ gap: 16 }}>
       <Field label={tr('Passphrase', 'Frase de contraseña')} hint={pass ? check.message : tr('At least 10 characters. A few unrelated words work well.', 'Al menos 10 caracteres. Unas cuantas palabras sin relación funcionan bien.')} error={showErrors && !check.ok ? check.message : null}>

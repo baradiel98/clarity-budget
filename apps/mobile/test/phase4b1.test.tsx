@@ -30,7 +30,9 @@ it('Onboarding: the first question shows the short line; the full balance explan
   const d = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
   mockData = { ...d, settings: { ...d.settings, onboardingComplete: false } };
   const ui = await render(<Onboarding />);
-  expect(ui.getByText(`${BALANCE_ENTRY_SHORT} Balance by day starts from this amount. You can add savings, cash and cards later.`)).toBeTruthy();
+  // Phase 45: the short line is on the sun, beside the balance it is about; the rest stays under the question
+  expect(ui.getByText('Balance by day starts from this amount. You can add savings, cash and cards later.')).toBeTruthy();
+  expect(within(ui.getByTestId('orb')).getByText(BALANCE_ENTRY_SHORT)).toBeTruthy();
   expect(ui.queryByTestId('balance-more')).toBeNull();
   const toggle = ui.getByTestId('balance-more-toggle');
   expect(toggle.props.accessibilityRole).toBe('button');

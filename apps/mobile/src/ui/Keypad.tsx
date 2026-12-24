@@ -6,7 +6,7 @@ import { T } from './Text';
 import { FONT, fontSize, useTheme } from './theme';
 
 /** One-handed amount entry. Produces a decimal string like "12.5"; parsing stays in parseAmountInput. */
-export function Keypad({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function Keypad({ value, onChange, keyHeight = 56 }: { value: string; onChange: (v: string) => void; keyHeight?: number }) {
   const { c } = useTheme();
   const press = (k: string) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -28,7 +28,7 @@ export function Keypad({ value, onChange }: { value: string; onChange: (v: strin
           accessibilityLabel={k === 'del' ? tr('Delete digit', 'Borrar dígito') : k === '.' ? tr('Decimal point', 'Punto decimal') : k}
           onPress={() => press(k)}
           onLongPress={k === 'del' ? () => onChange('') : undefined}
-          style={({ pressed }) => ({ width: '33.333%', height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}
+          style={({ pressed }) => ({ width: '33.333%', height: keyHeight, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}
         >
           {k === 'del' ? <Delete color={c.text} size={24} strokeWidth={1.8} /> : <T style={{ fontSize: fontSize.xl, lineHeight: 28, fontFamily: FONT.medium }}>{k}</T>}
         </Pressable>

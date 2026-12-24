@@ -1,21 +1,25 @@
 import { LockKeyhole } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Image, Pressable, useWindowDimensions, View } from 'react-native';
+import { Alert, Animated, Image, Pressable, useWindowDimensions, View } from 'react-native';
 import { WorkspaceStore } from '@clarity/data';
+import { checkPassphrase } from '@clarity/security';
 import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
 import { pickTextFile } from '../platform/files';
 import { useSession } from '../state/session';
 import { Button } from '../ui/Button';
 import { Field, Input } from '../ui/Field';
+import { useFollow } from '../ui/motion';
+import { Orb } from '../ui/Orb';
 import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
 import { BrandTheme, useTheme } from '../ui/theme';
 import { FoldArrow, Unfold } from '../ui/Unfold';
+import { Body, EntryPage, Go, Horizon, Pane, Row, SwitchRow, Trouble } from './EntryStep';
 import { Panel } from './Panel';
 import { PassphraseFields, passphraseValid } from './Passphrase';
 import { WelcomePreview } from './WelcomePreview';
 
-/** Phase 29 (as the website): the starter page and its passphrase and restore steps, in the brand's blue. */
+/** Phase 29 (as the website): the starter page and its restore step, in the brand's blue. The passphrase is the first setup page (Phase 45). */
 export function Welcome() {
   return <BrandTheme><Steps /></BrandTheme>;
 }
@@ -48,15 +52,21 @@ function Steps() {
         setBusy(false);
       }
     };
+    // the sun comes up as the passphrase gets stronger, and says so once it is good enough
+    const check = checkPassphrase(pass);
     return (
-      <Panel step={0} footer={<><Button title={busy ? tr('Encrypting…', 'Cifrando…') : tr('Continue', 'Continuar')} busy={busy} onPress={() => void create()} /><Button title={tr('Back', 'Atrás')} kind="ghost" onPress={() => setStep('welcome')} /></>}>
-        <T variant="title1" accessibilityRole="header">{tr('Create your passphrase', 'Crea tu frase de contraseña')}</T>
-        <T color="textSecondary">{tr('It encrypts your data on this phone. We never see it and can\'t reset it.', 'Cifra tus datos en este teléfono. Nunca los vemos y no podemos restablecerla.')}</T>
-        <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={showErrors} />
-        <Check label={tr('Create a recovery key (recommended)', 'Crear una clave de recuperación (recomendado)')} hint={tr('A second key that unlocks your data if you forget the passphrase.', 'Una segunda clave que desbloquea tus datos si olvidas la frase de contraseña.')} value={withRecovery} onChange={setWithRecovery} />
-        {!withRecovery && <Check label={tr('I understand that if I forget my passphrase, my data cannot be recovered by anyone.', 'Entiendo que si olvido mi frase de contraseña, nadie podrá recuperar mis datos.')} value={ack} onChange={setAck} warn />}
-        {error && <T color="negative">{error}</T>}
-      </Panel>
+      <EntryPage step={1} onBack={() => setStep('welcome')} title={tr('Create your passphrase', 'Crea tu frase de contraseña')} sub={tr('It encrypts your data on this phone. We never see it and can\'t reset it.', 'Cifra tus datos en este teléfono. Nunca los vemos y no podemos restablecerla.')}
+        foot={<Go title={busy ? tr('Encrypting…', 'Cifrando…') : tr('Continue', 'Continuar')} busy={busy} onPress={() => void create()} />}>
+        <Body>
+          <Pane>
+            <PassphraseFields entry pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={showErrors} />
+            <SwitchRow label={tr('Create a recovery key (recommended)', 'Crear una clave de recuperación (recomendado)')} hint={tr('A second key that unlocks your data if you forget the passphrase.', 'Una segunda clave que desbloquea tus datos si olvidas la frase de contraseña.')} value={withRecovery} onChange={setWithRecovery} />
+          </Pane>
+          {!withRecovery && <Pane><Row first><Check label={tr('I understand that if I forget my passphrase, my data cannot be recovered by anyone.', 'Entiendo que si olvido mi frase de contraseña, nadie podrá recuperar mis datos.')} value={ack} onChange={setAck} /></Row></Pane>}
+          {error && <Trouble>{error}</Trouble>}
+        </Body>
+        <StrengthSun score={check.ok ? check.score : 0} says={check.ok ? check.message : ''} />
+      </EntryPage>
     );
   }
 
@@ -98,6 +108,18 @@ function Steps() {
         </View>
       </View>
     </Panel>
+  );
+}
+
+/** Under the horizon until the passphrase is good enough; then it rises with every step of strength. */
+function StrengthSun({ score, says }: { score: number; says: string }) {
+  const lift = useFollow(score ? 0.45 + score * 0.14 : 0, { native: true, duration: 700 });
+  return (
+    <Horizon height={184} from="bottom">
+      <Animated.View style={{ marginBottom: -250, transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -118] }) }] }}>
+        <Orb size={300} inside={{ justifyContent: 'flex-start', paddingTop: 58 }}><T maxFontSizeMultiplier={1.1} accessibilityLiveRegion="polite" style={{ maxWidth: 200, minHeight: 25, textAlign: 'center', fontSize: 19, lineHeight: 25, fontFamily: 'Inter_600SemiBold' }}>{says}</T></Orb>
+      </Animated.View>
+    </Horizon>
   );
 }
 

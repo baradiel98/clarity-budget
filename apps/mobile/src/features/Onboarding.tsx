@@ -1,23 +1,21 @@
-import { useMemo, useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Plus, TriangleAlert, X } from 'lucide-react-native';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { countedOutflows, engineInput, onboard, previewScheduleDates, type OnboardingInput } from '@clarity/data';
 import { buildDashboard } from '@clarity/engine';
-import { addDays, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, formatShortDate, formatWeekdayDate, type DayOfMonth, parseBalanceEntry, monthNameLong, parseAmountInput, parseISO, TERMS, type Schedule, tr } from '@clarity/shared';
+import { addDays, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, formatCents, formatShortDate, formatWeekdayDate, getLocale, monthNameLong, parseAmountInput, parseBalanceEntry, parseISO, TERMS, tr, weekdayLong, type CurrencyCode, type DayOfMonth, type ISODate, type Schedule } from '@clarity/shared';
 import { useData, useRun, useSession } from '../state/session';
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
-import { DateField } from '../ui/DateField';
-import { Field, Input } from '../ui/Field';
+import { AmountNote } from '../ui/AmountNote';
+import { DateField, DayPicker } from '../ui/DateField';
+import { DayChips } from '../ui/DayChips';
+import { Input } from '../ui/Field';
 import { Keypad } from '../ui/Keypad';
 import { Money } from '../ui/Money';
-import { Segmented } from '../ui/Segmented';
-import { DayChips } from '../ui/DayChips';
+import { Orb } from '../ui/Orb';
 import { T } from '../ui/Text';
-import { fontSize, space, useTheme } from '../ui/theme';
+import { FONT, useTheme } from '../ui/theme';
 import { Unfold } from '../ui/Unfold';
-import { Panel } from './Panel';
-import { Check } from './Welcome';
-import { AmountNote } from '../ui/AmountNote';
+import { Body, Earth, EntryPage, FieldRow, fitAmount, Go, Horizon, Pane, PaneInput, Row, SunChip, SwitchRow, Trouble, useEntry, useGutter, useShort, Words } from './EntryStep';
 
 type Freq = 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'none';
 
@@ -33,28 +31,71 @@ export function scheduleFor(freq: Exclude<Freq, 'none'>, nextDate: string, d1: s
 type PayDraft = { key: number; name: string; freq: Exclude<Freq, 'none'>; nextPay: string; d1: string; d2: string; amount: string; varies: boolean };
 
 export function RecoveryKeyView({ recoveryKey, onDone }: { recoveryKey: string; onDone: () => void }) {
-  const { c } = useTheme();
-  const [check, setCheck] = useState('');
   const last = recoveryKey.split('-').pop()!;
+  const [check, setCheck] = useState('');
+  const ok = check.trim().toUpperCase() === last;
   return (
-    <Panel step={1} footer={<Button title={tr('I\'ve saved it', 'Ya la guardé')} disabled={check.trim().toUpperCase() !== last} onPress={onDone} />}>
-      <T variant="title1" accessibilityRole="header">{tr('Save your recovery key', 'Guarda tu clave de recuperación')}</T>
-      <T color="textSecondary">{tr('Shown only once. Keep it somewhere safe and separate from this phone, such as a password manager or printed at home.', 'Se muestra solo una vez. Guárdala en un lugar seguro y separado de este teléfono, como un gestor de contraseñas o impresa en casa.')}</T>
-      <View style={{ backgroundColor: c.surfaceMuted, borderRadius: 14, padding: 16 }}>
-        <T selectable style={{ fontFamily: 'Courier', fontSize: fontSize.lg, lineHeight: 26, textAlign: 'center', letterSpacing: 1 }}>{recoveryKey.replace(/-/g, ' - ')}</T>
+    <EntryPage step={2} title={tr('Save your recovery key', 'Guarda tu clave de recuperación')} sub={tr('Shown only once. Keep it somewhere safe and separate from this phone, such as a password manager or printed at home.', 'Se muestra solo una vez. Guárdala en un lugar seguro y separado de este teléfono, como un gestor de contraseñas o impresa en casa.')}
+      foot={<Go title={tr('I\'ve saved it', 'Ya la guardé')} disabled={!ok} onPress={onDone} />}>
+      <Body>
+        <KeyPane recoveryKey={recoveryKey} />
+        <Warn>{tr('If you lose both your passphrase and this recovery key, no one, including us, can recover your data.', 'Si pierdes tu frase de contraseña y esta clave de recuperación, nadie, ni nosotros, puede recuperar tus datos.')}</Warn>
+        <CodeBoxes label={tr(`To confirm, type the last group (${last.length} characters)`, `Para confirmar, escribe el último grupo (${last.length} caracteres)`)} length={last.length} value={check} onChange={setCheck} />
+      </Body>
+      <Horizon height={96} from="bottom"><Orb size={300} style={{ marginBottom: -214 }} /></Horizon>
+    </EntryPage>
+  );
+}
+
+function KeyPane({ recoveryKey }: { recoveryKey: string }) {
+  const e = useEntry(), { width } = useWindowDimensions(), groups = recoveryKey.split('-');
+  const size = Math.max(16, Math.min(21, width * 0.05));
+  return (
+    <Pane style={{ paddingVertical: 18, gap: 16 }}>
+      {/* one text, dashes included, so that it is copied and read whole; the dashes are quiet */}
+      <T selectable testID="recovery-key" maxFontSizeMultiplier={1.15} style={{ textAlign: 'center', fontSize: size, lineHeight: size * 1.8, letterSpacing: 0.6, fontFamily: FONT.bold }}>
+        {groups.map((g, i) => <Fragment key={i}>{g}{i < groups.length - 1 && <T maxFontSizeMultiplier={1.15} style={{ fontSize: size, lineHeight: size * 1.8, opacity: 0.45 }}>{i === 3 ? '-\n' : '-'}</T>}</Fragment>)}
+      </T>
+      <Pressable accessibilityRole="button" onPress={() => void Share.share({ message: tr(`Clarity recovery key: ${recoveryKey}`, `Clave de recuperación de Clarity: ${recoveryKey}`) })}
+        style={({ pressed }) => ({ minHeight: 44, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: e.well, opacity: pressed ? 0.7 : 1 })}>
+        <T style={{ fontSize: 16, lineHeight: 21, textAlign: 'center', fontFamily: FONT.semibold }}>{tr('Save to password manager or notes', 'Guardar en el gestor de contraseñas o en notas')}</T>
+      </Pressable>
+    </Pane>
+  );
+}
+
+function Warn({ children }: { children: string }) {
+  const { scheme } = useTheme();
+  return <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 4 }}><TriangleAlert size={22} color={scheme === 'dark' ? '#FFC98A' : '#A24A00'} style={{ marginTop: 1 }} /><T style={{ flex: 1, fontSize: 16, lineHeight: 23 }}>{children}</T></View>;
+}
+
+/** The last group, a box for each character. One ordinary field lies over them, so pasting, deleting and screen readers work as always. */
+function CodeBoxes({ label, length, value, onChange }: { label: string; length: number; value: string; onChange: (v: string) => void }) {
+  const { c } = useTheme();
+  const e = useEntry();
+  const [on, setOn] = useState(false);
+  const typed = [...value.toUpperCase()], at = Math.min(typed.length, length - 1);
+  return (
+    <View style={{ gap: 6 }}>
+      <T style={{ fontSize: 16, lineHeight: 22, paddingHorizontal: 4 }}>{label}</T>
+      <View>
+        <View style={{ flexDirection: 'row', gap: 10 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {Array.from({ length }, (_, i) => (
+            <View key={i} style={{ flex: 1, height: 56, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: e.pane, borderWidth: on && i === at ? 2 : 1, borderColor: on && i === at ? c.accent : e.paneLine }}>
+              <T maxFontSizeMultiplier={1.2} style={{ fontSize: 24, lineHeight: 30, fontFamily: FONT.bold }}>{typed[i] ?? ''}</T>
+            </View>
+          ))}
+        </View>
+        <Input value={value} onChangeText={(t) => onChange(t.trim().slice(0, length))} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false} accessibilityLabel={label} caretHidden selectionColor="transparent"
+          onFocus={() => setOn(true)} onBlur={() => setOn(false)} style={{ position: 'absolute', inset: 0, minHeight: 56, borderWidth: 0, backgroundColor: 'transparent', color: 'transparent', ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : {}) }} />
       </View>
-      <Button title={tr('Save to password manager or notes', 'Guardar en el gestor de contraseñas o en notas')} kind="secondary" small onPress={() => void Share.share({ message: tr(`Clarity recovery key: ${recoveryKey}`, `Clave de recuperación de Clarity: ${recoveryKey}`) })} />
-      <T color="warning" variant="callout">{tr('If you lose both your passphrase and this recovery key, no one, including us, can recover your data.', 'Si pierdes tu frase de contraseña y esta clave de recuperación, nadie, ni nosotros, puede recuperar tus datos.')}</T>
-      <Field label={tr(`To confirm, type the last group (${last.length} characters)`, `Para confirmar, escribe el último grupo (${last.length} caracteres)`)}>
-        <Input value={check} onChangeText={setCheck} autoCapitalize="characters" autoCorrect={false} />
-      </Field>
-    </Panel>
+    </View>
   );
 }
 
 export function Onboarding() {
-  const { c } = useTheme();
-  const s = useSession();
+  const pad = useGutter(), ink = useTheme().scheme === 'dark' ? '#FFFFFF' : '#101A3D';
+  const s = useSession(), short = useShort();
   const data = useData();
   const run = useRun();
   const cur = data.settings.baseCurrency;
@@ -96,102 +137,243 @@ export function Onboarding() {
     else setStep(3);
   };
 
-  if (step === 3 && dash) {
-    const low = dash.lowestThroughMonthEnd;
-    const counted = countedOutflows(dash);
-    return (
-      <Panel step={4} footer={<Button title={tr('Go to my dashboard', 'Ir a mi panel')} onPress={s.finishIntro} />}>
-        <T variant="overline" color="textSecondary">{tr('Your first overview', 'Tu primer resumen')}</T>
-        <T variant="display" accessibilityRole="header">{tr(`Here's your ${monthNameLong(parseISO(s.today).m)}.`, `Así se ve tu ${monthNameLong(parseISO(s.today).m)}.`)}</T>
-        <Card title={tr('Projected month-end balance', 'Saldo proyectado a fin de mes')}>
-          <Money cents={dash.monthEnd.cents} currency={cur} variant="hero" />
-        </Card>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Card title={TERMS.lowestBalance} style={{ flex: 1 }}><Money cents={low.cents} currency={cur} variant="title2" color={low.cents < 0 ? 'negative' : 'text'} /><T variant="footnote" color="textTertiary">{formatShortDate(low.date)}</T></Card>
-          <Card title={tr('Safe to Spend', 'Disponible para gastar')} style={{ flex: 1 }}><Money cents={dash.safeToSpend.cents} currency={cur} variant="title2" color={dash.safeToSpend.cents < 0 ? 'negative' : 'text'} /></Card>
-        </View>
-        <T color="textSecondary">{low.explanation.summary}</T>
-        {counted.items.length > 0 && (
-          <View testID="overview-counted" style={{ gap: 4 }}>
-            <T variant="footnote" color="textSecondary">{tr(`Counted in Safe to Spend through ${formatShortDate(counted.until)}`, `Se cuenta en Disponible para gastar hasta el ${formatShortDate(counted.until)}`)}</T>
-            {counted.items.map((u) => (
-              <View key={u.id} style={{ flexDirection: 'row', gap: 10 }}>
-                <T variant="footnote" color="textTertiary" style={{ width: 52 }}>{formatShortDate(u.date)}</T>
-                <T variant="callout" style={{ flex: 1 }}>{u.label}</T>
-                <Money cents={u.cents} currency={cur} sign="always" variant="callout" />
-              </View>
-            ))}
-            {counted.more > 0 && <T variant="footnote" color="textTertiary">{tr(`and ${counted.more} more`, `y ${counted.more} más`)}</T>}
-          </View>
-        )}
-      </Panel>
-    );
-  }
+  if (step === 3 && dash) return <Overview dash={dash} currency={cur} today={s.today} onDone={s.finishIntro} />;
 
   if (step === 0) {
+    // on a short phone the question, the sun and the keypad come first, and what the amount is for is under them
+    const later = tr('Balance by day starts from this amount. You can add savings, cash and cards later.', 'El saldo por día parte de este monto. Puedes agregar ahorros, efectivo y tarjetas después.');
     return (
-      <Panel step={1} footer={<Button title={tr('Continue', 'Continuar')} onPress={() => setStep(1)} />}>
-        <T variant="callout" color="textTertiary" testID="onb-today">{tr(`Today, ${formatWeekdayDate(s.today)}`, `Hoy, ${formatWeekdayDate(s.today)}`)}</T>
-        <T variant="title1" accessibilityRole="header">{tr('How much is in your checking account today?', '¿Cuánto hay hoy en tu cuenta de cheques?')}</T>
-        <T color="textSecondary">{tr(`${BALANCE_ENTRY_SHORT} Balance by day starts from this amount. You can add savings, cash and cards later.`, `${BALANCE_ENTRY_SHORT} El saldo por día parte de este monto. Puedes agregar ahorros, efectivo y tarjetas después.`)}</T>
-        {/* Phase 4B.1: the full explanation on request (the text itself is unchanged) */}
-        <Pressable testID="balance-more-toggle" accessibilityRole="button" accessibilityState={{ expanded: balanceMore }} onPress={() => setBalanceMore((v) => !v)} hitSlop={10} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-          <T variant="callout" color="accent" style={{ fontFamily: 'Inter_500Medium' }}>{BALANCE_ENTRY_MORE}</T>
-        </Pressable>
-        <Unfold open={balanceMore} gap={space.lg}><T variant="footnote" color="textSecondary" testID="balance-more">{BALANCE_ENTRY_HINT}</T></Unfold>
-        <Money cents={balanceCents} currency={cur} variant="hero" style={{ textAlign: 'center', marginVertical: 12 }} />
-        <Check label={tr('This account is overdrawn (the balance is negative)', 'Esta cuenta está sobregirada (el saldo es negativo)')} value={overdrawn} onChange={setOverdrawn} />
-        <Keypad value={balance} onChange={setBalance} />
-      </Panel>
+      <EntryPage step={3} long title={tr('How much is in your checking account today?', '¿Cuánto hay hoy en tu cuenta de cheques?')} sub={short ? BALANCE_ENTRY_SHORT : later}
+        grounded foot={<Go title={tr('Continue', 'Continuar')} onPress={() => setStep(1)} />}>
+        <BalanceSun cents={balanceCents} currency={cur} today={s.today} />
+        <Earth gap={2}>
+          <SwitchRow first label={tr('This account is overdrawn (the balance is negative)', 'Esta cuenta está sobregirada (el saldo es negativo)')} value={overdrawn} onChange={setOverdrawn} />
+          <Keypad value={balance} onChange={setBalance} keyHeight={short ? 44 : 46} />
+          {short && <T color="textSecondary" style={{ fontSize: 15, lineHeight: 21 }}>{later}</T>}
+          {/* Phase 4B.1: the full explanation on request (the text itself is unchanged) */}
+          <Pressable testID="balance-more-toggle" accessibilityRole="button" accessibilityState={{ expanded: balanceMore }} onPress={() => setBalanceMore((v) => !v)} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}>
+            <T style={{ fontSize: 16, lineHeight: 22, fontFamily: FONT.semibold }}>{BALANCE_ENTRY_MORE}</T>
+          </Pressable>
+          <Unfold open={balanceMore}><T color="textSecondary" testID="balance-more" style={{ fontSize: 16, lineHeight: 23 }}>{BALANCE_ENTRY_HINT}</T></Unfold>
+        </Earth>
+      </EntryPage>
     );
   }
 
   if (step === 1) {
+    const many = pays.length > 1;
     return (
-      <Panel step={2} footer={<><Button title={tr('Continue', 'Continuar')} onPress={() => { setSkipPay(false); setStep(2); }} /><Button title={tr('Skip', 'Omitir')} kind="ghost" onPress={() => { setSkipPay(true); setStep(2); }} /></>}>
-        <T variant="title1" accessibilityRole="header">{tr('When do you get paid?', '¿Cuándo te pagan?')}</T>
-        <T color="textSecondary">{tr('Add each paycheck that goes into this account. If you share it with a partner, add theirs too.', 'Agrega cada sueldo que entra a esta cuenta. Si la compartes con tu pareja, agrega también el suyo.')}</T>
-        {pays.map((p, i) => (
-          <View key={p.key} testID={`pay-${i}`} style={{ gap: 12, paddingTop: i > 0 ? 14 : 0, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: c.border }}>
-            {pays.length > 1 && (
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-                <View style={{ flex: 1 }}><Field label={tr('Name', 'Nombre')} hint={i > 0 ? tr('For example “Partner’s paycheck” or “Second job”.', 'Por ejemplo “Sueldo de mi pareja” o “Segundo trabajo”.') : undefined}><Input value={p.name} onChangeText={(t) => setPay(p.key, { name: t })} accessibilityLabel={tr(`Name of paycheck ${i + 1}`, `Nombre del sueldo ${i + 1}`)} /></Field></View>
-                <Button small kind="ghost" title={tr('Remove', 'Quitar')} onPress={() => setPays((ps) => ps.filter((x) => x.key !== p.key))} style={{ minHeight: 44 }} />
-              </View>
-            )}
-            <Segmented label={tr('Pay frequency', 'Frecuencia de pago')} value={p.freq} onChange={(f) => setPay(p.key, { freq: f })} options={[{ value: 'weekly', label: tr('Weekly', 'Semanal') }, { value: 'biweekly', label: tr('2 weeks', '2 semanas') }, { value: 'twice', label: tr('2× month', '2 al mes') }, { value: 'monthly', label: tr('Monthly', 'Mensual') }]} />
-            {p.freq === 'twice' ? (
-              <>
-                <Field label={tr('First payday', 'Primer día de pago')}><DayChips value={p.d1} onChange={(d) => setPay(p.key, { d1: d })} label={tr('First payday of the month', 'Primer día de pago del mes')} /></Field>
-                <Field label={tr('Second payday', 'Segundo día de pago')}><DayChips value={p.d2} onChange={(d) => setPay(p.key, { d2: d })} label={tr('Second payday of the month', 'Segundo día de pago del mes')} /></Field>
-              </>
-            ) : (
-              <Field label={tr('Next payday', 'Próximo día de pago')}><DateField label={tr('Next payday', 'Próximo día de pago')} value={p.nextPay} minimum={s.today} onChange={(d) => setPay(p.key, { nextPay: d })} /></Field>
-            )}
-            {!p.varies && (
-              <Field label={tr('Usual paycheck amount (optional)', 'Monto habitual del sueldo (opcional)')} hint={tr('After taxes: what actually arrives in your account.', 'Después de impuestos: lo que de verdad llega a tu cuenta.')}>
-                <Input value={p.amount} onChangeText={(t) => setPay(p.key, { amount: t.replace(/[^\d.,]/g, '') })} keyboardType="decimal-pad" placeholder="0.00" accessibilityLabel={tr(`Amount of paycheck ${i + 1}`, `Monto del sueldo ${i + 1}`)} />
-                <AmountNote text={p.amount} currency={cur} />
-              </Field>
-            )}
-            <Check label={tr('It varies', 'Varía')} hint={tr('It will show as “amount unknown” and won\'t be counted until you add an amount.', 'Se mostrará como “monto desconocido” y no se contará hasta que agregues un monto.')} value={p.varies} onChange={(v) => setPay(p.key, { varies: v })} />
-            <T variant="footnote" color="textTertiary" testID={`pay-preview-${i}`}>{tr(`Next paydays: ${previewScheduleDates(scheduleFor(p.freq, p.nextPay, p.d1, p.d2), 'none', s.today, 3).map((d) => formatWeekdayDate(d)).join(' · ')}`, `Próximos días de pago: ${previewScheduleDates(scheduleFor(p.freq, p.nextPay, p.d1, p.d2), 'none', s.today, 3).map((d) => formatWeekdayDate(d)).join(' · ')}`)}</T>
+      <EntryPage step={4} onBack={() => setStep(0)} onSkip={() => { setSkipPay(true); setStep(2); }} title={tr('When do you get paid?', '¿Cuándo te pagan?')} sub={tr('Add each paycheck that goes into this account. If you share it with a partner, add theirs too.', 'Agrega cada sueldo que entra a esta cuenta. Si la compartes con tu pareja, agrega también el suyo.')}
+        grounded foot={<Go title={tr('Continue', 'Continuar')} onPress={() => { setSkipPay(false); setStep(2); }} />}>
+        {many ? (
+          <View style={{ paddingVertical: 18, paddingHorizontal: pad, gap: 14, flexGrow: 1, zIndex: 2 }}>
+            {pays.map((p, i) => <PayCard key={p.key} p={p} index={i} today={s.today} currency={cur} onChange={(patch) => setPay(p.key, patch)} onRemove={() => setPays((ps) => ps.filter((x) => x.key !== p.key))} />)}
           </View>
-        ))}
-        <Button kind="secondary" title={tr('Add another paycheck', 'Agregar otro sueldo')} testID="add-another-paycheck" onPress={() => setPays((ps) => [...ps, newPay(Math.max(...ps.map((x) => x.key)) + 1)])} style={{ alignSelf: 'flex-start', minHeight: 44 }} />
-      </Panel>
+        ) : <OnePay p={pays[0]!} today={s.today} onChange={(patch) => setPay(pays[0]!.key, patch)} />}
+        <Earth>
+          {!many && <Pane><PayAmount p={pays[0]!} index={0} first currency={cur} onChange={(patch) => setPay(pays[0]!.key, patch)} /></Pane>}
+          <Pressable accessibilityRole="button" testID="add-another-paycheck" onPress={() => setPays((ps) => [...ps, newPay(Math.max(...ps.map((x) => x.key)) + 1)])} style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Plus size={18} color={ink} /><T style={{ fontSize: 16, lineHeight: 22, fontFamily: FONT.semibold }}>{tr('Add another paycheck', 'Agregar otro sueldo')}</T>
+          </Pressable>
+        </Earth>
+      </EntryPage>
     );
   }
 
   return (
-    <Panel step={3} footer={<><Button title={busy ? tr('Saving…', 'Guardando…') : tr('See my overview', 'Ver mi resumen')} busy={busy} onPress={() => void finish(true)} /><Button title={tr('Skip', 'Omitir')} kind="ghost" onPress={() => void finish(false)} /></>}>
-      <T variant="title1" accessibilityRole="header">{tr('Any big bill coming up?', '¿Viene alguna factura grande?')}</T>
-      <T color="textSecondary">{tr('Optional. Rent, a loan or a card payment is a good start.', 'Opcional. La renta, un préstamo o un pago de tarjeta es un buen comienzo.')}</T>
-      <Field label={tr('Name', 'Nombre')}><Input value={billName} onChangeText={setBillName} /></Field>
-      <Field label={tr('Amount', 'Monto')}><Input value={billAmount} onChangeText={(t) => setBillAmount(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" /><AmountNote text={billAmount} currency={cur} /></Field>
-      <Field label={tr('Due date', 'Fecha de vencimiento')}><DateField label={tr('Due date', 'Fecha de vencimiento')} value={billDate} onChange={setBillDate} /></Field>
-      <Check label={tr('Repeats every month', 'Se repite cada mes')} value={billMonthly} onChange={setBillMonthly} />
-      {error && <T color="negative" accessibilityRole="alert">{error}</T>}
-    </Panel>
+    <EntryPage step={5} busy={busy} onBack={() => { setError(null); setStep(1); }} onSkip={() => void finish(false)} title={tr('Any big bill coming up?', '¿Viene alguna factura grande?')} sub={tr('Optional. Rent, a loan or a card payment is a good start.', 'Opcional. La renta, un préstamo o un pago de tarjeta es un buen comienzo.')}
+      grounded foot={<Go title={busy ? tr('Saving…', 'Guardando…') : tr('See my overview', 'Ver mi resumen')} busy={busy} onPress={() => void finish(true)} />}>
+      <DaySun label={tr('Due date', 'Fecha de vencimiento')} value={billDate} onChange={setBillDate} />
+      <Earth>
+        <Pane>
+          <FieldRow first label={tr('Name', 'Nombre')}><PaneInput value={billName} onChangeText={setBillName} accessibilityLabel={tr('Name', 'Nombre')} style={{ textAlign: 'right' }} /></FieldRow>
+          <FieldRow label={tr('Amount', 'Monto')} note={<AmountNote text={billAmount} currency={cur} />}><AmountField value={billAmount} onChange={setBillAmount} label={tr('Amount', 'Monto')} /></FieldRow>
+          <SwitchRow label={tr('Repeats every month', 'Se repite cada mes')} value={billMonthly} onChange={setBillMonthly} />
+        </Pane>
+        {error && <Trouble>{error}</Trouble>}
+      </Earth>
+    </EntryPage>
+  );
+}
+
+const useBigSun = () => { const { width, height } = useWindowDimensions(); return Math.min(width - 20, 420, height * 0.46); };
+const label17 = { fontSize: 17, lineHeight: 23, textAlign: 'center' } as const;
+const amountStyle = (size: number) => ({ fontSize: size, lineHeight: Math.round(size * 1.16), letterSpacing: size * -0.045, fontFamily: FONT.bold, textAlign: 'center' }) as const;
+
+/** The balance on the rising sun; the keypad is on the ground under it. */
+function BalanceSun({ cents, currency, today }: { cents: number; currency: CurrencyCode; today: ISODate }) {
+  // the Spanish label takes two lines
+  const short = useShort(), size = Math.min(useWindowDimensions().width - 20, 420);
+  return (
+    <Horizon height={short ? 136 : getLocale() === 'es' ? 216 : 194} from="top">
+      <Orb size={size} style={{ marginTop: 10, marginBottom: -size }} inside={{ justifyContent: 'flex-start', paddingTop: short ? 26 : 30 }}>
+        <T maxFontSizeMultiplier={1.1} style={{ ...label17, fontFamily: FONT.semibold, maxWidth: size * 0.6 }}>{tr('Current checking balance', 'Saldo actual de la cuenta de cheques')}</T>
+        <Money cents={cents} currency={currency} maxFontSizeMultiplier={1} numberOfLines={1} style={amountStyle(fitAmount(formatCents(cents, currency), size * 0.78, short ? 48 : 56))} />
+        {!short && <T maxFontSizeMultiplier={1.1} style={{ fontSize: 15, lineHeight: 20, textAlign: 'center', maxWidth: 236 }}>{BALANCE_ENTRY_SHORT}</T>}
+        <T testID="onb-today" maxFontSizeMultiplier={1.1} style={{ fontSize: 14, lineHeight: 20, opacity: 0.85 }}>{tr(`Today, ${formatWeekdayDate(today)}`, `Hoy, ${formatWeekdayDate(today)}`)}</T>
+      </Orb>
+    </Horizon>
+  );
+}
+
+const DayWords = ({ label, date }: { label: string; date: ISODate | undefined }) => (
+  <>
+    <T maxFontSizeMultiplier={1.15} style={{ ...label17, fontFamily: FONT.semibold }}>{label}</T>
+    <T maxFontSizeMultiplier={1} style={{ fontSize: 88, lineHeight: 94, letterSpacing: -4.4, fontFamily: FONT.bold }}>{date ? parseISO(date).d : '–'}</T>
+    <T maxFontSizeMultiplier={1.15} style={{ ...label17, fontFamily: FONT.medium }}>{date ? `${weekdayLong(date)}, ${monthNameLong(parseISO(date).m)}` : ''}</T>
+  </>
+);
+
+/** A day as the sun shows it. A tap on it opens the phone's own picker: on iPhone the calendar takes the sun's place until Done. `fixed`: a day that follows from another answer. */
+function DaySun({ label, value, minimum, onChange, fixed, later }: { label: string; value: ISODate | undefined; minimum?: ISODate; onChange?: (d: ISODate) => void; fixed?: boolean; later?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const { scheme } = useTheme(), size = later ? 252 : 280;
+  const calendar = open && Platform.OS === 'ios', picker = open && value && onChange && <DayPicker value={value} onChange={onChange} minimum={minimum} onClose={() => setOpen(false)} />;
+  return (
+    <Horizon height={later ? 324 : 316}>
+      {calendar ? (
+        <View testID="day-calendar" style={{ alignSelf: 'stretch', marginHorizontal: 14, marginVertical: 12, padding: 10, borderRadius: 28, backgroundColor: scheme === 'dark' ? '#16224F' : '#FFFFFF' }}>
+          {picker}
+          <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T style={{ ...label17, fontFamily: FONT.semibold }}>{tr('Done', 'Listo')}</T></Pressable>
+        </View>
+      ) : (
+        <>
+          <Orb size={size} style={later ? { marginBottom: 46 } : {}} inside={{ paddingHorizontal: 0 }}>
+            {fixed || !value ? <DayWords label={label} date={value} /> : (
+              <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatWeekdayDate(value)}`} accessibilityHint={tr('Change date', 'Cambiar fecha')} testID="day-sun" onPress={() => setOpen(true)} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+                <DayWords label={label} date={value} />
+                <Pill>{tr('Change date', 'Cambiar fecha')}</Pill>
+              </Pressable>
+            )}
+          </Orb>
+          {later}
+          {picker}
+        </>
+      )}
+    </Horizon>
+  );
+}
+
+function Pill({ children }: { children: string }) {
+  const { scheme } = useTheme();
+  return <View style={{ marginTop: 10, minHeight: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: scheme === 'dark' ? 'rgba(29, 35, 64, 0.1)' : 'rgba(255, 255, 255, 0.56)' }}><T maxFontSizeMultiplier={1.15} style={{ fontSize: 16, lineHeight: 21, fontFamily: FONT.semibold }}>{children}</T></View>;
+}
+
+const FREQS = (): { value: PayDraft['freq']; label: string }[] => [{ value: 'weekly', label: tr('Weekly', 'Semanal') }, { value: 'biweekly', label: tr('Every 2 weeks', 'Cada 2 semanas') }, { value: 'twice', label: tr('Twice a month', 'Dos veces al mes') }, { value: 'monthly', label: tr('Monthly', 'Mensual') }];
+const upcoming = (p: PayDraft, today: ISODate) => previewScheduleDates(scheduleFor(p.freq, p.nextPay, p.d1, p.d2), 'none', today, 3);
+const upcomingText = (dates: ISODate[]) => { const list = dates.map((d) => formatWeekdayDate(d)).join(' · '); return tr(`Next paydays: ${list}`, `Próximos días de pago: ${list}`); };
+type PayProps = { p: PayDraft; today: ISODate; onChange: (patch: Partial<PayDraft>) => void };
+
+function Often({ p, onChange, onPane }: Omit<PayProps, 'today'> & { onPane: boolean }) {
+  return <View accessibilityRole="radiogroup" accessibilityLabel={tr('Pay frequency', 'Frecuencia de pago')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{FREQS().map((f) => <SunChip key={f.value} radio style={{ flexGrow: 1, flexBasis: '45%', paddingHorizontal: 6 }} onPane={onPane} label={f.label} on={p.freq === f.value} onPress={() => onChange({ freq: f.value })} />)}</View>;
+}
+
+function TwoDays({ p, onChange }: Omit<PayProps, 'today'>) {
+  return (
+    <>
+      <View style={{ gap: 6 }}><Words soft>{tr('First payday', 'Primer día de pago')}</Words><DayChips chip={SunChip} value={p.d1} onChange={(d1) => onChange({ d1 })} label={tr('First payday of the month', 'Primer día de pago del mes')} /></View>
+      <View style={{ gap: 6 }}><Words soft>{tr('Second payday', 'Segundo día de pago')}</Words><DayChips chip={SunChip} value={p.d2} onChange={(d2) => onChange({ d2 })} label={tr('Second payday of the month', 'Segundo día de pago del mes')} /></View>
+    </>
+  );
+}
+
+const AmountField = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <PaneInput value={value} onChangeText={(t) => onChange(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" accessibilityLabel={label} style={{ textAlign: 'right' }} />;
+
+function PayAmount({ p, index, currency, onChange, first }: Omit<PayProps, 'today'> & { index: number; currency: CurrencyCode; first?: boolean }) {
+  return (
+    <>
+      {!p.varies && (
+        <FieldRow first={first} label={tr('Usual paycheck amount (optional)', 'Monto habitual del sueldo (opcional)')} hint={tr('After taxes: what actually arrives in your account.', 'Después de impuestos: lo que de verdad llega a tu cuenta.')} note={<AmountNote text={p.amount} currency={currency} />}>
+          <AmountField value={p.amount} onChange={(amount) => onChange({ amount })} label={tr(`Amount of paycheck ${index + 1}`, `Monto del sueldo ${index + 1}`)} />
+        </FieldRow>
+      )}
+      <SwitchRow first={first && p.varies} label={tr('It varies', 'Varía')} hint={tr('It will show as “amount unknown” and won\'t be counted until you add an amount.', 'Se mostrará como “monto desconocido” y no se contará hasta que agregues un monto.')} value={p.varies} onChange={(varies) => onChange({ varies })} />
+    </>
+  );
+}
+
+/** One paycheck: its next payday is the sun, and the two after it are on their way. */
+function OnePay({ p, today, onChange }: PayProps) {
+  const dates = upcoming(p, today), { scheme } = useTheme(), narrow = useWindowDimensions().width < 360;
+  const nextPay = tr('Next payday', 'Próximo día de pago');
+  return (
+    <View testID="pay-0" style={{ flexGrow: 1 }}>
+      <Body><Often p={p} onChange={onChange} onPane={false} />{p.freq === 'twice' && <Pane style={{ paddingVertical: 14, gap: 12 }}><TwoDays p={p} onChange={onChange} /></Pane>}</Body>
+      <DaySun key={p.freq === 'twice' ? 'fixed' : 'asked'} label={nextPay} minimum={today} fixed={p.freq === 'twice'} value={p.freq === 'twice' ? dates[0] : p.nextPay} onChange={(d) => onChange({ nextPay: d })}
+        later={(
+          <View accessible accessibilityLabel={upcomingText(dates)} testID="pay-preview-0" style={{ position: 'absolute', left: 0, right: 0, bottom: 14, flexDirection: 'row', justifyContent: 'center', gap: narrow ? 40 : 64 }}>
+            {dates.slice(1).map((d) => (
+              <View key={d} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: scheme === 'dark' ? '#EFE6D4' : '#FFB37A', boxShadow: `0px 0px 18px 0px ${scheme === 'dark' ? 'rgba(255, 243, 214, 0.31)' : 'rgba(255, 178, 125, 0.56)'}` }} />
+                <T maxFontSizeMultiplier={1.2} style={{ fontSize: 18, lineHeight: 24, fontFamily: FONT.semibold }}>{formatShortDate(d)}</T>
+              </View>
+            ))}
+          </View>
+        )} />
+    </View>
+  );
+}
+
+/** Several paychecks: a card each. */
+function PayCard({ p, index, today, currency, onChange, onRemove }: PayProps & { index: number; currency: CurrencyCode; onRemove: () => void }) {
+  const { c } = useTheme();
+  const e = useEntry();
+  const nextPay = tr('Next payday', 'Próximo día de pago');
+  return (
+    <Pane testID={`pay-${index}`} style={{ paddingTop: 16, paddingBottom: 6, gap: 12 }}>
+      <View style={{ gap: 6 }}>
+        <Words soft>{tr('Name', 'Nombre')}</Words>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <PaneInput value={p.name} onChangeText={(name) => onChange({ name })} accessibilityLabel={tr(`Name of paycheck ${index + 1}`, `Nombre del sueldo ${index + 1}`)} style={{ flex: 1, minWidth: 0 }} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Remove', 'Quitar')} ${p.name}`} onPress={onRemove} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: e.well }}><X size={18} color={c.text} /></Pressable>
+        </View>
+        {index > 0 && <Words soft>{tr('For example “Partner’s paycheck” or “Second job”.', 'Por ejemplo “Sueldo de mi pareja” o “Segundo trabajo”.')}</Words>}
+      </View>
+      <Often p={p} onChange={onChange} onPane />
+      {p.freq === 'twice' ? <TwoDays p={p} onChange={onChange} /> : <View style={{ gap: 6 }}><Words soft>{nextPay}</Words><DateField label={nextPay} value={p.nextPay} minimum={today} onChange={(d) => onChange({ nextPay: d })} /></View>}
+      <Words soft testID={`pay-preview-${index}`}>{upcomingText(upcoming(p, today))}</Words>
+      <View><PayAmount p={p} index={index} currency={currency} onChange={onChange} /></View>
+    </Pane>
+  );
+}
+
+/** The last page: the month's end is the sun, and the figures it comes from are on the ground. */
+function Overview({ dash, currency, today, onDone }: { dash: ReturnType<typeof buildDashboard>; currency: CurrencyCode; today: ISODate; onDone: () => void }) {
+  const month = monthNameLong(parseISO(today).m), size = useBigSun(), narrow = useWindowDimensions().width < 360;
+  const low = dash.lowestThroughMonthEnd, counted = countedOutflows(dash);
+  const fact = (name: string, value: ReactNode) => <View key={name} style={narrow ? { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 } : { flexShrink: 1, maxWidth: '36%', justifyContent: 'flex-end' }}><Words soft>{name}</Words>{value}</View>;
+  const figure = { fontSize: 20, lineHeight: 28, fontFamily: FONT.bold } as const;
+  return (
+    <EntryPage step={6} title={tr(`Here's your ${month}.`, `Así se ve tu ${month}.`)} grounded foot={<Go title={tr('Go to my dashboard', 'Ir a mi panel')} onPress={onDone} />}>
+      <Horizon height={size + 40}>
+        <Orb size={size}>
+          <T maxFontSizeMultiplier={1.2} style={{ ...label17, fontFamily: FONT.semibold }}>{tr('Projected month-end balance', 'Saldo proyectado a fin de mes')}</T>
+          <Money testID="overview-month-end" cents={dash.monthEnd.cents} currency={currency} maxFontSizeMultiplier={1} numberOfLines={1} style={amountStyle(fitAmount(formatCents(dash.monthEnd.cents, currency), size * 0.8))} />
+        </Orb>
+      </Horizon>
+      <Earth>
+        <View style={narrow ? { gap: 4 } : { flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+          {fact(TERMS.lowestBalance, <Money cents={low.cents} currency={currency} color={low.cents < 0 ? 'negative' : 'text'} style={figure} maxFontSizeMultiplier={1.2} />)}
+          {fact(tr('Lowest point', 'Punto más bajo'), <T style={figure} maxFontSizeMultiplier={1.2}>{formatShortDate(low.date)}</T>)}
+          {fact(tr('Safe to Spend', 'Disponible para gastar'), <Money cents={dash.safeToSpend.cents} currency={currency} color={dash.safeToSpend.cents < 0 ? 'negative' : 'text'} style={figure} maxFontSizeMultiplier={1.2} />)}
+        </View>
+        <T color="textSecondary" style={{ fontSize: 16, lineHeight: 23 }}>{low.explanation.summary}</T>
+        {counted.items.length > 0 && (
+          <Pane testID="overview-counted" style={{ paddingTop: 12 }}>
+            <Words soft>{tr(`Counted in Safe to Spend through ${formatShortDate(counted.until)}`, `Se cuenta en Disponible para gastar hasta el ${formatShortDate(counted.until)}`)}</Words>
+            {counted.items.map((u, i) => (
+              <Row key={u.id} first={i === 0}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                  <View style={{ flex: 1 }}><Words>{u.label}</Words><Words soft>{formatShortDate(u.date)}</Words></View>
+                  <Money cents={u.cents} currency={currency} sign="always" style={{ fontSize: 17, lineHeight: 23, fontFamily: FONT.bold }} />
+                </View>
+              </Row>
+            ))}
+            {counted.more > 0 && <View style={{ paddingBottom: 10 }}><Words soft>{tr(`and ${counted.more} more`, `y ${counted.more} más`)}</Words></View>}
+          </Pane>
+        )}
+        {dash.warnings.filter((w) => w.id.startsWith('unknown:')).map((w) => <Pane key={w.id} style={{ paddingVertical: 12 }}><T style={{ fontSize: 16, lineHeight: 23 }}>{w.title}. {w.detail}</T></Pane>)}
+      </Earth>
+    </EntryPage>
   );
 }
