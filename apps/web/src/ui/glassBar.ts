@@ -5,7 +5,7 @@
  * - At rest: a frosted capsule, the page soft behind it, and a flat tinted pill on the current tab. The frost is the
  *   stylesheet's (`backdrop-filter`), so scrolling costs the bar next to nothing.
  * - A finger on it: the whole bar swells a little and the pill becomes a clear lens, taller than the bar. It enlarges the
- *   icon and name under it, shows them in the look's own accent, and bends everything at its rim, where the names stretch and
+ *   icon and name under it, shows them by day in the look's own accent (by night they stay white: owner), and bends everything at its rim, where the names stretch and
  *   split into colours. On the move it is lower and wider; let go, it sinks back into the pill. A tap shows it too: it is up
  *   until it has arrived (owner, 2026-12-25, after the glass tab bar demo).
  * - What a stylesheet cannot do outside Chromium is drawn on one small WebGL2 canvas under the tabs: the page bent in the bar's
@@ -472,7 +472,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     const over = under ? Math.max(0, Math.min(1, (44 - Math.abs(under.mid - mid)) / 32)) : 0, grow = under ? LEAST + (ZOOM - LEAST) * Math.max(0, Math.min(1, (36 - under.half) / 9)) : 0;
     const least = at ? Math.max(at.w / 2 + 11, 46) : 0, wideHalf = least + Math.max(0, (under?.half ?? 0) * (1 + grow) + CLEAR - least) * over;
     gl.uniform1f(u('uZoom'), grow * over);
-    gl.uniform3fv(u('uAccent'), material.accent); gl.uniform3fv(u('uPlain'), material.plain);
+    gl.uniform3fv(u('uAccent'), tokens.night ? material.plain : material.accent); gl.uniform3fv(u('uPlain'), material.plain);
     gl.uniform4fv(u('uLens'), at && lens ? [mid, bar.clientTop + lens.offsetTop + tall, at.w / 2 + up * (wideHalf - at.w / 2 + 7 * f), tall + up * (box.height * 0.6 - tall - 6 * f)] : [0, 0, 0, 0]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };

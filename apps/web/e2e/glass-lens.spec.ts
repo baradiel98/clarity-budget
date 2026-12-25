@@ -140,20 +140,20 @@ for (const mode of ['light', 'dark', 'oled'] as const) test(`${mode}: the name u
     await page.waitForTimeout(250);
     const bare = (await page.screenshot({ clip: whole })).toString('base64');
     await names(true);
-    const worst = await page.evaluate(async ([a, b, clip]) => {
+    const worst = await page.evaluate(async ([a, b, clip, night]) => {
       const pixels = async (png: string) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))])), c = document.createElement('canvas').getContext('2d')!; c.canvas.width = i.width; c.canvas.height = i.height; c.drawImage(i, 0, 0); return c.getImageData(clip.x, clip.y - 700, clip.width, clip.height).data; };
       const [name, glass] = [await pixels(a), await pixels(b)];
       const lum = (d: Uint8ClampedArray, i: number) => { const f = (n: number) => { const v = n / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(d[i]!) + 0.7152 * f(d[i + 1]!) + 0.0722 * f(d[i + 2]!); };
       let ratio = 99;
       for (let i = 0; i < name.length; i += 4) { const x = lum(name, i), y = lum(glass, i); ratio = Math.min(ratio, (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)); }
-      const probe = document.createElement('i'); probe.style.color = 'var(--c-accent)'; document.body.append(probe); const accent = getComputedStyle(probe).color; probe.remove();
+      const probe = document.createElement('i'); probe.style.color = night ? 'var(--c-text)' : 'var(--c-accent)'; document.body.append(probe); const accent = getComputedStyle(probe).color; probe.remove();
       return { ratio, ink: [name[0]!, name[1]!, name[2]!], glass: [glass[0]!, glass[1]!, glass[2]!], accent };
-    }, [inked, bare, clip] as const);
-    console.log(`lens | ${mode} | ${look} | ${over || 'page'} | ${worst.ratio.toFixed(2)}:1 | ink ${worst.ink.join(',')} on ${worst.glass.join(',')} | accent ${worst.accent}`);
+    }, [inked, bare, clip, mode !== 'light'] as const);
+    console.log(`lens | ${mode} | ${look} | ${over || 'page'} | ${worst.ratio.toFixed(2)}:1 | ink ${worst.ink.join(',')} on ${worst.glass.join(',')} | meant ${worst.accent}`);
     expect(worst.ratio, `${look} over ${over || 'the page'}`).toBeGreaterThanOrEqual(4.5);
     if (!over && worst.ink.some((v, i) => Math.abs(v - Number(worst.accent.match(/\d+/g)![i])) > 6)) plain.push(look);
   }
-  expect(plain).toEqual([]); // over the page the accent is there in full
+  expect(plain).toEqual([]); // over the page: the accent in full by day, white by night (owner, 2026-12-25: "Keep names white")
   await page.mouse.up();
 });
 
