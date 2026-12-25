@@ -20,18 +20,19 @@ export function useSave(): ReturnType<typeof useRun> {
 /**
  * Phase 12B: `const undoLast = useUndo()`, then `run: undoLast()` for the Undo button of the change just saved. The button
  * belongs to that change: it never undoes another one, and it says so when the change can't be undone any more.
+ * Phase 57: what happened comes back as text, for the message whose button it was.
  */
-export function useUndo(): () => () => void {
+export function useUndo(): () => () => Promise<{ message: string; tone?: 'error' }> {
   const { store } = useStore();
-  const toast = useToast();
   return useCallback(() => {
     const entry = store.canUndo;
-    return () => void (async () => {
+    return async () => {
       try {
-        await store.undo(entry);
+        const label = await store.undo(entry);
+        return { message: label ? tr(`Undone: ${label}`, `Deshecho: ${label}`) : tr('Undone', 'Deshecho') };
       } catch (e) {
-        toast({ message: e instanceof Error ? e.message : tr('Something went wrong.', 'Algo salió mal.'), tone: 'error' });
+        return { message: e instanceof Error ? e.message : tr('Something went wrong.', 'Algo salió mal.'), tone: 'error' };
       }
-    })();
-  }, [store, toast]);
+    };
+  }, [store]);
 }

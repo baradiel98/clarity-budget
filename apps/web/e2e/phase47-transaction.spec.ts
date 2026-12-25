@@ -194,8 +194,33 @@ test.describe('pulled down', () => {
     await f.up();
     await scroller.evaluate((el) => { el.scrollTop = 0; });
     await page.waitForTimeout(600);
-    f = await pull(page, 150, 330, 400);
+    // Phase 57 (owner): it rests half-way after a long pull, and goes from there with one more
+    f = await pull(page, 150, 300, 600);
+    await page.waitForTimeout(150);
     await f.up();
+    await expect.poll(async () => Math.abs((await top()) - 640 * 0.45)).toBeLessThanOrEqual(24);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(400);
+    f = await pull(page, 330, 220, 300);
+    await f.up();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+  test('a short, quick flick closes it at once', async ({ page }) => {
+    // on the real clock: with a fixed one nothing is ever fast
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Explore sample data' }).first().click();
+    await expect(page.getByTestId('safe-to-spend')).toBeVisible();
+    await go(page, '/transactions');
+    await page.locator('.tx-main').first().click();
+    await expect(paper(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    // with times of its own: how fast it was is what counts, not how fast this machine sends it
+    const c = await page.context().newCDPSession(page), t0 = Date.now() / 1000;
+    const at = (type: 'touchStart' | 'touchMove' | 'touchEnd', i: number) => c.send('Input.dispatchTouchEvent', { type, timestamp: t0 + i * 0.016, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y: 150 + i * 24 }] });
+    await at('touchStart', 0);
+    for (let i = 1; i <= 5; i++) await at('touchMove', i);
+    await at('touchEnd', 5.2);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
@@ -205,19 +230,19 @@ test('it slides up and goes back down the same way, and can be turned round on t
   // its own clock, not the machine's: caught as it is put on the page
   await page.evaluate(() => {
     new MutationObserver(() => {
-      const el = document.querySelector('.paper') as HTMLElement | null;
-      if (!el || el.dataset.seen) return;
+      const el = document.querySelector('.sheet') as HTMLElement | null;
+      const a = el?.getAnimations().find((x) => (x as CSSTransition).transitionProperty === 'transform');
+      if (!el || !a || el.dataset.seen) return;
       el.dataset.seen = '1';
-      const a = el.getAnimations().find((x) => (x as CSSTransition).transitionProperty === 'translate');
-      if (!a) return;
       a.pause();
-      const y = (t: number) => { a.currentTime = t; return new DOMMatrix(getComputedStyle(el).transform).f + el.getBoundingClientRect().top; };
+      const y = (t: number) => { a.currentTime = t; return el.getBoundingClientRect().top; };
       (window as unknown as { seen: number[] }).seen = [y(0), y(150), Number(a.effect!.getComputedTiming().endTime)];
       a.play();
-    }).observe(document.body, { childList: true, subtree: true });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
   });
   await row(page, 'Whole Foods').click();
   await expect(paper(page)).toBeVisible();
+  await page.waitForFunction(() => !!(window as unknown as { seen?: number[] }).seen);
   const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
   expect(seen[0]).toBeGreaterThanOrEqual(840); // from under the screen
   expect(seen[1]!).toBeLessThan(400);
@@ -226,7 +251,10 @@ test('it slides up and goes back down the same way, and can be turned round on t
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await row(page, 'Whole Foods').click();
-  expect(await paper(page).evaluate((el) => getComputedStyle(el).translate)).toBe('none');
+  await expect(paper(page)).toBeVisible();
+  const still = await page.locator('.sheet').evaluate((el) => ({ at: getComputedStyle(el).transform, moving: el.getAnimations().map((a) => (a as CSSTransition).transitionProperty) }));
+  expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(still.at); // in its place from the first moment
+  expect(still.moving).not.toContain('transform');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

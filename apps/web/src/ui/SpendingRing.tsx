@@ -2,6 +2,7 @@ import { REPORTS_UI, RING_SHOWN, RING_UI, ringColors, ringHit, ringParts, ringPi
 import { formatCents, tr } from '@clarity/shared';
 import { useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { Money } from './Money';
+import { Arc, useLater } from './Sprung';
 
 const R = 80;
 const W = 26;
@@ -27,6 +28,7 @@ export function SpendingRing({ share, base, currency, monthName, centre, pctOf =
   pctOf?: string;
   note?: string;
 }) {
+  const later = useLater();
   const [kept, setKept] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const { parts, rest } = ringParts(share.slices, share.purchasesCents);
@@ -61,7 +63,7 @@ export function SpendingRing({ share, base, currency, monthName, centre, pctOf =
         <svg viewBox="0 0 200 200" aria-hidden>
           {parts.map((s) => {
             const len = (s.cents / share.purchasesCents) * C;
-            const el = <circle key={s.key} className="ring-seg" cx="100" cy="100" r={R} fill="none" stroke={s.rest ? 'var(--ring-rest)' : colors.get(s.id)} strokeWidth={W} strokeDasharray={`${Math.max(0.8, len - gap)} ${C}`} strokeDashoffset={-(offset + gap / 2)} transform="rotate(-90 100 100)" data-dim={(pick !== null && pick.part !== s.key) || undefined} />;
+            const el = <Arc key={s.key} className="ring-seg" cx="100" cy="100" r={R} stroke={s.rest ? 'var(--ring-rest)' : colors.get(s.id)} strokeWidth={W} len={Math.max(0.8, len - gap)} start={offset + gap / 2} round={C} fresh={later} transform="rotate(-90 100 100)" data-dim={(pick !== null && pick.part !== s.key) || undefined} />;
             offset += len;
             return el;
           })}

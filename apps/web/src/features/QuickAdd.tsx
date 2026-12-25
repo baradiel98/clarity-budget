@@ -67,7 +67,7 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
     const r = await run((ctx) => addTransaction(ctx, v.input), { undoLabel: label });
     setBusy(false);
     if (!r.ok) return setError({ field: 'form', text: r.errors.map((e) => e.message).join(' ') });
-    toast({ message: `${tr('Added', 'Se agregó')} ${label}`, action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+    toast({ done: true, message: `${tr('Added', 'Se agregó')} ${label}`, action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     onClose();
   };
   const full = (kind: TxInput['kind']) => onMore(quickToFull(data, v, draft, kind));

@@ -46,7 +46,6 @@ html:root body .bud-rings .tl-bud { display: grid; grid-template-columns: minmax
 .tl-bud.over .bud-arc { stroke: var(--c-negative); }
 html:root body .bud-rings .tl-bud > .n { order: 3; font-size: 13px; line-height: 17px; color: var(--c-text-secondary); }
 html:root body .bud-rings .tl-bud > b { order: 2; min-width: 0; text-align: center; font-size: 15px; line-height: 20px; }
-@media (prefers-reduced-motion: no-preference) { .bud-arc { animation: bud-in 700ms var(--ease-out) both; } @keyframes bud-in { from { stroke-dasharray: 0 200; } } }
 
 @media (max-width: 900px) {
   :root[data-bars='classic']:not(#lg-classic) body .main:has(.home11) .appbar { background: var(--c-hero); }

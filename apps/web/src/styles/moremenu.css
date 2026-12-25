@@ -40,7 +40,7 @@ html:root body .skymenu .dlg-close { position: absolute; z-index: 2; left: calc(
 .sm-tools > :nth-child(2) { --d: 95ms; } .sm-tools > :nth-child(3) { --d: 125ms; } .sm-tools > :nth-child(4) { --d: 150ms; } .sm-foot { --d: 170ms; }
 .sm-ground [aria-current='page'] { box-shadow: inset 0 0 0 2px var(--c-accent); }
 .skymenu :is(a, button):focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
-.skymenu :is(.sm-ground a, .sm-ground button, .sm-orb, .dlg-close):active { scale: 0.97; }
+
 @media (hover: hover) and (pointer: fine) { .sm-foot > :hover { background: var(--sm-pane); } }
 @media (max-width: 359px) { .sm-ground .sm-tools > a { font-size: 16px; padding: 12px 14px 10px; } }
 

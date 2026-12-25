@@ -136,14 +136,18 @@ test('3. reduced motion: a new page appears whole at once, and the sidebar highl
   await start(page);
   await page.evaluate(() => document.fonts.ready);
   // read the moment React puts the new page in, before anything can finish: a 1 ms animation or transition would still show here
-  const seen = await page.evaluate(() => new Promise<{ fades: number; opacity: string; transition: string }>((res) => {
+  const seen = await page.evaluate(() => new Promise<{ fades: number; opacity: string; off: number }>((res) => {
     new MutationObserver((_, o) => {
       const e = document.querySelector('.main-inner')!;
       if (!e.querySelector('h1')?.textContent?.includes('Budget')) return;
       o.disconnect();
-      res({ fades: e.getAnimations().length, opacity: getComputedStyle(e).opacity, transition: getComputedStyle(document.querySelector('.nav-main .nav-thumb')!).transitionProperty });
+      const fades = e.getAnimations().length, opacity = getComputedStyle(e).opacity;
+      requestAnimationFrame(() => { // the first frame: the mark is on the new item already, not on its way (Phase 57)
+        const m = document.querySelector('.nav-main .nav-thumb')!.getBoundingClientRect(), i = document.querySelector('.nav-main .nav-item[aria-current="page"]')!.getBoundingClientRect();
+        res({ fades, opacity, off: Math.round(Math.abs(m.top + m.height / 2 - i.top - i.height / 2)) });
+      });
     }).observe(document.querySelector('.main')!, { childList: true, subtree: true });
     [...document.querySelectorAll<HTMLElement>('.nav-main .nav-item')].find((x) => x.textContent?.includes('Budget'))!.click();
   }));
-  expect(seen).toEqual({ fades: 0, opacity: '1', transition: 'none' });
+  expect(seen).toEqual({ fades: 0, opacity: '1', off: 0 });
 });

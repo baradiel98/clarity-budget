@@ -1,6 +1,5 @@
 import { FlaskConical, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
-import { MovingRow, Unfold } from '../ui/Unfold';
+import { Listed, MovingRow, Unfold } from '../ui/Unfold';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   changedDays, describeEdit, editBadge, engineInput, evaluate, issuesByField, occurrenceChoices, pendingMoneyIn, proposeEdits, realExceptionOf,
@@ -169,12 +168,11 @@ export function WhatIf() {
           {/* Visual V4: adding sits with the changes it adds to */}
           <div className="card-head"><h2 className="card-title" id="h-changes">{tr(`Changes (${edits.length})`, `Cambios (${edits.length})`)}</h2><button className="btn btn-primary btn-sm" onClick={() => setChooser(true)} data-testid="whatif-add"><Plus size={14} /> {WHATIF_ADD}</button></div>
           <Unfold open={edits.length === 0}><p className="t-callout muted" data-testid="whatif-empty" style={{ margin: 0 }}>{WHATIF_EMPTY}</p></Unfold>
-            <ul className="whatif-list">
-              <AnimatePresence initial={false}>{edits.map((e) => {
+            <Listed className="whatif-list">{edits.map((e) => {
                 const d = describeEdit(e, data);
                 const errs = invalid ? Object.values(issuesByField(invalid, e.id)) : [];
                 return (
-                  <MovingRow key={e.id} as="li" gap={8}>
+                  <MovingRow key={e.id} as="li">
                   <div role="group" className={`whatif-card ${errs.length ? 'invalid' : ''}`} id={`whatif-card-${e.id}`} tabIndex={-1} data-testid="whatif-card" aria-label={tr(`${WHATIF_BADGE} change: ${d.title}, ${d.detail}`, `Cambio de ${WHATIF_BADGE}: ${d.title}, ${d.detail}`)}>
                     <div className="whatif-card-main">
                       <span className="badge whatif" data-testid="whatif-badge">{editBadge(e, today)}</span>
@@ -190,8 +188,7 @@ export function WhatIf() {
                   </div>
                   </MovingRow>
                 );
-              })}</AnimatePresence>
-            </ul>
+              })}</Listed>
         </section>
 
         <section className="card" aria-labelledby="h-results" aria-busy={busy} data-testid="whatif-results">

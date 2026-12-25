@@ -1,5 +1,5 @@
 import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { addTransaction, deleteTransaction, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
@@ -8,7 +8,7 @@ import { useFormSync } from '../state/formSync';
 import { useData, useRun, useSession } from '../state/session';
 import type { AddPrefill } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
-import { Dialog } from '../ui/Dialog';
+import { Dialog, Shown } from '../ui/Dialog';
 import { Field } from '../ui/Field';
 import { FormChanges } from '../ui/FormChanges';
 import { Segmented } from '../ui/Segmented';
@@ -112,12 +112,11 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
   const [splits, setSplits] = useState(start === 'split' && !init.splits.length ? [{ categoryId: init.categoryId ?? '', amount: init.amount }, { categoryId: '', amount: '' }] : init.splits);
   const [more, setMore] = useState(init.splits.length > 0 || !!init.notes || init.pending || !!start);
   const moreRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!start) return;
+  const toStart = () => {
     const el = start === 'notes' ? moreRef.current?.querySelector('textarea') : [...(moreRef.current?.querySelectorAll('select') ?? [])].find((x, i, all) => !x.value || i === all.length - 1);
     el?.focus({ preventScroll: true });
     el?.scrollIntoView({ block: 'center' });
-  }, [start]);
+  };
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dupConfirmed, setDupConfirmed] = useState(false);
   // Phase 4A.9: null = not chosen → ticked only for a strong suggestion (evidence beyond amount and date)
@@ -230,7 +229,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
       const r = await run((ctx) => linkTransactionToOccurrence(ctx, linkingTx.id, prefill.occurrenceRef!, { older: showOlder }), { undoLabel: tr(`Linked to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Vinculado a ${prefill.occurrenceName ?? 'el pago programado'}`) });
       setBusy(false);
       if (!r.ok) { setErrors({ paid: r.errors.map((x) => x.message).join(' ') }); return; }
-      toast({ message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+      toast({ done: true, message: tr(`Linked “${linkingTx.merchant || linkingTx.kind}” to ${prefill.occurrenceName ?? 'the scheduled payment'}`, `Se vinculó “${linkingTx.merchant || linkingTx.kind}” a ${prefill.occurrenceName ?? 'el pago programado'}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       onClose();
       return;
     }
@@ -249,7 +248,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
       const r = await sync.save((ctx) => recordPaymentReturn(ctx, { paymentLegId: chosenReturn.txId, accountId, amountCents: cents!, date, status: pending ? 'pending' : 'confirmed', merchant, ...(isEdit ? { replaceTxId: existing![0]!.id } : {}) }), { undoLabel: tr('Recorded returned payment', 'Se registró el pago devuelto') });
       setBusy(false);
       if (!r.ok) { removedHere.current = false; setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message]))); return; }
-      toast({ message: tr(`Recorded a returned card payment of ${formatCents(cents!, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents!, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+      toast({ done: true, message: tr(`Recorded a returned card payment of ${formatCents(cents!, cur)}`, `Se registró un pago de tarjeta devuelto de ${formatCents(cents!, cur)}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
       onClose();
       return;
     }
@@ -283,7 +282,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
       setErrors(Object.fromEntries(r.errors.map((x) => [x.field === 'form' ? 'form' : x.field, x.message])));
       return;
     }
-    toast({ message: isEdit ? tr(`Saved ${label}`, `Se guardó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+    toast({ done: true, message: isEdit ? tr(`Saved ${label}`, `Se guardó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     onClose();
   };
 
@@ -478,7 +477,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
         )}
 
         {kind !== 'transfer' && (
-          <div ref={moreRef}>
+          <div ref={moreRef}>{start && <Shown run={toStart} />}
             {!more && <button type="button" className="btn-link" onClick={() => setMore(true)}>{tr('Notes, split or pending', 'Notas, dividir o pendiente')}</button>}
             <Unfold open={more}>{() => (
               <div className="stack">

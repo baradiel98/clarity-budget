@@ -1975,7 +1975,7 @@ Safe to Spend · Projected month-end balance · Current recorded balance · Avai
   (`TAB_BAR_ROOM` 60 pt); `Screen` provides the context and pings it on scroll and momentum end; `useDrawIn` takes
   `start`. Wired into Gauge, SpendingRing, WeekBars (via `GrowUp start`), Meter, Home `Ring`, Reports month bars.
   `reduceMotion()` now shares one pending question (two charts appearing together asked twice; caught by a test).
-- **[Verified implementation] Web:** `src/ui/reveal.ts` (`installReveal()` in main.tsx): MutationObserver +
+- **[Superseded by Phase 57] Web:** `src/ui/reveal.ts` (`installReveal()` in main.tsx): MutationObserver +
   IntersectionObserver over `.gauges, .ring-wrap, .wk-col, .bars, .h12-ring-pic, .meter, .hero-meter, .hbar`;
   `data-reveal="wait"` → `animation: none !important` (refresh.css, no-preference only).
 - **[Decision, rejected approach] Web pause:** pausing animations until in view was rejected: a paused animation never
@@ -2362,6 +2362,28 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Implementation]** Since Phase 42 it wears Daybreak's own cards and wells (`--glass`, `--glass-well`), not the rejected glass; the six-colour picker and the check boxes are the live ones.
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
+
+## Phase 57 (2026-12-25): the website answers like a phone app (website, local)
+- **[Owner]** "Make this app feel interactive at the level of a polished iOS app": eight interactions, with rules (springs, interruptible, only `transform` and `opacity`, nothing loops, reduced motion becomes short fades). Website only; the phone app would be a step of its own.
+- **[Owner, exception]** "I still want the sky sub rays and water to move": the sky, stars, sun rays and the budget water keep moving. Loading spinners keep turning.
+- **[Owner-approved packages]** `@number-flow/react`, `sonner`, `@base-ui/react`. `motion` was there already. The shadcn drawer command needs Tailwind, so its base, the Base UI Drawer, is used directly. Never vaul.
+- **[Rule]** The CSP stays. `libraryStyles()` in `vite.config.ts` moves the `<style>` that NumberFlow and Sonner would inject into the app's own stylesheet. `AnimatePresence mode="popLayout"` injects one too: not used.
+- **[Values]** `lib/springs.ts`, stiffness/damping: SLIDE 400/30 (marks, bottom bar), SETTLE 420/40 (lists, sheets as `--spring` in CSS), FILL 170/26 (rings, bars), POP 600/22 (icons); numbers 450 ms; what leaves fades in 160 ms.
+- **[Implementation] Numbers:** `ui/Rolling.tsx`, used by `Money` and counts. The exact text stays in the page while it rolls, for its room and for readers.
+- **[Implementation] Marks:** `ui/SlideMark.tsx` (`layoutId`). The bottom bar keeps its own drawing (`ui/glassBar.ts`) with the same spring.
+- **[Implementation] Sheets:** `ui/Sheet.tsx`, up to 560 px wide; `Dialog` chooses. Pages to read rest half-way (`snapPoints` 0.55 and 1) when taller than 72 % of the screen; forms do not, or a flick would not close them. Wider screens and ☰ are as before. `ui/usePullDown.ts` (Phase 47) is gone.
+- **[Implementation] Lists:** `Listed` (a list or table body), `Rows`, `MovingRow`, `Unfold` in `ui/Unfold.tsx`; `lib/moves.ts` finds what is around a change and moves it with Motion's `animateLayout`. Every `<details>` too.
+- **[Rule]** An element drawn by a React `motion.*` has a layout node that knows nothing of the plain cards around or in it: `hold()` replaces that node, or the words are stretched. What leaves is lifted out of the flow inside a parent with `position: relative`.
+- **[Implementation] Messages:** `ui/Toast.tsx` (Sonner). An action that returns a message turns the same toast into it: "Deleted" becomes "Undone: …". There is no "synced" state, because nothing syncs.
+- **[Rule]** One message at a time: a new one takes the old one's place. A pile covered the buttons under it.
+- **[Implementation] Press:** `ui/press.ts`, one listener for everything that can be tapped (`scale` 0.97 on a spring), not `whileTap` on some 300 elements. The bottom bar has its own.
+- **[Rule]** A sheet is drawn outside `.main-inner`. What Back would lose is found through `data-of-page` on it (`lib/unsaved.ts`); without that a half-filled form was closed without asking.
+- **[Rule]** For speed: read all sizes first, then write (`hold()` takes the whole list), only numbers on the screen roll, and no `isolate` on NumberFlow (it measures one number at a time). Saving a bill went from a 167 ms freeze to 83 ms here; it was 33 ms before Phase 57.
+- **[Superseded]** Phase 20b "charts start when scrolled into view" (`ui/reveal.ts` is gone): a chart moves only when its figures change.
+- **[Rule]** Two things must look exactly as before a motion change: compare pictures of the resting pages (it found round checkboxes, a tighter Home figure and squarer bars).
+- **[Lesson]** `useReducedMotion()` keeps the answer it had when the part appeared: ask `prefersReducedMotion()` at the moment of the change.
+- **[Lesson]** Tests: with `setFixedTime` nothing is ever fast, so a flick needs the real clock; to see a list close up where it has no card, follow what lies under it.
+- **[Open]** How it feels, and 60 frames a second, need a real phone.
 
 ## Phase 56 (2026-12-25): a budget PDF beside Planning (website, local)
 - **[Owner]** "What if the budget has all the incomes and I already setup my planning, how will it know or add anything?" The PDF page now has "Compared with Planning": different amount, not in Planning, already in Planning. Nothing in Planning changes unless the person chooses it; all of it is saved with the budgets, with one Undo.

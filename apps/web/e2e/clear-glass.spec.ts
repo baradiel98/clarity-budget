@@ -131,8 +131,8 @@ test('no white outlines, and the bent strips stay thin: the liquid still stands 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   const tiles = await page.locator('.clear-glass .budget-row.ltile').evaluateAll((els) => els.map((el) => {
-    const r = el.getBoundingClientRect(), l = el.querySelector('.liquid')!.getBoundingClientRect(), pct = Number(el.style.getPropertyValue('--f'));
-    return { pct, border: getComputedStyle(el).borderTopWidth, rise: ((r.bottom - l.top) / r.height) * 100, above: parseFloat(getComputedStyle(el, '::before').borderTopWidth), below: r.bottom - l.bottom, shown: getComputedStyle(el, '::before').display !== 'none',
+    const r = el.getBoundingClientRect(), l = el.querySelector('.liquid')!.getBoundingClientRect(), box = el.querySelector('.liquid-box')!.getBoundingClientRect(), pct = Number(el.style.getPropertyValue('--f'));
+    return { pct, border: getComputedStyle(el).borderTopWidth, rise: ((r.bottom - l.top) / r.height) * 100, above: parseFloat(getComputedStyle(el, '::before').borderTopWidth), below: r.bottom - Math.min(l.bottom, box.bottom), shown: getComputedStyle(el, '::before').display !== 'none',
       white: [...getComputedStyle(el, '::after').boxShadow.matchAll(/rgba\(255, 255, 255, ([\d.]+)\)/g)].map((m) => Number(m[1])) };
   }));
   expect(tiles.length).toBeGreaterThan(3);

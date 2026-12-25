@@ -1,4 +1,5 @@
-import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
+import { Fill } from '../ui/Sprung';
+import { Unfold } from '../ui/Unfold';
 import { ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { budgetPace, PACE_UI, paceHeadline, safeToSpendPerDay, weeklySpending, weeklyWords } from '@clarity/data';
@@ -21,22 +22,20 @@ export function PaceLine({ sts }: { sts: Dashboard['safeToSpend'] }) {
   const cash = safeToSpendPerDay(sts, today)?.cents ?? 0;
   const against = weeklyWords(weeks, cur);
   return (
-    <Collapsible.Root open={open} onOpenChange={setOpen} className={`g11 pl ${h.tone}`} data-testid="pace-line">
-      <Collapsible.Trigger asChild>
-        <button type="button" className="pl-head">
+    <div className={`g11 pl ${h.tone}`} data-testid="pace-line">
+        <button type="button" className="pl-head" aria-expanded={open} aria-controls={open ? 'pace-body' : undefined} onClick={() => setOpen((v) => !v)}>
           <span className="pl-text"><b>{h.title}</b> <span className="num">{h.rest}</span></span>
           <ChevronDown size={18} aria-hidden className="pl-chev" />
-          <span className="pl-track" aria-hidden><i style={{ width: `${used * 100}%` }} /><em style={{ left: `${(pace.day / pace.daysInMonth) * 100}%` }} /></span>
+          <span className="pl-track" aria-hidden><Fill share={used} /><em style={{ left: `${(pace.day / pace.daysInMonth) * 100}%` }} /></span>
         </button>
-      </Collapsible.Trigger>
-      <Collapsible.Content>
-        <div className="pl-body">
+      <Unfold open={open}>{() => (
+        <div className="pl-body" id="pace-body">
           {against && <p className="pl-against">{against}</p>}
           <WeeklyBars w={weeks} currency={cur} today={today} detail={(week) => <WeekCard week={week} />} />
           {h.perDayCents !== null && cash < h.perDayCents && <p className="pl-cash">{PACE_UI.cashLess(cash, cur)}</p>}
           <p className="hint" style={{ margin: 0 }}>{PACE_UI.counts}</p>
         </div>
-      </Collapsible.Content>
-    </Collapsible.Root>
+      )}</Unfold>
+    </div>
   );
 }

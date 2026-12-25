@@ -13,6 +13,7 @@ import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { Spinner } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
+import { Listed } from '../ui/Unfold';
 import { BudgetPdfError, readBudgetFile } from './budgetPdfClient';
 import { howOften, EMPTY_CHOICES, PlanningCompare, PlanningPlan, planningChanges, type PlanChoices } from './PdfPlanning';
 
@@ -119,7 +120,7 @@ export function BudgetFromPdf() {
     setBusy(null);
     if (!r.ok) return setError(r.errors.map((e) => e.message).join(' '));
     const n = plan.size;
-    toast({ message: nPlan ? tr('Budgets and Planning saved', 'Presupuestos y Planificación guardados') : tr(`${n} budget${n === 1 ? '' : 's'} saved`, n === 1 ? '1 presupuesto guardado' : `${n} presupuestos guardados`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+    toast({ done: true, message: nPlan ? tr('Budgets and Planning saved', 'Presupuestos y Planificación guardados') : tr(`${n} budget${n === 1 ? '' : 's'} saved`, n === 1 ? '1 presupuesto guardado' : `${n} presupuestos guardados`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     setRead(null); // nothing is unsaved any more, so leaving asks nothing
     requestAnimationFrame(() => navigate(n ? '/budget' : '/planning'));
   };
@@ -219,15 +220,15 @@ export function BudgetFromPdf() {
         {groups.ask.length > 0 && (
           <section className="card" aria-labelledby="pdf-ask"><h2 className="card-title" id="pdf-ask">{tr('Choose a category', 'Elige una categoría')}</h2>
             <p className="t-callout muted">{tr('Clarity isn’t sure where these go. Lines without a category aren’t saved.', 'Clarity no está segura de dónde van. Las líneas sin categoría no se guardan.')}</p>
-            <ul className="pdf-lines">{groups.ask.map((l) => row(l, 'ask'))}</ul></section>
+            <Listed className="pdf-lines">{groups.ask.map((l) => row(l, 'ask'))}</Listed></section>
         )}
         {groups.ready.length > 0 && (
           <section className="card" aria-labelledby="pdf-ready"><h2 className="card-title" id="pdf-ready">{tr('Check these', 'Revisa estas')}</h2>
-            <ul className="pdf-lines">{groups.ready.map((l) => row(l, 'ready'))}</ul></section>
+            <Listed className="pdf-lines">{groups.ready.map((l) => row(l, 'ready'))}</Listed></section>
         )}
         {groups.left.length > 0 && (
           <section className="card" aria-labelledby="pdf-left"><h2 className="card-title" id="pdf-left">{tr('Left out', 'No se incluyen')}</h2>
-            <ul className="pdf-lines">{groups.left.map((l) => row(l, 'left'))}</ul></section>
+            <Listed className="pdf-lines">{groups.left.map((l) => row(l, 'left'))}</Listed></section>
         )}
 
         <PlanningCompare matches={compared} choices={planning} setChoices={setPlanning} currency={cur} />

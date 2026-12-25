@@ -30,6 +30,7 @@ import { PassphraseFields, passphraseValid } from './Passphrase';
 import { RecoveryKeyStep } from './RecoveryKey';
 import { Spinner } from '../ui/Spinner';
 import { OwnerSelect } from '../ui/OwnerSelect';
+import { Listed, MovingRow, Rows } from '../ui/Unfold';
 import { useLanguage } from '../state/language';
 
 type SectionId = (typeof SECTION_IDS)[number];
@@ -179,11 +180,11 @@ export function Settings() {
           {!wide && <button className="btn btn-secondary btn-sm set-back" onClick={() => { if (fromList.current) window.history.back(); else navigate('/settings'); }}><ChevronLeft size={16} aria-hidden /> {TERMS.tabs.settings}</button>}
           <Section id="accounts" shown={shown} action={<button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'account' })}><Plus size={14} /> {tr('Add account', 'Agregar cuenta')}</button>}>
             <div className="card list">
-              {data.accounts.map((a) => {
+              <Rows>{data.accounts.map((a) => {
                 const bal = accountBalance(a, data.transactions, today);
                 const I = ACCOUNT_ICON[a.type];
                 return (
-                  <div key={a.id} className={`kv set-acct ${a.archived ? 'off' : ''}`}>
+                  <MovingRow key={a.id} className={`kv set-acct ${a.archived ? 'off' : ''}`}>
                     <span className="set-bead" aria-hidden><I size={18} strokeWidth={1.9} /></span>
                     <div>
                       <div className="set-title">{a.name} {a.archived && <span className="badge">{tr('Archived', 'Archivada')}</span>} {data.settings.defaultAccountId === a.id && <span className="badge accent">{tr('Default', 'Predeterminada')}</span>}</div>
@@ -201,9 +202,9 @@ export function Settings() {
                         else void saveNow((ctx) => archiveAccount(ctx, a.id));
                       }}>{a.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}</button>
                     </div>
-                  </div>
+                  </MovingRow>
                 );
-              })}
+              })}</Rows>
             </div>
           </Section>
 
@@ -213,16 +214,14 @@ export function Settings() {
             {categoryGroups.map((g) => (
               <div key={g.key} className="card">
                 <h3 className="t-headline">{g.label}</h3>
-                <ul className="set-cats">
-                  {g.list.map((c) => (
-                    <li key={c.id}>
+                <Listed className="set-cats">{g.list.map((c) => (
+                    <MovingRow as="li" key={c.id}>
                       <span className="cat-icon sm cc" style={colors.get(c.id) ? ({ '--cc': colors.get(c.id) } as CSSProperties) : undefined}><CategoryIcon name={c.icon} size={15} /></span>
                       <span className="set-title">{c.name}</span>
                       <button className="icon-btn" aria-label={tr(`Rename ${c.name}`, `Cambiar nombre de ${c.name}`)} onClick={() => setDialog({ kind: 'editCategory', category: c })}><Pencil size={15} /></button>
                       <button className="icon-btn" aria-label={c.archived ? tr(`Restore ${c.name}`, `Restaurar ${c.name}`) : tr(`Archive ${c.name}`, `Archivar ${c.name}`)} onClick={() => void saveNow((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}</button>
-                    </li>
-                  ))}
-                </ul>
+                    </MovingRow>
+                  ))}</Listed>
               </div>
             ))}
             <p className="hint set-foot">{tr('Archived categories stay on past transactions but are hidden when adding new ones.', 'Las categorías archivadas se mantienen en los movimientos anteriores, pero no aparecen al agregar movimientos nuevos.')}</p>
@@ -526,10 +525,10 @@ function HouseholdCard({ shown }: { shown: SectionId | null }) {
       <p className="hint" style={{ marginTop: 0 }}>{HOUSEHOLD_UI.intro}</p>
       <div className="list">
         {people.length === 0 && <div className="hint" data-testid="household-empty">{HOUSEHOLD_UI.empty}</div>}
-        {people.map((p) => {
+        <Rows>{people.map((p) => {
           const n = owns(p.id);
           return (
-            <div key={p.id} className="kv set-person" data-testid="household-person">
+            <MovingRow key={p.id} className="kv set-person" testId="household-person">
               <span className="set-bead initial" aria-hidden>{[...p.name.trim()][0]?.toUpperCase()}</span>
               <div>
                 <div className="set-title">{p.name}</div>
@@ -545,9 +544,9 @@ function HouseholdCard({ shown }: { shown: SectionId | null }) {
                   void saveNow((ctx) => removePerson(ctx, p.id), { undoLabel: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`) }).then((r) => { if (r.ok) toast({ message: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); });
                 }}><Trash2 size={15} /></button>
               </div>
-            </div>
+            </MovingRow>
           );
-        })}
+        })}</Rows>
       </div>
       <form className="row" style={{ gap: 8, marginTop: 12, alignItems: 'flex-start' }} onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <div className="grow">

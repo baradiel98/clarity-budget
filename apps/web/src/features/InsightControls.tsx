@@ -1,10 +1,9 @@
 import { tr } from '@clarity/shared';
-import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import { INSIGHTS_PAGE, INSIGHT_ACKNOWLEDGE, INSIGHT_CHANGED, INSIGHT_DISMISS_NOTE_SAVED, INSIGHT_REVIEWED, INSIGHT_TOAST, INSIGHTS_DISMISS_NOTE, INSIGHTS_SHOW_DISMISSED, type InsightMark } from '@clarity/insights';
 import { useInsightStates } from '../state/insights';
 import { useToast } from '../ui/Toast';
-import { MovingRow } from '../ui/Unfold';
+import { MovingRow, Rows } from '../ui/Unfold';
 
 /**
  * Phase 6F: the same controls on every kind of finding: a Reviewed badge, a note when its evidence changed since the
@@ -53,28 +52,25 @@ export function Finding({ id, testId, className = '', icon, title, badges, line,
   );
 }
 
-/** The space between the parts of an insights card (daybreak.css). */
-const GAP = 10;
-
 /** Phase 55: a list of findings: a dismissed one closes up, one brought back opens in its place, and the list goes with its last one. */
 export function FindingList<C extends { id: string }>({ cards, testId, children }: { cards: readonly C[]; testId?: string; children: (c: C) => ReactNode }) {
   return (
-    <AnimatePresence initial={false}>
+    <Rows>
       {cards.length > 0 && (
-        <MovingRow key="list" className="insight-list" gap={GAP} {...(testId ? { testId } : {})}>
-          <AnimatePresence initial={false}>{cards.map((c) => <MovingRow key={c.id}>{children(c)}</MovingRow>)}</AnimatePresence>
+        <MovingRow key="list" className="insight-list" {...(testId ? { testId } : {})}>
+          <Rows>{cards.map((c) => <MovingRow key={c.id}>{children(c)}</MovingRow>)}</Rows>
         </MovingRow>
       )}
-    </AnimatePresence>
+    </Rows>
   );
 }
 
 /** "Show N dismissed" under a list of findings: opens with the first one dismissed and closes with the last one back. */
 export function Restore({ count, onClick, testId }: { count: number; onClick: () => void; testId: string }) {
   return (
-    <AnimatePresence initial={false}>
-      {count > 0 && <MovingRow key="restore" gap={GAP}><div className="row"><button className="btn btn-ghost btn-sm" onClick={onClick} data-testid={testId}>{INSIGHTS_SHOW_DISMISSED(count)}</button></div></MovingRow>}
-    </AnimatePresence>
+    <Rows>
+      {count > 0 && <MovingRow key="restore"><div className="row"><button className="btn btn-ghost btn-sm" onClick={onClick} data-testid={testId}>{INSIGHTS_SHOW_DISMISSED(count)}</button></div></MovingRow>}
+    </Rows>
   );
 }
 
@@ -84,7 +80,7 @@ export function StateActions({ c, title, label, prefix }: { c: InsightMark; titl
   const toast = useToast();
   const act = async (what: 'dismissed' | 'acknowledged') => {
     const r = await (what === 'dismissed' ? states.dismiss(c) : states.acknowledge(c));
-    if (r.ok) toast({ message: INSIGHT_TOAST(title, what, states.saved), action: { label: tr('Undo', 'Deshacer'), run: r.undo } });
+    if (r.ok) toast({ done: what === 'acknowledged', message: INSIGHT_TOAST(title, what, states.saved), action: { label: tr('Undo', 'Deshacer'), run: r.undo } });
   };
   return (
     <>

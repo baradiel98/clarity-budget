@@ -84,7 +84,7 @@ test('Phase 16c: the phone tab bar is a floating Liquid Glass dock (solid under 
   await page.locator('.appbar').getByRole('button', { name: 'Add Transaction' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add Transaction' });
   await expect(dlg).toBeVisible();
-  const d = await dlg.evaluate((e) => { const c = getComputedStyle(e.closest('.dialog') ?? e); return [c.backdropFilter, c.backgroundColor, c.borderTopLeftRadius]; });
+  const d = await dlg.evaluate((e) => { const c = getComputedStyle(e.querySelector('.dialog')!); return [c.backdropFilter, c.backgroundColor, c.borderTopLeftRadius]; });
   expect(d).toEqual(['none', DAY.light.surface, '16px']);
   await page.keyboard.press('Escape');
   await page.emulateMedia({ contrast: 'more' });

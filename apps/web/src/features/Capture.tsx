@@ -1,7 +1,6 @@
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
 import { DoneTick } from '../ui/DoneTick';
-import { MovingRow } from '../ui/Unfold';
+import { MovingRow, Rows } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { matchOptionView, saveCaptured } from '@clarity/data';
@@ -108,7 +107,7 @@ export function CapturePage() {
       return;
     }
     captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: s.saved + inputs.length }));
-    toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+    toast({ done: true, message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
   };
 
   return (
@@ -163,8 +162,8 @@ export function CapturePage() {
         </div>
       )}
 
-      <AnimatePresence initial={false}>{st.drafts.length > 0 && (
-        <MovingRow key="drafts" className="capture-drafts" gap={16}>
+      <Rows>{st.drafts.length > 0 && (
+        <MovingRow key="drafts" className="capture-drafts">
           <div className="capture-bar" data-testid="capture-summary">
             <div className="capture-totals">
               <strong>{tr(`${st.drafts.length} draft${st.drafts.length === 1 ? '' : 's'}`, `${st.drafts.length} borrador${st.drafts.length === 1 ? '' : 'es'}`)}</strong>
@@ -183,13 +182,13 @@ export function CapturePage() {
           <p className="hint capture-note">{tr('Drafts don’t change your balances, budget or Safe to Spend until you approve them.', 'Los borradores no cambian tus saldos, tu presupuesto ni Disponible para gastar hasta que los apruebes.')}</p>
           {batch.notes.map((n) => <p key={n} className="callout capture-batch-note" data-testid="capture-batch-note"><Info size={14} aria-hidden /> {n}</p>)}
           <div className="capture-list">
-            <AnimatePresence initial={false}>{st.drafts.map((d) => (
-              <MovingRow key={d.id} gap={12}><DraftCard d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} cur={cur} saving={saving || demo}
+            <Rows>{st.drafts.map((d) => (
+              <MovingRow key={d.id}><DraftCard d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} cur={cur} saving={saving || demo}
                 onChange={(p) => update(d.id, p)} onRemove={() => remove(d.id)} onApprove={() => void approve([d.id])} /></MovingRow>
-            ))}</AnimatePresence>
+            ))}</Rows>
           </div>
         </MovingRow>
-      )}</AnimatePresence>
+      )}</Rows>
 
       {st.saved > 0 && st.drafts.length === 0 && (
         <div className="capture-done arrive-in" role="status">

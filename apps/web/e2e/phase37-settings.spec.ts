@@ -110,7 +110,7 @@ test('looking at another section loses nothing: a half-typed name stays, and Bac
   await page.evaluate(() => history.back());
   await expect.poll(() => asked.length).toBe(1);
   await expect(d.getByLabel('Name')).toHaveValue('Holiday fund');
-  await expect(title(page, 'Accounts')).toHaveCount(1);
+  await expect(page.getByRole('heading', { level: 2, name: 'Accounts', exact: true, includeHidden: true })).toHaveCount(1); // still there, behind the sheet
   await expect.poll(() => new URL(page.url()).hash).toBe('#accounts');
   page.once('dialog', (q) => void q.accept());
   await page.evaluate(() => history.back());

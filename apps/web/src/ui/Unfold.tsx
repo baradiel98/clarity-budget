@@ -1,79 +1,65 @@
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { Children, Component, createRef, isValidElement, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { beforeMove } from '../lib/moves';
+import { LEAVE, SETTLE } from '../lib/springs';
 
-const EASE = [0.16, 1, 0.3, 1] as const; // --ease-out
+/** A mark in a part that changes: when `when` changes, what is around it slides to its new place (lib/moves.ts). */
+export class Moves extends Component<{ when: unknown; within?: RefObject<HTMLElement | null> | undefined }> {
+  private mark = createRef<HTMLElement>();
+  /** What leaves is lifted out of the flow and stays where it is in here: a moving card around it would otherwise become its frame half-way. */
+  private box() { return this.props.within?.current ?? this.mark.current?.parentElement ?? null; }
+  override componentDidMount() { const box = this.box(); if (box && getComputedStyle(box).position === 'static') box.style.position = 'relative'; }
+  override getSnapshotBeforeUpdate(prev: { when: unknown }) { return prev.when !== this.props.when ? beforeMove(this.box()) : null; }
+  override componentDidUpdate(_p: unknown, _s: unknown, end: (() => void) | null) { end?.(); }
+  override render() { return this.props.within ? null : <i ref={this.mark} hidden data-mark="" />; }
+}
+
+/** Phase 57: the rows of a list that changes: a new one fades in where it belongs, one that goes fades out, the others slide. */
+export function Rows({ children, within, wait }: { children: ReactNode; /** the list they are in, where a mark of its own would count as a row (Listed) */ within?: RefObject<HTMLElement | null>; /** the new one comes when the old one has gone */ wait?: boolean }) {
+  const keys = Children.toArray(children).map((c) => (isValidElement(c) ? c.key : '')).join('|');
+  return <><AnimatePresence initial={false} mode={wait ? 'wait' : 'sync'}>{children}</AnimatePresence><Moves when={keys} within={within} /></>;
+}
+
+/** A `<ul>`, `<ol>` or `<tbody>` with such rows. A new `anew` (a filter, a search) puts the new rows there at once. */
+export function Listed({ as: Tag = 'ul', anew, children, ...rest }: { as?: 'ul' | 'ol' | 'tbody'; anew?: string; children: ReactNode; className?: string; 'data-testid'?: string; 'aria-label'?: string }) {
+  const box = useRef<HTMLElement>(null);
+  return <Tag ref={box as RefObject<never>} {...rest} style={{ position: 'relative' }}><Rows key={anew} within={box}>{children}</Rows></Tag>;
+}
+
+/** Something that leaves takes no room any more from the first moment, so what is below can close up while it fades. */
+function useGone(present: boolean, stay = false) {
+  const ref = useRef<HTMLElement>(null), at = useRef<CSSProperties | null>(null);
+  const el = ref.current;
+  if (present || stay) at.current = null;
+  else if (!at.current && el) at.current = { position: 'absolute', top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight, margin: 0, boxSizing: 'border-box' };
+  return [ref as RefObject<never>, at.current ?? {}] as const;
+}
+
+const COME = { initial: { opacity: 0, y: -8 }, animate: { opacity: 1, y: 0 }, transition: { ...SETTLE, opacity: { duration: 0.2, delay: 0.06 } } };
+const GO = { exit: { opacity: 0, transition: LEAVE } };
+
 /**
- * Phase 31: the one way a part opened by a button opens and closes (the phone's ui/Unfold.tsx; `<details>` already does the
- * same in base.css). It grows from its top edge to its own height and shrinks back; at rest nothing is clipped, and closed
- * it is not on the page. Its content is complete from the first frame. With reduced motion it opens and closes at once.
+ * Phase 31: the one way a part opened by a button opens and closes. Its content is complete from the first frame and fades in while
+ * what is below makes room; closed, it is not on the page. With reduced motion it only fades.
  */
 export function Unfold({ open, children }: { open: boolean; children: ReactNode | (() => ReactNode) }) {
-  const [openAtStart] = useState(open);
-  return (
-    <AnimatePresence initial={false}>
-      {open && <Unfolding key="in" resting={openAtStart}>{typeof children === 'function' ? children() : children}</Unfolding>}
-    </AnimatePresence>
-  );
+  return <Rows>{open && <Unfolding key="in">{typeof children === 'function' ? children() : children}</Unfolding>}</Rows>;
 }
 
-/** Clipped only while it moves. Motion's own `transitionEnd` was lost about one time in nine, and the part then stayed clipped; its "complete" always comes. */
-function Unfolding({ resting, children }: { resting: boolean; children: ReactNode }) {
-  const still = useReducedMotion();
+function Unfolding({ children }: { children: ReactNode }) {
   const present = useIsPresent();
-  const [rested, setRested] = useState(resting);
-  return (
-    // flow-root: margins inside stay inside at rest as they do while it moves, so the end of the movement is not a small jump
-    <motion.div style={{ display: 'flow-root', overflow: rested && present ? 'visible' : 'hidden' }} onAnimationStart={() => setRested(false)} onAnimationComplete={() => setRested(true)}
-      initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
-      exit={{ height: 0, opacity: 0, transition: { duration: still ? 0 : 0.2, ease: EASE } }} transition={{ duration: still ? 0 : 0.32, ease: EASE }}>
-      {children}
-    </motion.div>
-  );
+  const [ref, gone] = useGone(present);
+  return <motion.div ref={ref} data-moving="" inert={!present} style={{ display: 'flow-root', ...gone }} {...COME} {...GO}>{children}</motion.div>;
 }
 
-/**
- * A group that has nothing left closes up as a whole, with the row that was its last still in it (inside AnimatePresence).
- * Without it the group would go in one frame and what is below would jump.
- */
-export function LeavingPart({ children, ...rest }: { children: ReactNode; className?: string; testId?: string; labelledBy?: string }) {
-  const still = useReducedMotion();
+/** A row of a list that changes (inside Rows). A whole list or group can be one too, so it goes with its last row. */
+export function MovingRow({ children, as = 'div', className, testId, id, labelledBy, stay }: { children: ReactNode; as?: 'div' | 'li'; className?: string; testId?: string; /** of a transaction: what finds its row */ id?: string; labelledBy?: string; /** it keeps its room until it has gone */ stay?: boolean }) {
   const present = useIsPresent();
-  return (
-    <motion.div className={rest.className} data-testid={rest.testId} role={rest.labelledBy ? 'region' : undefined} aria-labelledby={rest.labelledBy} inert={!present} initial={false}
-      style={{ overflow: present ? 'visible' : 'hidden' }} exit={{ height: 0, opacity: 0, marginBottom: 0, transition: { duration: still ? 0 : 0.24, ease: EASE } }}>
-      {children}
-    </motion.div>
-  );
-}
-
-/**
- * Phase 55: a row of a list that changes (inside AnimatePresence): new, it opens to its own height; gone, it closes, and what is
- * below follows instead of jumping. `gap` is the list's own (a flex column; a grid would keep the gap to the end). The row
- * itself brings its padding, so this wrapper can shrink to nothing. A whole list can be one too, so it goes with its last row.
- */
-export function MovingRow({ children, gap = 0, as = 'div', className, testId }: { children: ReactNode; gap?: number; as?: 'div' | 'li'; className?: string; testId?: string }) {
-  const still = useReducedMotion();
-  const present = useIsPresent();
-  const [rested, setRested] = useState(false);
+  const [ref, gone] = useGone(present, stay);
   const Tag = motion[as];
-  const shut = { height: 0, opacity: 0, marginBottom: -gap }, transition = { duration: still ? 0 : 0.26, ease: EASE };
   return (
-    <Tag className={className} data-testid={testId} data-leaving={present ? undefined : ''} inert={!present} style={{ minWidth: 0, flex: 'none', overflow: rested && present ? 'visible' : 'hidden' }}
-      onAnimationStart={() => setRested(false)} onAnimationComplete={() => setRested(true)}
-      initial={shut} animate={{ height: 'auto', opacity: 1, marginBottom: 0 }} exit={{ ...shut, transition }} transition={transition}>
+    <Tag ref={ref} data-moving="" className={className} data-row={id} data-testid={testId} data-leaving={present ? undefined : ''} role={labelledBy ? 'region' : undefined} aria-labelledby={labelledBy} inert={!present} style={{ minWidth: 0, ...gone }} {...COME} {...GO}>
       {children}
     </Tag>
-  );
-}
-
-/** A list you work through (inside AnimatePresence): a row that is dealt with closes up; while it does, nothing in it can be reached. */
-export function LeavingItem({ children, className, testId }: { children: ReactNode; className: string; testId: string }) {
-  const still = useReducedMotion();
-  const present = useIsPresent();
-  return (
-    <motion.li className={className} data-testid={testId} inert={!present} initial={false} style={{ overflow: present ? 'visible' : 'hidden' }}
-      exit={{ height: 0, opacity: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: still ? 0 : 0.24, ease: EASE } }}>
-      {children}
-    </motion.li>
   );
 }

@@ -1,3 +1,4 @@
+import { Pop } from '../ui/Pop';
 import { tr } from '@clarity/shared';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Info } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -123,7 +124,7 @@ export function AccountPreview() {
                       readOnly={busy} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
                       aria-invalid={!!errors.password} aria-describedby={errors.password ? ids.pErr : undefined} />
                     <button type="button" className="auth-eye" onClick={() => setShown((v) => !v)} aria-label={shown ? tr('Hide password', 'Ocultar contraseña') : tr('Show password', 'Mostrar contraseña')} aria-pressed={shown} aria-controls={ids.pass}>
-                      {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+                      <Pop on={String(shown)}>{shown ? <EyeOff size={18} /> : <Eye size={18} />}</Pop>
                     </button>
                   </div>
                   <div className="auth-msgs">

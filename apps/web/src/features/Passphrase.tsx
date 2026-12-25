@@ -1,3 +1,4 @@
+import { Pop } from '../ui/Pop';
 import { tr } from '@clarity/shared';
 import { checkPassphrase } from '@clarity/security';
 import { Eye, EyeOff } from 'lucide-react';
@@ -15,7 +16,7 @@ export function PassphraseFields({ pass, confirm, setPass, setConfirm, showError
         {(id) => (
           <>
             <input id={id} className="input" type={type} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} aria-invalid={showErrors && !check.ok} autoFocus={autoFocus} />
-            {reveal && <button type="button" className="en-eye" onClick={() => setShown((v) => !v)} aria-label={shown ? tr('Hide passphrase', 'Ocultar frase de contraseña') : tr('Show passphrase', 'Mostrar frase de contraseña')} aria-pressed={shown} aria-controls={id}>{shown ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}</button>}
+            {reveal && <button type="button" className="en-eye" onClick={() => setShown((v) => !v)} aria-label={shown ? tr('Hide passphrase', 'Ocultar frase de contraseña') : tr('Show passphrase', 'Mostrar frase de contraseña')} aria-pressed={shown} aria-controls={id}><Pop on={String(shown)}>{shown ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}</Pop></button>}
             <div className={`strength ${check.score < 2 ? 'weak' : ''}`} aria-hidden>
               {[1, 2, 3, 4].map((i) => (
                 <span key={i} className={pass && check.ok && check.score >= i ? 'on' : ''} />

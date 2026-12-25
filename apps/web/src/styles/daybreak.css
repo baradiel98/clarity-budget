@@ -98,12 +98,14 @@ html:root body .ltile .col-left .left-text { display: inline; color: inherit; } 
 html:root body .ltile .tile-of .col-spent { flex: none; width: auto; text-align: left; color: var(--c-text); font-size: 14px; }
 html:root body .ltile .tile-of .input.num { flex: 1 1 60px; min-width: 0; width: 100%; max-width: 104px; height: 40px; padding: 0 6px; text-align: left; font-size: 16px; font-weight: 600; color: var(--c-text); background: transparent !important; border-radius: 10px !important; text-decoration: underline dotted; text-underline-offset: 4px; }
 html:root body .ltile .planned-text { color: var(--c-text); }
-.liquid { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: var(--fill); background: linear-gradient(color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff), var(--lq)); animation: liquid-rise 1.5s calc(var(--k) * 90ms) cubic-bezier(0.2, 0.9, 0.2, 1) both; transition: height 900ms cubic-bezier(0.2, 0.9, 0.2, 1); }
-@keyframes liquid-rise { from { height: 0; } }
+.liquid-box { position: absolute; z-index: -1; inset: 0; }
+/* Phase 57: as high as the tile and pushed down by what is not spent, so only its place changes; its light goes over the part that shows */
+.liquid { position: absolute; left: 0; right: 0; top: 0; height: 100%; transform: translateY(calc(100% - var(--fill))); background: linear-gradient(color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff), var(--lq)) top / 100% var(--fill) no-repeat var(--lq); animation: liquid-rise 1.5s calc(var(--k) * 90ms) cubic-bezier(0.2, 0.9, 0.2, 1) backwards; transition: transform 900ms var(--spring); }
+@keyframes liquid-rise { from { transform: translateY(100%); } }
 .liquid > svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 11px; fill: color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff); animation: liquid-wave 4.5s linear infinite; }
 .liquid > .back { z-index: -1; height: 17px; opacity: 0.45; animation-duration: 7.5s; animation-direction: reverse; }
 @keyframes liquid-wave { to { transform: translateX(-50%); } }
-@media (max-width: 480px) { .liquid-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .liquid-tiles > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 480px) { .liquid-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .liquid-tiles > :first-child:nth-last-child(odd of :where(:not([hidden]))) { grid-column: 1 / -1; }
   html:root body .ltile .tile-of { flex-wrap: wrap; column-gap: 2px; } html:root body .ltile .col-left { font-size: 24px; } }
 /* two tiles on the narrowest phones: whole words and amounts matter more than the icon */
 @media (max-width: 360px) { html:root body .budget-row.ltile { padding-inline: 12px; } html:root body #root .ltile .cat-icon { display: none; } html:root body .ltile .name button { font-size: 14px; }
@@ -115,7 +117,7 @@ html:root body .ltile .planned-text { color: var(--c-text); }
 .looks > button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px 6px 8px; border: 1px solid var(--glass-line); border-radius: 26px; background: var(--glass-well); color: var(--c-text); font: 600 15px/20px var(--font-sans); text-align: left; cursor: pointer; }
 .looks > button[aria-pressed='true'] { border-color: transparent; box-shadow: 0 0 0 2.5px var(--c-accent); }
 .looks > button:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; }
-.looks i { flex: none; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); transition: rotate 500ms cubic-bezier(0.3, 1.6, 0.5, 1); } .looks [aria-pressed='true'] i { rotate: 180deg; }
+.looks i { flex: none; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); transition: rotate 450ms var(--spring); } .looks [aria-pressed='true'] i { rotate: 180deg; }
 
 /* ── Clear's bars: lightly frosted, so the tab names stay readable over a button scrolling under them (the approved
    preview). Phase 11C: names keep 4.5:1 over anything behind them (measured on the screen, phase11c.spec.ts). Light: a
@@ -139,7 +141,7 @@ html:root body .ltile .planned-text { color: var(--c-text); }
 html:root body .main { --c-surface-pressed: color-mix(in srgb, var(--c-text) 14%, transparent); }
 html:root body .main .month-nav .month-pick { border-radius: 14px; }
 html:root body .ltile .col-left .money { font-weight: 700; } html:root body .ltile .tile-of .input.num { padding: 0 4px; }
-@media (max-width: 480px) { html:root body .ltile .tile-of .input.num { margin-left: -4px; } .liquid-tiles > :first-child:nth-last-child(odd) .input.num { margin-left: 0; } }
+@media (max-width: 480px) { html:root body .ltile .tile-of .input.num { margin-left: -4px; } .liquid-tiles > :first-child:nth-last-child(odd of :where(:not([hidden]))) .input.num { margin-left: 0; } }
 html:root body #root .budget-row .bring .cat-icon.cc.cc { border-radius: 50% !important; }
 html:root body .sidebar { border: 1px solid var(--glass-line) !important; border-radius: 26px !important; box-shadow: var(--glass-rim) !important; }
 html:root body .main :is(.capture-input, .keep-card) { background: var(--glass) !important; border-radius: 26px !important; }
@@ -189,7 +191,7 @@ button.wkb-row { min-height: 44px; cursor: pointer; } .wkb-chev { color: var(--c
 @media (prefers-reduced-motion: reduce) { .wkc > *, .wkc-cats > li, .wkb .wkc .wkc-track i { animation: none; } .wkb-chev, .wkb > ul > li::before { transition: none; } }
 .wkb-day { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--c-text); } .wkb-day small { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--c-text-secondary); } .wkb .next .wkb-day { font-weight: 500; color: var(--c-text-secondary); }
 .wkb-bars { display: grid; gap: 5px; } .wkb-now, .wkb-was { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.wkb-bars i { flex: none; width: calc((100% - var(--room)) * var(--w)); height: 16px; border-radius: 3px 6px 6px 3px; background: var(--viz-now); transform-origin: left; transition: width var(--motion-chart) var(--ease-out); animation: grow-x var(--motion-chart) var(--ease-out) both; } .wkb-was i { height: 8px; background: var(--viz-was); }
+.wkb-bars i { flex: none; width: calc((100% - var(--room)) * var(--w)); height: 16px; border-radius: 3px 6px 6px 3px; background: var(--viz-now); } .wkb-was i { height: 8px; background: var(--viz-was); }
 .wkb-now b { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--c-text); } .wkb-was .num { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
 @media (min-width: 900px) { .tile.r12 { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 48px; } .r12 .wkb { grid-column: 2; grid-row: 1 / span 2; max-width: 860px; } .r12-total { flex-direction: column; gap: 2px; } .r12-total b, .r12-total b .money { font-size: 34px !important; line-height: 42px; } }
 
@@ -216,7 +218,7 @@ button.wkb-row { min-height: 44px; cursor: pointer; } .wkb-chev { color: var(--c
 .wl-say { margin-top: auto; padding-top: 14px; text-align: center; }
 .wl h1 { margin: 0; font-size: clamp(31px, 9vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -0.04em; text-wrap: balance; }
 .wl-sub { margin: 10px auto 0; max-width: 34ch; font-size: 17px; line-height: 24px; color: var(--c-text-secondary); text-wrap: balance; } .wl .callout { margin: 14px 0 0; text-align: left; }
-.wl .btn { height: auto; min-height: 52px; padding: 10px 20px; font-size: 17px; line-height: 22px; white-space: normal; font-weight: 600; transition: scale 160ms ease, background 160ms ease; } .wl .btn:active { scale: 0.98; }
+.wl .btn { height: auto; min-height: 52px; padding: 10px 20px; font-size: 17px; line-height: 22px; white-space: normal; font-weight: 600; transition: scale 160ms ease, background 160ms ease; }
 html:root body #root .wl .btn:not(.wl-restore) { border-radius: 26px !important; }
 .wl .wl-restore { min-height: 44px; padding: 4px 0 4px 8px; background: none; border: 0; border-radius: 12px; color: var(--c-text); font-size: 15px; line-height: 19px; text-align: right; text-wrap: balance; } .wl .wl-restore:hover { text-decoration: underline; text-underline-offset: 4px; }
 .wl-pre { min-height: 330px; min-width: 0; margin-top: 16px; }
@@ -250,7 +252,7 @@ html:root body #root .wl .btn:not(.wl-restore) { border-radius: 26px !important;
 .film-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 14px; line-height: 20px; } .film-key span { display: flex; align-items: center; gap: 6px; } .film-key i { width: 10px; height: 10px; border-radius: 4px; }
 .film-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .film-tiles > div { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; min-height: 116px; padding: 12px 14px; box-sizing: border-box; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); font-size: 15px; line-height: 20px; font-weight: 600; } .film-tiles b { font-size: 22px; line-height: 28px; letter-spacing: -0.02em; } .film-tiles small { color: inherit; }
 .film-liquid { position: absolute; z-index: -1; inset: auto 0 0; height: var(--fill); background: color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff); animation: film-rise 900ms var(--at) var(--cut) both; } .film-liquid svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 11px; fill: inherit; fill: color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff); animation: liquid-wave 4.5s linear infinite; } @keyframes film-rise { from { transform: translateY(calc(100% + 12px)); } }
-.film-btn { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 190px; height: 36px; margin: 6px auto 0; padding: 0 16px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass); box-shadow: var(--glass-rim); color: var(--c-accent); font: inherit; font-size: 15px; line-height: 20px; font-weight: 600; cursor: pointer; transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1); } .film-btn::after { content: ''; position: absolute; inset: -5px 0; } .film-btn:active { scale: 0.97; transition-duration: 100ms; } .film-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.film-btn { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 190px; height: 36px; margin: 6px auto 0; padding: 0 16px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass); box-shadow: var(--glass-rim); color: var(--c-accent); font: inherit; font-size: 15px; line-height: 20px; font-weight: 600; cursor: pointer; transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1); } .film-btn::after { content: ''; position: absolute; inset: -5px 0; } .film-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 @media (min-width: 700px) { .film-card { align-items: center; } .film-card > :not(.film-shapes) { width: 100%; max-width: 640px; } .film-round { width: 220px !important; } .film-tiles { max-width: 860px !important; grid-template-columns: repeat(4, 1fr); } .film-tiles > div { min-height: 160px; } .film-h { text-align: center; } }
 @media (max-width: 599px) and (max-height: 720px) { .wl { padding-top: max(6px, env(safe-area-inset-top)); } .wl-say { padding-top: 6px; } .wl h1 { font-size: clamp(28px, 8.2vw, 32px); } .wl-sub { margin-top: 5px; font-size: 16px; line-height: 21px; } .wl-pre { margin-top: 6px; } .wl-end { padding-top: 8px; } .film-btn { margin-top: 4px; } .wl .btn:not(.wl-restore) { min-height: 48px; } }
 @media (min-width: 600px) { .wl { padding: 28px 48px 32px; } .wl-end { padding-top: 26px; } .wl-private { margin-top: 12px; } .wl h1 { font-size: clamp(40px, 5vw, 60px); } .wl-sub { max-width: none; font-size: 20px; line-height: 28px; } .wl-pre { margin-top: 28px; } .wl-pre-amt, .wl-pre-amt .money { font-size: 52px; line-height: 60px; } .wl-pre-top h2 { font-size: 17px; line-height: 24px; } .wl-pre-sub { font-size: 16px; line-height: 22px; }
@@ -258,4 +260,4 @@ html:root body #root .wl .btn:not(.wl-restore) { border-radius: 26px !important;
 .wl, .wl-step { --c-accent: light-dark(#2559DB, #8FB2FF); --c-focus: light-dark(#1D4BC2, #A9C5FF); }
 .center-screen.wl-step { min-height: 100dvh; background: none; } .wl-step .panel { border-radius: 28px; }
 html:root body .wl-step .btn-primary:not(.btn-link) { background: #2559DB !important; color: #fff !important; } html:root body .wl-step .btn-primary:disabled { background: var(--c-surface-muted) !important; color: var(--c-text-secondary) !important; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .wl-pre-in, .wkb-bars i { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .wl-pre-in { animation: none; } }

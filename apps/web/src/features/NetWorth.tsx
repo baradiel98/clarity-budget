@@ -19,6 +19,7 @@ import { PageHero } from '../ui/PageHero';
 import { OwnerSelect } from '../ui/OwnerSelect';
 import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
+import { MovingRow, Rows } from '../ui/Unfold';
 
 /**
  * Phase 19a (owner: "Start with net worth"): everything you own minus everything you owe. Bank accounts and cards
@@ -116,15 +117,15 @@ export function NetWorth() {
           <details className="card nw-closed" data-testid="nw-closed">
             <summary>{UI.closedTitle(v.closed.length)}</summary>
             <div className="list">
-              {v.closed.map((h) => (
-                <div key={h.id} className="kv nw-item">
+              <Rows>{v.closed.map((h) => (
+                <MovingRow key={h.id} className="kv nw-item">
                   <div><div style={{ fontWeight: 500 }}>{h.name}</div><div className="hint">{HOLDING_KIND_LABEL[h.kind]}</div></div>
                   <div className="row">
                     <button className="icon-btn" aria-label={tr(`Restore ${h.name}`, `Restaurar ${h.name}`)} title={tr('Restore', 'Restaurar')} onClick={() => void saveNow((ctx) => restoreHolding(ctx, h.id), { undoLabel: tr('Restore', 'Restaurar') })}><ArchiveRestore size={15} /></button>
                     <button className="icon-btn" aria-label={tr(`Remove ${h.name}`, `Quitar ${h.name}`)} title={tr('Remove', 'Quitar')} onClick={() => remove(h)}><Trash2 size={15} /></button>
                   </div>
-                </div>
-              ))}
+                </MovingRow>
+              ))}</Rows>
             </div>
           </details>
         )}
@@ -146,12 +147,12 @@ function Side({ title, id, total, groups, currency, today, actions, showOwner }:
     <section className="card nw-side" aria-labelledby={id} data-testid={id}>
       <div className="card-head"><h2 className="card-title" id={id}>{title}</h2><b className="num"><Money cents={total} currency={currency} tone="none" /></b></div>
       {groups.length === 0 && <p className="hint">{tr('Nothing yet.', 'Aún no hay nada.')}</p>}
-      {groups.map((g) => (
-        <div key={g.key} className="nw-group" data-testid={`nw-group-${g.key}`}>
+      <Rows>{groups.map((g) => (
+        <MovingRow key={g.key} className="nw-group" testId={`nw-group-${g.key}`}>
           <div className="nw-group-head"><span>{g.label}</span><span className="num"><Money cents={g.cents} currency={currency} tone="none" /></span></div>
           <div className="list">
-            {g.items.map((it) => (
-              <div key={it.id} className="kv nw-item">
+            <Rows>{g.items.map((it) => (
+              <MovingRow key={it.id} className="kv nw-item">
                 <div>
                   <div style={{ fontWeight: 500 }}>{it.name} {it.archived && <span className="badge">{tr('Archived', 'Archivado')}</span>}</div>
                   {it.source === 'account' ? (
@@ -164,11 +165,11 @@ function Side({ title, id, total, groups, currency, today, actions, showOwner }:
                   <span className="num" style={{ fontWeight: 600 }}><Money cents={it.cents} currency={currency} tone="none" /></span>
                   {it.source === 'holding' && <button className="btn btn-secondary btn-sm" onClick={() => actions.update(it.id)} aria-label={tr(`Update ${it.name}`, `Actualizar ${it.name}`)}>{tr('Update', 'Actualizar')}</button>}
                 </div>
-              </div>
-            ))}
+              </MovingRow>
+            ))}</Rows>
           </div>
-        </div>
-      ))}
+        </MovingRow>
+      ))}</Rows>
     </section>
   );
 }

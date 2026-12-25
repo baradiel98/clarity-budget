@@ -149,7 +149,6 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
       0 2px 4px rgb(0 0 0 / 0.12), 0 12px 24px -8px color-mix(in srgb, var(--c-accent) 55%, transparent) !important;
     transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), scale 160ms ease; }
   html body .tabnav.tabs-hidden .fab.tab-add { transform: translateY(80px); } /* drops toward the bottom; never hides */
-  html body .tabnav .fab.tab-add:active { scale: 0.95; }
   html body .main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
   html body .toast-host { bottom: calc(160px + env(safe-area-inset-bottom)) !important; }
   html body .icon-btn { background: var(--c-surface) !important; border: 1px solid var(--c-border) !important; border-radius: 10px !important; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06) !important; }
@@ -224,7 +223,7 @@ html body .statement .hero-figure .v, html body .statement .hero-figures .v.lead
 /* Type: tighter, larger titles; section titles 15/600 in sentence case */
 html body .page-head h1 { font-size: 28px !important; line-height: 34px !important; font-weight: 700 !important; letter-spacing: -0.02em !important; }
 html body .g11-title h2, html body .card-title, html body .group-title { font-size: 15px !important; line-height: 20px !important; font-weight: 600 !important; color: var(--c-text) !important; }
-html body .h11-hero, html body .h11-hero .money { letter-spacing: -0.03em !important; }
+html body .h11-hero { letter-spacing: -0.03em !important; } html body .h11-hero .money { letter-spacing: 0 !important; } /* Phase 57: the figure as it always looked: a span the old roll needed had set it to 0 */
 /* a subtitle sits under its title (it was an eyebrow above it); Home keeps the date as an eyebrow */
 html body .page-head > div:first-child:has(> h1 + .sub) { flex-direction: column !important; }
 html body .page-head .sub { margin: 4px 0 0 !important; color: var(--c-text-secondary) !important; }
@@ -255,7 +254,6 @@ html body .nav-item[aria-current='page'] { font-weight: 600 !important; }
 
 /* Buttons: pressed feedback everywhere (never delays the action) */
 html body .btn { transition: transform 120ms ease, background-color 150ms ease, box-shadow 150ms ease; }
-html body .btn:active:not(:disabled) { transform: scale(0.98); }
 html body .btn-primary { box-shadow: 0 1px 2px rgb(16 24 40 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.14) !important; }
 
 /* Phone top bar: Ask, Capture and More are small round liquid-glass controls (the plugin's rim; refraction attached in

@@ -158,8 +158,15 @@ test.describe('Phase 10A motion rules', () => {
     const details = page.locator('details.insight-why').first();
     const summary = details.locator('summary');
     const t = await details.evaluate((d) => getComputedStyle(d, '::details-content').transitionProperty);
-    expect(t).toContain('block-size');
-    await summary.click();
+    expect(t).not.toContain('block-size'); // Phase 57 (owner): heights are not animated; what is below slides instead
+    const seen = await details.evaluate(async (d) => {
+      const card = d.closest<HTMLElement>('.card')!, h = [card.getBoundingClientRect().height];
+      d.querySelector('summary')!.click();
+      for (const t0 = performance.now(); performance.now() - t0 < 900;) { await new Promise((r) => requestAnimationFrame(r)); h.push(card.getBoundingClientRect().height); }
+      return h;
+    });
+    expect(seen.at(-1)!).toBeGreaterThan(seen[0]! + 20);
+    expect(new Set(seen.filter((h) => h > seen[0]! + 1 && h < seen.at(-1)! - 1).map(Math.round)).size).toBeGreaterThan(2);
     await expect(details).toHaveAttribute('open', '');
     await expect.poll(() => details.evaluate((d) => getComputedStyle(d, '::details-content').opacity)).toBe('1');
     await expect(page.getByTestId('low-point-items')).toBeVisible();

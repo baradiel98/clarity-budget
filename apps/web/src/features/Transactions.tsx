@@ -17,6 +17,7 @@ import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
 import { Dialog } from '../ui/Dialog';
 import { PageHero } from '../ui/PageHero';
+import { Listed, MovingRow, Unfold } from '../ui/Unfold';
 
 type Period = 'this' | 'last' | '90' | 'year' | 'all' | 'custom';
 type Sort = { key: 'date' | 'merchant' | 'amount'; dir: 1 | -1 };
@@ -92,6 +93,7 @@ export function Transactions() {
   const filtered = !!q.trim() || !!accountId || !!categoryId || type !== 'all';
   const periodLabel = period === 'this' ? formatMonthYear(today) : period === 'last' ? formatMonthYear(startOfMonth(addDays(startOfMonth(today), -1))) : period === '90' ? tr('last 90 days', 'últimos 90 días') : period === 'year' ? today.slice(0, 4) : period === 'all' ? tr('all time', 'todo el tiempo') : tr(`${range[0] === '0000-01-01' ? 'start' : formatShortDate(range[0])} to ${range[1] === '9999-12-31' ? 'end' : formatShortDate(range[1])}`, `${range[0] === '0000-01-01' ? 'el inicio' : formatShortDate(range[0])} a ${range[1] === '9999-12-31' ? 'el final' : formatShortDate(range[1])}`);
   const visible = rows.slice(0, limit);
+  const listKey = [q, ...range, accountId, categoryId, type, sort.key, sort.dir, limit].join('|'); // Phase 57: rows slide when one is added or goes, never while searching or filtering
   const waiting = useMemo(() => toReviewCount(data), [data]); // Phase 22: imported, category not confirmed yet (all dates)
 
   const remove = async (ids: string[]) => {
@@ -106,7 +108,7 @@ export function Transactions() {
   const recategorize = async (cat: string | null) => {
     const ids = [...selected];
     const r = await saveNow((ctx) => recategorizeOps(ctx, ids, cat), { undoLabel: tr('Recategorize', 'Cambiar categoría') });
-    if (r.ok) toast({ message: tr(`Category updated for ${ids.length}`, `Categoría actualizada en ${ids.length}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+    if (r.ok) toast({ done: true, message: tr(`Category updated for ${ids.length}`, `Categoría actualizada en ${ids.length}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
   };
 
   // Keyboard: ↑/↓ to move, Enter/E to edit, Delete to delete.
@@ -238,7 +240,7 @@ export function Transactions() {
         </Dialog>
       )}
 
-      {selected.size > 0 && (
+      <Unfold open={selected.size > 0}>{() => (
         <div className="banner bulk" role="region" aria-label={tr('Bulk actions', 'Acciones en grupo')}>
           <strong>{tr(`${selected.size} selected`, `${selected.size} seleccionados`)}</strong>
           <span className="grow" />
@@ -246,7 +248,7 @@ export function Transactions() {
           <button className="btn btn-secondary btn-sm" onClick={() => void remove([...selected])}><Trash2 size={14} /> {tr('Delete', 'Eliminar')}</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setSelected(new Set())}>{tr('Clear', 'Quitar selección')}</button>
         </div>
-      )}
+      )}</Unfold>
 
       <div className="card flush">
         {rows.length === 0 ? (
@@ -267,8 +269,7 @@ export function Transactions() {
                   <input type="checkbox" checked={allChecked} onChange={() => setSelected(allChecked ? new Set() : new Set(visible.map((r) => r.id)))} />
                   {tr('Select all shown', 'Seleccionar todo lo mostrado')}
                 </label>}
-                <ul className="tx-list" data-testid="tx-list">
-                  {visible.flatMap((t) => {
+                <Listed anew={listKey} className="tx-list" data-testid="tx-list">{visible.flatMap((t) => {
                     const out = [];
                     const m = t.date.slice(0, 7);
                     if (sort.key === 'date' && period !== 'this' && period !== 'last' && m !== lastMonth) { // one month: the line above says it
@@ -278,8 +279,7 @@ export function Transactions() {
                     }
                     out.push(item(t));
                     return out;
-                  })}
-                </ul>
+                  })}</Listed>
               </>
             ) : (
             <table className="data" ref={tableRef}>
@@ -293,8 +293,7 @@ export function Transactions() {
                   {header('amount', tr('Amount', 'Monto'), true)}
                 </tr>
               </thead>
-              <tbody>
-                {visible.flatMap((t) => {
+              <Listed as="tbody" anew={listKey}>{visible.flatMap((t) => {
                   const out = [];
                   const m = t.date.slice(0, 7);
                   if (sort.key === 'date' && period !== 'this' && period !== 'last' && m !== lastMonth) { // one month: the line above says it
@@ -311,8 +310,7 @@ export function Transactions() {
                   }
                   out.push(row(t));
                   return out;
-                })}
-              </tbody>
+                })}</Listed>
             </table>
             )}
             {rows.length > limit && (
@@ -344,7 +342,7 @@ export function Transactions() {
     const { acct, name, catName, inflow, icon } = describeTx(look, t);
     const amount = <Money cents={t.amountCents} currency={rowCur(t)} sign="always" />;
     return (
-      <li key={t.id} data-row={t.id} className={['tx-item', selecting ? 'selecting' : '', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
+      <MovingRow as="li" key={t.id} id={t.id} className={['tx-item', selecting ? 'selecting' : '', isFresh(t.id) ? 'fresh' : '', t.date > today ? 'planned' : '', selected.has(t.id) ? 'selected' : ''].join(' ').trim()}>
         {selecting && (
           <label className="tx-check">
             <input type="checkbox" aria-label={tr(`Select ${name}`, `Seleccionar ${name}`)} checked={selected.has(t.id)} onChange={() => toggle(t.id)} />
@@ -362,7 +360,7 @@ export function Transactions() {
           </span>
           <span className="sr-only" id={`acct-${t.id}`}>{tr(`Account: ${acct?.name ?? 'unknown'}. Opens details to view or edit.`, `Cuenta: ${acct?.name ?? 'desconocida'}. Abre los detalles para ver o editar.`)}</span>
         </button>
-      </li>
+      </MovingRow>
     );
   }
 

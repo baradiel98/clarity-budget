@@ -1,6 +1,5 @@
-import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
+import { motion } from 'motion/react';
 import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, Info, Lightbulb, ListChecks, MessageSquareText, Sparkles } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { backupDue, BANK_TODAY_UI, buildBalanceDay, buildBudgetView, buildHomeTimeline, buildHomeView, buildMonthChecklist, buildSkyDays, cardRows, catchUp, HOME_UI, nextUp, NEXT_UP_PHONE, NEXT_UP_WIDE, safeToSpendPerDay, TO_REVIEW_UI, toReviewCount, upcomingLaterPreview, warningsBesideCatchUp, type NextUpRow } from '@clarity/data';
 import type { Explanation, UpcomingItem } from '@clarity/engine';
@@ -16,7 +15,9 @@ import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
 import { SunArc } from '../ui/SunArc';
-import { MovingRow, Unfold } from '../ui/Unfold';
+import { MovingRow, Rows, Unfold } from '../ui/Unfold';
+import { Rolling, RollIn } from '../ui/Rolling';
+import { POP } from '../lib/springs';
 
 export const STATUS_TONE = (u: Pick<UpcomingItem, 'status' | 'isIncome'>) =>
   u.status === 'overdue' ? (u.isIncome ? 'warn' : 'neg') : u.status === 'estimated' ? 'warn est' : u.status === 'unknown' ? 'warn' : u.status === 'confirmed' ? 'pos' : u.status === 'scheduled_tx' ? 'accent' : '';
@@ -161,40 +162,32 @@ export function Home() {
             ) : (
               <>
                 {rows.length === 0 && <p className="g11-pad t-callout muted" data-testid="upcoming-none">{tr(`Nothing scheduled through ${formatShortDate(checklist.to)}.`, `Nada programado hasta el ${formatShortDate(checklist.to)}.`)}</p>}
-                <div data-testid="upcoming"><AnimatePresence initial={false}>{rows.slice(0, limit).map((r) => <MovingRow key={r.item.id}>{nextRow(r)}</MovingRow>)}</AnimatePresence><Unfold open={allRows}>{() => <AnimatePresence initial={false}>{rows.slice(limit).map((r) => <MovingRow key={r.item.id}>{nextRow(r)}</MovingRow>)}</AnimatePresence>}</Unfold></div>
+                <div data-testid="upcoming"><Rows>{(allRows ? rows : rows.slice(0, limit)).map((r) => <MovingRow key={r.item.id}>{nextRow(r)}</MovingRow>)}</Rows></div>
                 {rows.length > limit && <button className="g11-row g11-link" data-testid="next-up-more" aria-expanded={allRows} onClick={() => setAllRows((v) => !v)}>{allRows ? HOME_UI.fewer : HOME_UI.more(rows.length - limit)}</button>}
                 {doneCount > 0 && (
                   <>
-                    {/* Phase 16 (owner-approved): Animate UI's Collapsible opens the fold with a height spring */}
-                    <Collapsible.Root open={openDone} onOpenChange={setOpenDone}>
-                    <Collapsible.Trigger asChild>
-                    <button className="g11-row g11-fold" data-testid="checklist-done-toggle">
-                      <span className="grow">{tr('Done', 'Listos')} <span className="faint">· {doneCount}</span></span><ChevronDown size={18} className="chev" aria-hidden />
+                    <button className="g11-row g11-fold" data-testid="checklist-done-toggle" aria-expanded={openDone} onClick={() => setOpenDone((v) => !v)}>
+                      <span className="grow">{tr('Done', 'Listos')} <span className="faint">· <Rolling text={String(doneCount)} /></span></span><ChevronDown size={18} className="chev" aria-hidden />
                     </button>
-                    </Collapsible.Trigger>
-                    <Collapsible.Content>
+                    <Unfold open={openDone}>{() => (
                       <div data-testid="checklist-done">
-                        {checklist.done.map((x) => (
-                          <div key={x.key} className="g11-row h11-check done">
-                            <span className={`h11-tick ${x.status === 'confirmed' ? 'on' : 'skip'}`} aria-hidden>{x.status === 'confirmed' && <Check size={15} strokeWidth={2.6} />}</span>
+                        <Rows>{checklist.done.map((x) => (
+                          <MovingRow key={x.key} className="g11-row h11-check done">
+                            <motion.span className={`h11-tick ${x.status === 'confirmed' ? 'on' : 'skip'}`} aria-hidden initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ ...POP, delay: 0.12 }}>{x.status === 'confirmed' && <Check size={15} strokeWidth={2.6} />}</motion.span>
                             <div className="grow"><div className="title">{x.label}</div><div className="meta">{formatWeekdayDate(x.date)} · <span className={x.status === 'confirmed' ? 'pos' : 'faint'}>{x.status === 'skipped' ? (x.isIncome ? INCOME_STATUS_LABEL.skipped : OCCURRENCE_STATUS_LABEL.skipped) : x.isIncome ? INCOME_STATUS_LABEL.confirmed : OCCURRENCE_STATUS_LABEL.confirmed}</span></div></div>
                             <span className="num faint"><Money cents={x.cents} currency={cur} sign="always" /></span>
-                          </div>
-                        ))}
+                          </MovingRow>
+                        ))}</Rows>
                       </div>
-                    </Collapsible.Content>
-                    </Collapsible.Root>
+                    )}</Unfold>
                   </>
                 )}
                 {later.shown.length > 0 && (
                   <>
-                    <Collapsible.Root open={openLater} onOpenChange={setOpenLater}>
-                    <Collapsible.Trigger asChild>
-                    <button className="g11-row g11-fold" data-testid="upcoming-later-toggle">
+                    <button className="g11-row g11-fold" data-testid="upcoming-later-toggle" aria-expanded={openLater} onClick={() => setOpenLater((v) => !v)}>
                       <span className="grow">{UPCOMING_LATER_TITLE} <span className="faint">· {tr('through', 'hasta el')} {formatShortDate(later.until)}</span></span><ChevronDown size={18} className="chev" aria-hidden />
                     </button>
-                    </Collapsible.Trigger>
-                    <Collapsible.Content>
+                    <Unfold open={openLater}>{() => (
                     <div className="up-later" data-testid="upcoming-later">
                       <ul className="up-later-list">
                         {later.shown.map((u) => (
@@ -210,8 +203,7 @@ export function Home() {
                         <button className="btn-link" onClick={() => navigate('/planning')}>{tr('See all in Planning', 'Ver todo en Planificación')}</button>
                       </p>
                     </div>
-                    </Collapsible.Content>
-                    </Collapsible.Root>
+                    )}</Unfold>
                   </>
                 )}
               </>
@@ -225,8 +217,8 @@ export function Home() {
           {budget.anyBudget ? (
             <>
               <div className="g11-title">
-                <h2 id="h-budget"><span data-testid="home-budget-left">{budget.summary.remainingCents < 0 ? HOME_UI.overInBudgets(formatCents(-budget.summary.remainingCents, cur)) : HOME_UI.leftInBudgets(formatCents(budget.summary.remainingCents, cur))}</span></h2>
-                <span className="faint num">{HOME_UI.ofTotal(formatCents(budget.summary.budgetedCents, cur))}</span>
+                <h2 id="h-budget"><span data-testid="home-budget-left"><RollIn amount={formatCents(Math.abs(budget.summary.remainingCents), cur)} text={(budget.summary.remainingCents < 0 ? HOME_UI.overInBudgets : HOME_UI.leftInBudgets)(formatCents(Math.abs(budget.summary.remainingCents), cur))} /></span></h2>
+                <span className="faint num"><RollIn amount={formatCents(budget.summary.budgetedCents, cur)} text={HOME_UI.ofTotal(formatCents(budget.summary.budgetedCents, cur))} /></span>
               </div>
               <PaceLine sts={sts} />
               <div className="g11 bud-rings">

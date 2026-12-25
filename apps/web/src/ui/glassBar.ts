@@ -402,7 +402,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     }
     const mid = { is: at.x + at.w / 2, by: speed }, to = goal.x + goal.w / 2, steps = Math.ceil(dt / 0.004), h = dt / steps;
     for (let i = 0; i < steps; i++) {
-      if (!held) { spring(mid, to, 0.36, 0.84, h); at.w += (goal.w - at.w) * (1 - Math.exp(-h * 16)); }
+      if (!held) { spring(mid, to, 0.314, 0.75, h); /* stiffness 400, damping 30, as every other selection (lib/springs.ts SLIDE) */ at.w += (goal.w - at.w) * (1 - Math.exp(-h * 16)); }
       const up = held || pressed || (touched && Math.abs(to - mid.is) > 14); // a tap: up, over, and down again on arrival
       spring(lift, up ? 1 : 0, up ? 0.26 : 0.3, up ? 0.72 : 0.9, h);
       spring(flat, Math.min(1, Math.abs(held ? speed : mid.by) / 700), 0.3, 0.62, h);

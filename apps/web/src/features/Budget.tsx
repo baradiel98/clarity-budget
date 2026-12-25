@@ -1,3 +1,4 @@
+import { Fill } from '../ui/Sprung';
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, FileUp, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
@@ -19,6 +20,7 @@ import { fitChars } from '../ui/fit';
 import { SpendingRing } from '../ui/SpendingRing';
 import { useClearPanes } from '../ui/glassBar';
 import { PaceChart } from '../ui/PaceChart';
+import { Rows } from '../ui/Unfold';
 
 /** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
 export function Budget() {
@@ -78,7 +80,7 @@ export function Budget() {
           </div>
           <p className="bh-of"><span className="money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} /></span> {tr('spent of', 'gastados de')} <span className="money" data-testid="budget-total"><Money cents={b.budgetedCents} currency={cur} /></span></p>
           <div className={`hero-meter ${b.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={anyBudget ? tr(`${totalPct}% of the budget spent${isCurrent ? `, ${monthPct}% of the month gone` : ''}`, `${totalPct}% del presupuesto gastado${isCurrent ? `, ${monthPct}% del mes transcurrido` : ''}`) : tr('No budget set', 'Sin presupuesto')}>
-            <span style={{ width: `${Math.min(100, totalPct)}%` }} />
+            <Fill share={Math.min(100, totalPct) / 100} />
             {isCurrent && anyBudget && <i style={{ left: `${monthPct}%` }} data-testid="budget-today"><em aria-hidden>{tr('Today', 'Hoy')}</em></i>}
           </div>
           <p className="hero-sub" data-testid="budget-status">{view.status}</p>
@@ -110,7 +112,7 @@ export function Budget() {
             <p className="t-callout muted" data-testid="budget-empty"><PieChart size={16} style={{ verticalAlign: -3, marginRight: 6 }} aria-hidden />{tr('No budgets yet. Set an amount for any category below.', 'Aún no hay presupuestos. Pon un monto a cualquier categoría abajo.')}</p>
           ) : (
             <>
-              <div className="liquid-tiles">{budgeted.map(tile)}</div>
+              <div className="liquid-tiles"><Rows>{budgeted.map(tile)}</Rows></div>
             </>
           )}
           <div className="budget-pdf"><span className="t-callout">{tr('Have a budget in a PDF?', '¿Tienes un presupuesto en PDF?')}</span><button className="btn btn-secondary btn-sm" onClick={() => navigate('/budget/pdf')} data-testid="budget-pdf"><FileUp size={15} aria-hidden /> {tr('Start from a PDF', 'Empezar desde un PDF')}</button></div>
@@ -118,7 +120,7 @@ export function Budget() {
 
         <section className="card" aria-labelledby="h-unbudgeted">
           <div className="card-head"><h2 className="card-title" id="h-unbudgeted">{tr('Not budgeted', 'Sin presupuesto')}</h2>{b.spentUnbudgetedCents > 0 && <span className="num muted"><Money cents={b.spentUnbudgetedCents} currency={cur} /> {tr('spent', 'gastados')}</span>}</div>
-          {unbudgeted.map(row)}
+          <Rows>{unbudgeted.map(row)}</Rows>
           {b.uncategorizedCents > 0 && (
             <div className="budget-row">
               <span className="name"><span className="bring" aria-hidden><span className="cat-icon sm cc"><CategoryIcon name="tag" size={15} /></span></span><button onClick={() => open('__none')}>{BUDGET_UI.uncategorized}</button></span>

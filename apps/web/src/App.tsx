@@ -1,3 +1,4 @@
+import { Drawer } from '@base-ui/react/drawer';
 import { Menu, Landmark, Lightbulb, Lock, MessageSquareText, Plus, Settings as SettingsIcon, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import type { NavIconName } from '@clarity/design-system';
 import { NavIcon } from './ui/NavIcon';
@@ -301,7 +302,7 @@ function Shell() {
             {!demo && <button className="nav-item" onClick={() => session.lock('manual')}><Lock size={17} strokeWidth={1.9} /> {tr('Lock', 'Bloquear')}</button>}
           </div>
         </nav>
-        <main className="main" id="main">
+        <Drawer.Indent render={<main />} className="main" id="main">
           {/* Phase 23 (direction A): the phone top bar carries Add, so nothing floats over the page. Classic (the default) is
               solid: this screen's title, then Ask, More and Add. The title here is a picture of the page's own h1, which
               stays in the page (visually hidden on phones). Liquid and Clear keep their floating glass (Phase 19d): More on
@@ -332,7 +333,7 @@ function Shell() {
           {/* Each screen arrives with a short fade and rise, in CSS only (base.css `page-in`; none with reduced motion). Phase 11C:
               Motion's own fade on top of it kept the page transparent whenever its clock and the browser's differed. */}
           <div className="main-inner" key={path}>{page}</div>
-        </main>
+        </Drawer.Indent>
       </div>
 
       {/* phone-width navigation: five named tabs. Solid and always there in Classic; a glass capsule with a draggable lens

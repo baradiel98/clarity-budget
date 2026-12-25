@@ -9,6 +9,8 @@ export const SETTLE: Transition = { type: 'spring', stiffness: 420, damping: 40 
 export const LEAVE: Transition = { duration: 0.16, ease: [0.4, 0, 1, 1] };
 /** Rings and bars going to a new value. */
 export const FILL = { stiffness: 170, damping: 26 } as const;
+/** A tick, a badge or an icon that takes another's place: short, with a little life. */
+export const POP: Transition = { type: 'spring', stiffness: 600, damping: 22 };
 /** Digits. */
 export const NUMBER_MS = 450;
 /** The same feel for CSS and NumberFlow: stiffness 420, damping 34, over 450 ms (sampled 25 times). */

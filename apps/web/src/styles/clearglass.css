@@ -19,7 +19,8 @@ html:root:not(#cg) body .main .clear-glass .card:not(:has(> .liquid-tiles)) { ba
 html:root:not(#cg) body .clear-glass .budget-row.ltile { --high: min(7px, 1px + var(--f) * 0.08px); --low: min(7px, (100 - var(--f)) * 0.08px, var(--f) * 0.3px);
   background: var(--pane); border: 0; padding: 15px 17px 13px; box-shadow: var(--pane-fall); }
 /* the sky again under the liquid */
-.clear-glass .ltile .liquid { bottom: var(--low); height: calc(var(--fill) - var(--low)); border-radius: 0 0 26px 26px / 0 0 calc(var(--low) * 2) calc(var(--low) * 2); }
+.clear-glass .ltile .liquid { height: calc(100% + var(--low)); }
+.clear-glass .ltile .liquid-box { bottom: var(--low); overflow: hidden; border-radius: 0 0 26px 26px / 0 0 calc(var(--low) * 2) calc(var(--low) * 2); }
 /* and the liquid again along the top edge, thinning out around the corners */
 .clear-glass .ltile::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; border: 0 solid transparent; border-top: var(--high) solid color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff); pointer-events: none; animation: strip-in 500ms calc(700ms + var(--k) * 90ms) ease-out both; }
 .clear-glass .ltile[style*='--fill: 0%']::before { display: none; }

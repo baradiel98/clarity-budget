@@ -1,0 +1,33 @@
+/* Phase 57: dialogs as sheets on phones (ui/Sheet.tsx; Base UI's Drawer writes the --drawer-* values). Only transform and opacity
+   move. What is in a sheet looks as it did: .dialog and .paper keep their own styles. */
+.sheet-back { position: fixed; inset: 0; z-index: 100; background: var(--c-overlay); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: calc(1 - var(--drawer-swipe-progress, 0)); transition: opacity 320ms ease; }
+.sheet-back[data-swiping] { transition: none; }
+.sheet-back:is([data-starting-style], [data-ending-style]) { opacity: 0; } .sheet-back[data-ending-style] { transition-duration: 220ms; }
+.sheet-back[data-now]:not([data-ending-style]) { opacity: calc(1 - var(--drawer-swipe-progress, 0)); }
+.sheet-view { position: fixed; inset: 0; z-index: 101; display: flex; align-items: flex-end; touch-action: none; }
+.sheet { --down: calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)); position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-height: 92dvh; outline: 0; touch-action: none; transform: translateY(var(--down)); transition: transform 420ms var(--spring); will-change: transform; }
+.sheet::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: calc(100% - 20px); height: 100px; background: var(--c-surface); } /* below the edge, for when it springs */
+.sheet-page { height: calc(100dvh - env(safe-area-inset-top) - 44px); max-height: none; } .sheet-page::after { background: var(--c-bg); }
+.sheet[data-swiping] { transition: none; user-select: none; -webkit-user-select: none; }
+.sheet[data-starting-style], .sheet[data-ending-style] { transform: translateY(calc(100% + 2px)); }
+.sheet[data-ending-style] { transition: transform calc(clamp(0.45, var(--drawer-swipe-strength, 1), 1) * 260ms) cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet[data-still][data-starting-style] { transform: none; transition: none; }
+html body .sheet > .dialog { flex: 0 1 auto; width: 100%; min-height: 0; max-height: none; box-sizing: border-box; animation: none; border-bottom: 0 !important; border-radius: 16px 16px 0 0 !important; overscroll-behavior: contain; touch-action: pan-y; padding-top: 24px; }
+html body .sheet > .paper { flex: 1; min-height: 0; height: auto; transition: none; translate: none; } .sheet .paper-scroll { overscroll-behavior: contain; touch-action: pan-y; }
+.sheet-grab { position: absolute; z-index: 4; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--c-text); opacity: 0.3; pointer-events: none; }
+/* resting half-way: the buttons stay in view, the app stays dimmed, and a finger going up opens it all the way before it scrolls */
+.sheet[data-half] :is(.paper-foot, .dialog-foot) { transform: translateY(calc(-1 * var(--down))); } .sheet :is(.paper-foot, .dialog-foot) { transition: transform 420ms var(--spring); } .sheet[data-swiping] :is(.paper-foot, .dialog-foot) { transition: none; }
+.sheet[data-half] :is(.dialog, .paper-scroll) { overflow: hidden; touch-action: none; }
+.sheet-back[data-half]:not([data-ending-style]) { opacity: calc(1 - 0.4 * var(--drawer-swipe-progress, 0)); }
+/* the app under it */
+body:has(.sheet[data-half]) .main[data-active] { transform: scale(calc(0.965 + 0.014 * var(--drawer-swipe-progress, 0))); }
+.main { transition: transform calc((1 - clamp(0, var(--drawer-swipe-progress, 0) * 100000, 1)) * 420ms) var(--spring); } /* with the finger while it is dragged */
+.main[data-active] { transform: scale(calc(0.965 + 0.035 * var(--drawer-swipe-progress, 0))); }
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .sheet[data-ending-style] { transition: opacity 150ms ease; } .sheet:is([data-starting-style], [data-ending-style]) { transform: none; opacity: 0; } .sheet :is(.paper-foot, .dialog-foot) { transition: none; }
+  .main, .main[data-active] { transform: none; transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .sheet-back { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { html .sheet, html .sheet-back { transition-duration: 150ms !important; } } /* base.css cuts every other one to 1 ms */
+/* where a list tells what is around it that it changed (ui/Unfold.tsx) */
+[data-mark] { display: none !important; }

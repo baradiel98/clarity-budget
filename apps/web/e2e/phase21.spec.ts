@@ -28,8 +28,8 @@ test('Budget: the headline shows left, then spent of budgeted; the bar says the 
   await expect(head.getByTestId('budget-total')).toHaveText('$960.00');
   const bar = head.getByRole('img');
   await expect(bar).toHaveAttribute('aria-label', '25% of the budget spent, 43% of the month gone');
-  const [track, fill] = [(await bar.boundingBox())!, (await bar.locator('> span').boundingBox())!];
-  expect((fill.width / track.width) * 100).toBeCloseTo(25, 0);
+  const [track, fill] = [(await bar.boundingBox())!, (await bar.locator('.fill').boundingBox())!];
+  expect(((fill.x + fill.width - track.x) / track.width) * 100).toBeCloseTo(25, 0); // Phase 57: a full-length fill slid back by what is not spent
   await expect(page.getByTestId('budget-today')).toHaveText('Today');
   await expect(page.getByTestId('budget-today')).toBeVisible();
 });
@@ -104,40 +104,43 @@ test('Where it went: even segments with equal gaps; reduced motion draws everyth
   expect(dur).toBe('0.001s');
 });
 
-/** Phase 21c: chart animations start as the chart scrolls into view (src/ui/reveal.ts). */
-test('Phase 21c: a chart below the fold waits complete with no animation, then sweeps in as it is scrolled to', async ({ page }) => {
+/** Phase 57 (owner): a chart moves only when its figures change: not on a timer, not because the page opened or scrolled to it. */
+test('Phase 57: charts stand complete when a page opens and when they are scrolled to', async ({ page }) => {
   await sample(page, 390);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 390, height: 844 });
   await go(page, '/reports');
   const gauges = page.getByTestId('report-gauges');
   await expect(gauges).toContainText('Income$1,860.00');
-  const top = (await gauges.boundingBox())!.y;
-  expect(top).toBeGreaterThan(844 * 1.1); // the premise: the gauges start well below the fold on a phone
-  await expect(gauges).toHaveAttribute('data-reveal', 'wait');
-  const fill = gauges.locator('.g-fill').first();
-  expect(await fill.evaluate((e) => e.getAnimations().length)).toBe(0); // nothing runs (or waits) while out of sight
-  expect(await fill.evaluate((e) => getComputedStyle(e).strokeDasharray)).not.toBe('0px, 999px'); // complete, not empty
+  const dash = () => gauges.locator('.g-fill').evaluateAll((els) => els.map((e) => e.getAttribute('stroke-dasharray')));
+  const [first] = [await dash()];
+  expect(first.length).toBe(3);
   await gauges.scrollIntoViewIfNeeded();
-  await expect(gauges).not.toHaveAttribute('data-reveal', 'wait');
-  expect(await fill.evaluate((e) => e.getAnimations().map((a) => (a as CSSAnimation).animationName))).toEqual(['g-sweep']); // runs now, from the start
-  await fill.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
-  await page.evaluate(() => scrollTo(0, 0));
-  await gauges.scrollIntoViewIfNeeded();
-  expect(await fill.evaluate((e) => e.getAnimations().map((a) => a.playState))).toEqual(['finished']); // once only: scrolling back does not replay it
+  for (let i = 0; i < 6; i++) { await page.waitForTimeout(60); expect(await dash()).toEqual(first); }
+  expect(await page.evaluate(() => [...document.querySelectorAll('.gauges *, .bars *, .hbar *, .ring-wrap *')].flatMap((e) => e.getAnimations()).length)).toBe(0);
+  expect(await page.locator('[data-reveal]').count()).toBe(0);
 });
 
-test('Phase 21c: a chart on screen when the page opens animates at once; reduced motion marks nothing', async ({ page }) => {
+test('Phase 57: a ring goes to its new figures on a spring, from where it is; with reduced motion it is there at once', async ({ page }) => {
   await sample(page);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await go(page, '/budget');
-  const meter = page.locator('.statement .hero-meter');
-  await expect(meter).toBeVisible();
-  expect(await meter.getAttribute('data-reveal')).toBeNull();
-  expect(await meter.locator('span').first().evaluate((e) => getComputedStyle(e).animationName)).toBe('grow-x');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await go(page, '/reports');
-  await expect(page.getByTestId('report-gauges')).toContainText('Income$1,860.00');
-  expect(await page.locator('[data-reveal]').count()).toBe(0);
+  const run = async (still: boolean) => {
+    await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
+    await go(page, '/');
+    await go(page, '/budget');
+    await expect(page.getByTestId('spending-ring')).toBeVisible();
+    return page.evaluate(async () => {
+      const len = () => parseFloat(document.querySelector('.ring-seg')!.getAttribute('stroke-dasharray')!);
+      const from = len(), seen = new Set<number>();
+      ([...document.querySelectorAll<HTMLButtonElement>('.utabs button')].find((b) => b.getAttribute('aria-selected') !== 'true' && b.getAttribute('aria-pressed') !== 'true')!).click();
+      for (let i = 0; i < 90; i++) { await new Promise((r) => requestAnimationFrame(r)); seen.add(len()); }
+      const to = len();
+      return { moved: from !== to, between: [...seen].filter((v) => v !== from && v !== to).length };
+    });
+  };
+  const live = await run(false);
+  expect(live.moved).toBe(true);
+  expect(live.between).toBeGreaterThan(5);
+  const still = await run(true);
+  expect(still.moved).toBe(true);
+  expect(still.between).toBe(0);
 });

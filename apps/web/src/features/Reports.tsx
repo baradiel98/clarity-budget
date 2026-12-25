@@ -1,3 +1,6 @@
+import { motion } from 'motion/react';
+import { SETTLE } from '../lib/springs';
+import { Arc, Bar, Fill, useLater } from '../ui/Sprung';
 import { ArrowDownLeft, ArrowUpRight, BarChart3, Scale } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { buildReportsView, buildWeekSpending, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
@@ -78,16 +81,16 @@ export function Reports() {
               </div>
               <div className="bars r21" role="group" aria-label={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')}>
                 {/* Phase 21: a dashed guide at the chosen month's spending, its amount at the left (the bars carry the words) */}
-                {selPoint.spendingCents > 0 && <span className="bar-guide" aria-hidden style={{ bottom: `${(Math.max(0, selPoint.spendingCents) * 100) / max}%` }}><em className="num">{formatCents(selPoint.spendingCents, cur)}</em></span>}
-                {series.map((p, i) => (
+                {selPoint.spendingCents > 0 && <motion.span layout="position" layoutDependency={`${selPoint.spendingCents}/${max}`} transition={SETTLE} className="bar-guide" aria-hidden style={{ bottom: `${(Math.max(0, selPoint.spendingCents) * 100) / max}%` }}><em className="num">{formatCents(selPoint.spendingCents, cur)}</em></motion.span>}
+                {series.map((p) => (
                   <button key={p.month} className={`bar-col ${p.month === sel ? 'on' : ''}`} aria-pressed={p.month === sel} onClick={() => setPicked(p.month)} data-testid={`bar-${p.month}`}
                     aria-label={tr(`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}`)}
                     title={tr(`${formatMonthYear(`${p.month}-01`)}\nIncome ${formatCents(p.incomeCents, cur)}\nSpending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}
 Ingresos ${formatCents(p.incomeCents, cur)}
 Gastos ${formatCents(p.spendingCents, cur)}`)}>
                     <span className="bar-pair">
-                      <span className="bar in" style={{ height: `${(p.incomeCents * 100) / max}%`, ['--i' as string]: i }} />
-                      <span className="bar out" style={{ height: `${(Math.max(0, p.spendingCents) * 100) / max}%`, ['--i' as string]: i }} />
+                      <Bar className="bar in" on={`${p.incomeCents}/${max}`} style={{ height: `${(p.incomeCents * 100) / max}%`, borderRadius: 999 }} />
+                      <Bar className="bar out" on={`${p.spendingCents}/${max}`} style={{ height: `${(Math.max(0, p.spendingCents) * 100) / max}%`, borderRadius: 999 }} />
                     </span>
                   </button>
                 ))}
@@ -123,7 +126,7 @@ Gastos ${formatCents(p.spendingCents, cur)}`)}>
                       aria-label={tr(`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. View transactions.`, `${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (compras ${formatCents(r.purchasesCents, cur)}, reembolsos ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. Ver movimientos.`)}>
                       <span className="name"><span className="dot" style={{ background: r.id ? colors.get(r.id) : undefined }} /> {r.name}</span>
                       <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} />{r.pct !== null && <span className="pct" title={REPORTS_UI.pctOfPurchases(r.pct)}>{r.pct}%</span>}</span>
-                      <span className="track"><span className="fill" style={{ width: `${r.barPct}%`, background: r.id ? colors.get(r.id) : 'var(--c-chart-neutral)' }} /></span>
+                      <span className="track"><Fill share={r.barPct / 100} style={{ background: (r.id && colors.get(r.id)) || 'var(--c-chart-neutral)' }} /></span>
                       {r.refundsCents > 0 && <span className="hbar-sub">{REPORTS_UI.rowRefunds(formatCents(r.purchasesCents, cur), formatCents(r.refundsCents, cur))}</span>}
                     </button>
                   ))}
@@ -170,6 +173,7 @@ const G_C = 2 * Math.PI * G_R;
 /** Phase 21: a small ring gauge (270° track) with an icon in the middle and the label and amount under it. */
 function Gauge({ kind, label, cents, base, currency, testId }: { kind: 'in' | 'out' | 'net' | 'neg'; label: string; cents: number; base: number; currency: string; testId?: string }) {
   const arc = G_C * 0.75;
+  const later = useLater();
   const share = base > 0 ? Math.min(1, Math.abs(cents) / base) : 0;
   const Icon = kind === 'in' ? ArrowDownLeft : kind === 'out' ? ArrowUpRight : Scale;
   return (
@@ -177,7 +181,7 @@ function Gauge({ kind, label, cents, base, currency, testId }: { kind: 'in' | 'o
       <span className="gauge-pic" aria-hidden>
         <svg width="72" height="72" viewBox="0 0 72 72">
           <circle cx="36" cy="36" r={G_R} className="g-track" strokeDasharray={`${arc} ${G_C}`} transform="rotate(135 36 36)" />
-          {share > 0 && <circle cx="36" cy="36" r={G_R} className="g-fill" strokeDasharray={`${Math.max(0.01, arc * share)} ${G_C}`} transform="rotate(135 36 36)" />}
+          {share > 0 && <Arc cx="36" cy="36" r={G_R} className="g-fill" len={Math.max(0.01, arc * share)} round={G_C} fresh={later} transform="rotate(135 36 36)" />}
         </svg>
         <span className="g-ico"><Icon size={16} /></span>
       </span>

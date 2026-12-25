@@ -1,6 +1,5 @@
 import { ArrowRight, Info, RotateCcw } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
-import { MovingRow } from '../ui/Unfold';
+import { Listed, MovingRow } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ASK_UI, askAnnouncement, BASIS_LABEL, handoffOf, HANDOFF_UI, evidenceRecords, explanationFor, isStale, MAX_QUESTION_LENGTH, workingActions, type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction } from '@clarity/ask';
 import { formatShortDate, tr } from '@clarity/shared';
@@ -75,11 +74,9 @@ export function Ask() {
           <button type="button" className="btn-link" data-testid="ask-clear" onClick={() => { clear(); setAnnounce(ASK_UI.cleared); inputRef.current?.focus(); }}>{tr('Clear answers', 'Borrar respuestas')}</button>
         </div>
       )}
-      <ol className="ask-history" data-testid="ask-history" aria-label={tr('Answers, newest first', 'Respuestas, la más reciente primero')}>
-        <AnimatePresence initial={false}>{entries.map((e) => (
-          <MovingRow key={e.id} as="li" gap={16}><EntryCard entry={e} onAsk={run} /></MovingRow>
-        ))}</AnimatePresence>
-      </ol>
+      <Listed as="ol" className="ask-history" data-testid="ask-history" aria-label={tr('Answers, newest first', 'Respuestas, la más reciente primero')}>{entries.map((e) => (
+          <MovingRow key={e.id} as="li"><EntryCard entry={e} onAsk={run} /></MovingRow>
+        ))}</Listed>
     </div>
   );
 }

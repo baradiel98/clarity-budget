@@ -5,9 +5,8 @@ import {
   INSIGHTS_POSSIBLE_HINT, INSIGHTS_POSSIBLE_TITLE, INSIGHTS_TITLE, INSIGHTS_VIEW_TRANSACTIONS, SCHEDULE_PROPOSAL_UI, repeatedLine, scheduleProposal, type InsightCard,
   type ScheduleProposal,
 } from '@clarity/insights';
-import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
-import { MovingRow } from '../ui/Unfold';
+import { MovingRow, Rows } from '../ui/Unfold';
 import { useSession, useStore } from '../state/session';
 import { useToast } from '../ui/Toast';
 import { RecurringDialog } from './Planning';
@@ -74,7 +73,7 @@ export function Insights() {
           </div>
         ) : (
           <>
-            <AnimatePresence initial={false}>{view.state === 'all_dismissed' && <MovingRow key="all" gap={10}><div className="insight-empty" data-testid="insights-all-dismissed"><p>{INSIGHTS_ALL_DISMISSED_TITLE}</p><p className="hint">{INSIGHTS_ALL_DISMISSED}</p></div></MovingRow>}</AnimatePresence>
+            <Rows>{view.state === 'all_dismissed' && <MovingRow key="all"><div className="insight-empty" data-testid="insights-all-dismissed"><p>{INSIGHTS_ALL_DISMISSED_TITLE}</p><p className="hint">{INSIGHTS_ALL_DISMISSED}</p></div></MovingRow>}</Rows>
             {([['likely', view.likely], ['possible', view.possible]] as const).map(([key, cards]) => <FindingList key={key} testId={`insights-${key}`} cards={cards}>{(c) => <Insight c={c} />}</FindingList>)}
           </>
         )}

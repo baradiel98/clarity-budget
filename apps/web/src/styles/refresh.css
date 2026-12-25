@@ -29,12 +29,12 @@ html body .bars.r21 .bar-col:hover, html body .bars.r21 .bar-col[aria-pressed='t
 html body .bars.r21 .bar-col:hover .bar { filter: brightness(1.04); }
 html body .bars.r21 .bar-col:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 html body .bars.r21 .bar-pair { gap: 4px; }
-html body .bars.r21 .bar { width: min(22px, 42%); border-radius: 999px; min-height: 6px; transition: height var(--motion-slow) var(--ease), background-color 250ms ease, box-shadow 250ms ease; }
+html body .bars.r21 .bar { width: min(22px, 42%); border-radius: 999px; min-height: 6px; transition: background-color 250ms ease, box-shadow 250ms ease; }
 html body .bars.r21 .bar.in { background: var(--bar-dim-in); }
 html body .bars.r21 .bar.out { background: var(--bar-dim); }
 html body .bars.r21 .bar-col.on .bar.in { background: var(--bar-on-in); }
 html body .bars.r21 .bar-col.on .bar.out { background: var(--bar-on); box-shadow: 0 8px 18px -6px rgb(36 87 214 / 0.55); }
-html body .bars.r21 .bar-guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--c-chart-line) 55%, transparent); pointer-events: none; z-index: 3; transition: bottom var(--motion-slow) var(--ease-out); }
+html body .bars.r21 .bar-guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--c-chart-line) 55%, transparent); pointer-events: none; z-index: 3; }
 html body .bars.r21 .bar-guide em { position: absolute; left: 0; bottom: 4px; font-style: normal; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--c-accent); background: var(--c-surface); padding: 2px 8px; border-radius: 999px; box-shadow: 0 1px 4px rgb(16 24 40 / 0.12); }
 html body .bars.r21 + .bar-labels { gap: 8px; margin-top: 10px; font-size: 13px; }
 html body .bars.r21 + .bar-labels .on { color: var(--c-accent); font-weight: 700; }
@@ -46,7 +46,6 @@ html body .gauge-pic { position: relative; width: 72px; height: 72px; margin-bot
 html body .gauge-pic svg { display: block; overflow: visible; }
 html body .gauge-pic circle { fill: none; stroke-width: 7; stroke-linecap: round; }
 html body .gauge-pic .g-track { stroke: var(--c-surface-pressed); }
-html body .gauge-pic .g-fill { animation: g-sweep 900ms var(--ease-out) both; }
 html body .gauge.in .g-fill { stroke: var(--c-chart-positive); }
 html body .gauge.out .g-fill { stroke: var(--c-chart-line); }
 html body .gauge.net .g-fill { stroke: var(--c-positive, var(--c-chart-positive)); }
@@ -61,26 +60,13 @@ html body .gauge .g-label { font-size: 13px; line-height: 18px; color: var(--c-t
 html body .gauge .g-amt { font-size: 17px; line-height: 22px; font-weight: 800; letter-spacing: -0.01em; color: var(--c-text); white-space: nowrap; }
 html body .gauge .g-amt.neg { color: var(--c-negative); }
 @media (max-width: 380px) { html body .gauge .g-amt { font-size: 15px; } }
-@keyframes g-sweep { from { stroke-dasharray: 0 999; } }
 
-/* ── Where it went: even segments that sweep in once ── */
-html body .ring-wrap .ring-seg { animation: ring-sweep 900ms var(--ease-out) both; }
-@keyframes ring-sweep { from { stroke-dasharray: 0 999; } }
-
-/* ── This week: slimmer, rounder day bars that rise in once ── */
+/* ── This week: slimmer, rounder day bars ── */
 html body .wk-bars { border-bottom: 0; }
-html body .wk-col { width: min(44px, 100%); justify-self: center; transform-origin: bottom; animation: grow-y var(--motion-chart) var(--ease-out) both; }
-html body .wk-col:nth-child(2) { animation-delay: 40ms; } html body .wk-col:nth-child(3) { animation-delay: 80ms; } html body .wk-col:nth-child(4) { animation-delay: 120ms; }
-html body .wk-col:nth-child(5) { animation-delay: 160ms; } html body .wk-col:nth-child(6) { animation-delay: 200ms; } html body .wk-col:nth-child(7) { animation-delay: 240ms; }
+html body .wk-col { width: min(44px, 100%); justify-self: center; }
 html body .wk-col > i { border-radius: 6px; }
 html body .wk-col > i:last-child { border-top-left-radius: 12px; border-top-right-radius: 12px; }
 html body .wk-col > i.wk-none { border-radius: 999px; }
-
-/* Phase 21c: a chart that appeared below the fold waits complete, with no animation, until it nears the viewport
-   (src/ui/reveal.ts removes the mark; its animations then run from the start). Reduced motion never marks anything. */
-@media (prefers-reduced-motion: no-preference) {
-  html body [data-reveal="wait"], html body [data-reveal="wait"] * { animation: none !important; }
-}
 
 /* ───────── Phase 22: To review (imported transactions whose category waits for the user) ───────── */
 html body .rv-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; min-height: 32px; }

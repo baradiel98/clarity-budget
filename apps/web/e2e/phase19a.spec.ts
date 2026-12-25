@@ -99,7 +99,7 @@ test('update, paid off and restore, remove and undo', async ({ page }) => {
   await page.getByRole('button', { name: 'Update Honda Civic' }).click();
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(total(page)).toHaveText('$61,117.82');
-  await page.getByRole('button', { name: 'Undo' }).last().click();
+  await page.locator('.toast').filter({ hasText: 'Honda Civic' }).getByRole('button', { name: 'Undo' }).click();
   await expect(total(page)).toHaveText('$75,617.82');
 });
 

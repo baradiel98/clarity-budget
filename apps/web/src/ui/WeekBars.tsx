@@ -1,6 +1,10 @@
+import { Bar } from './Sprung';
 import type { WeekSpending } from '@clarity/data';
 import { formatCents, formatWeekdayDate, tr } from '@clarity/shared';
 import { Money } from './Money';
+
+/** Corners are given here, one by one, for Motion to keep them round while a bar changes. */
+const ROUND = { borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomRightRadius: 6, borderBottomLeftRadius: 6 }, TOP = { ...ROUND, borderTopLeftRadius: 12, borderTopRightRadius: 12 };
 
 /**
  * Phase 10J: "Spent in the last 7 days" (Home). One bar per day, stacked by category in the category's colour; the
@@ -24,8 +28,8 @@ export function WeekBars({ week, colors, names, currency }: {
         <div className="wk-bars">
           {week.days.map((d) => (
             <div key={d.date} className={`wk-col ${d.date === week.to ? 'today' : ''}`}>
-              {d.parts.length === 0 ? <i className="wk-none" /> : d.parts.map((p) => (
-                <i key={p.categoryId ?? 'none'} style={{ height: `${(p.cents * 100) / week.max}%`, background: (p.categoryId && colors.get(p.categoryId)) || 'var(--c-text-tertiary)' }} />
+              {d.parts.length === 0 ? <i className="wk-none" /> : d.parts.map((p, i) => (
+                <Bar key={p.categoryId ?? 'none'} on={d.parts.map((q) => q.cents).join() + week.max} style={{ ...(i === d.parts.length - 1 ? TOP : ROUND), height: `${(p.cents * 100) / week.max}%`, background: (p.categoryId && colors.get(p.categoryId)) || 'var(--c-text-tertiary)' }} />
               ))}
             </div>
           ))}

@@ -1,3 +1,4 @@
+import { Pop } from '../ui/Pop';
 import { tr } from '@clarity/shared';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Fingerprint, KeyRound, Lock as LockIcon, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
@@ -173,7 +174,7 @@ export function LockScreen() {
                 />
                 {isPass && (
                   <button type="button" className="auth-eye" onClick={() => { setShown((v) => !v); input.current?.focus(); }} aria-label={shown ? tr('Hide passphrase', 'Ocultar frase de contraseña') : tr('Show passphrase', 'Mostrar frase de contraseña')} aria-pressed={shown} aria-controls={ids.field}>
-                    {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+                    <Pop on={String(shown)}>{shown ? <EyeOff size={18} /> : <Eye size={18} />}</Pop>
                   </button>
                 )}
               </div>

@@ -19,8 +19,9 @@ async function sample(page: Page, still = false, stepped = false) {
  * How tall `sel` is, from just before `press` until it has rested, one reading for each 16 ms of the page's own clock (so a busy
  * machine skips nothing; the browser's own animations don't follow it, so how a row rests is a test of its own below); and whether the page ever got wider than the screen.
  */
-async function heights(page: Page, sel: string, press: () => Promise<unknown>) {
-  const read = () => page.evaluate((s) => [Math.round(document.querySelector(s)?.getBoundingClientRect().height ?? 0), document.documentElement.scrollWidth - innerWidth] as const, sel);
+async function heights(page: Page, sel: string, press: () => Promise<unknown>, what: 'height' | 'place' = 'height') {
+  // Phase 57: a list without a card of its own has no edge to follow: what lies under it is followed instead (`place`)
+  const read = () => page.evaluate(([s, w]) => { const r = document.querySelector(s!)?.getBoundingClientRect(); return [Math.round(r ? (w === 'place' ? r.top + scrollY : r.height) : 0), document.documentElement.scrollWidth - innerWidth] as const; }, [sel, what]);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const seen = [(await read())[0]]; let wide = 0;
   await press();
@@ -54,7 +55,7 @@ for (const still of [false, true]) test(`${still ? 'reduced motion: at once' : '
   await row.click();
   const save = page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true });
   await expect(save).toBeVisible();
-  check(await heights(page, '[data-testid="upcoming"]', () => save.click()), 'closes');
+  check(await heights(page, '.upcoming-note', () => save.click(), 'place'), 'closes');
   await expect(page.getByTestId('upcoming').locator('.g11-row')).toHaveCount(2);
   expect(await page.getByTestId('upcoming').locator('.g11-row').evaluateAll((e) => e.map((x) => getComputedStyle(x).borderTopWidth))).toEqual(['0px', '1px']);
 
@@ -75,8 +76,8 @@ for (const still of [false, true]) test(`${still ? 'reduced motion: at once' : '
   await expect(dialog.getByTestId('afford-result')).toHaveCount(0);
   const amount = dialog.locator('input').first();
   await page.waitForTimeout(400);
-  const form = await heights(page, '[role="dialog"] .form-grid + div, [role="dialog"] [data-testid="afford-result"]', () => amount.fill('45'));
-  expect(form.seen.at(-1)).toBeGreaterThan(100);
+  const form = await heights(page, '[role="dialog"] .dialog', () => amount.fill('45'), 'place');
+  expect(form.seen[0]! - form.seen.at(-1)!).toBeGreaterThan(100); // Phase 57: the sheet makes room for it, upwards
   if (!still) expect(new Set(form.seen).size).toBeGreaterThan(3);
   await expect(dialog.getByTestId('afford-result')).toContainText('Safe to Spend');
   await page.keyboard.press('Escape');
@@ -88,7 +89,7 @@ for (const still of [false, true]) test(`${still ? 'reduced motion: at once' : '
   await page.getByTestId('whatif-amount').fill('100');
   await dialog.locator('.btn-primary').last().click();
   await expect(page.getByTestId('whatif-card')).toHaveCount(1);
-  check(await heights(page, '.whatif-list', () => page.getByTestId('whatif-remove').click()), 'closes');
+  check(await heights(page, '[data-testid="whatif-changes"]', () => page.getByTestId('whatif-remove').click()), 'closes');
   await expect(page.getByTestId('whatif-empty')).toBeVisible();
   await expect(page.getByTestId('whatif-add')).toBeFocused();
   expect(errors).toEqual([]);
@@ -103,8 +104,8 @@ test('a row that has opened rests whole: nothing clipped, nothing faint, free to
     await page.getByTestId('whatif-amount').fill(amount);
     await page.getByRole('dialog').locator('.btn-primary').last().click();
     await expect(page.getByTestId('whatif-card')).toHaveCount(k + 1);
-    await expect.poll(() => page.getByTestId('whatif-card').evaluateAll((cards) => cards.map((e) => { const r = e.parentElement!, c = getComputedStyle(r); return `${c.overflow} ${c.opacity} ${r.style.height} ${r.style.marginBottom}`; })))
-      .toEqual(Array(k + 1).fill('visible 1 auto 0px'));
+    await expect.poll(() => page.getByTestId('whatif-card').evaluateAll((cards) => cards.map((e) => { const r = e.parentElement!, c = getComputedStyle(r); return `${c.overflow} ${c.opacity} ${c.position} ${c.transform} ${r.style.height || 'auto'} ${r.clientHeight >= Math.floor(e.getBoundingClientRect().height)}`; })))
+      .toEqual(Array(k + 1).fill('visible 1 static none auto true'));
   }
 });
 
@@ -155,14 +156,18 @@ for (const still of [false, true]) test(`a new colour ${still ? 'is there at onc
   expect(bar).toBe(ground);
 });
 
-test('a message goes the way it came when its Undo is pressed, and undoes once', async ({ page }) => {
+test('a message says in its own place what its Undo did, and undoes once (Phase 57)', async ({ page }) => {
   await sample(page);
   await page.getByTestId('upcoming').locator('button.g11-row').first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
-  const toast = page.locator('.toast').filter({ hasText: 'Added' });
-  await expect(toast).toBeVisible();
-  const state = await toast.getByRole('button', { name: 'Undo' }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); return new Promise<string>((r) => requestAnimationFrame(() => r(`${b.isConnected} ${b.disabled}`))); });
-  expect(state).toBe('true true'); // still drawn while it leaves, and spent
-  await expect(toast).toHaveCount(0);
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('Added');
+  await toast.evaluate((t) => { (window as unknown as { __toast: Element }).__toast = t; });
+  await toast.getByRole('button', { name: 'Undo' }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
+  await expect(toast).toHaveText(/^Undone: Added/);
+  await expect(toast).toHaveCount(1);
+  expect(await toast.evaluate((t) => t === (window as unknown as { __toast: Element }).__toast)).toBe(true); // the same one, not a second
+  await expect(toast.getByRole('button')).toHaveCount(0);
   await expect(page.getByTestId('upcoming').locator('.g11-row')).toHaveCount(3);
+  await expect(toast).toHaveCount(0, { timeout: 6000 }); // and then it goes
 });

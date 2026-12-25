@@ -126,7 +126,7 @@ html body .statement.plain .hero-figure .v { font-size: min(52px, 13.5vw) !impor
 html body .statement.plain .hero-figure .v .cents { font-size: 0.54em !important; }
 html body .statement.plain .bh-of { margin: 0; font-size: 15px; line-height: 22px; color: var(--c-text-secondary); }
 html body .statement.plain .hero-meter { height: 12px; border-radius: 6px; margin: 14px 0 28px; }
-html body .statement.plain .hero-meter > span { border-radius: 6px; }
+html body .statement.plain .hero-meter .fill { border-radius: 6px; }
 html body .statement.plain .hero-meter > i { top: -4px; bottom: -4px; background: var(--c-text); }
 html body .statement.plain .hero-meter > i > em { color: var(--c-text); top: 22px; }
 html body .statement.plain .hero-sub { margin: 0; font-size: 14px; line-height: 20px; }
@@ -164,7 +164,6 @@ html body .main .toolbar { margin-bottom: 20px; }
 
 /* ── phones: the solid top bar with this screen's title and Add; the solid tab bar ── */
 .appbar-add { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--c-text); color: var(--c-bg); cursor: pointer; }
-.appbar-add:active { transform: scale(0.95); }
 .appbar-add:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .appbar-right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
 @media (max-width: 900px) {

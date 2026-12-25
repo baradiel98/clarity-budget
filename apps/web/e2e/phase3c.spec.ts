@@ -159,7 +159,7 @@ test.describe('5. phone sheets keep their actions on screen', () => {
       expect(foot.y + foot.height).toBeGreaterThanOrEqual(h - 1);
       // the content can still be scrolled fully into view above the pinned footer
       const last = dlg.getByText('This is a what-if. Nothing has been saved.');
-      await dlg.locator('.dialog').or(dlg).first().evaluate((d) => { d.scrollTop = d.scrollHeight; });
+      await dlg.locator('.dialog').evaluate((d) => { d.scrollTop = d.scrollHeight; });
       await page.waitForTimeout(100);
       const lb = (await last.boundingBox())!, fb = (await dlg.locator('.dialog-foot').boundingBox())!;
       expect(lb.y + lb.height).toBeLessThanOrEqual(fb.y + 1);

@@ -1,5 +1,4 @@
 import { CheckCheck, ChevronLeft, ListChecks } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { buildToReview, confirmCategories, TO_REVIEW_PAGE, TO_REVIEW_UI, type ToReviewItem } from '@clarity/data';
 import { formatShortDate, TERMS, tr } from '@clarity/shared';
@@ -11,7 +10,7 @@ import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
-import { LeavingItem, LeavingPart } from '../ui/Unfold';
+import { Listed, MovingRow, Rows } from '../ui/Unfold';
 import { CategorySelect } from './AddTransaction';
 
 /**
@@ -51,7 +50,7 @@ export function ToReview() {
     if (!r.ok) { toast({ message: r.errors.map((e) => e.message).join(' ') }); return; }
     const one = items.length === 1 ? items[0]! : null;
     toast({
-      message: one ? TO_REVIEW_UI.confirmedOne(one.tx.merchant, cats.get(chosen(one) ?? '')?.name ?? tr('Uncategorized', 'Sin categoría')) : TO_REVIEW_UI.confirmed(items.length),
+      done: true, message: one ? TO_REVIEW_UI.confirmedOne(one.tx.merchant, cats.get(chosen(one) ?? '')?.name ?? tr('Uncategorized', 'Sin categoría')) : TO_REVIEW_UI.confirmed(items.length),
       action: { label: tr('Undo', 'Deshacer'), run: undoLast() },
     });
     // the row is gone: keep the keyboard where it was (the next row's Confirm), or on the title when none is left
@@ -69,7 +68,7 @@ export function ToReview() {
     const name = tx.merchant;
     const label = catId === null ? TO_REVIEW_UI.leave : TO_REVIEW_UI.confirm;
     return (
-      <LeavingItem key={tx.id} className="rv-row" testId="review-row">
+      <MovingRow as="li" key={tx.id} className="rv-row" testId="review-row">
         <span className={`cat-icon sm cc ${tx.amountCents > 0 ? 'inflow' : ''}`} style={color ? ({ '--cc': color } as CSSProperties) : undefined} aria-hidden><CategoryIcon name={catId ? cats.get(catId)?.icon : undefined} size={15} /></span>
         <div className="rv-what">
           <button className="btn-link rv-name" onClick={(ev) => ui.openTx(tx.id, ev.currentTarget)}>{name}</button>
@@ -84,7 +83,7 @@ export function ToReview() {
         </div>
         <button className={`btn ${catId === null ? 'btn-ghost' : 'btn-secondary'} rv-ok`} data-confirm disabled={busy} aria-label={`${label}: ${name}`} onClick={() => void confirm([x])}>{label}</button>
         </div>
-      </LeavingItem>
+      </MovingRow>
     );
   };
 
@@ -95,7 +94,7 @@ export function ToReview() {
         <h1 ref={headRef} tabIndex={-1}>{TO_REVIEW_UI.title}</h1>
       </div>
       {/* the last row closes up first, then "All caught up" takes its place */}
-      <AnimatePresence mode="wait" initial={false}>{v.count === 0 ? (
+      <Rows wait>{v.count === 0 ? (
         <div key="empty" className="card empty arrive-in" data-testid="review-empty">
           <div className="ico"><ListChecks size={24} aria-hidden /></div>
           <div className="t-headline">{TO_REVIEW_UI.emptyTitle}</div>
@@ -103,21 +102,21 @@ export function ToReview() {
           <div className="row" style={{ marginTop: 8 }}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button></div>
         </div>
       ) : (
-        <LeavingPart key="list"><div ref={listRef}>
+        <MovingRow key="list" stay><div ref={listRef}>
           <p className="rv-intro t-callout muted">{TO_REVIEW_UI.intro}</p>
-          <AnimatePresence initial={false}>{([['needs', TO_REVIEW_UI.needs, uncategorized, v.uncategorized.length], ['check', TO_REVIEW_UI.check, suggested, v.suggested.length]] as const).map(([key, title, items, total]) => items.length > 0 && (
-            <LeavingPart key={key} labelledBy={`h-rv-${key}`} testId={`review-${key}`} className="rv-sec">
+          <Rows>{([['needs', TO_REVIEW_UI.needs, uncategorized, v.uncategorized.length], ['check', TO_REVIEW_UI.check, suggested, v.suggested.length]] as const).map(([key, title, items, total]) => items.length > 0 && (
+            <MovingRow key={key} labelledBy={`h-rv-${key}`} testId={`review-${key}`} className="rv-sec">
               <div className="g11-title"><h2 id={`h-rv-${key}`}>{title}</h2>
                 {key === 'check' && ready.length > 1
                   ? <button className="btn btn-secondary btn-sm" disabled={busy} data-testid="review-confirm-all" onClick={() => void confirm(ready)}><CheckCheck size={16} aria-hidden /> {ready.length === total ? TO_REVIEW_UI.confirmAll(total) : TO_REVIEW_UI.confirmShown(ready.length)}</button>
                   : <span className="faint num">{total}</span>}
               </div>
-              <ul className="card flush rv-list"><AnimatePresence>{items.map(row)}</AnimatePresence></ul>
-            </LeavingPart>
-          ))}</AnimatePresence>
+              <Listed className="card flush rv-list">{items.map(row)}</Listed>
+            </MovingRow>
+          ))}</Rows>
           {hidden > 0 && <div className="row" style={{ justifyContent: 'center' }}><button className="btn btn-secondary btn-sm" onClick={() => setLimit(limit + TO_REVIEW_PAGE)}>{TO_REVIEW_UI.more(Math.min(TO_REVIEW_PAGE, hidden))}</button></div>}
-        </div></LeavingPart>
-      )}</AnimatePresence>
+        </div></MovingRow>
+      )}</Rows>
     </div>
   );
 }

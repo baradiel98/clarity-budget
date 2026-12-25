@@ -5,7 +5,7 @@ import { Zoom } from '@animate-ui/react/primitives/effects/zoom';
 import { Slide } from '@animate-ui/react/primitives/effects/slide';
 import { exitMs } from '../lib/motion';
 import { NoticeSlot } from './BehindBanner';
-import { usePullDown } from './usePullDown';
+import { opensAsSheet, Sheet } from './Sheet';
 import { useStill } from './useStill';
 
 interface Props {
@@ -39,6 +39,7 @@ const DIALOG = '[role="dialog"]';
  */
 export function Dialog({ title, onClose, children, footer, wide, variant = 'dialog', labelId = 'dlg-title', nothingToLose, from, still, className = '', style }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const [sheet] = useState(() => variant !== 'sky' && opensAsSheet()); // Phase 57: on phones, from the bottom
   /** Animate UI's Zoom/Slide pass this to the dialog element (asChild); the focus logic reads ref.current. */
   const setRef = useCallback((el: HTMLElement | null) => { ref.current = el as HTMLDivElement | null; }, []);
   // Keep the latest onClose without re-running the focus effect on every parent render.
@@ -55,9 +56,9 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
     setClosing(true);
     setTimeout(() => closeRef.current(), exitMs() && (variant === 'sky' ? 240 : variant === 'page' ? 260 : exitMs()));
   }, [variant]);
-  usePullDown(ref, variant === 'page', requestClose);
   useStill(ref, variant === 'sky');
-  useEffect(() => {
+  /** Takes the focus in, and gives it back when it goes. A sheet is on the page a moment later than its component, so it calls this itself. */
+  const takeFocus = useCallback(() => {
     const el = ref.current;
     const prev = opener && opener !== document.body && !el?.contains(opener) ? opener : null;
     if (el && opener) openers.set(el, opener);
@@ -70,6 +71,19 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
       const first = variant === 'sky' || variant === 'page' ? null : el.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select, textarea') ?? el.querySelector<HTMLElement>('button:not(.dlg-close)');
       (first ?? el).focus();
     }
+    return () => {
+      // Back to the opener if it is still on the page (it may have been removed, e.g. a deleted row).
+      let back = prev;
+      while (back && !back.isConnected) {
+        const gone = back.closest(DIALOG);
+        back = (gone && openers.get(gone)) || null;
+      }
+      back?.focus();
+    };
+  }, [opener, nothingToLose, variant]);
+  useEffect(() => {
+    if (sheet) return; // Base UI's Drawer listens for these there
+    const el = ref.current;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -90,21 +104,16 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
       }
     };
     document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('keydown', onKey, true);
-      // Back to the opener if it is still on the page (it may have been removed, e.g. a deleted row).
-      let back = prev;
-      while (back && !back.isConnected) {
-        const gone = back.closest(DIALOG);
-        back = (gone && openers.get(gone)) || null;
-      }
-      back?.focus();
-    };
-  }, [requestClose, opener, nothingToLose, variant]);
+    const giveBack = takeFocus();
+    return () => { document.removeEventListener('keydown', onKey, true); giveBack(); };
+  }, [requestClose, takeFocus, sheet]);
   /** Phase 12B: something was entered here, so a reload or Back would lose it (lib/unsaved). */
   const onInput = () => { if (!nothingToLose && ref.current && !ref.current.dataset.unsaved) ref.current.dataset.unsaved = 'dialog'; };
   /** Where the button that opened it is, so that the sky opens out of it and ✕ lies where it was. */
   const [at] = useState(() => { const r = variant === 'sky' && opener && opener !== document.body ? opener.getBoundingClientRect() : null; return r?.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : { x: 39, y: 39 }; });
+  if (sheet) return (
+    <Sheet title={title} onClose={onClose} footer={footer} page={variant === 'page'} rests={variant !== 'dialog'} still={!!still} className={className} {...(style ? { style } : {})} labelId={labelId} body={ref} onInput={onInput} takeFocus={takeFocus}>{children}</Sheet>
+  );
   if (variant === 'sky') return (
     <div ref={setRef} className={`skymenu ${closing ? 'closing' : ''}`} style={{ '--x': `${at.x}px`, '--y': `${at.y}px` } as CSSProperties} role="dialog" aria-modal="true" aria-labelledby={labelId} tabIndex={-1}>
       <div className="sm-head"><h2 id={labelId}>{title}</h2></div>
@@ -161,4 +170,10 @@ export function Dialog({ title, onClose, children, footer, wide, variant = 'dial
       )}
     </div>
   );
+}
+
+/** Runs once when what is in a dialog is on the page: a sheet's content comes a moment after its component, and after the focus went in. */
+export function Shown({ run }: { run: () => void }) {
+  useEffect(run, []);
+  return null;
 }

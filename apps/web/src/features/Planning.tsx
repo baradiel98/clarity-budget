@@ -1,4 +1,3 @@
-import * as Collapsible from '@animate-ui/react/primitives/radix-ui/collapsible';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CalendarPlus, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
@@ -45,7 +44,7 @@ function statusText(u: { status: Occurrence['status'] | 'scheduled_tx'; isIncome
 import { WarningList } from '../ui/WarningList';
 import { fitChars } from '../ui/fit';
 import { useMedia } from '../lib/media';
-import { Unfold } from '../ui/Unfold';
+import { MovingRow, Rows, Unfold } from '../ui/Unfold';
 
 /** Phones: long lists show their first rows and the recurring lists start closed; wider screens show everything. */
 const PHONE = '(max-width: 760px)';
@@ -79,6 +78,7 @@ export function Planning() {
   // and returns focus to the ··· button, Tab or a click outside closes it.
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const [about, setAbout] = useState(false);
   const closeMenu = (refocus = true) => { setMenu(null); if (refocus) menuTrigger.current?.focus(); };
   useEffect(() => {
     if (!menu) return;
@@ -388,14 +388,13 @@ export function Planning() {
               : tr(`Safe to Spend counts items through ${formatShortDate(stsScope.horizonEnd)}; items after that are shown here but not counted.`, `Disponible para gastar cuenta lo programado hasta el ${formatShortDate(stsScope.horizonEnd)}; lo posterior se muestra aquí pero no se cuenta.`)}
             {stsScope.nextAfterNote && horizon === stsScope.horizonEnd ? ` ${stsScope.nextAfterNote}` : ''}
           </p>
-          {/* Phase 16 (owner-approved): Animate UI's Collapsible instead of <details>, so the text opens with a height spring */}
-          <Collapsible.Root className="inline-more forecast-about" data-testid="forecast-about">
-            <Collapsible.Trigger className="inline-more-toggle" data-testid="forecast-about-toggle"><ChevronRight size={14} className="chev" aria-hidden /> {tr('About this forecast', 'Acerca de este pronóstico')}</Collapsible.Trigger>
-            <Collapsible.Content>
+          <div className="inline-more forecast-about" data-testid="forecast-about">
+            <button type="button" className="inline-more-toggle" data-testid="forecast-about-toggle" aria-expanded={about} onClick={() => setAbout((v) => !v)}><ChevronRight size={14} className="chev" aria-hidden /> {tr('About this forecast', 'Acerca de este pronóstico')}</button>
+            <Unfold open={about}>{() => <>
             <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? tr('Balance shown is projected available cash at the end of each day.', 'El saldo mostrado es el efectivo disponible proyectado al final de cada día.') : isCard ? tr(`Amount owed on ${scopeName} at the end of each day.`, `Monto adeudado en ${scopeName} al final de cada día.`) : tr(`Projected balance of ${scopeName} at the end of each day.`, `Saldo proyectado de ${scopeName} al final de cada día.`)} {LEDGER_DAY_HINT('Select')}</p>
             <p className="hint">{LOW_SOURCE}</p>
-            </Collapsible.Content>
-          </Collapsible.Root>
+            </>}</Unfold>
+          </div>
           {/* Phase 6C: what leads to the lowest point, for the scope chosen above (the ledger's own figures) */}
           <LowPointPanel v={low} scopeName={scopeName} onDayDetails={dayDetails} fold={phone} />
           {!timeline.some((d) => d.items.length) && <div className="empty"><div>{tr('Nothing scheduled yet.', 'Aún no hay nada programado.')}</div></div>}
@@ -447,7 +446,7 @@ export function Planning() {
               ) : (
                 <div id={`gl-${g}`}>
                   <div className="list">
-                    {items(g).map((r) => <ItemRow key={r.id} r={r} />)}
+                    <Rows>{items(g).map((r) => <MovingRow key={r.id}><ItemRow r={r} /></MovingRow>)}</Rows>
                   </div>
                   {g === 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: 'income' })} data-testid="add-paycheck"><Plus size={16} /> {tr('Add paycheck', 'Agregar sueldo')}</button>}
                   {foldable && g !== 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: addKind })} data-testid={`plan-add-${g}`}><Plus size={16} /> {tr('Add', 'Agregar')}</button>}
