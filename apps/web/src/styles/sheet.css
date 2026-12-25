@@ -18,9 +18,10 @@ html body .sheet > .paper { flex: 1; min-height: 0; height: auto; transition: no
 /* resting half-way: the buttons stay in view, the app stays dimmed, and a finger going up opens it all the way before it scrolls */
 .sheet[data-half] :is(.paper-foot, .dialog-foot) { transform: translateY(calc(-1 * var(--down))); } .sheet :is(.paper-foot, .dialog-foot) { transition: transform 420ms var(--spring); } .sheet[data-swiping] :is(.paper-foot, .dialog-foot) { transition: none; }
 .sheet[data-half] :is(.dialog, .paper-scroll) { overflow: hidden; touch-action: none; }
-.sheet-back[data-half]:not([data-ending-style]) { opacity: calc(1 - 0.4 * var(--drawer-swipe-progress, 0)); }
+/* where it can rest half-way, half-way is as far as the finger's progress counts: the dim eases, it doesn't go and come back */
+.sheet-back[data-tall]:not([data-ending-style], [data-starting-style]) { opacity: calc(1 - 0.4 * var(--drawer-swipe-progress, 0)); }
 /* the app under it */
-body:has(.sheet[data-half]) .main[data-active] { transform: scale(calc(0.965 + 0.014 * var(--drawer-swipe-progress, 0))); }
+body:has(.sheet[data-tall]) .main[data-active] { transform: scale(calc(0.965 + 0.014 * var(--drawer-swipe-progress, 0))); }
 .main { transition: transform calc((1 - clamp(0, var(--drawer-swipe-progress, 0) * 100000, 1)) * 420ms) var(--spring); } /* with the finger while it is dragged */
 .main[data-active] { transform: scale(calc(0.965 + 0.035 * var(--drawer-swipe-progress, 0))); }
 @media (prefers-reduced-motion: reduce) {
@@ -31,3 +32,4 @@ body:has(.sheet[data-half]) .main[data-active] { transform: scale(calc(0.965 + 0
 @media (prefers-reduced-motion: reduce) { html .sheet, html .sheet-back { transition-duration: 150ms !important; } } /* base.css cuts every other one to 1 ms */
 /* where a list tells what is around it that it changed (ui/Unfold.tsx) */
 [data-mark] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { html { -webkit-tap-highlight-color: transparent; } } /* a press is felt instead (ui/press.ts); where nothing moves, the browser's own mark stays */

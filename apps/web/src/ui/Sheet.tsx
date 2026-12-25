@@ -43,9 +43,9 @@ export function Sheet({ title, onClose, children, footer, page, rests, still, cl
     <><i ref={here} hidden /><Drawer.Root open={open} onOpenChange={setOpen} onOpenChangeComplete={(now) => { if (!now) onClose(); }} swipeDirection="down"
       {...(tall ? { snapPoints: [0.55, 1], snapPoint: snap, onSnapPointChange: setSnap } : {})}>
       <Drawer.Portal>
-        <Drawer.Backdrop className="sheet-back" data-half={half || undefined} />
+        <Drawer.Backdrop className="sheet-back" data-half={half || undefined} data-tall={tall || undefined} />
         <Drawer.Viewport className="sheet-view">
-          <Drawer.Popup ref={body} className={`sheet ${page ? 'sheet-page' : ''}`} style={style} data-still={still || undefined} data-half={half || undefined} aria-modal="true" aria-labelledby={labelId}
+          <Drawer.Popup ref={body} className={`sheet ${page ? 'sheet-page' : ''}`} style={style} data-still={still || undefined} data-half={half || undefined} data-tall={tall || undefined} aria-modal="true" aria-labelledby={labelId}
             initialFocus={false} finalFocus={false} onInput={onInput} tabIndex={-1}>
             <Life in={mounted} out={removed} focus={takeFocus} />
             {page ? (

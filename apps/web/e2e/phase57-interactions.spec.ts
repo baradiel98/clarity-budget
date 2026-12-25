@@ -242,3 +242,27 @@ test('one message at a time, and only what can be seen rolls', async ({ page }) 
   await expect(page.locator('.toast')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test('a sheet pulled down to its half-way rest: the dim eases once, it does not go and come back', async ({ page }) => {
+  await sample(page);
+  await go(page, '/transactions');
+  await page.getByTestId('tx-list').getByRole('button').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.evaluate(() => {
+    const w = window as unknown as { dim: number[] }; w.dim = [];
+    const f = () => { const e = document.querySelector('.sheet-back'); if (e) w.dim.push(Number(getComputedStyle(e).opacity)); requestAnimationFrame(f); };
+    f();
+  });
+  await page.mouse.move(195, 90);
+  await page.mouse.down();
+  for (let y = 100; y <= 440; y += 17) { await page.mouse.move(195, y); await page.waitForTimeout(16); }
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  await expect(page.locator('.sheet[data-half]')).toHaveCount(1);
+  const dim = await page.evaluate(() => (window as unknown as { dim: number[] }).dim);
+  expect(dim.at(-1)!).toBeCloseTo(0.6, 1);
+  expect(Math.min(...dim)).toBeGreaterThan(0.58);
+  expect(dim.every((v, i) => i === 0 || v <= dim[i - 1]! + 0.01)).toBe(true); // it never brightens and darkens again
+});
