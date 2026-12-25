@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { animate, cancelFrame, frame, motionValue, springValue, type AnimationPlaybackControls } from 'motion/react';
-import { HEIGHT, HOLD_MS, INSET, MOVE_PX, PILL, SIDE, SPRINGS, TAB, ZOOM, barWidth, centreOf, keyTo, lensHalf, nearestTab, stretchFor, swollen, unswollen, within } from './feel';
+import { FAR_MS, FAR_PX, HEIGHT, HOLD_MS, HOP_MS, INSET, MOVE_PX, PILL, SIDE, SPRINGS, TAB, ZOOM, barWidth, centreOf, keyTo, lensHalf, nearestTab, stretchFor, swollen, unswollen, within } from './feel';
 import { ROOM, dots, drawLens, type Backdrop, type LensDrawing } from './lens';
 import './glass.css';
 
@@ -37,8 +37,9 @@ function paintNames(bar: HTMLElement, tabs: GlassTab[]): HTMLCanvasElement {
 }
 
 /**
- * A floating glass tab bar. Tap: the dark pill slides over. Press and hold: the pill rises into a clear lens that enlarges
- * and bends what is under it, follows the finger, and sinks onto the nearest tab when let go.
+ * A floating glass tab bar. Tap: the dark pill rises into a clear lens that enlarges and bends what is under it, travels to
+ * the tab and sinks there. Press and hold: the lens stays up, follows the finger, and sinks onto the nearest tab when let go.
+ * The keyboard and screen readers only slide the pill.
  *
  * `backdrop` says what is behind the bar; without it, without WebGL2, or with less transparency asked for, the bar is frosted
  * instead of clear, and the pill only grows. With less motion asked for nothing rises.
@@ -143,7 +144,7 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
   const raise = () => {
     const p = m.press;
     if (!p || p.held || still) return;
-    p.held = true; clearTimeout(p.timer);
+    p.held = true; clearTimeout(p.timer); clearTimeout(m.hop);
     m.moving?.stop(); m.moving = null; m.goal = null;
     const r = bar.current!.getBoundingClientRect(); place.current = { left: r.left, top: r.top };
     // It stays as far from the finger as the pressed tab's middle is, so it moves exactly as the finger does.
@@ -151,6 +152,10 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     m.offset.jump(m.x.get() - unswollen(p.x, swell(), n));
     animate(m.offset, aim(p), { ...SPRINGS.reach, velocity: 0, onUpdate: follow });
     animate(m.lift, 1, { ...SPRINGS.rise, onUpdate: follow });
+  };
+  const sink = (after: number) => {
+    clearTimeout(m.hop);
+    if (after) m.hop = window.setTimeout(() => animate(m.lift, 0, SPRINGS.sink), after); else animate(m.lift, 0, SPRINGS.sink);
   };
   const inBar = (e: PointerEvent) => e.clientX - bar.current!.getBoundingClientRect().left;
   const onDown = (e: PointerEvent) => {
@@ -175,7 +180,9 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     const r = bar.current!.getBoundingClientRect(), inside = e.clientY > r.top - 24 && e.clientY < r.bottom + 24;
     // Where the lens is going counts, not where it is: after a short press it is still on its way from the tab before.
     const to = !kept ? at : p.held ? nearestTab(unswollen(p.x, full(), n) + aim(p), n) : inside ? nearestTab(p.x, n) : at;
-    if (p.held) { m.skipClick = true; animate(m.lift, 0, SPRINGS.sink); }
+    // A tap raises the lens too: it swells, travels as glass and sinks as it arrives. On the chosen tab it does so in its place.
+    if (p.held) { m.skipClick = true; sink(Math.abs(centreOf(to) - m.x.get()) > FAR_PX ? FAR_MS : 0); }
+    else if (kept && inside && !still) { animate(m.lift, 1, SPRINGS.rise); sink(HOP_MS); }
     goTo(to);
     if (to !== at) onChange(tabs[to]!.id);
   };
@@ -187,7 +194,7 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     pick(to);
     list.current?.querySelectorAll<HTMLElement>('[role=tab]')[to]?.focus();
   };
-  useEffect(() => () => { clearTimeout(m.press?.timer); clearTimeout(m.look); m.press = null; }, [m]);
+  useEffect(() => () => { clearTimeout(m.press?.timer); clearTimeout(m.look); clearTimeout(m.hop); m.press = null; }, [m]);
 
   const size = { '--gtb-w': `${barWidth(n)}px`, '--gtb-h': `${HEIGHT}px`, '--gtb-tab': `${TAB}px`, '--gtb-side': `${SIDE}px`, '--gtb-in': `${INSET}px`, '--gtb-pill': `${PILL.w}px`, '--gtb-room-x': `${ROOM.x}px`, '--gtb-room-y': `${ROOM.y}px` } as CSSProperties;
   const face = (t: GlassTab) => <>{t.icon}<span className="gtb-name">{t.label}</span></>;
@@ -215,5 +222,5 @@ interface Press { id: number; x0: number; x: number; tab: number; held: boolean;
 /** Where the pill is, how far it has risen, how much it is stretched, and how far it is from the finger. */
 function makeMove(x: number) {
   const want = motionValue(0);
-  return { x: motionValue(x), lift: motionValue(0), offset: motionValue(0), want, stretch: springValue(want, SPRINGS.stretch), look: 0, goal: x as number | null, moving: null as AnimationPlaybackControls | null, press: null as Press | null, /** the click that follows a drag chooses nothing; one from the keyboard or a screen reader does */ skipClick: false };
+  return { x: motionValue(x), lift: motionValue(0), offset: motionValue(0), want, stretch: springValue(want, SPRINGS.stretch), look: 0, hop: 0, goal: x as number | null, moving: null as AnimationPlaybackControls | null, press: null as Press | null, /** the click that follows a drag chooses nothing; one from the keyboard or a screen reader does */ skipClick: false };
 }

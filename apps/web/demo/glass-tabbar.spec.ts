@@ -57,13 +57,32 @@ test('until the picture behind has loaded the bar is frosted, not missing', asyn
   await expect(page.locator('.gtb')).toHaveAttribute('data-drawn', '');
 });
 
-test('a tap slides the pill over and raises no lens', async ({ page }) => {
+test('a tap raises the lens, which travels to the tab as glass and sinks there; on the chosen tab it does so in place', async ({ page }) => {
+  // every frame, read as it is drawn: where the pill is, and how much of the lens stands 2.5 px above the bar, where the bar itself does not swell to
+  await page.addInitScript(() => {
+    const draw = WebGL2RenderingContext.prototype.drawArrays, o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true })!, w = window as unknown as { seen: { x: number; ink: number }[] };
+    o.width = 362; o.height = 1; w.seen = [];
+    WebGL2RenderingContext.prototype.drawArrays = function (...a) {
+      draw.apply(this, a);
+      if (this.getParameter(this.FRAMEBUFFER_BINDING)) return;
+      const c = this.canvas, k = c.width / 362;
+      x.clearRect(0, 0, 362, 1); x.drawImage(c, 0, 23.5 * k, c.width, k, 0, 0, 362, 1);
+      w.seen.push({ x: new DOMMatrix(getComputedStyle(document.querySelector('.gtb-window')!).transform).m41 + 47, ink: x.getImageData(0, 0, 362, 1).data.filter((v, i) => i % 4 === 3 && v > 200).length });
+    };
+  });
   await open(page);
-  const s = await spot(page);
-  await page.mouse.click(s.x(2), s.y);
-  await expect(chosen(page)).toHaveText('Profile');
-  expect(await lensInk(page)).toBe(0);
-  await expect.poll(() => pillAt(page)).toBeCloseTo(middle(2), 0);
+  const s = await spot(page), seen = () => page.evaluate(() => (window as unknown as { seen: { x: number; ink: number }[] }).seen);
+  for (const [from, to] of [[0, 2], [2, 1], [1, 1]] as const) {
+    await page.evaluate(() => { (window as unknown as { seen: unknown[] }).seen.length = 0; });
+    await page.mouse.click(s.x(to), s.y);
+    await expect(chosen(page)).toHaveText(['Home', 'Search', 'Profile'][to]!);
+    await page.waitForTimeout(1200);
+    const all = await seen(), up = all.filter((f) => f.ink > 20);
+    expect(up.length).toBeGreaterThanOrEqual(8);
+    if (from !== to) expect(up.some((f) => Math.abs(f.x - middle(to)) > 12)).toBe(true); // up on the way, not only once it is there
+    expect(all.at(-1)!.ink).toBe(0);
+    expect(all.at(-1)!.x).toBeCloseTo(middle(to), 0);
+  }
 });
 
 test('holding raises the lens where the finger is, also on the selected tab, and letting go sinks it', async ({ page }) => {
@@ -143,6 +162,7 @@ test('the keyboard: one stop, arrows move the choice, and the ring shows', async
   await expect(page.getByRole('tab', { name: 'Home' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Search' })).toBeFocused(); await expect(chosen(page)).toHaveText('Search');
+  for (let k = 0; k < 4; k++) { expect(await lensInk(page)).toBe(0); await page.waitForTimeout(40); } // the keyboard raises nothing
   await page.keyboard.press('End'); await expect(chosen(page)).toHaveText('Profile');
   await page.keyboard.press('ArrowRight'); await expect(chosen(page)).toHaveText('Home');
   expect(await page.getByRole('tab', { name: 'Home' }).evaluate((el) => getComputedStyle(el, '::after').boxShadow)).toContain('rgb(255, 255, 255)');
@@ -160,6 +180,8 @@ test('with less motion the lens never rises and a tap still works', async ({ pag
   await page.mouse.up();
   await expect(chosen(page)).toHaveText('Search');
   expect(await pillAt(page)).toBeCloseTo(middle(1), 0);
+  await page.mouse.click(s.x(2), s.y);
+  for (let k = 0; k < 4; k++) { expect(await lensInk(page)).toBe(0); await page.waitForTimeout(40); }
 });
 
 test('with less transparency the bar is solid, without blur or lens', async ({ page }) => {

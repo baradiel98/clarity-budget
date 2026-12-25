@@ -13,8 +13,12 @@ export const GROW = { w: 24, h: 20 }, ZOOM = 1.23, BAR_GROW = 1.05;
 export const swollen = (x: number, lift: number, tabs: number): number => { const mid = barWidth(tabs) / 2; return mid + (x - mid) * (1 + (BAR_GROW - 1) * lift); };
 export const unswollen = (x: number, lift: number, tabs: number): number => { const mid = barWidth(tabs) / 2; return mid + (x - mid) / (1 + (BAR_GROW - 1) * lift); };
 
-/** A finger must rest this long before the lens rises (ms), or move this far (px). Less than both is a tap. */
+/** A finger must rest this long before the lens rises (ms), or move this far (px). Less than both is a tap, which raises it once let go. */
 export const HOLD_MS = 130, MOVE_PX = 4;
+/** After a tap the lens stays up this long (ms), so that the drop travels as glass, lands full and then settles. */
+export const HOP_MS = 320;
+/** Let go this far (px) from the tab's middle or further, the lens stays up a moment for the way there. */
+export const FAR_PX = 50, FAR_MS = 110;
 
 /** Springs for Motion. The lens rises fast without swinging past; the pill lands with a little life. */
 export const SPRINGS = {
