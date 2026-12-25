@@ -33,7 +33,8 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
   // the tab just chosen: the slider sets off at once, while its page is still being built
   const [picked, setPicked] = useState<number | null>(null);
   const drag = useRef<{ id: number; x0: number; x: number; off: number; since: number | null } | null>(null);
-  const suppressClick = useRef(false);
+  /** When a slide ended. A mouse sends a click right after it, which must not count; one a screen reader sends later must. */
+  const slidAt = useRef(-1e9);
   const active = picked ?? tabs.findIndex((t) => t.to === path || (t.to !== '/' && path.startsWith(t.to)));
 
   const geoRef = useRef(geo);
@@ -113,6 +114,20 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
   // The Clear style's glass, the same on every screen (owner, 2026-12-23: sliding from Home "doesnt have the same animation")
   const panes = useClearPanes();
   const [failed, setFailed] = useState(false);
+  // A phone short of memory takes the drawing away: the bar is the stylesheet's own meanwhile, then it is drawn anew. Each try
+  // waits longer, and after five in a row it is left alone.
+  const tries = useRef({ n: 0, since: 0 });
+  useEffect(() => {
+    if (!failed) return;
+    const t = tries.current;
+    if (performance.now() - t.since > 60_000) t.n = 0;
+    if (t.n >= 5) return;
+    let timer = 0;
+    const again = () => { clearTimeout(timer); if (!document.hidden) timer = window.setTimeout(() => { t.n++; t.since = performance.now(); setFailed(false); }, 400 * 2 ** t.n); };
+    again();
+    document.addEventListener('visibilitychange', again);
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', again); };
+  }, [failed]);
   const glassRef = useRef<HTMLCanvasElement>(null);
   const drawn = glass && clear && panes && !failed && clearGlassWanted();
   const drawing = useRef<GlassBar | null>(null);
@@ -157,7 +172,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
   };
   const onDown = (e: React.PointerEvent) => {
     if (!e.isPrimary || e.button !== 0) return;
-    suppressClick.current = false; // a slide by touch is not followed by a click: this press is a new one and counts
+    slidAt.current = -1e9; // a slide by touch is not followed by a click: this press is a new one and counts
     drawing.current?.press(true);
     drag.current = { id: e.pointerId, x0: e.clientX, x: e.clientX, off: 0, since: null };
   };
@@ -174,7 +189,15 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
     }
     follow(); // at once: waiting for the next frame left it a step behind the finger
   };
-  const stop = () => { drawing.current?.press(false); drag.current = null; cancelAnimationFrame(raf.current); setDragged(null); };
+  const stop = (away = false) => { drawing.current?.press(false, away); drag.current = null; cancelAnimationFrame(raf.current); setDragged(null); };
+  // a mouse that leaves the bar in one leap is let go outside it: the bar never hears of that itself
+  const stopRef = useRef(stop);
+  stopRef.current = stop;
+  useEffect(() => {
+    const end = (e: PointerEvent) => { if (drag.current?.id === e.pointerId) stopRef.current(true); };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    return () => { window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); };
+  }, []);
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
@@ -182,7 +205,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
     const i = slid ? nearest(inBar(e.clientX)) : -1;
     stop();
     if (!slid) return;
-    suppressClick.current = true; // the release is the choice; ignore the click a mouse sends after it
+    slidAt.current = e.timeStamp; // the release is the choice
     pick(i);
   };
   const pick = (i: number) => {
@@ -192,7 +215,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
   };
   /** A tap or Enter on a tab: chosen here, so that the slider need not wait for the page. Clicks that open a new window stay the link's. */
   const onTab = (e: React.MouseEvent) => {
-    if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (e.detail > 0 && e.timeStamp - slidAt.current < 100) { slidAt.current = -1e9; e.preventDefault(); e.stopPropagation(); return; }
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     const i = [...barRef.current!.querySelectorAll('.tab')].findIndex((t) => t.contains(e.target as Node));
     if (i < 0) return;
@@ -219,7 +242,7 @@ export function TabBar({ path, tabs, onPick, label, glass = true, clear = false 
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={(e) => { if (drag.current?.id === e.pointerId) stop(); }}
+        onPointerCancel={(e) => { if (drag.current?.id === e.pointerId) stop(true); }}
         onDragStart={(e) => e.preventDefault()} // links would otherwise start a native drag and cancel the pointer
         onClickCapture={onTab}
       >

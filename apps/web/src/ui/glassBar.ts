@@ -5,7 +5,9 @@
  * - At rest: a frosted capsule, the page soft behind it, and a flat tinted pill on the current tab. The frost is the
  *   stylesheet's (`backdrop-filter`), so scrolling costs the bar next to nothing.
  * - A finger on it: the whole bar swells a little and the pill becomes a clear lens, taller than the bar. It enlarges the
- *   icon and name under it and bends everything at its rim. On the move it is lower and wider; let go, it sinks back into the pill.
+ *   icon and name under it, shows them in the look's own accent, and bends everything at its rim, where the names stretch and
+ *   split into colours. On the move it is lower and wider; let go, it sinks back into the pill. A tap shows it too: it is up
+ *   until it has arrived (owner, 2026-12-25, after the glass tab bar demo).
  * - What a stylesheet cannot do outside Chromium is drawn on one small WebGL2 canvas under the tabs: the page bent in the bar's
  *   rim, the pill and the lens. For that the page behind is made again from its own shapes (Daybreak's sky, the panes, the
  *   liquid with its waves) and, while it stands still, its words.
@@ -21,6 +23,10 @@ const REACH = 56;
 const PULSE = 160;
 /** Room around the bar for the lens (px); `.glass-bar` in clearglass.css is as much bigger. At the sides it ends with the screen. */
 const PAD = 20;
+/** How long a lens stays up at least, from the moment a finger comes down (ms): a tap is over too soon to see it. */
+const SHOWN = 380;
+/** How much the lens enlarges a name: a short one, and a long one (from 72 px, as "Transactions"). It is as wide as that needs, with some room between the name and its rim (px). */
+const ZOOM = 0.23, LEAST = 0.1, CLEAR = 18;
 /** How much the frost lightens or darkens the page, by day and by night: `brightness()` of the bar in clearglass.css. */
 const BRIGHT = { day: 1.04, night: 0.43 };
 /** What a screen is made of: the same list as daybreak.css's glass panels, and the budget tiles. */
@@ -72,7 +78,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
 uniform vec2 uSize; uniform float uNight, uPx, uLift, uInk, uWords, uBright;
-uniform vec4 uLens, uTint, uFill; uniform vec3 uTab[5]; uniform sampler2D uPage, uNames, uText;
+uniform float uZoom; uniform vec4 uLens, uTint, uFill; uniform vec3 uAccent, uPlain, uTab[5]; uniform sampler2D uPage, uNames, uText;
 const float REACH = ${REACH}.;
 float box(vec2 p, vec2 half_, float r) { vec2 q = abs(p) - half_ + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 vec2 slope(vec2 p, vec2 half_, float r) {
@@ -91,6 +97,15 @@ vec4 names(vec2 p) {
   if (uInk <= 0. || p.y < 0. || p.y > uSize.y) return vec4(0.);
   for (int i = 0; i < 5; i++) { float x = p.x - uTab[i].x; if (abs(x) < uTab[i].z) return texture(uNames, vec2(uTab[i].y + x, p.y) / uSize) * uInk; }
   return vec4(0.);
+}
+vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }
+float light(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
+// the accent, as far as it reads on what is behind it (4.5:1 with a little to spare); past that it turns towards the names' own colour, as over a dark button by day
+vec3 accent(vec3 behind) {
+  vec3 plain = linear(uPlain), bright = linear(uAccent); float b = light(linear(behind)) + .05, from = light(plain), to = light(bright);
+  float need = (from > b ? b * 5.1 : b / 5.1) - .05, share = abs(to - from) < .001 ? 1. : clamp((need - from) / (to - from), 0., 1.);
+  if (from > b ? to >= need : to <= need) share = 1.;
+  return pow(mix(plain, bright, share), vec3(1. / 2.2));
 }
 float d_() { return uLens.w > 0. ? box(v - uLens.xy, uLens.zw, min(uLens.z, uLens.w)) : 1e3; }
 void main() {
@@ -111,17 +126,19 @@ void main() {
     // The lens: larger in the middle, and at its rim it gathers what lies outside it.
     vec2 n = slope(q, uLens.zw, r); float t = clamp(1. + d / 15., 0., 1.), k = 18. * pow(t, 2.3) * uLift;
     vec3 body = vec3(0.), ink = vec3(0.), hold = vec3(0.), sum = vec3(0.);
+    // The names do the opposite: they are drawn out towards the rim, and split along one direction. Softer by day: on light glass dark letters split harshly.
+    vec2 at = q - n * 7. * t * t * uLift, apart = vec2(1.7, 1.5) * mix(1., 1.8, uNight) * uLift * smoothstep(.25, .8, t); float larger = 1. + uZoom * uLift;
     if (k < .6) { // the flat middle, most of the lens: nothing splits there, one look is enough
-      vec4 m = names(uLens.xy + q / (1. + .16 * uLift) + n * k); ink = m.rgb; hold = vec3(m.a); body = seen(v + n * k); sum = vec3(1.);
+      vec4 m = names(uLens.xy + at / larger); ink = m.rgb; hold = vec3(m.a); body = seen(v + n * k); sum = vec3(1.);
     } else for (int i = 0; i < 7; i++) {
-      float f = float(i) / 6., by = 1. + .3 * (f - .5) * 2.; vec3 w = max(vec3(0.), 1. - abs(vec3(f) - vec3(.14, .5, .86)) * 2.7);
-      vec2 p = uLens.xy + q / (1. + .16 * uLift) + n * k * by;
-      body += w * seen(v + n * k * by); vec4 m = names(p); ink += w * m.rgb; hold += w * m.a; sum += w;
+      float f = float(i) / 6., by = 1. + mix(.3, .45, uNight) * (f - .5) * 2.; vec3 w = max(vec3(0.), 1. - abs(vec3(f) - vec3(.14, .5, .86)) * 2.7);
+      body += w * seen(v + n * k * by); vec4 m = names(uLens.xy + (at + apart * (1. - 2. * f)) / larger); ink += w * m.rgb; hold += w * m.a; sum += w;
     }
-    body /= sum; ink /= sum; hold /= sum;
+    body /= sum; hold /= sum; ink /= sum;
+    if (hold.r + hold.g + hold.b > 0.) ink = mix(ink, accent(body) * hold, smoothstep(0., .7, uLift));
     float thin = (d + .5) / .8, inner = (d + 2.6) / 1.5;
     body = mix(body, vec3(1.), exp(-inner * inner) * abs(n.y) * mix(.3, .12, uNight));
-    body *= 1. - exp(-thin * thin) * mix(.2, .5, uNight);
+    body *= 1. - exp(-thin * thin) * mix(.34, .55, uNight) * mix(1., .35, n.y * n.y);
     float a = max(smoothstep(0., .8, t), 1. - edge(D)) * uLift, held = max(hold.r, max(hold.g, hold.b));
     vec4 lens = over(vec4(body * a, a), under);
     lens = vec4(lens.rgb * (1. - hold) + ink, lens.a + held * (1. - lens.a));
@@ -186,8 +203,8 @@ interface Look { read: number; pane: boolean; skip: boolean; round: number; top:
 export interface GlassBar {
   /** Where the bubble belongs, in px from the bar's inner left side: its left side and its width. `held`: it is under a finger, and is there at once. */
   aim(place: { x: number; w: number } | null, held: boolean): void;
-  /** A finger is on the bar: the pill rises into the lens. */
-  press(down: boolean): void;
+  /** A finger is on the bar: the pill rises into the lens, and stays up until it has been seen. Not when the finger was taken away (`gone`): the page scrolled. */
+  press(down: boolean, gone?: boolean): void;
   stop(): void;
 }
 /** Draws the bar's glass into `canvas`, which lies under the tabs of `bar`. `lost` is called if the browser takes the drawing away. */
@@ -223,13 +240,14 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   let sides = -1, wide = -1;
   let inked = '', worded = -1, wordy = 0;
   // the pill: where it belongs, where it is and how fast it goes; how far it has risen into the lens, and how much its speed flattens it
-  let goal: { x: number; w: number } | null = null, held = false, pressed = false, touched = false, at: { x: number; w: number } | null = null, speed = 0;
+  let goal: { x: number; w: number } | null = null, held = false, pressed = false, touched = false, at: { x: number; w: number } | null = null, speed = 0, shown = 0;
   const lift = { is: 0, by: 0 }, flat = { is: 0, by: 0 };
+  let tabs: { mid: number; half: number }[] = []; // where each name is now
   let painted: { mid: number; half: number }[] = [], faces: { read: number; of: { svg: SVGElement | null; tint: string; label: HTMLElement | null; css: CSSStyleDeclaration | null; text: string }[] } = { read: -1e9, of: [] };
   let shapes: HTMLElement[] = [], listed = -1e9, laid = -1e9, sceneW = 0, sceneH = 0;
   let tokens = { read: -1e9, night: false, sky: [] as number[], strength: 0 };
   let looks = new WeakMap<HTMLElement, Look>();
-  let material = { read: -1e9, tint: [0, 0, 0, 0] as number[], fill: [0, 0, 0, 0] as number[] };
+  let material = { read: -1e9, tint: [0, 0, 0, 0] as number[], accent: [0, 0, 0] as number[], plain: [0, 0, 0] as number[], fill: [0, 0, 0, 0] as number[] };
 
   /** The bar in the window, and a window place in the bar's own px (it swells under a finger). */
   type Box = { left: number; top: number; bottom: number; width: number; height: number; k: number; of(r: DOMRect): { x: number; y: number; w: number; h: number } };
@@ -381,6 +399,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, names.canvas);
       inked = key;
     }
+    tabs = words.flatMap((w, i) => (w && painted[i] ? [{ mid: w.mid, half: painted[i].half }] : []));
     gl.uniform3fv(u('uTab'), Array.from({ length: 5 }, (_, i) => [words[i]?.mid ?? -9e3, painted[i]?.mid ?? 0, painted[i]?.half ?? 0]).flat());
     return true;
   };
@@ -392,7 +411,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     s.is += s.by * dt;
   };
   /** Moves the pill or lens on by `dt` seconds. True while it is still on its way. */
-  const swim = (dt: number): boolean => {
+  const swim = (dt: number, now: number): boolean => {
     const rest = () => { touched = held || pressed; speed = lift.is = lift.by = flat.is = flat.by = 0; return false; };
     if (!goal) { at = null; return rest(); }
     if (!at || still.matches) { at = { ...goal }; return rest(); }
@@ -403,12 +422,12 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     const mid = { is: at.x + at.w / 2, by: speed }, to = goal.x + goal.w / 2, steps = Math.ceil(dt / 0.004), h = dt / steps;
     for (let i = 0; i < steps; i++) {
       if (!held) { spring(mid, to, 0.314, 0.75, h); /* stiffness 400, damping 30, as every other selection (lib/springs.ts SLIDE) */ at.w += (goal.w - at.w) * (1 - Math.exp(-h * 16)); }
-      const up = held || pressed || (touched && Math.abs(to - mid.is) > 14); // a tap: up, over, and down again on arrival
+      const up = held || pressed || (touched && (now < shown || Math.abs(to - mid.is) > 14)); // a tap: up, over, and down again on arrival
       spring(lift, up ? 1 : 0, up ? 0.26 : 0.3, up ? 0.72 : 0.9, h);
       spring(flat, Math.min(1, Math.abs(held ? speed : mid.by) / 700), 0.3, 0.62, h);
     }
     if (!held) { at.x = mid.is - at.w / 2; speed = mid.by; }
-    if (!held && !pressed && Math.abs(to - mid.is) + Math.abs(goal.w - at.w) < 0.1 && Math.abs(speed) < 3 && Math.abs(lift.is) + Math.abs(flat.is) < 0.004 && Math.abs(lift.by) + Math.abs(flat.by) < 0.05) { at = { ...goal }; return rest(); }
+    if (!held && !pressed && !(touched && now < shown) && Math.abs(to - mid.is) + Math.abs(goal.w - at.w) < 0.1 && Math.abs(speed) < 3 && Math.abs(lift.is) + Math.abs(flat.is) < 0.004 && Math.abs(lift.by) + Math.abs(flat.by) < 0.05) { at = { ...goal }; return rest(); }
     return !(held || pressed) || Math.abs(speed) > 3 || Math.abs(lift.is - 1) + Math.abs(lift.by) + Math.abs(flat.by) > 0.02;
   };
 
@@ -427,7 +446,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     wordy = words ? Math.min(1, wordy + dt / 0.15) : 0;
     if (wordy < 1) until = Math.max(until, now + 200);
 
-    if (swim(dt)) until = Math.max(until, now + 80);
+    if (swim(dt, now)) until = Math.max(until, now + 80);
     const lens = at && bar.querySelector<HTMLElement>('.tab-lens'), up = Math.max(0, Math.min(1.12, lift.is)), risen = up > 0.01;
     // the names are painted once ahead, so that the first touch does not wait for them
     const pictured = (risen || !inked) && !still.matches && layNames(box, scale, Math.round(box.width * scale), Math.round(box.height * scale), now) && risen;
@@ -435,7 +454,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     const swell = !still.matches && (held || pressed || up > 0.5);
     if (swell !== bar.hasAttribute('data-lifted')) bar.toggleAttribute('data-lifted', swell);
 
-    if (now - material.read > 300) material = { read: now, tint: rgba(getComputedStyle(bar).backgroundColor), fill: lens ? rgba(getComputedStyle(lens).color) : [0, 0, 0, 0] };
+    if (now - material.read > 300) material = { read: now, tint: rgba(getComputedStyle(bar).backgroundColor), accent: rgb(getComputedStyle(bar).getPropertyValue('--c-accent').trim()), plain: rgb(getComputedStyle(bar).getPropertyValue('--c-text').trim()), fill: lens ? rgba(getComputedStyle(lens).color) : [0, 0, 0, 0] };
     gl.uniform2f(u('uSize'), box.width, box.height);
     gl.uniform2f(u('uPad'), side, PAD);
     gl.uniform1f(u('uPx'), 0.6 / scale + 0.1);
@@ -447,7 +466,14 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     gl.uniform1f(u('uWords'), wordy);
     // the pill fills the bar but for a thin margin; the lens stands a fifth taller than the bar, and gives height for width as it speeds up
     const f = Math.max(0, Math.min(1.1, flat.is)), tall = lens ? lens.offsetHeight / 2 : 0;
-    gl.uniform4fv(u('uLens'), at && lens ? [bar.clientLeft + at.x + at.w / 2, bar.clientTop + lens.offsetTop + tall, at.w / 2 + up * (Math.max(8, 44 - at.w / 2) + 7 * f), tall + up * (box.height * 0.6 - tall - 6 * f)] : [0, 0, 0, 0]);
+    const mid = at ? bar.clientLeft + at.x + at.w / 2 : 0;
+    const under = tabs.reduce<{ mid: number; half: number } | null>((a, b) => (a && Math.abs(a.mid - mid) <= Math.abs(b.mid - mid) ? a : b), null);
+    // all of it over a tab, nothing of it half way to the next
+    const over = under ? Math.max(0, Math.min(1, (44 - Math.abs(under.mid - mid)) / 32)) : 0, grow = under ? LEAST + (ZOOM - LEAST) * Math.max(0, Math.min(1, (36 - under.half) / 9)) : 0;
+    const least = at ? Math.max(at.w / 2 + 11, 46) : 0, wideHalf = least + Math.max(0, (under?.half ?? 0) * (1 + grow) + CLEAR - least) * over;
+    gl.uniform1f(u('uZoom'), grow * over);
+    gl.uniform3fv(u('uAccent'), material.accent); gl.uniform3fv(u('uPlain'), material.plain);
+    gl.uniform4fv(u('uLens'), at && lens ? [mid, bar.clientTop + lens.offsetTop + tall, at.w / 2 + up * (wideHalf - at.w / 2 + 7 * f), tall + up * (box.height * 0.6 - tall - 6 * f)] : [0, 0, 0, 0]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
@@ -479,7 +505,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   wake(2600); // the tiles are filling
   return {
     aim(place, now) { if (!now && !held) worded = -1; goal = place && { x: place.x, w: place.w }; if (held && !now && at && Math.abs(speed) < 30) speed = 0; held = now; wake(300); },
-    press(down) { if (down) { worded = -1; touched = true; } pressed = down; wake(300); },
+    press(down, away) { if (down) { worded = -1; touched = true; shown = performance.now() + SHOWN; } else if (away) { shown = 0; touched = held; } pressed = down; wake(300); },
     stop() {
     gone = true;
     cancelAnimationFrame(raf); clearTimeout(timer);

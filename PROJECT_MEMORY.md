@@ -2363,6 +2363,14 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
+## Phase 58 (2026-12-25): the demo's lens in the app's own bar (web)
+- **[Implementation]** `ui/glassBar.ts`, `ui/TabBar.tsx`; tests in `e2e/glass-lens.spec.ts`. The bar at rest is untouched. **A tap** keeps the lens up at least 380 ms from touch-down (`SHOWN`; it was up 50 to 220 ms), also on the tab one is on; the keyboard and screen readers only slide the pill. **The name under the lens** takes the look's accent, stretches and splits into colours at the rim (softer by day), and grows by 23 %, long ones (from 72 px) by 10 %; the lens is as wide as that needs.
+- **[Rule]** The accent under the lens gives way to the names' own colour where the glass behind it asks for it (a dark button by day, a white one by night), worked out per point in the shader (`accent()`). Lowest measured, all six looks by day, night and OLED: 4.74:1.
+- **[Fixed]** (1) After a slide by touch, the next tab chosen with a screen reader was ignored: only a click within 100 ms of the slide's end is dropped now. (2) When the browser takes the drawing away it is made anew (waits 0.4 s and longer each time, five tries). (3) A mouse that leaps off the bar and is let go outside left the lens standing.
+- **[Lesson]** Measuring on the bar: photograph the whole bar and crop. A screenshot clipped to one name makes Chromium work out the frost behind it differently (125 instead of 108) and gives false contrast.
+- **[Lesson]** Check Spanish on the lens too: its names are all long, and the first version bent their ends or did not enlarge them at all.
+- **[Verified]** Frame times while sliding are as before (software graphics, 3x); works in WebKitGTK 2.52.6. **[Needs verification]** A real iPhone or Android.
+
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
 - **[Owner]** Asked for a tab bar like glass-pi-blue.vercel.app/tabbar with a written specification, a plan first, then "Yes" to: a separate demo page, the app's own bar unchanged.
 - **[Decision]** Path B, WebGL2 with our own renderer. The reference is WebGL too and has no licence: measured, nothing copied. Not the Liquid Glass kit (needs Tailwind and two beta packages). No new packages.
@@ -2383,8 +2391,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** Where a written brief and its model differ, say so and ask; do not follow the words silently.
 - **[Owner, decided]** The tap "feels right now", and the thin dark line round the raised lens stays as in the model (a softened one was shown): "Its fine dont change it".
 - **[Verified]** The app's bar (`ui/glassBar.ts`) already has this lens and makes its own picture of the page behind it. So the demo's component does not go into the app: only what differs is brought over.
-- **[Proposal, waiting for the owner]** The bar at rest stays (its glass cannot be clearer, see Phase 41). A tap keeps the lens up until it has landed (0.2 s now, 0.4 s in the trial), also on the current tab; the name under it takes the look's own accent and is enlarged up to 1.23, less for long names ("Transactions" ran into the rim); a livelier rim. Tried in a copy, not in the app.
-- **[Verified, app bugs, open]** After a slide by touch the next choice made with a screen reader is swallowed (`suppressClick` in `TabBar.tsx`). When a phone takes the drawing away the lens never comes back (`setFailed(true)`). Both seen in Chromium on the current app.
+- **[Owner, 2026-12-25]** "Yes" to building that into the app's bar, after a plan with a film of old and new. Web only; the phone app's bar is a separate step. Local, not pushed.
 - **[Commands]** Build: `npx vite build --config demo/vite.demo.config.ts` in `apps/web`. Checks: `npx playwright test --config apps/web/demo/playwright.config.ts --trace off`. Photo: Moraine Lake, by Wikimedia Commons user Gorgo, public domain.
 
 ## Phase 57 (2026-12-25): the website answers like a phone app (website, local)
