@@ -5,8 +5,7 @@ import {
   catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
   type RecurringInput,
-  nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, previewScheduleDates,
-} from '@clarity/data';
+  nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, previewScheduleDates, CommandError } from '@clarity/data';
 import {
   annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence,
 } from '@clarity/engine';
@@ -14,7 +13,7 @@ import {
   addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
   type RecurringItem, type RecurringKind, type Schedule, type WeekendRule,
   WHATIF_ENTRY_HINT, WHATIF_TITLE,
-  FULL_BALANCE_COVERED, relativeDay, tr } from '@clarity/shared';
+  FULL_BALANCE_COVERED, relativeDay, tr, type Cents } from '@clarity/shared';
 import { LowPointPanel } from './LowPoint';
 import { CashOutlook } from './CashOutlook';
 import { buildLowPointExplanation, LOW_SOURCE } from '@clarity/insights';
@@ -597,24 +596,36 @@ function scheduleToUi(s: Schedule | undefined, fallbackDate: string): { freq: Fr
   }
 }
 
+/** Phase 56: what a budget PDF says about something that isn't in Planning yet; `input` is what was already written here for it. */
+export interface RecurringDraft { kind: RecurringKind; name: string; amountCents: Cents; categoryId: string | null; every: 'week' | 'two-weeks' | 'half-month' | 'month' | 'quarter' | 'year'; dueDay?: number; toAccountId?: string; notes: string[]; input?: RecurringInput }
+const DRAFT_FREQ: Record<RecurringDraft['every'], FreqUI> = { week: 'weekly', 'two-weeks': 'biweekly', 'half-month': 'twice', month: 'monthly', quarter: 'quarterly', year: 'yearly' };
+/** The form's fields for it. A date is filled in only when the PDF names the day; otherwise it stays empty for the person. */
+function draftToUi(d: RecurringDraft, today: string) {
+  if (d.input) return scheduleToUi(d.input.schedule, today);
+  const date = d.dueDay && d.every === 'month' ? nextScheduleDate({ freq: 'monthly', interval: 1, day: d.dueDay, anchor: today }, today) ?? '' : '';
+  return { freq: DRAFT_FREQ[d.every], date, lastDay: false, d1: '1', d2: '15' };
+}
+
 /**
  * The scheduled-item form (Planning). Phase 8D: with `proposal` it opens prefilled from a repeated payment found in the
  * records (Insights › Add to Planning); every field stays editable, nothing is saved until Save, and the proposal is
  * checked again against the current records first (`checkScheduleProposal`).
+ * Phase 56: with `draft` it is filled from a budget PDF and hands back what was written (`onDraft`); the PDF page saves it with everything else.
  */
-export function RecurringDialog({ item, kind: initialKind, once, onClose, proposal, onSaved }: { item?: RecurringItem; kind: RecurringKind; once: boolean; onClose: () => void; proposal?: ScheduleProposal; onSaved?: (name: string) => void }) {
+export function RecurringDialog({ item, kind: initialKind, once, onClose, proposal, onSaved, draft: from, onDraft }: { draft?: RecurringDraft; onDraft?: (input: RecurringInput) => void; item?: RecurringItem; kind: RecurringKind; once: boolean; onClose: () => void; proposal?: ScheduleProposal; onSaved?: (name: string) => void }) {
   const data = useData();
   const { store } = useStore();
   const { today } = useSession();
   const cur = proposal?.currency ?? data.settings.baseCurrency;
-  const ui0 = proposal ? { freq: proposal.freq as FreqUI, date: proposal.nextDate, lastDay: proposal.lastDay, d1: '1', d2: '15' } : scheduleToUi(item?.schedule, addDays(today, 7));
-  const [kind, setKind] = useState<RecurringKind>(item?.kind ?? proposal?.kind ?? initialKind);
-  const [name, setName] = useState(item?.name ?? proposal?.name ?? '');
-  const [accountId, setAccountId] = useState(item?.accountId ?? (proposal ? proposal.accountId ?? '' : data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? ''));
-  const [toAccountId, setToAccountId] = useState(item?.toAccountId ?? '');
-  const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? (proposal ? proposal.categoryId : initialKind === 'income' ? 'cat_paycheck' : null));
-  const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? proposal?.amount.type ?? 'fixed');
-  const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : proposal ? centsToDecimalString(proposal.amount.cents) : '');
+  const ui0 = proposal ? { freq: proposal.freq as FreqUI, date: proposal.nextDate, lastDay: proposal.lastDay, d1: '1', d2: '15' } : from ? draftToUi(from, today) : scheduleToUi(item?.schedule, addDays(today, 7));
+  const old = from?.input;
+  const [kind, setKind] = useState<RecurringKind>(item?.kind ?? old?.kind ?? proposal?.kind ?? initialKind);
+  const [name, setName] = useState(item?.name ?? old?.name ?? from?.name ?? proposal?.name ?? '');
+  const [accountId, setAccountId] = useState(item?.accountId ?? old?.accountId ?? (proposal ? proposal.accountId ?? '' : data.settings.defaultAccountId ?? data.accounts.find((a) => a.spendable)?.id ?? ''));
+  const [toAccountId, setToAccountId] = useState(item?.toAccountId ?? old?.toAccountId ?? from?.toAccountId ?? '');
+  const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? (old ? old.categoryId : from ? from.categoryId : proposal ? proposal.categoryId : initialKind === 'income' ? 'cat_paycheck' : null));
+  const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? old?.amount.type ?? proposal?.amount.type ?? 'fixed');
+  const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : old ? ('cents' in old.amount ? centsToDecimalString(old.amount.cents) : '') : from ? centsToDecimalString(from.amountCents) : proposal ? centsToDecimalString(proposal.amount.cents) : '');
   const [freq, setFreq] = useState<FreqUI>(once ? 'once' : ui0.freq);
   const [date, setDate] = useState(ui0.date);
   const [lastDay, setLastDay] = useState(ui0.lastDay);
@@ -624,8 +635,8 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const { navigate } = useRouter();
   const [d1, setD1] = useState(ui0.d1);
   const [d2, setD2] = useState(ui0.d2);
-  const [weekendRule, setWeekendRule] = useState<WeekendRule>(item?.weekendRule ?? 'none');
-  const [endDate, setEndDate] = useState(item?.endDate ?? '');
+  const [weekendRule, setWeekendRule] = useState<WeekendRule>(item?.weekendRule ?? old?.weekendRule ?? 'none');
+  const [endDate, setEndDate] = useState(item?.endDate ?? old?.endDate ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Phase 13A: another tab may change this item while it is open here
@@ -687,15 +698,24 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
       if (!c.ok) { setPlanned(c.reason === 'already_planned'); setErrors(c.reason === 'account' ? { accountId: c.message } : { form: c.message }); return; }
       if (c.needsConfirmation && !confirmed) { setConfirmNeeded(c.needsConfirmation.message); return; }
     }
+    if (onDraft) { // checked by the same rules as saving, and handed back: the PDF page saves it
+      try { createRecurring(store.ctx(Date.now(), today), input); } catch (x) {
+        if (!(x instanceof CommandError)) throw x;
+        setErrors(Object.fromEntries(x.issues.map((i) => [i.field, i.message])));
+        return;
+      }
+      onDraft(input);
+      return;
+    }
     const r = await sync.save((ctx) => (item ? updateRecurring(ctx, item.id, input) : createRecurring(ctx, input)));
     if (!r.ok) setErrors(Object.fromEntries(r.errors.map((x) => [x.field, x.message])));
     else if (onSaved) onSaved(input.name);
     else onClose();
   };
 
-  const title = proposal ? SCHEDULE_PROPOSAL_UI.title : item ? tr(`Edit ${item.name}`, `Editar ${item.name}`) : once ? tr('Planned expense', 'Gasto planeado') : kind === 'income' ? tr('Add income', 'Agregar ingreso') : isTransfer ? tr('Add transfer or savings', 'Agregar transferencia o ahorro') : tr('Add bill or subscription', 'Agregar factura o suscripción');
+  const title = from ? tr(`Add ${from.name} to Planning`, `Agregar ${from.name} a Planificación`) : proposal ? SCHEDULE_PROPOSAL_UI.title : item ? tr(`Edit ${item.name}`, `Editar ${item.name}`) : once ? tr('Planned expense', 'Gasto planeado') : kind === 'income' ? tr('Add income', 'Agregar ingreso') : isTransfer ? tr('Add transfer or savings', 'Agregar transferencia o ahorro') : tr('Add bill or subscription', 'Agregar factura o suscripción');
   return (
-    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="recurring-save">{tr('Save', 'Guardar')}</button></>}>
+    <Dialog title={title} onClose={onClose} wide footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="recurring-save">{onDraft ? tr('Done', 'Listo') : tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         {proposal && (
           <div className="callout" data-testid="proposal-intro">
@@ -703,6 +723,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
             <ul className="proposal-notes" data-testid="proposal-notes">{proposal.notes.map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
         )}
+        {from && <div className="callout" data-testid="draft-intro">{from.notes.map((x) => <p key={x} style={{ margin: 0 }}>{x}</p>)}</div>}
         {!item && !once && kind !== 'income' && (
           <Segmented label={tr('Kind', 'Tipo')} value={kind} block onChange={(k) => { setKind(k); if (k !== 'transfer' && k !== 'savings' && amountType === 'card_full_balance') setAmountType('fixed'); }}
             options={isTransfer ? [{ value: 'savings', label: tr('Savings', 'Ahorro') }, { value: 'transfer', label: tr('Transfer / card payment', 'Transferencia / pago de tarjeta') }] : [{ value: 'bill', label: tr('Bill', 'Factura') }, { value: 'subscription', label: tr('Subscription', 'Suscripción') }]} />

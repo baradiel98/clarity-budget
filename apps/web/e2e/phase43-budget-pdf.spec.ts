@@ -39,7 +39,7 @@ for (const width of [390, 1280]) test(`a budget from a PDF at ${width}: read her
   await expect(page.getByTestId('pdf-total')).toContainText('$2,115.00');
   await expect(page.getByLabel('Category for Food')).toHaveValue('cat_groceries');
   await expect(page.getByLabel('Monthly amount for Food')).toHaveValue('450.00');
-  await expect(line(page, 'Paycheck')).toContainText('Add it in Planning');
+  await expect(line(page, 'Paycheck')).toContainText('It isn’t part of a budget');
   await expect(page.getByTestId('pdf-plan')).toContainText('$135.00'); // electricity and water are both utilities
   await expect(page.getByTestId('pdf-save-btn')).toHaveText('Save 3 budgets');
   await expect(page.getByLabel('Use Dog walker')).not.toBeChecked();

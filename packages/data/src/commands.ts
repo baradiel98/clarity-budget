@@ -1054,6 +1054,21 @@ export function applyBudgetPlan(ctx: Ctx, lines: readonly { target: { categoryId
   });
 }
 
+/**
+ * Phase 56: what a person chose for Planning beside a budget PDF: new scheduled items, and new amounts for items already
+ * there. An amount changes nothing else of its item; an estimate stays an estimate.
+ */
+export function applyPlanningChanges(ctx: Ctx, changes: { add: readonly RecurringInput[]; amounts: readonly { id: ID; cents: Cents }[] }): Op[] {
+  return [
+    ...changes.amounts.flatMap(({ id, cents }): Op[] => {
+      const prev = ctx.data.recurring.find((r) => r.id === id) ?? fail(tr('That scheduled item no longer exists.', 'Ese elemento programado ya no existe.'));
+      if (!Number.isSafeInteger(cents) || cents <= 0) fail(tr('Enter an amount greater than zero.', 'Ingresa un monto mayor que cero.'), 'amount');
+      return [{ t: 'put', table: 'recurring', value: { ...prev, amount: { type: prev.amount.type === 'variable' ? 'variable' : 'fixed', cents }, updatedAt: ctx.now } }];
+    }),
+    ...changes.add.flatMap((input) => createRecurring(ctx, input).ops),
+  ];
+}
+
 // ───────────────────────── import ─────────────────────────
 
 export interface ImportDecision {

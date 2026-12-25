@@ -26,3 +26,16 @@
 }
 @media (max-width: 360px) { .pdf-line:not(.plain) { grid-template-columns: minmax(0, 1fr) 112px; gap: 8px; } .pdf-pick { gap: 8px; }
 }
+/* Phase 56: beside Planning */
+.pp-h { margin: 20px 0 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: 600; }
+.pp-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 260px); gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--c-border); }
+.pp-top { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.pp-pdf { display: grid; justify-items: end; text-align: right; }
+.pp-line small, .pp-plan small { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); }
+.pp-which { display: grid; gap: 4px; min-width: 0; order: 2; } .pp-which > span { font-size: 13px; line-height: 18px; color: var(--c-text-secondary); } .pp-which .select { width: 100%; min-height: 44px; }
+.pp-change { display: grid; grid-template-columns: minmax(0, auto) 140px; justify-content: start; gap: 4px 12px; align-items: center; } .pp-change small { grid-column: 1 / -1; }
+.pp-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .pp-act .btn { min-height: 44px; }
+.pp-will { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: center; flex: 1 1 100%; font-size: var(--fs-md); } .pp-will svg { color: var(--c-positive); }
+.pdf-plan.pp-plan > li { grid-template-columns: minmax(0, 1fr) auto; }
+.pdf-review section > .btn { height: auto; min-height: 44px; padding-block: 8px; white-space: normal; }
+@media (max-width: 760px) { .pp-line { grid-template-columns: minmax(0, 1fr); } .pp-which { order: 0; } .pp-change { grid-template-columns: minmax(0, 1fr) 140px; justify-content: stretch; } }

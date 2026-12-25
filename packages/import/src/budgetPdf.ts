@@ -38,6 +38,8 @@ export interface BudgetLine {
   every: BudgetEvery | null;
   /** The line names a due date: a bill, which Planning can follow. */
   due: boolean;
+  /** The day of the month it says, when it can only mean one day ("due 5th", "3/15"; never "4/5", which can be two). */
+  dueDay?: number;
 }
 export interface BudgetPdf {
   lines: BudgetLine[];
@@ -71,6 +73,19 @@ const TAX_RE = word('tax(?:es)?|impuestos?|isr');
 const SAVING_RE = word('savings?|emergency fund|invest(?:ments?|ing)?|401 ?\\(?k\\)?|ira|roth|retirement|sinking funds?|ahorros?|inversi[oó]n(?:es)?|fondo de emergencias?|afore');
 const CARD_RE = word('credit cards?|card payments?|tarjetas?(?: de cr[eé]dito)?');
 const DUE_RE = /\bdue\b|\b\d{1,2}(?:st|nd|rd|th)\b|\bvence\b|\bd[ií]a \d{1,2}\b|^\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?$/i;
+/** `named`: the words are the line's own name, where "1st paycheck" counts paychecks: only "due 1st" or "(1st)" is a day. */
+function dueDayOf(s: string, named: boolean): number | null {
+  const t = s.trim(), days = new Set<number>();
+  const date = /^(\d{1,2})[/-](\d{1,2})(?:[/-]\d{2,4})?$/.exec(t);
+  if (date) { const a = Number(date[1]), b = Number(date[2]); if (a === b || a > 12 || b > 12) days.add(a > 12 ? a : b); }
+  else if (/^\d{1,2}$/.test(t)) { if (!named) days.add(Number(t)); }
+  else {
+    for (const m of t.matchAll(/\b(?:due|vence)(?: on| el)?(?: the)?(?: d[ií]a)? (\d{1,2})(?![\d/-])|\bd[ií]a (\d{1,2})(?![\d/-])/gi)) days.add(Number(m[1] ?? m[2]));
+    for (const m of t.matchAll(named ? /\((?:the )?(\d{1,2})(?:st|nd|rd|th)\)/gi : /\b(\d{1,2})(?:st|nd|rd|th)\b/gi)) days.add(Number(m[1]));
+  }
+  const [day] = days;
+  return days.size === 1 && day! >= 1 && day! <= 31 ? day! : null;
+}
 const NOISE_RE = /^(?:page|p[aá]gina|p[aá]g\.?|prepared|created|printed|updated|date|fecha|creado|impreso)(?![\p{L}])/iu;
 /** Words that head the column of names; they name no section. */
 const NAMES_RE = /^(?:categor(?:y|ies)|items?|bills?|names?|descriptions?|expenses?|type|details?|categor[ií]as?|conceptos?|descripci[oó]n|nombre|gastos?|tipo|partida|rubro)$/iu;
@@ -247,6 +262,7 @@ export function readBudgetPdf(items: readonly PdfText[], currency: CurrencyCode)
       const full = mine.length === part.amounts.length && !part.amounts.some((a) => a.own);
       const amounts: Record<string, Cents> = {};
       let due = part.text.some((c) => DUE_RE.test(c.s)), n = 0, under = false;
+      const days = new Set(part.text.flatMap((c) => dueDayOf(c.s, names.includes(c)) ?? []));
       for (const [i, a] of part.amounts.entries()) {
         const off = (h: Head) => Math.min(Math.abs(h.r - a.r), Math.abs(h.x - a.x), Math.abs((h.x + h.r) / 2 - (a.x + a.r) / 2));
         const nearest = [...near].sort((p, q) => off(p) - off(q))[0];
@@ -256,7 +272,7 @@ export function readBudgetPdf(items: readonly PdfText[], currency: CurrencyCode)
         const head = a.own ? (nearest && off(nearest) <= 30 && typeof nearest.col !== 'string' ? nearest : undefined)
           : full ? mine[i] : over.length ? over.sort((p, q) => off(p) - off(q))[0] : before ?? nearest;
         if (head) under = true;
-        if (head?.col === 'due') { due = true; continue; }
+        if (head?.col === 'due') { due = true; const d = dueDayOf(a.s, false); if (d) days.add(d); continue; }
         if (head?.col === 'skip') continue;
         const cents = budgetAmount(a.s, currency);
         if (cents === null) continue;
@@ -274,7 +290,7 @@ export function readBudgetPdf(items: readonly PdfText[], currency: CurrencyCode)
             : SAVING_RE.test(name) || (section && SAVING_RE.test(section)) ? 'saving'
               : CARD_RE.test(name) ? 'card' : 'spending';
       const offered = !under ? [] : near.flatMap((h) => (typeof h.col === 'string' ? [] : [h.col.id]));
-      lines.push({ id: lines.length, name, label: name, section, kind, amounts, offered, every: everyOf(part.text.map((c) => c.s).join(' ')), due, x });
+      lines.push({ id: lines.length, name, label: name, section, kind, amounts, offered, every: everyOf(part.text.map((c) => c.s).join(' ')), due, ...(days.size === 1 ? { dueDay: [...days][0]! } : {}), x });
     }
   }
 

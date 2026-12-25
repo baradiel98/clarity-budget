@@ -55,6 +55,13 @@ describe('Phase 43: reading a budget', () => {
     const r = read(page([['Bill', 'Due date', 'Amount'], ['Rent', '1st', '$1,450'], ['Car insurance', '15', '$1,200/yr'], ['Cleaning', null, '$50 a week'], ['Netflix', '3/12', '$15.99']], [40, 160, 260]));
     expect(r.lines).toEqual([['spending', 'Rent', 145000], ['spending', 'Car insurance', 10000], ['spending', 'Cleaning', 21667], ['spending', 'Netflix', 1599]]);
     expect(r.pdf.lines.map((l) => l.due)).toEqual([true, true, false, true]);
+    expect(r.pdf.lines.map((l) => l.dueDay)).toEqual([1, 15, undefined, undefined]); // 3/12 can be two different days
+  });
+  it('Phase 56: takes the day only where it can mean one', () => {
+    const day = (name: string, when: string) => readBudgetPdf(page([['Bill', 'Due', 'Amount'], [name, when, '$90']], [40, 160, 260]), 'USD').lines[0]!.dueDay;
+    expect([day('A bill', '3/15'), day('A bill', '15/3/2027'), day('A bill', '5/5'), day('A bill', '1st and 15th'), day('A bill', '31'), day('A bill', '45')]).toEqual([15, 15, 5, undefined, 31, undefined]);
+    const alone = (s: string) => readBudgetPdf(page([[s, '$90']], [40, 260]), 'USD').lines[0]!.dueDay;
+    expect([alone('Rent (due 1st)'), alone('Rent (1st)'), alone('1st paycheck'), alone('Renta vence el 5'), alone('Agua día 12')]).toEqual([1, 1, undefined, 5, 12]);
   });
   it('reads plain lines, in English and Spanish, and a card payment for what it is', () => {
     expect(read(page([['Rent - $1,450'], ['Groceries: 400'], ['Credit card payment 200']], [40])).lines).toEqual([['spending', 'Rent', 145000], ['spending', 'Groceries', 40000], ['card', 'Credit card payment', 20000]]);

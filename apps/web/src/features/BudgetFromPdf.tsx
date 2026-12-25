@@ -1,8 +1,8 @@
 import { AlertTriangle, CheckCircle2, ChevronLeft, FileUp, ListChecks, ShieldCheck, Undo2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { budgetCategoryName, matchBudgetLine } from '@clarity/capture';
-import { applyBudgetPlan } from '@clarity/data';
-import { budgetColumnChoices, budgetLineAmount, budgetTotalCheck, suggestBudgetColumn, type BudgetColumn, type BudgetEvery, type BudgetLine, type BudgetPdf } from '@clarity/import';
+import { budgetCategoryName, comparePlanning, matchBudgetLine, type PlanLine } from '@clarity/capture';
+import { applyBudgetPlan, applyPlanningChanges } from '@clarity/data';
+import { budgetColumnChoices, budgetLineAmount, budgetTotalCheck, suggestBudgetColumn, type BudgetColumn, type BudgetLine, type BudgetPdf } from '@clarity/import';
 import { centsToDecimalString, formatCents, parseAmountInput, tr, type Cents } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useUndo } from '../state/changes';
@@ -14,6 +14,7 @@ import { Money } from '../ui/Money';
 import { Spinner } from '../ui/Spinner';
 import { useToast } from '../ui/Toast';
 import { BudgetPdfError, readBudgetFile } from './budgetPdfClient';
+import { howOften, EMPTY_CHOICES, PlanningCompare, PlanningPlan, planningChanges, type PlanChoices } from './PdfPlanning';
 
 export const BUDGET_PDF_TITLE = () => tr('Budget from a PDF', 'Presupuesto desde un PDF');
 
@@ -21,10 +22,6 @@ export const BUDGET_PDF_TITLE = () => tr('Budget from a PDF', 'Presupuesto desde
 interface Pick { include: boolean; amount: string; target: string }
 type Group = 'ask' | 'ready' | 'left';
 
-const A = (every: BudgetEvery) => ({
-  week: tr('a week', 'a la semana'), 'two-weeks': tr('every two weeks', 'cada dos semanas'), 'half-month': tr('twice a month', 'cada quincena'),
-  month: tr('a month', 'al mes'), quarter: tr('a quarter', 'al trimestre'), year: tr('a year', 'al año'),
-})[every];
 
 /**
  * Phase 43 (owner: "I have a budget pdf, can my app use that pdf and smartly make me a budget?"): the file is read on this
@@ -45,6 +42,7 @@ export function BudgetFromPdf() {
   const [busy, setBusy] = useState<'reading' | 'saving' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [planning, setPlanning] = useState<PlanChoices>(EMPTY_CHOICES); // Phase 56: what to change in Planning beside it
   const stop = useRef<AbortController | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => () => stop.current?.abort(), []);
@@ -73,6 +71,7 @@ export function BudgetFromPdf() {
       first.current = new Map(pdf.lines.map((l) => [l.id, matchBudgetLine(l, data.categories)?.categoryId ?? '']));
       setColumn(col);
       setPicks(start(pdf, col));
+      setPlanning(EMPTY_CHOICES);
       setRead({ name: file.name, pdf });
     } catch (e) {
       if (ctl.signal.aborted) return;
@@ -103,15 +102,26 @@ export function BudgetFromPdf() {
   for (const l of [...lines].sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section))) if (l.kind !== 'total') groups[groupOf(l)].push(l);
   const noCategory = groups.ask.filter((l) => !picks[l.id]!.target).length;
 
+  // ── Phase 56: the same lines beside Planning; an amount corrected above counts here too ──
+  const planLines = lines.flatMap((l): PlanLine[] => {
+    const a = amountOf(l), typed = l.kind === 'spending' && picks[l.id]?.amount ? cents(l) : null;
+    const use = typed !== null && typed !== a?.cents ? { written: typed, every: 'month' as const, cents: typed } : a;
+    const t = picks[l.id]?.target;
+    return use?.cents ? [{ id: l.id, name: l.name, section: l.section, kind: l.kind, ...use, due: l.due, ...(l.dueDay ? { dueDay: l.dueDay } : {}), categoryId: t && t !== 'new' ? t : null }] : [];
+  });
+  const compared = comparePlanning(planLines, { recurring: data.recurring, accounts: data.accounts, transactions: data.transactions, currency: cur, today }, planning.is);
+  const changes = planningChanges(compared, planning, cur);
+  const nPlan = changes.amounts.length + changes.add.length;
+
   const save = async () => {
     setBusy('saving');
-    const r = await run((ctx) => applyBudgetPlan(ctx, chosen.map((l) => ({ target: picks[l.id]!.target === 'new' ? { newName: budgetCategoryName(l.name) } : { categoryId: picks[l.id]!.target }, cents: cents(l)! }))), { undoLabel: BUDGET_PDF_TITLE() });
+    const r = await run((ctx) => [...(chosen.length ? applyBudgetPlan(ctx, chosen.map((l) => ({ target: picks[l.id]!.target === 'new' ? { newName: budgetCategoryName(l.name) } : { categoryId: picks[l.id]!.target }, cents: cents(l)! }))) : []), ...applyPlanningChanges(ctx, changes)], { undoLabel: BUDGET_PDF_TITLE() });
     setBusy(null);
     if (!r.ok) return setError(r.errors.map((e) => e.message).join(' '));
     const n = plan.size;
-    toast({ message: tr(`${n} budget${n === 1 ? '' : 's'} saved`, n === 1 ? '1 presupuesto guardado' : `${n} presupuestos guardados`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+    toast({ message: nPlan ? tr('Budgets and Planning saved', 'Presupuestos y Planificación guardados') : tr(`${n} budget${n === 1 ? '' : 's'} saved`, n === 1 ? '1 presupuesto guardado' : `${n} presupuestos guardados`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
     setRead(null); // nothing is unsaved any more, so leaving asks nothing
-    requestAnimationFrame(() => navigate('/budget'));
+    requestAnimationFrame(() => navigate(n ? '/budget' : '/planning'));
   };
 
   if (!read) return (
@@ -151,7 +161,7 @@ export function BudgetFromPdf() {
   const columnName = (c: BudgetColumn, i: number) => c.label || tr(`Column ${i + 1}, no heading`, `Columna ${i + 1}, sin título`);
 
   const reason = (l: BudgetLine): string | null => {
-    if (l.kind === 'income') return tr('Income. Add it in Planning, not in a budget.', 'Ingreso. Agrégalo en Planificación, no en un presupuesto.');
+    if (l.kind === 'income') return tr('Income. It isn’t part of a budget; see Planning below.', 'Ingreso. No es parte de un presupuesto; mira Planificación más abajo.');
     if (l.kind === 'saving') return tr('Savings. Moving money to savings isn’t spending in Clarity.', 'Ahorro. Pasar dinero a ahorros no es un gasto en Clarity.');
     if (l.kind === 'card') return tr('Card payment. What you buy with the card already counts as spending.', 'Pago de tarjeta. Lo que compras con la tarjeta ya cuenta como gasto.');
     return amountOf(l)?.cents ? null : tr('No amount planned.', 'Sin monto planeado.');
@@ -160,8 +170,7 @@ export function BudgetFromPdf() {
     const a = amountOf(l), out: string[] = [];
     const why = group === 'left' ? reason(l) : null;
     if (!why && l.section && l.section.toLowerCase() !== l.name.toLowerCase()) out.push(budgetCategoryName(l.section));
-    if (a && a.every !== 'month' && a.cents) out.push(tr(`${formatCents(a.written, cur)} ${A(a.every)} in the PDF`, `${formatCents(a.written, cur)} ${A(a.every)} en el PDF`));
-    if (l.due && l.kind === 'spending') out.push(tr('Has a due date: add the bill in Planning too', 'Tiene fecha de pago: agrega la factura también en Planificación'));
+    if (a && a.every !== 'month' && a.cents) out.push(tr(`${formatCents(a.written, cur)} ${howOften(a.every)} in the PDF`, `${formatCents(a.written, cur)} ${howOften(a.every)} en el PDF`));
     return [out.join(' · '), why].filter(Boolean).join(out.length ? '. ' : '');
   };
   const row = (l: BudgetLine, group: Group) => {
@@ -202,7 +211,7 @@ export function BudgetFromPdf() {
           {foreign.length > 0 && <p className="pdf-note warn"><AlertTriangle size={16} aria-hidden /> <span>{tr(`The PDF mentions ${foreign.join(', ')}. Your budget is in ${cur}, and amounts aren’t converted.`, `El PDF menciona ${foreign.join(', ')}. Tu presupuesto está en ${cur} y los montos no se convierten.`)}</span></p>}
           {choices.length > 1 && (
             <Field className="pdf-column" label={tr('Amounts to use', 'Montos que se usan')} hint={tr('Changing this resets the amounts below.', 'Si lo cambias, los montos de abajo se vuelven a llenar.')}>
-              {(id) => <select id={id} className="select" value={column} onChange={(e) => { setColumn(e.target.value); setPicks(start(pdf, e.target.value, picks)); }}>{choices.map((c, i) => <option key={c.id} value={c.id}>{columnName(c, i)}</option>)}</select>}
+              {(id) => <select id={id} className="select" value={column} onChange={(e) => { setColumn(e.target.value); setPicks(start(pdf, e.target.value, picks)); setPlanning(EMPTY_CHOICES); }}>{choices.map((c, i) => <option key={c.id} value={c.id}>{columnName(c, i)}</option>)}</select>}
             </Field>
           )}
         </section>
@@ -221,8 +230,10 @@ export function BudgetFromPdf() {
             <ul className="pdf-lines">{groups.left.map((l) => row(l, 'left'))}</ul></section>
         )}
 
+        <PlanningCompare matches={compared} choices={planning} setChoices={setPlanning} currency={cur} />
+
         <section className="card" aria-labelledby="pdf-save"><h2 className="card-title" id="pdf-save">{tr('What will be saved', 'Lo que se guardará')}</h2>
-          {plan.size === 0 ? <p className="t-callout muted">{tr('Nothing yet. Give at least one line a category.', 'Nada todavía. Ponle una categoría al menos a una línea.')}</p> : (
+          {plan.size === 0 && nPlan > 0 ? null : plan.size === 0 ? <p className="t-callout muted">{tr('Nothing yet. Give at least one line a category.', 'Nada todavía. Ponle una categoría al menos a una línea.')}</p> : (
             <>
               <ul className="pdf-plan" data-testid="pdf-plan">
                 {[...plan].map(([key, p]) => (
@@ -236,11 +247,19 @@ export function BudgetFromPdf() {
               {unread.length > 0 && <p className="error-text" role="alert">{tr(`Check the amount for ${unread[0]!.name}.`, `Revisa el monto de ${unread[0]!.name}.`)}</p>}
             </>
           )}
-          <button className="btn btn-primary" disabled={plan.size === 0 || unread.length > 0 || busy !== null} aria-busy={busy === 'saving'} onClick={() => void save()} data-testid="pdf-save-btn">{busy === 'saving' ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : plan.size === 0 ? tr('Save budgets', 'Guardar presupuestos') : tr(`Save ${plan.size} budget${plan.size === 1 ? '' : 's'}`, plan.size === 1 ? 'Guardar 1 presupuesto' : `Guardar ${plan.size} presupuestos`)}</button>
+          <PlanningPlan changes={changes} matches={compared} currency={cur} />
+          <button className="btn btn-primary" disabled={(plan.size === 0 && nPlan === 0) || unread.length > 0 || changes.unread !== null || busy !== null} aria-busy={busy === 'saving'} onClick={() => void save()} data-testid="pdf-save-btn">{busy === 'saving' ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : saveLabel(plan.size, nPlan)}</button>
         </section>
       </div>
     </div>
   );
+}
+
+function saveLabel(budgets: number, planning: number): string {
+  if (!budgets && !planning) return tr('Save budgets', 'Guardar presupuestos');
+  const b = tr(`${budgets} budget${budgets === 1 ? '' : 's'}`, `${budgets} presupuesto${budgets === 1 ? '' : 's'}`);
+  const p = tr(`${planning} Planning change${planning === 1 ? '' : 's'}`, `${planning} cambio${planning === 1 ? '' : 's'} en Planificación`);
+  return tr('Save ', 'Guardar ') + [budgets ? b : '', planning ? p : ''].filter(Boolean).join(tr(' and ', ' y '));
 }
 
 function groupsOf(categories: ReturnType<typeof useData>['categories']) {
