@@ -2363,7 +2363,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 58 (2026-12-25): the demo's lens in the app's own bar (web)
+## Phase 58 (2026-12-25): the demo's lens in the app's own bar (web, live since `7941017`)
 - **[Implementation]** `ui/glassBar.ts`, `ui/TabBar.tsx`; tests in `e2e/glass-lens.spec.ts`. The bar at rest is untouched. **A tap** keeps the lens up at least 380 ms from touch-down (`SHOWN`; it was up 50 to 220 ms), also on the tab one is on; the keyboard and screen readers only slide the pill. **The name under the lens** takes the look's accent, stretches and splits into colours at the rim (softer by day), and grows by 23 %, long ones (from 72 px) by 10 %; the lens is as wide as that needs.
 - **[Rule]** The accent under the lens gives way to the names' own colour where the glass behind it asks for it (a dark button by day, a white one by night), worked out per point in the shader (`accent()`). Lowest measured, all six looks by day, night and OLED: 4.74:1.
 - **[Fixed]** (1) After a slide by touch, the next tab chosen with a screen reader was ignored: only a click within 100 ms of the slide's end is dropped now. (2) When the browser takes the drawing away it is made anew (waits 0.4 s and longer each time, five tries). (3) A mouse that leaps off the bar and is let go outside left the lens standing.
@@ -2391,10 +2391,10 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** Where a written brief and its model differ, say so and ask; do not follow the words silently.
 - **[Owner, decided]** The tap "feels right now", and the thin dark line round the raised lens stays as in the model (a softened one was shown): "Its fine dont change it".
 - **[Verified]** The app's bar (`ui/glassBar.ts`) already has this lens and makes its own picture of the page behind it. So the demo's component does not go into the app: only what differs is brought over.
-- **[Owner, 2026-12-25]** "Yes" to building that into the app's bar, after a plan with a film of old and new. Web only; the phone app's bar is a separate step. Local, not pushed.
+- **[Owner, 2026-12-25]** "Yes" to building that into the app's bar, after a plan with a film of old and new. Web only; the phone app's bar is a separate step.
 - **[Commands]** Build: `npx vite build --config demo/vite.demo.config.ts` in `apps/web`. Checks: `npx playwright test --config apps/web/demo/playwright.config.ts --trace off`. Photo: Moraine Lake, by Wikimedia Commons user Gorgo, public domain.
 
-## Phase 57 (2026-12-25): the website answers like a phone app (website, local)
+## Phase 57 (2026-12-25): the website answers like a phone app (website, live since `7941017`)
 - **[Owner]** "Make this app feel interactive at the level of a polished iOS app": eight interactions, with rules (springs, interruptible, only `transform` and `opacity`, nothing loops, reduced motion becomes short fades). Website only; the phone app would be a step of its own.
 - **[Owner, exception]** "I still want the sky sub rays and water to move": the sky, stars, sun rays and the budget water keep moving. Loading spinners keep turning.
 - **[Owner-approved packages]** `@number-flow/react`, `sonner`, `@base-ui/react`. `motion` was there already. The shadcn drawer command needs Tailwind, so its base, the Base UI Drawer, is used directly. Never vaul.
@@ -2416,7 +2416,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** Tests: with `setFixedTime` nothing is ever fast, so a flick needs the real clock; to see a list close up where it has no card, follow what lies under it.
 - **[Open]** How it feels, and 60 frames a second, need a real phone.
 
-## Phase 56 (2026-12-25): a budget PDF beside Planning (website, local)
+## Phase 56 (2026-12-25): a budget PDF beside Planning (website, live since `7941017`)
 - **[Owner]** "What if the budget has all the incomes and I already setup my planning, how will it know or add anything?" The PDF page now has "Compared with Planning": different amount, not in Planning, already in Planning. Nothing in Planning changes unless the person chooses it; all of it is saved with the budgets, with one Undo.
 - **[Implementation]** Rules in `packages/capture/src/budgetPlanning.ts` (pure, tested), page in `apps/web/src/features/PdfPlanning.tsx`, saving in `applyPlanningChanges` (`packages/data`). `RecurringDialog` takes a `draft` and hands back what was written instead of saving it.
 - **[Business rules]** Matched by name or by a word for the same thing (rent/mortgage, electricity/power, EN and ES), never by category alone. Same = equal at the same rhythm, equal per month, 2 or 3 payments of an every-2-weeks item, or whole-dollar rounding. A month of pay is never split into paychecks by guessing: the person writes the amount of each payment. A date is filled in only when the PDF names the day without doubt ("due 5th", never "4/5"). Items whose amount varies follow the average of real payments, so the PDF does not compete with it.
