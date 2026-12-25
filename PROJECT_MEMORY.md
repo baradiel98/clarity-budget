@@ -2363,7 +2363,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
-## Phase 55 (2026-12-24): the moments between (both apps; local)
+## Phase 55 (2026-12-24): the moments between (both apps, pushed in `d1c18b6`)
 - **[Owner]** "I want more animations throughout the app". Daybreak, layouts, words and figures stay; only what used to snap now moves: short, once, as the answer to something the person did. With reduced motion everything is there at once.
 - **[Implementation]** Six kinds, the same in both apps. (1) Finished: the ring closes, then the tick is drawn (`DoneTick`; import, Capture). (2) A row that goes closes up, one that comes opens (web `MovingRow` inside `AnimatePresence`, phone `LeavingRows`): Next up, Insights, Ask, What if, Capture. (3) An answer opens in its place: "Can I afford this?". (4) Import steps come from the side they lie on. (5) Phone: buttons ease under the finger (`Press`), headline amounts settle when they change (`Settle`), tiles and bars move to a changed share (`useCatchUp`). (6) A new colour, or light and dark, blends in (web `blend()`: View Transition; phone `Sky` layers). A message leaves the way it came, also when its button is pressed.
 - **[Confirmed non-goals]** Not animated on purpose: transaction rows and their presses, the keypad's amount, fields appearing in Add transaction (used many times a day), sections staggering in on tabs, money counting up.
@@ -2375,7 +2375,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson, tests]** Never count animation frames on a real clock: a busy machine skips them. Step the page's clock (`clock.pauseAt` + `runFor(16)`). After a pause the browser's own (WAAPI) animations no longer follow it, so test how something rests on an unpaused page.
 - **[Tests]** `apps/web/e2e/phase55.spec.ts`, `apps/mobile/test/phase55.test.tsx`.
 
-## Phase 54 (2026-12-24): undo, lock and two lists that did not save (shared code, both apps; local)
+## Phase 54 (2026-12-24): undo, lock and two lists that did not save (shared code, both apps; pushed in `d1c18b6`)
 - **[Owner]** "Fix the four data problems" (the low findings of 12C). All four were reproduced with failing tests first.
 - **[Rule] Ctrl+Z means the person's newest change.** If that one offers no Undo (an import, a setting), it is refused with a reason; it never reaches the older one (`UndoEntry.covered`). An Undo *button* still undoes its own change. What the app saves by itself (daily record, backup date) passes `{ own: true }` and does not count.
 - **[Rule] An undo never leaves a record without the one it belongs to** (`looseEnds` in `ops.ts`: returns, fees, imports, owners, accounts, categories, changed dates). Refused, nothing changed. What was already so before is left out, so old data never blocks an undo. A new kind of link between records belongs in `looseEnds`.
