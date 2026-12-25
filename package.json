@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.dom.json && tsc -p tsconfig.test.json && npm run typecheck -w @clarity/web",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint packages apps/web/src apps/web/e2e",
+    "lint": "eslint packages apps/web/src apps/web/demo apps/web/e2e",
     "bench:kdf": "node --experimental-strip-types scripts/kdf-benchmark.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run build -w @clarity/web",
     "bench:insights": "vitest run --config vitest.bench.config.ts"

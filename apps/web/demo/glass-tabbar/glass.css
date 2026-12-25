@@ -1,0 +1,43 @@
+/* The glass tab bar at rest: a frosted, darkened capsule, and a dark pill on the selected tab. The raised lens is lens.ts. */
+.gtb {
+  position: fixed; z-index: 10; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px)); margin-left: calc(var(--gtb-w) / -2);
+  width: var(--gtb-w); height: var(--gtb-h); color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.gtb-glass, .gtb-row, .gtb-window, .gtb-pill, .gtb-lens { position: absolute; }
+.gtb-glass {
+  inset: 0; border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / .1), rgb(255 255 255 / 0) 46%), rgb(19 28 38 / .5);
+  -webkit-backdrop-filter: blur(9px) saturate(1.5) brightness(.78);
+  backdrop-filter: blur(9px) saturate(1.5) brightness(.78);
+  box-shadow:
+    inset 0 1px .5px rgb(255 255 255 / .62), inset 0 -1px .5px rgb(255 255 255 / .2),
+    inset 0 0 0 .5px rgb(255 255 255 / .22), inset 0 6px 10px -6px rgb(255 255 255 / .22),
+    0 0 0 .5px rgb(0 0 0 / .22), 0 10px 26px -6px rgb(0 0 0 / .34), 0 2px 6px rgb(0 0 0 / .12);
+}
+.gtb-pill, .gtb-window { left: 0; top: var(--gtb-in); bottom: var(--gtb-in); width: var(--gtb-pill); border-radius: 999px; }
+.gtb-pill { background: linear-gradient(rgb(23 33 43 / .62), rgb(13 21 29 / .74)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1); }
+.gtb-window { overflow: hidden; pointer-events: none; }
+.gtb-row { left: 0; top: 0; width: var(--gtb-w); height: var(--gtb-h); display: flex; padding: 0 var(--gtb-side); box-sizing: border-box; }
+.gtb-window > .gtb-row { top: calc(var(--gtb-in) * -1); }
+.gtb-lit { color: #3fc1f0; }
+.gtb-tab { all: unset; position: relative; flex: 0 0 var(--gtb-tab); height: 100%; box-sizing: border-box; cursor: pointer; border-radius: 999px; }
+/* a finger that lands just outside the bar still counts */
+.gtb-tab::before { content: ''; position: absolute; inset: -6px 0; }
+.gtb-face, .gtb-face-lit { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: var(--gtb-tab); height: 100%; }
+.gtb-face-lit { flex: none; }
+.gtb-name { font: 600 10px/12px 'Inter Variable', system-ui, sans-serif; letter-spacing: .01em; white-space: nowrap; }
+.gtb-row svg { display: block; }
+.gtb-tab:focus-visible { z-index: 1; }
+.gtb-tab:focus-visible::after { content: ''; position: absolute; inset: var(--gtb-in) calc(var(--gtb-in) - var(--gtb-side)); border-radius: 999px; box-shadow: inset 0 0 0 2.5px #fff, 0 0 0 2px #0b1219; }
+.gtb-lens { inset: calc(var(--gtb-room) * -1); pointer-events: none; }
+.gtb-lens canvas { display: block; width: 100%; height: 100%; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .gtb-glass { background: rgb(30 39 49); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .gtb-pill { background: #0d151d; }
+}
+@media (forced-colors: active) {
+  .gtb-glass { background: Canvas; border: 1px solid CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .gtb { color: CanvasText; }
+  .gtb-pill { background: Highlight; } .gtb-lit { color: HighlightText; } .gtb-window { forced-color-adjust: none; }
+}

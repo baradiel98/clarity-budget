@@ -2363,6 +2363,17 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Fixed]** A section slides in 14 px, less than the page's margin: with 22 px the page was wider than the phone meanwhile.
 - **[Open]** Website only. Not checked in Safari, on a real phone or with a screen reader.
 
+## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
+- **[Owner]** Asked for a tab bar like glass-pi-blue.vercel.app/tabbar with a written specification, a plan first, then "Yes" to: a separate demo page, the app's own bar unchanged.
+- **[Decision]** Path B, WebGL2 with our own renderer. The reference is WebGL too and has no licence: measured, nothing copied. Not the Liquid Glass kit (needs Tailwind and two beta packages). No new packages.
+- **[Verified]** WebKit says `CSS.supports('backdrop-filter', 'url(#x)')` is true and draws nothing: never decide by it.
+- **[Implementation]** At rest it is all stylesheet (`glass.css`); the canvas (`lens.ts`) draws only while the lens is up. WebGL cannot see a live page, so whoever uses the bar passes `backdrop` (`behind.ts`: the photo, or the rows near the bar painted again). Sizes, springs and thresholds are in `feel.ts`.
+- **[Mistake, fixed]** The first press jumped from pill to lens: the shader was prepared at the first drawing. It is now drawn once, unseen, on loading.
+- **[Measured]** Drag at 3 dots per px with graphics drawn on the processor (no graphics chip here): 33 ms a frame, of which the page's script 0.2 ms; without the lens 16.7 ms. Names 4.9:1 or more over pure white.
+- **[Open]** Not checked on a real iPhone. In WebKitGTK the frost also blurs the pill on top of it (a faint halo); not known whether Safari does.
+- **[Open question for the owner]** Whether the app's bar takes anything from it: the app has five tabs, 12 px names and a "no white line around the bar" rule; the demo has three, 10 px and a bright rim.
+- **[Commands]** Build: `npx vite build --config demo/vite.demo.config.ts` in `apps/web`. Checks: `npx playwright test --config apps/web/demo/playwright.config.ts --trace off`. Photo: Moraine Lake, by Wikimedia Commons user Gorgo, public domain.
+
 ## Phase 57 (2026-12-25): the website answers like a phone app (website, local)
 - **[Owner]** "Make this app feel interactive at the level of a polished iOS app": eight interactions, with rules (springs, interruptible, only `transform` and `opacity`, nothing loops, reduced motion becomes short fades). Website only; the phone app would be a step of its own.
 - **[Owner, exception]** "I still want the sky sub rays and water to move": the sky, stars, sun rays and the budget water keep moving. Loading spinners keep turning.

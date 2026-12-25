@@ -1,0 +1,45 @@
+/** What is behind the bar on the demo page, for its lens: the photo as it lies in the window, or the list painted again. */
+import type { Backdrop } from './lens';
+
+type Area = { left: number; top: number; width: number; height: number };
+
+/** A photo shown with `object-fit: cover`, at `object-position: 50% 50%`. */
+export function photoBehind(img: () => HTMLImageElement | null): () => Backdrop | null {
+  return () => {
+    const el = img();
+    if (!el?.complete || !el.naturalWidth) return null;
+    const r = el.getBoundingClientRect(), k = Math.max(r.width / el.naturalWidth, r.height / el.naturalHeight), width = el.naturalWidth * k, height = el.naturalHeight * k;
+    return { picture: el, version: 0, width, height, left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2 };
+  };
+}
+
+/** The rows that are behind the bar now, painted from their own places, colours and words. */
+export function listBehind(list: () => HTMLElement | null): (area: Area) => Backdrop | null {
+  const canvas = document.createElement('canvas'), to = canvas.getContext('2d')!, scale = 2;
+  let was = '', version = 0;
+  return (area) => {
+    const el = list();
+    if (!el) return null;
+    const key = `${el.getBoundingClientRect().top},${innerWidth},${area.top}`;
+    const place = { picture: canvas, left: area.left, top: area.top, width: area.width, height: area.height };
+    if (key === was) return { ...place, version };
+    was = key; version++;
+    canvas.width = Math.round(area.width * scale); canvas.height = Math.round(area.height * scale);
+    to.setTransform(scale, 0, 0, scale, -area.left * scale, -area.top * scale);
+    to.fillStyle = getComputedStyle(document.body).backgroundColor;
+    to.fillRect(area.left, area.top, area.width, area.height);
+    for (const part of el.querySelectorAll<HTMLElement>('[data-behind]')) {
+      const r = part.getBoundingClientRect();
+      if (r.bottom < area.top || r.top > area.top + area.height) continue;
+      const css = getComputedStyle(part);
+      if (part.dataset.behind === 'box') {
+        to.fillStyle = css.backgroundColor; to.beginPath(); to.roundRect(r.left, r.top, r.width, r.height, parseFloat(css.borderTopLeftRadius) || 0); to.fill();
+      } else {
+        to.fillStyle = css.color; to.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+        const text = part.textContent ?? '', m = to.measureText(text), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+        to.fillText(text, css.textAlign === 'right' ? r.right - m.width : r.left, r.top + (r.height - up - down) / 2 + up);
+      }
+    }
+    return { ...place, version };
+  };
+}
