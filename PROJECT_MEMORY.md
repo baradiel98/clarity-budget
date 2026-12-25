@@ -2374,6 +2374,16 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Verified]** Largest step between two drawings after a tap: 14 to 19 px before, 8 to 11 px now; Reports to Home 72 before, 25 now. While a finger slides, frames were even already (16.7 ms).
 - **[Open]** On a processor slowed 4 times, one frame of 70 to 100 ms remains in a tap: the browser lays out the new page. The lens waits there. Only lighter pages would remove it.
 
+## Phase 59 (2026-12-25): the glass lens in the phone app's bar (local; needs a new phone build)
+- **[Owner]** "Add the new glass bar to the phone app too". Bar style **Clear** only; Liquid, Classic and the More tab are unchanged, and at rest the bar looks as before.
+- **[Implementation]** `src/state/tabGlass.ts` (sizes, springs, pure) and `src/ui/TabGlass.tsx`; the gestures are in `app/(tabs)/_layout.tsx`. The phone app has no WebGL, so the lens is made of views: a larger second copy of the names inside a clipping pill, and the first copy cut away beside it. React Native `Animated` only, no new package.
+- **[Implementation]** iOS 26: Apple's `GlassView` inside the pill (switched 'none' to 'clear', never faded by opacity). Elsewhere: a drawn fill and rim. With Reduce Motion or a screen reader: the plain pill.
+- **[Known limit]** Names are enlarged but not bent or split into colours at the rim, unlike the website. That needs a drawing library (Skia, for example), which is not installed or approved.
+- **[Rule]** Hide the plain names on a view *inside* the Pressable: iOS gives no touches to a view with opacity 0. Never mix native-driven and JS-driven values on one view (a test covers it).
+- **[Rule]** Next to the screen's edge the lens is narrower, so that it stays on the screen. A neighbour's name fades out of the lens (Spanish names stand close together). The copies are clipped to the bar, or the page scrolls sideways.
+- **[Lesson]** The browser preview always reports a screen reader (react-native-web), so it shows the plain pill until that answer is changed in the exported copy. The Budget page has tabs of its own: look for the bar's tabs inside `tab-capsule`.
+- **[Verified]** `test/phase59-glass.test.tsx`; random gestures in the browser preview at 320, 360 and 390 px. **[Needs verification]** A real iPhone (Apple's glass above all) and a real Android phone; smoothness there.
+
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
 - **[Owner]** Asked for a tab bar like glass-pi-blue.vercel.app/tabbar with a written specification, a plan first, then "Yes" to: a separate demo page, the app's own bar unchanged.
 - **[Decision]** Path B, WebGL2 with our own renderer. The reference is WebGL too and has no licence: measured, nothing copied. Not the Liquid Glass kit (needs Tailwind and two beta packages). No new packages.

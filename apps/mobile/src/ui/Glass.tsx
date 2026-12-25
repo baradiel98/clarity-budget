@@ -11,7 +11,7 @@ import { rgba, useTheme } from './theme';
  * Phase 19f: `clear` (Bar style Clear) asks for Apple's clear glass on iOS 26, the thinnest system material on earlier
  * iOS, and a lighter translucent surface on Android (still 80 %: without a blur, less would let the page fight the names).
  */
-export function Glass({ children, style, testID, clear = false }: { children: ReactNode; style?: ViewStyle; testID?: string; clear?: boolean }) {
+export function Glass({ children, style, testID, clear = false }: { children?: ReactNode; style?: ViewStyle; testID?: string; clear?: boolean }) {
   const { c, scheme } = useTheme();
   const border = { borderWidth: 1, borderColor: c.glassBorder, overflow: 'hidden' as const };
   if (Platform.OS === 'ios' && isLiquidGlassAvailable()) {

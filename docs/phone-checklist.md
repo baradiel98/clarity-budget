@@ -23,6 +23,8 @@ Have your passphrase ready.
 ## 4. Clear bars
 - [ ] Scroll Home and Transactions slowly. You can read every tab name the whole time, in light and in dark mode.
 - [ ] Slide a finger along the bottom bar from Home to Budget and let go. Budget opens, and the movement is smooth.
+- [ ] Hold a finger on a tab in the bottom bar. A glass lens rises and makes the name bigger; when you let go it sinks back. By night the names in it are white.
+- [ ] Tap between tabs quickly. The lens keeps up, every tab opens, and no name looks doubled or stays cut.
 
 If your bars aren't see-through: Settings → Preferences → Bar style → **Clear**.
 
