@@ -6,23 +6,62 @@ const open = async (page: Page, hash = '') => {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
 };
+let wrong: string[] = [];
+test.beforeEach(({ page }) => { wrong = []; page.on('pageerror', (e) => wrong.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); }); });
+test.afterEach(() => { expect(wrong).toEqual([]); });
 const spot = async (page: Page) => { const r = (await page.locator('.gtb').boundingBox())!; return { r, y: r.y + r.height / 2, x: (i: number) => r.x + 8 + 86 * (i + 0.5) }; };
 /** The middle of the pill or lens, from the bar's left side. */
 const pillAt = (page: Page) => page.locator('.gtb-window').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41 + (el as HTMLElement).offsetWidth / 2);
 const middle = (i: number) => 8 + 86 * (i + 0.5);
+/** The same once the bar has swollen by 5 % from its middle. */
+const held = (i: number) => 137 + (middle(i) - 137) * 1.05;
 const chosen = (page: Page) => page.getByRole('tab', { selected: true });
-/** Whether anything is drawn on the lens's canvas, read in the frame it was drawn in. */
+/** How much of the lens stands above the bar, read in the frame it was drawn in: none at rest. -1: there is no canvas. */
 const lensInk = (page: Page) => page.evaluate(() => new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
   const c = document.querySelector<HTMLCanvasElement>('.gtb-lens canvas'); if (!c) return done(-1);
-  const o = document.createElement('canvas'); o.width = 90; o.height = 32; const x = o.getContext('2d')!; x.drawImage(c, 0, 0, 90, 32);
-  done(x.getImageData(0, 0, 90, 32).data.filter((v, i) => i % 4 === 3 && v > 200).length);
+  const k = c.width / 334, o = document.createElement('canvas'); o.width = 334; o.height = 1; const x = o.getContext('2d')!; x.drawImage(c, 0, 26 * k, c.width, k, 0, 0, 334, 1);
+  done(x.getImageData(0, 0, 334, 1).data.filter((v, i) => i % 4 === 3 && v > 200).length);
 }))));
+/** The colours on screen in a box of the bar, in px from its left top corner. */
+const colours = async (page: Page, x: number, y: number, width: number, height: number) => {
+  const r = (await page.locator('.gtb').boundingBox())!, png = await page.screenshot({ clip: { x: r.x + x, y: r.y + y, width, height } });
+  return page.evaluate(async (data) => { const i = new Image(); i.src = `data:image/png;base64,${data}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const t = c.getContext('2d')!; t.drawImage(i, 0, 0); const d = t.getImageData(0, 0, c.width, c.height).data; return Array.from({ length: d.length / 4 }, (_, k) => [d[k * 4]!, d[k * 4 + 1]!, d[k * 4 + 2]!] as const); }, png.toString('base64'));
+};
+const light = (c: readonly number[]) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+
+test('the glass is clear, follows the page when it scrolls, and white names stay readable over a white list', async ({ page }) => {
+  await open(page, '#list');
+  await expect(page.locator('.gtb')).toHaveAttribute('data-drawn', '');
+  // the free ground between two tabs' names
+  const ground = () => colours(page, 88, 12, 12, 40), worst = async () => Math.min(...(await ground()).map((c) => 1.05 / (light(c) + 0.05)));
+  let changes = 0, before = '', sharpest = 0;
+  for (const y of [0, 9, 23, 38, 52, 71, 300, 900]) {
+    await page.evaluate((to) => scrollTo(0, to), y); await page.waitForTimeout(80);
+    expect(await worst()).toBeGreaterThanOrEqual(4.5);
+    // words and edges behind it are to be seen, not only a glow
+    const row = (await colours(page, 40, 14, 190, 1)).map((c) => c[1]), now = row.join();
+    if (now !== before) changes++; before = now;
+    sharpest = Math.max(sharpest, ...row.slice(1).map((v, i) => Math.abs(v - row[i]!)));
+  }
+  expect(changes).toBeGreaterThanOrEqual(6); expect(sharpest).toBeGreaterThan(8);
+});
+
+test('until the picture behind has loaded the bar is frosted, not missing', async ({ page }) => {
+  let go = () => {}; const wait = new Promise<void>((r) => { go = r; });
+  await page.route('**/photo-*.jpg', async (route) => { await wait; await route.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.getByRole('tablist')).toBeVisible();
+  await expect(page.locator('.gtb')).not.toHaveAttribute('data-drawn');
+  await expect(page.locator('.gtb-glass')).toHaveCSS('opacity', '1');
+  go();
+  await expect(page.locator('.gtb')).toHaveAttribute('data-drawn', '');
+});
 
 test('a tap slides the pill over and raises no lens', async ({ page }) => {
   await open(page);
   const s = await spot(page);
   await page.mouse.click(s.x(2), s.y);
-  await expect(chosen(page)).toHaveText('Reports');
+  await expect(chosen(page)).toHaveText('Profile');
   expect(await lensInk(page)).toBe(0);
   await expect.poll(() => pillAt(page)).toBeCloseTo(middle(2), 0);
 });
@@ -32,22 +71,25 @@ test('holding raises the lens where the finger is, also on the selected tab, and
   const s = await spot(page);
   for (const tab of [0, 1]) {
     await page.mouse.move(s.x(tab), s.y); await page.mouse.down();
-    await expect.poll(() => lensInk(page)).toBeGreaterThan(300);
-    await expect.poll(() => pillAt(page)).toBeCloseTo(middle(tab), 0);
+    await expect.poll(() => lensInk(page)).toBeGreaterThan(20);
+    await expect.poll(() => pillAt(page)).toBeCloseTo(held(tab), 0);
     await expect(chosen(page)).toHaveText('Home'); // nothing is chosen before the finger is lifted
     await page.mouse.up();
     await expect.poll(() => lensInk(page)).toBe(0);
   }
-  await expect(chosen(page)).toHaveText('Budget');
+  await expect(chosen(page)).toHaveText('Search');
 });
 
 test('the very first press raises the lens step by step, without a pause', async ({ page }) => {
   await open(page);
   const s = await spot(page);
-  await page.evaluate(() => { const seen: number[] = [], el = document.querySelector('.gtb-pill')!; (window as never as { seen: number[] }).seen = seen; const look = () => { seen.push(Number(getComputedStyle(el).opacity)); requestAnimationFrame(look); }; look(); });
-  await page.mouse.move(s.x(0), s.y); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
-  const seen = await page.evaluate(() => (window as never as { seen: number[] }).seen), up = seen.slice(0, seen.indexOf(Math.min(...seen)) + 1);
-  expect(up.filter((v) => v > 0.03 && v < 0.97).length).toBeGreaterThanOrEqual(3);
+  // the bar swells together with the lens, which moves the first tab outwards by 4.3 px
+  await page.evaluate(() => { const seen: number[] = [], el = document.querySelector('.gtb-pill')!; (window as never as { seen: number[] }).seen = seen; const look = () => { seen.push(new DOMMatrix(getComputedStyle(el).transform).m41 + 47); requestAnimationFrame(look); }; look(); });
+  await page.mouse.move(s.x(0), s.y); await page.mouse.down(); await page.waitForTimeout(700);
+  const seen = await page.evaluate(() => (window as never as { seen: number[] }).seen), low = Math.min(...seen);
+  expect(low).toBeLessThan(held(0) + 0.5);
+  expect(seen.slice(0, seen.indexOf(low) + 1).filter((v) => v < middle(0) - 0.15 && v > low + 0.15).length).toBeGreaterThanOrEqual(3);
+  await page.mouse.up();
 });
 
 test('dragging moves the lens exactly as far as the finger, and rests between two tabs', async ({ page }) => {
@@ -63,7 +105,7 @@ test('dragging moves the lens exactly as far as the finger, and rests between tw
   await page.waitForTimeout(400);
   expect(await pillAt(page) - from).toBeCloseTo(43, 1); // it does not snap while held
   await page.mouse.move(s.x(1) + 20, s.y); await page.mouse.up();
-  await expect(chosen(page)).toHaveText('Budget');
+  await expect(chosen(page)).toHaveText('Search');
   await expect.poll(() => pillAt(page)).toBeCloseTo(middle(1), 0);
 });
 
@@ -73,9 +115,9 @@ test('past the ends the lens holds back, and letting go far outside still lands 
   await page.mouse.move(s.x(0), s.y); await page.mouse.down(); await page.waitForTimeout(300);
   await page.mouse.move(s.x(2) + 300, s.y + 200, { steps: 5 }); await page.waitForTimeout(100);
   const x = await pillAt(page);
-  expect(x).toBeGreaterThan(middle(2)); expect(x).toBeLessThan(middle(2) + 14);
+  expect(x).toBeGreaterThan(middle(2)); expect(x).toBeLessThan(held(2) + 15);
   await page.mouse.up();
-  await expect(chosen(page)).toHaveText('Reports');
+  await expect(chosen(page)).toHaveText('Profile');
 });
 
 test('it can be caught in the middle of its way without a jump', async ({ page }) => {
@@ -88,7 +130,7 @@ test('it can be caught in the middle of its way without a jump', async ({ page }
   await page.mouse.click(s.x(2), s.y); await page.waitForTimeout(70);
   await page.mouse.move(s.x(0), s.y); await page.mouse.down(); await page.waitForTimeout(260); await page.mouse.up(); await page.waitForTimeout(60);
   await page.mouse.click(s.x(1), s.y);
-  await expect(chosen(page)).toHaveText('Budget');
+  await expect(chosen(page)).toHaveText('Search');
   await expect.poll(() => pillAt(page)).toBeCloseTo(middle(1), 0);
   const seen = await page.evaluate(() => (window as never as { seen: number[] }).seen);
   expect(Math.max(...seen.slice(1).map((v, i) => Math.abs(v - seen[i]!)))).toBeLessThan(75); // the way is 172
@@ -100,8 +142,8 @@ test('the keyboard: one stop, arrows move the choice, and the ring shows', async
   await page.keyboard.press('Tab');
   await expect(page.getByRole('tab', { name: 'Home' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Budget' })).toBeFocused(); await expect(chosen(page)).toHaveText('Budget');
-  await page.keyboard.press('End'); await expect(chosen(page)).toHaveText('Reports');
+  await expect(page.getByRole('tab', { name: 'Search' })).toBeFocused(); await expect(chosen(page)).toHaveText('Search');
+  await page.keyboard.press('End'); await expect(chosen(page)).toHaveText('Profile');
   await page.keyboard.press('ArrowRight'); await expect(chosen(page)).toHaveText('Home');
   expect(await page.getByRole('tab', { name: 'Home' }).evaluate((el) => getComputedStyle(el, '::after').boxShadow)).toContain('rgb(255, 255, 255)');
   await page.keyboard.press('Tab');
@@ -113,10 +155,10 @@ test('with less motion the lens never rises and a tap still works', async ({ pag
   await open(page);
   const s = await spot(page);
   await page.mouse.move(s.x(1), s.y); await page.mouse.down(); await page.waitForTimeout(400);
-  expect(await lensInk(page)).toBe(-1); // there is no canvas at all
+  expect(await lensInk(page)).toBe(0);
   expect(await pillAt(page)).toBeCloseTo(middle(0), 0);
   await page.mouse.up();
-  await expect(chosen(page)).toHaveText('Budget');
+  await expect(chosen(page)).toHaveText('Search');
   expect(await pillAt(page)).toBeCloseTo(middle(1), 0);
 });
 
@@ -126,7 +168,7 @@ test('with less transparency the bar is solid, without blur or lens', async ({ p
   await open(page);
   expect(await page.locator('.gtb-glass').evaluate((el) => { const c = getComputedStyle(el); return [c.backdropFilter, c.backgroundColor]; })).toEqual(['none', 'rgb(30, 39, 49)']);
   await expect(page.locator('.gtb-lens canvas')).toHaveCount(0);
-  const s = await spot(page); await page.mouse.click(s.x(2), s.y); await expect(chosen(page)).toHaveText('Reports');
+  const s = await spot(page); await page.mouse.click(s.x(2), s.y); await expect(chosen(page)).toHaveText('Profile');
 });
 
 test('without WebGL2 the bar stays frosted, and holding and dragging still work', async ({ page }) => {
@@ -138,7 +180,7 @@ test('without WebGL2 the bar stays frosted, and holding and dragging still work'
   expect(await page.locator('.gtb-window').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(62);
   expect(await page.locator('.gtb-window').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(24, 34, 44)'); // nothing shows through, so no name is seen twice
   await page.mouse.move(s.x(2), s.y, { steps: 6 }); await page.mouse.up();
-  await expect(chosen(page)).toHaveText('Reports');
+  await expect(chosen(page)).toHaveText('Profile');
 });
 
 for (const width of [360, 390, 440]) test(`names are whole and every target is at least 44 px at ${width}`, async ({ page }) => {
@@ -162,9 +204,9 @@ test('touch: hold, drag and let go chooses the tab under the lens and does not s
   await touch('touchStart', s.x(0)); await page.waitForTimeout(300);
   for (let i = 1; i <= 10; i++) await touch('touchMove', s.x(0) + 17.2 * i, s.y - 4 * i);
   await touch('touchEnd');
-  await expect(chosen(page)).toHaveText('Reports');
+  await expect(chosen(page)).toHaveText('Profile');
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await touch('touchStart', s.x(1)); await touch('touchEnd');
-  await expect(chosen(page)).toHaveText('Budget');
+  await expect(chosen(page)).toHaveText('Search');
   await context.close();
 });

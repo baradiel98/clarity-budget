@@ -6,7 +6,16 @@ import { listBehind, photoBehind } from './behind';
 import photo from './photo.jpg';
 import './demo.css';
 
-const TABS: GlassTab[] = [{ id: 'home', label: 'Home', icon: 'home' }, { id: 'budget', label: 'Budget', icon: 'budget' }, { id: 'reports', label: 'Reports', icon: 'reports' }];
+const icon = (shapes: { d: string; line?: number }[]) => (
+  <svg viewBox="0 0 24 24" aria-hidden>{shapes.map(({ d, line }) => <path key={d} d={d} fill={line ? 'none' : 'currentColor'} fillRule="evenodd" stroke={line ? 'currentColor' : 'none'} strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" />)}</svg>
+);
+const disc = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+/** The same three tabs as the page this is compared with. Drawn for this page: solid shapes show best what the glass does. */
+const TABS: GlassTab[] = [
+  { id: 'home', label: 'Home', icon: icon([{ d: 'M1.3 11.9L12 2.7l10.7 9.2', line: 2 }, { d: 'M17 3.2h3v6.3l-3-2.6z' }, { d: 'M4.3 12.5L12 5.9l7.7 6.6V20.6a1.5 1.5 0 0 1-1.5 1.5H14.6V16.4a1 1 0 0 0-1-1h-3.2a1 1 0 0 0-1 1v5.7H5.8A1.5 1.5 0 0 1 4.3 20.6z' }]) },
+  { id: 'search', label: 'Search', icon: icon([{ d: disc(10.4, 10.2, 7), line: 2.2 }, { d: 'M15.6 15.4L20.8 20.6', line: 2.5 }]) },
+  { id: 'profile', label: 'Profile', icon: icon([{ d: disc(12, 12, 9.6), line: 1.9 }, { d: disc(12, 9.4, 3.4) }, { d: 'M5.4 18.3C6.6 15.6 9 14.3 12 14.3s5.4 1.3 6.6 4C16.9 20 14.6 21 12 21s-4.9-1-6.6-2.7z' }]) },
+];
 
 /** Made up for this page. */
 const NAMES: [string, string, number][] = [['Groceries', 'Corner market', 64.2], ['Coffee', 'Morning stop', 4.75], ['Rent', 'Monthly', 1450], ['Transport', 'Bus pass', 45], ['Dining', 'Noodle place', 27.4], ['Health', 'Pharmacy', 18.9], ['Home', 'Hardware store', 36.15], ['Fun', 'Cinema', 24]];

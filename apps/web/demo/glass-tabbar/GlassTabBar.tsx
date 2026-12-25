@@ -1,30 +1,31 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { animate, cancelFrame, frame, motionValue, springValue, type AnimationPlaybackControls } from 'motion/react';
-import { NAV_ICONS, NAV_ICON_LINE, NAV_ICON_SOFT, type NavIconName } from '@clarity/design-system';
-import { NavIcon } from '../../src/ui/NavIcon';
-import { HEIGHT, HOLD_MS, INSET, MOVE_PX, PILL, SIDE, SPRINGS, TAB, ZOOM, barWidth, centreOf, keyTo, lensHalf, nearestTab, stretchFor, within } from './feel';
+import { HEIGHT, HOLD_MS, INSET, MOVE_PX, PILL, SIDE, SPRINGS, TAB, ZOOM, barWidth, centreOf, keyTo, lensHalf, nearestTab, stretchFor, swollen, unswollen, within } from './feel';
 import { ROOM, drawLens, type Backdrop, type LensDrawing } from './lens';
 import './glass.css';
 
-export interface GlassTab { id: string; label: string; icon: NavIconName }
+/** `icon`: an svg made of paths, in a 24 by 24 box. */
+export interface GlassTab { id: string; label: string; icon: ReactNode }
 
 const useQuery = (query: string): boolean => useSyncExternalStore(
   (tell) => { const q = matchMedia(query); q.addEventListener('change', tell); return () => q.removeEventListener('change', tell); },
   () => matchMedia(query).matches,
 );
 
-/** The tabs' icons and names in the selected colour, as they stand in the bar, for the lens to enlarge and bend. */
+/** The tabs' icons and names as they stand in the bar, for the glass to show, enlarge and bend. */
 function paintNames(bar: HTMLElement, tabs: GlassTab[]): HTMLCanvasElement {
   const scale = Math.min(3, Math.max(2, devicePixelRatio || 1)) * ZOOM, canvas = document.createElement('canvas'), to = canvas.getContext('2d')!;
   canvas.width = Math.round(barWidth(tabs.length) * scale); canvas.height = Math.round(HEIGHT * scale);
-  const box = bar.getBoundingClientRect(), row = bar.querySelector<HTMLElement>('.gtb-lit')!, colour = getComputedStyle(row).color;
+  const box = bar.getBoundingClientRect();
   // measured on the white row, which never moves
   bar.querySelectorAll<HTMLElement>('.gtb-tab').forEach((tab, i) => {
     const icon = tab.querySelector('svg')!.getBoundingClientRect(), label = tab.querySelector<HTMLElement>('.gtb-name')!, r = label.getBoundingClientRect(), css = getComputedStyle(label);
     to.setTransform(scale * icon.width / 24, 0, 0, scale * icon.height / 24, (icon.left - box.left) * scale, (icon.top - box.top) * scale);
-    to.lineCap = to.lineJoin = 'round'; to.lineWidth = NAV_ICON_LINE; to.strokeStyle = to.fillStyle = colour;
-    for (const s of NAV_ICONS[tabs[i]!.icon]) {
-      if (s.soft) { to.globalAlpha = NAV_ICON_SOFT; to.fill(new Path2D(s.d)); to.globalAlpha = 1; } else to.stroke(new Path2D(s.d));
+    to.lineCap = to.lineJoin = 'round';
+    for (const path of tab.querySelectorAll('path')) {
+      const look = getComputedStyle(path), shape = new Path2D(path.getAttribute('d')!);
+      if (look.fill !== 'none') to.fill(shape, look.fillRule as CanvasFillRule);
+      if (look.stroke !== 'none') { to.lineWidth = parseFloat(look.strokeWidth); to.stroke(shape); }
     }
     to.setTransform(scale, 0, 0, scale, 0, 0);
     to.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`; to.textAlign = 'center';
@@ -39,8 +40,8 @@ function paintNames(bar: HTMLElement, tabs: GlassTab[]): HTMLCanvasElement {
  * A floating glass tab bar. Tap: the dark pill slides over. Press and hold: the pill rises into a clear lens that enlarges
  * and bends what is under it, follows the finger, and sinks onto the nearest tab when let go.
  *
- * `backdrop` says what is behind the bar; without it, without WebGL2, or with less transparency asked for, nothing bends:
- * the pill then only grows. With less motion asked for it does not grow either.
+ * `backdrop` says what is behind the bar; without it, without WebGL2, or with less transparency asked for, the bar is frosted
+ * instead of clear, and the pill only grows. With less motion asked for nothing rises.
  */
 export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }: {
   tabs: GlassTab[]; value: string; onChange: (id: string) => void; label: string; panelId?: string;
@@ -58,23 +59,26 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
 
   const paint = useCallback(() => {
     if (!pill.current || !lit.current || !under.current || !bar.current) return;
-    const x = m.x.get(), lift = m.lift.get(), speed = m.x.getVelocity(), lens = drawing.current;
-    m.want.set(lift > 0.05 ? stretchFor(speed) : 0);
-    const size = lensHalf(lift, m.stretch.get()), left = x - PILL.w / 2, up = Math.max(0, Math.min(1, lift));
-    // without the lens the pill itself grows, and with it what it shows
-    const grow = lens ? '' : ` scale(${1 + 0.24 * lift})`;
-    pill.current.style.transform = `translateX(${left}px)${grow}`;
-    under.current.style.transform = `translateX(${left}px)${grow}`;
-    under.current.style.opacity = lens ? String(1 - up) : '1';
-    // and it is solid then, or the white names under it would show beside the larger coloured ones
-    pill.current.style.backgroundColor = lens ? '' : `rgb(24 34 44 / ${Math.min(1, up * 3)})`;
-    lit.current.style.transform = `translateX(${-left}px)`;
-    // the white copy of a tab is away while the pill covers all of it, so no white shows round the coloured one
-    bar.current.querySelectorAll<HTMLElement>('.gtb-face').forEach((face, i) => { face.style.opacity = Math.abs(centreOf(i) - x) < 9 ? '0' : '1'; });
-    if (!lens) return;
-    const { left: bx, top: by } = place.current, area = { left: bx - ROOM, top: by - ROOM, width: barWidth(n) + 2 * ROOM, height: HEIGHT + 2 * ROOM };
-    lens.draw(lift > 0.004 ? { x, halfW: size.w, halfH: size.h, lift } : null, lift > 0.004 ? behind.current?.(area) ?? null : null, place.current);
-    // while it is up it keeps drawing: the page behind may scroll, and the drop comes to rest after the finger does
+    const x = m.x.get(), lift = m.lift.get(), glassy = drawing.current;
+    m.want.set(lift > 0.05 ? stretchFor(m.x.getVelocity()) : 0);
+    const size = lensHalf(lift, m.stretch.get()), left = swollen(x, glassy ? lift : 0, n) - PILL.w / 2;
+    pill.current.style.transform = under.current.style.transform = `translateX(${left}px)`;
+    const { left: bx, top: by } = place.current, back = glassy && (behind.current?.({ left: bx - ROOM, top: by - ROOM, width: barWidth(n) + 2 * ROOM, height: HEIGHT + 2 * ROOM }) ?? null);
+    // until there is something to see through it, the bar stays frosted
+    bar.current.toggleAttribute('data-drawn', !!back);
+    if (glassy && back) {
+      bar.current.querySelectorAll<HTMLElement>('.gtb-face').forEach((face) => { face.style.opacity = ''; });
+      glassy.draw({ x, halfW: size.w, halfH: size.h, lift }, back, place.current);
+    } else {
+      // Without the drawing the pill itself grows, with what it shows. It is solid then, or the white names under it would show beside the larger coloured ones.
+      const up = Math.max(0, Math.min(1, lift));
+      pill.current.style.transform = under.current.style.transform = `translateX(${left}px) scale(${1 + 0.24 * lift})`;
+      pill.current.style.backgroundColor = `rgb(24 34 44 / ${Math.min(1, up * 3)})`;
+      lit.current.style.transform = `translateX(${PILL.w / 2 - x}px)`;
+      // the white copy of a tab is away while the pill covers all of it, so no white shows round the coloured one
+      bar.current.querySelectorAll<HTMLElement>('.gtb-face').forEach((face, i) => { face.style.opacity = Math.abs(centreOf(i) - x) < 9 ? '0' : '1'; });
+    }
+    // while it is up it keeps drawing: the page behind may move, and the drop comes to rest after the finger does
     if (lift > 0.004) frame.render(paint);
   }, [m, n]);
 
@@ -84,8 +88,8 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     return () => { offs.forEach((off) => off()); cancelFrame(paint); };
   }, [m, paint]);
 
-  // the lens's own canvas: made anew each time, since a context that was given back cannot be asked for again
-  const bends = !!backdrop && !solid && !still;
+  // the glass's own canvas: made anew each time, since a context that was given back cannot be asked for again
+  const bends = !!backdrop && !solid;
   useEffect(() => {
     if (!bends || !glass.current || !bar.current) return;
     const holder = glass.current, host = bar.current, canvas = document.createElement('canvas');
@@ -94,24 +98,19 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     const lens = drawLens(canvas, n, () => { drawing.current = null; canvas.remove(); paint(); });
     if (!lens) { canvas.remove(); return; }
     const settle = () => {
-      if (!live) return;
+      if (!live || !host.isConnected) return; // React takes the bar away before it says so here
       const r = host.getBoundingClientRect();
       place.current = { left: r.left, top: r.top };
       lens.names(paintNames(host, tabs));
+      frame.render(paint);
     };
-    settle();
-    // Drawn once, too faint to see: the first press must not wait for the picture behind or for the shader.
-    const early = () => {
-      const { left, top } = place.current, back = behind.current?.({ left: left - ROOM, top: top - ROOM, width: barWidth(n) + 2 * ROOM, height: HEIGHT + 2 * ROOM }) ?? null;
-      lens.draw({ x: centreOf(0), halfW: PILL.w / 2, halfH: PILL.h / 2, lift: 0.005 }, back, place.current);
-      lens.draw(null, back, place.current);
-    };
-    early();
-    void document.fonts.ready.then(settle);
-    window.addEventListener('resize', settle);
     drawing.current = lens;
-    paint();
-    return () => { live = false; drawing.current = null; window.removeEventListener('resize', settle); lens.stop(); canvas.remove(); };
+    settle(); paint();
+    void document.fonts.ready.then(settle);
+    // the page moves behind the glass
+    const moved = () => frame.render(paint);
+    window.addEventListener('resize', settle); window.addEventListener('scroll', moved, { passive: true });
+    return () => { live = false; drawing.current = null; window.removeEventListener('resize', settle); window.removeEventListener('scroll', moved); lens.stop(); canvas.remove(); };
   }, [bends, n, tabs, paint, backdrop]);
 
   /** Sends the pill to a tab, from wherever it is and at the speed it has. */
@@ -125,7 +124,9 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
   const first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } if (!m.press?.held) goTo(at); }, [at, goTo, m]);
 
-  const follow = () => { const p = m.press; if (p?.held) m.x.set(within(p.x + m.offset.get(), n)); };
+  // the bar swells under the finger, which is allowed for: the lens stays with the finger, not with the bar
+  const swell = () => (drawing.current ? m.lift.get() : 0);
+  const follow = () => { const p = m.press; if (p?.held) m.x.set(within(unswollen(p.x, swell(), n) + m.offset.get(), n)); };
   const raise = () => {
     const p = m.press;
     if (!p || p.held || still) return;
@@ -134,9 +135,9 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     const r = bar.current!.getBoundingClientRect(); place.current = { left: r.left, top: r.top };
     // It stays as far from the finger as the pressed tab's middle is, so it moves exactly as the finger does.
     // Coming from another tab, only that distance is eased away: the finger is never waited for.
-    m.offset.jump(m.x.get() - p.x);
-    animate(m.offset, centreOf(p.tab) - p.x0, { ...SPRINGS.reach, velocity: 0, onUpdate: follow });
-    animate(m.lift, 1, SPRINGS.rise);
+    m.offset.jump(m.x.get() - unswollen(p.x, swell(), n));
+    animate(m.offset, centreOf(p.tab) - unswollen(p.x0, drawing.current ? 1 : 0, n), { ...SPRINGS.reach, velocity: 0, onUpdate: follow });
+    animate(m.lift, 1, { ...SPRINGS.rise, onUpdate: follow });
   };
   const inBar = (e: PointerEvent) => e.clientX - bar.current!.getBoundingClientRect().left;
   const onDown = (e: PointerEvent) => {
@@ -175,7 +176,7 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
   useEffect(() => () => { clearTimeout(m.press?.timer); m.press = null; }, [m]);
 
   const size = { '--gtb-w': `${barWidth(n)}px`, '--gtb-h': `${HEIGHT}px`, '--gtb-tab': `${TAB}px`, '--gtb-side': `${SIDE}px`, '--gtb-in': `${INSET}px`, '--gtb-pill': `${PILL.w}px`, '--gtb-room': `${ROOM}px` } as CSSProperties;
-  const face = (t: GlassTab) => <><NavIcon name={t.icon} size={23} /><span className="gtb-name">{t.label}</span></>;
+  const face = (t: GlassTab) => <>{t.icon}<span className="gtb-name">{t.label}</span></>;
   return (
     <div ref={bar} className="gtb" style={size} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={(e) => end(e, true)} onPointerCancel={(e) => end(e, false)} onContextMenu={(e) => e.preventDefault()}>
       <div className="gtb-glass" aria-hidden />

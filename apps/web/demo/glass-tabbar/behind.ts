@@ -13,33 +13,37 @@ export function photoBehind(img: () => HTMLImageElement | null): () => Backdrop 
   };
 }
 
-/** The rows that are behind the bar now, painted from their own places, colours and words. */
+/**
+ * The rows near the bar, painted from their own places, colours and words. A strip taller than the bar is painted, so that
+ * scrolling only moves it; it is painted again once the bar comes near its end.
+ */
 export function listBehind(list: () => HTMLElement | null): (area: Area) => Backdrop | null {
-  const canvas = document.createElement('canvas'), to = canvas.getContext('2d')!, scale = 2;
-  let was = '', version = 0;
+  const canvas = document.createElement('canvas'), to = canvas.getContext('2d')!, scale = 2, more = 420;
+  let version = 0, key = '', from = 0, height = 0;
   return (area) => {
     const el = list();
     if (!el) return null;
-    const key = `${el.getBoundingClientRect().top},${innerWidth},${area.top}`;
-    const place = { picture: canvas, left: area.left, top: area.top, width: area.width, height: area.height };
-    if (key === was) return { ...place, version };
-    was = key; version++;
-    canvas.width = Math.round(area.width * scale); canvas.height = Math.round(area.height * scale);
-    to.setTransform(scale, 0, 0, scale, -area.left * scale, -area.top * scale);
-    to.fillStyle = getComputedStyle(document.body).backgroundColor;
-    to.fillRect(area.left, area.top, area.width, area.height);
-    for (const part of el.querySelectorAll<HTMLElement>('[data-behind]')) {
-      const r = part.getBoundingClientRect();
-      if (r.bottom < area.top || r.top > area.top + area.height) continue;
-      const css = getComputedStyle(part);
-      if (part.dataset.behind === 'box') {
-        to.fillStyle = css.backgroundColor; to.beginPath(); to.roundRect(r.left, r.top, r.width, r.height, parseFloat(css.borderTopLeftRadius) || 0); to.fill();
-      } else {
-        to.fillStyle = css.color; to.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-        const text = part.textContent ?? '', m = to.measureText(text), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
-        to.fillText(text, css.textAlign === 'right' ? r.right - m.width : r.left, r.top + (r.height - up - down) / 2 + up);
+    // places are counted from the list's top, which moves with the page
+    const top = el.getBoundingClientRect().top, y = area.top - top, now = `${innerWidth},${area.left},${document.fonts.status}`;
+    if (now !== key || y < from || y + area.height > from + height) {
+      key = now; from = y - more; height = area.height + 2 * more; version++;
+      canvas.width = Math.round(area.width * scale); canvas.height = Math.round(height * scale);
+      to.setTransform(scale, 0, 0, scale, -area.left * scale, -(from + top) * scale);
+      to.fillStyle = getComputedStyle(document.body).backgroundColor;
+      to.fillRect(area.left, from + top, area.width, height);
+      for (const part of el.querySelectorAll<HTMLElement>('[data-behind]')) {
+        const r = part.getBoundingClientRect();
+        if (r.bottom < from + top || r.top > from + top + height) continue;
+        const css = getComputedStyle(part);
+        if (part.dataset.behind === 'box') {
+          to.fillStyle = css.backgroundColor; to.beginPath(); to.roundRect(r.left, r.top, r.width, r.height, parseFloat(css.borderTopLeftRadius) || 0); to.fill();
+        } else {
+          to.fillStyle = css.color; to.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+          const text = part.textContent ?? '', m = to.measureText(text), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+          to.fillText(text, css.textAlign === 'right' ? r.right - m.width : r.left, r.top + (r.height - up - down) / 2 + up);
+        }
       }
     }
-    return { ...place, version };
+    return { picture: canvas, version, left: area.left, top: from + top, width: area.width, height };
   };
 }

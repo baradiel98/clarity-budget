@@ -7,8 +7,11 @@ export const centreOf = (tab: number): number => SIDE + TAB * (tab + 0.5);
 
 /** The resting pill overlaps the space at the sides, so its margin is the same all round. */
 export const PILL = { w: TAB + 2 * (SIDE - INSET), h: HEIGHT - 2 * INSET };
-/** How much larger the lens is than the pill, and how much it enlarges what is in its middle. */
-export const GROW = { w: 20, h: 26 }, ZOOM = 1.32;
+/** How much larger the lens is than the pill, how much the tab in its middle is enlarged, and how much the whole bar swells. */
+export const GROW = { w: 24, h: 20 }, ZOOM = 1.23, BAR_GROW = 1.05;
+/** Where a place in the resting bar is once the bar has swollen, and back. The bar grows from its middle. */
+export const swollen = (x: number, lift: number, tabs: number): number => { const mid = barWidth(tabs) / 2; return mid + (x - mid) * (1 + (BAR_GROW - 1) * lift); };
+export const unswollen = (x: number, lift: number, tabs: number): number => { const mid = barWidth(tabs) / 2; return mid + (x - mid) / (1 + (BAR_GROW - 1) * lift); };
 
 /** A finger must rest this long before the lens rises (ms), or move this far (px). Less than both is a tap. */
 export const HOLD_MS = 130, MOVE_PX = 4;
