@@ -18,7 +18,7 @@ export const HOLD_MS = 130, MOVE_PX = 4;
 
 /** Springs for Motion. The lens rises fast without swinging past; the pill lands with a little life. */
 export const SPRINGS = {
-  slide: { type: 'spring', stiffness: 330, damping: 28 },
+  slide: { type: 'spring', stiffness: 330, damping: 31 },
   reach: { type: 'spring', stiffness: 420, damping: 34 },
   rise: { type: 'spring', stiffness: 520, damping: 32 },
   sink: { type: 'spring', stiffness: 300, damping: 30 },

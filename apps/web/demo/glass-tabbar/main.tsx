@@ -24,7 +24,7 @@ const ROWS = Array.from({ length: 48 }, (_, i) => ({ row: NAMES[i % NAMES.length
 
 function Demo() {
   const [tab, setTab] = useState('home'), [scene, setScene] = useState<'photo' | 'list'>(location.hash === '#list' ? 'list' : 'photo');
-  const img = useRef<HTMLImageElement>(null), list = useRef<HTMLUListElement>(null), [ready, setReady] = useState(false);
+  const img = useRef<HTMLImageElement>(null), list = useRef<HTMLUListElement>(null);
   const [behind] = useState(() => ({ photo: photoBehind(() => img.current), list: listBehind(() => list.current) }));
   const show = (to: 'photo' | 'list') => { setScene(to); window.scrollTo(0, 0); };
   return (
@@ -37,16 +37,15 @@ function Demo() {
         </div>
       </header>
       <main id="panel" role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label}>
-        {scene === 'photo'
-          ? <img ref={img} className="photo" src={photo} alt="A mountain lake" draggable={false} onLoad={() => setReady(true)} />
-          : <><p className="note">Sample data, made up for this page.</p><ul ref={list}>{ROWS.map(({ row: [name, where, sum], colour }, i) => (
+        <img ref={img} className="photo" src={photo} alt="A mountain lake" draggable={false} hidden={scene !== 'photo'} />
+        {scene === 'list' && <><p className="note">Sample data, made up for this page.</p><ul ref={list}>{ROWS.map(({ row: [name, where, sum], colour }, i) => (
               <li key={i} data-behind="box">
                 <i data-behind="box" style={{ backgroundColor: colour }} />
                 <span className="what"><b data-behind="text">{name}</b><small data-behind="text">{where}</small></span>
                 <span className="sum" data-behind="text">{sum.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</span>
               </li>))}</ul></>}
       </main>
-      <GlassTabBar key={`${scene}${ready}`} tabs={TABS} value={tab} onChange={setTab} label="Sections" panelId="panel" backdrop={behind[scene]} />
+      <GlassTabBar tabs={TABS} value={tab} onChange={setTab} label="Sections" panelId="panel" backdrop={behind[scene]} />
     </div>
   );
 }

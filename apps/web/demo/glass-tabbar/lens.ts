@@ -22,9 +22,12 @@ export interface LensDrawing {
   stop(): void;
 }
 
-/** Room around the bar for the lens and its shadow (px). glass.css has the same number. */
-export const ROOM = 30;
+/** Room around the bar for the lens and its shadow (px). At the sides the lens goes further out. Every px costs time: 48 all round halved the frames at three dots per px. */
+export const ROOM = { x: 44, y: 26 };
+/** Dots drawn per px. */
+export const dots = (): number => Math.min(3, Math.max(2, devicePixelRatio || 1));
 
+const AROUND = `vec2(${ROOM.x}., ${ROOM.y}.)`;
 const VERTEX = `#version 300 es
 in vec2 a; uniform vec2 uSize; uniform vec4 uPlace; uniform float uTexel; uniform sampler2D uBack; out vec2 v; flat out float dim;
 void main() {
@@ -32,7 +35,7 @@ void main() {
   float light = 0.;
   for (int i = 0; i < 5; i++) light += dot(textureLod(uBack, (uSize * vec2((float(i) + .5) / 5., .5) - uPlace.xy) / uPlace.zw, log2(max(uTexel * 40., 1.))).rgb, vec3(.2126, .7152, .0722)) / 5.;
   dim = min(1., .44 / ((-.335 * light + .914) * light + .128));
-  v = vec2(a.x, 1. - a.y) * (uSize + ${2 * ROOM}.) - ${ROOM}.; gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
+  v = vec2(a.x, 1. - a.y) * (uSize + 2. * ${AROUND}) - ${AROUND}; gl_Position = vec4(a * 2. - 1., 0., 1.); }`;
 
 /** The page as a wide, soft glow of its colours. Drawn small, and only when the page moves: every dot of the glass needs it. */
 const GLOW = `#version 300 es
@@ -98,8 +101,10 @@ void main() {
   vec2 mid = uSize * .5, half_ = mid * grown, at = vec2(mid.x + (uLens.x - mid.x) * grown, mid.y), h = uLens.yz, q = v - at;
   float db = box(v - mid, half_), d = box(q, h), lens = solid(d), bar = solid(db), cover = max(bar, lens * step(.004, lift));
   float shade = max(exp(-max(box(v - mid - vec2(0., 3.), half_), 0.) / 6.) * .045, exp(-max(box(q - vec2(0., 4.), h), 0.) / 6.) * .13 * lift);
+  // gone before the drawing ends
+  vec2 left_ = ${AROUND} - max(-v, v - uSize); shade *= smoothstep(1., 16., left_.x) * smoothstep(1., 10., left_.y);
   if (cover <= 0.) { o = vec4(0., 0., 0., shade); return; }
-  vec3 soft = texture(uGlow, vec2(0., 1.) + vec2(1., -1.) * (v + ${ROOM}.) / (uSize + ${2 * ROOM}.)).rgb, c = scene(v, vec2(0.), soft, lift, mid, half_);
+  vec3 soft = texture(uGlow, vec2(0., 1.) + vec2(1., -1.) * (v + ${AROUND}) / (uSize + 2. * ${AROUND})).rgb, c = scene(v, vec2(0.), soft, lift, mid, half_);
   c = mix(c, vec3(1.), names(v, grown, 0., uLens.x));
   if (lens > 0.) {
     vec2 n = normal(q, h);
@@ -148,8 +153,8 @@ function build(gl: WebGL2RenderingContext, fragment: string): WebGLProgram | nul
 export function drawLens(canvas: HTMLCanvasElement, tabs: number, lost: () => void): LensDrawing | null {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, stencil: false }), program = gl && build(gl, FRAGMENT), small = gl && build(gl, GLOW);
   if (!gl || !program || !small) return null;
-  const width = barWidth(tabs), scale = Math.min(3, Math.max(2, devicePixelRatio || 1));
-  canvas.width = Math.round((width + 2 * ROOM) * scale); canvas.height = Math.round((HEIGHT + 2 * ROOM) * scale);
+  const width = barWidth(tabs), scale = dots();
+  canvas.width = Math.round((width + 2 * ROOM.x) * scale); canvas.height = Math.round((HEIGHT + 2 * ROOM.y) * scale);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
@@ -171,7 +176,7 @@ export function drawLens(canvas: HTMLCanvasElement, tabs: number, lost: () => vo
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.uniform1i(at[name]!, i);
   }
-  const glowW = Math.ceil((width + 2 * ROOM) / SMALL), glowH = Math.ceil((HEIGHT + 2 * ROOM) / SMALL), into = gl.createFramebuffer();
+  const glowW = Math.ceil((width + 2 * ROOM.x) / SMALL), glowH = Math.ceil((HEIGHT + 2 * ROOM.y) / SMALL), into = gl.createFramebuffer();
   // the glow's texture is the active one still
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, glowW, glowH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);

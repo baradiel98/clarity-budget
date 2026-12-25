@@ -19,8 +19,8 @@ const chosen = (page: Page) => page.getByRole('tab', { selected: true });
 /** How much of the lens stands above the bar, read in the frame it was drawn in: none at rest. -1: there is no canvas. */
 const lensInk = (page: Page) => page.evaluate(() => new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
   const c = document.querySelector<HTMLCanvasElement>('.gtb-lens canvas'); if (!c) return done(-1);
-  const k = c.width / 334, o = document.createElement('canvas'); o.width = 334; o.height = 1; const x = o.getContext('2d')!; x.drawImage(c, 0, 26 * k, c.width, k, 0, 0, 334, 1);
-  done(x.getImageData(0, 0, 334, 1).data.filter((v, i) => i % 4 === 3 && v > 200).length);
+  const k = c.width / 362, o = document.createElement('canvas'); o.width = 362; o.height = 1; const x = o.getContext('2d')!; x.drawImage(c, 0, 22 * k, c.width, k, 0, 0, 362, 1); // 362: the bar and 44 px on both sides; 26 px above it
+  done(x.getImageData(0, 0, 362, 1).data.filter((v, i) => i % 4 === 3 && v > 200).length);
 }))));
 /** The colours on screen in a box of the bar, in px from its left top corner. */
 const colours = async (page: Page, x: number, y: number, width: number, height: number) => {
@@ -209,4 +209,74 @@ test('touch: hold, drag and let go chooses the tab under the lens and does not s
   await touch('touchStart', s.x(1)); await touch('touchEnd');
   await expect(chosen(page)).toHaveText('Search');
   await context.close();
+});
+
+test('a tap that lasts a little long, or slips a little, chooses the tab that was pressed', async ({ page }) => {
+  await open(page);
+  const s = await spot(page), names = ['Home', 'Search', 'Profile'];
+  for (const [from, to, ms, slip] of [[0, 2, 140, 0], [0, 2, 200, 0], [2, 0, 160, 0], [0, 2, 25, 6], [2, 0, 25, -6], [0, 1, 25, 6]] as const) {
+    await page.mouse.click(s.x(from), s.y);
+    await expect.poll(() => pillAt(page)).toBeCloseTo(middle(from), 0);
+    await page.mouse.move(s.x(to), s.y); await page.mouse.down();
+    if (slip) await page.mouse.move(s.x(to) + slip, s.y + 2);
+    await page.waitForTimeout(ms); await page.mouse.up();
+    await expect(chosen(page)).toHaveText(names[to]!);
+    await expect.poll(() => pillAt(page)).toBeCloseTo(middle(to), 0);
+  }
+});
+
+test('after a drag that ends outside the bar a screen reader can still choose a tab at once', async ({ page }) => {
+  await open(page);
+  const s = await spot(page);
+  await page.mouse.move(s.x(0), s.y); await page.mouse.down(); await page.waitForTimeout(300);
+  await page.mouse.move(s.x(1), s.y, { steps: 4 }); await page.mouse.move(s.x(1), s.y - 200, { steps: 3 }); await page.mouse.up();
+  await expect(chosen(page)).toHaveText('Search');
+  await page.getByRole('tab', { name: 'Profile' }).evaluate((el) => (el as HTMLElement).click());
+  await expect(chosen(page)).toHaveText('Profile');
+});
+
+test('when the phone takes the drawing away, the glass comes back', async ({ page }) => {
+  await page.addInitScript(() => { const draw = WebGL2RenderingContext.prototype.drawArrays; WebGL2RenderingContext.prototype.drawArrays = function (...a) { (window as unknown as { gl: WebGL2RenderingContext }).gl = this; draw.apply(this, a); }; });
+  await open(page);
+  await expect(page.locator('.gtb')).toHaveAttribute('data-drawn', '');
+  await page.waitForTimeout(1000);
+  await page.locator('.gtb-lens canvas').evaluate((el) => { el.id = 'old'; (window as unknown as { gl: WebGL2RenderingContext }).gl.getExtension('WEBGL_lose_context')!.loseContext(); });
+  await expect(page.locator('#old')).toHaveCount(0);
+  await expect(page.locator('.gtb-lens canvas')).toHaveCount(1);
+  await expect(page.locator('.gtb')).toHaveAttribute('data-drawn', '');
+});
+
+test('changing what is behind the bar never leaves it without its glass', async ({ page }) => {
+  await open(page, '#list'); // the photo is then loaded for the first time by the switch
+  await expect(page.locator('.gtb')).toHaveAttribute('data-drawn', '');
+  await page.evaluate(() => { const w = window as unknown as { plain: number }; w.plain = 0; const look = () => { if (!document.querySelector('.gtb[data-drawn]')) w.plain++; requestAnimationFrame(look); }; look(); });
+  for (let k = 0; k < 6; k++) for (const name of ['Photo', 'List']) { await page.getByRole('button', { name }).click(); await page.waitForTimeout(120); }
+  expect(await page.evaluate(() => (window as unknown as { plain: number }).plain)).toBe(0);
+});
+
+test('the bar starts on a whole px on every phone width, so its names are sharp', async ({ page }) => {
+  await open(page);
+  for (const width of [320, 360, 375, 390, 393, 402, 412, 430, 440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const { r } = await spot(page);
+    expect(r.x % 1).toBe(0); expect(r.y % 1).toBe(0);
+    expect(Math.abs(r.x + r.width / 2 - width / 2)).toBeLessThanOrEqual(0.5);
+  }
+});
+
+test('forty hurried gestures leave the pill on the chosen tab', async ({ page }) => {
+  await open(page, '#list');
+  const s = await spot(page);
+  let seed = 7; const any = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let round = 0; round < 5; round++) {
+    for (let k = 0; k < 8; k++) {
+      await page.mouse.move(s.r.x + 274 * any(), s.r.y + 62 * any()); await page.mouse.down(); await page.waitForTimeout(180 * any());
+      for (let j = 0; j < 3; j++) await page.mouse.move(s.r.x - 60 + 394 * any(), s.y + 80 * (any() - 0.5));
+      await page.mouse.up(); await page.waitForTimeout(100 * any());
+    }
+    const at = await page.getByRole('tab').evaluateAll((all) => all.findIndex((t) => t.getAttribute('aria-selected') === 'true'));
+    await expect.poll(() => pillAt(page)).toBeCloseTo(middle(at), 0);
+    await expect.poll(() => lensInk(page)).toBe(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText((await chosen(page).textContent())!);
+  }
 });

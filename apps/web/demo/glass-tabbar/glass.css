@@ -1,8 +1,10 @@
 /* The glass tab bar. Its clear glass is drawn by lens.ts; here is its layout, and the frosted bar for where that cannot be drawn. */
 .gtb {
-  position: fixed; z-index: 10; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px)); margin-left: calc(var(--gtb-w) / -2);
+  position: fixed; z-index: 10; left: calc(50% - var(--gtb-w) / 2); bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px));
   width: var(--gtb-w); height: var(--gtb-h); color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
+/* on whole px: half of one makes every letter soft, as on a 393 px wide iPhone */
+@supports (left: round(down, 1.5px, 1px)) { .gtb { left: round(down, calc(50% - var(--gtb-w) / 2), 1px); } }
 .gtb-glass, .gtb-row, .gtb-window, .gtb-pill, .gtb-lens { position: absolute; }
 .gtb-glass {
   inset: 0; border-radius: 999px;
@@ -28,7 +30,7 @@
 .gtb-name { font: 600 10px/12px 'Inter Variable', system-ui, sans-serif; white-space: nowrap; }
 .gtb-row svg { display: block; width: 26px; height: 26px; }
 .gtb-tab:focus-visible::after { z-index: 1; content: ''; position: absolute; inset: var(--gtb-in) calc(var(--gtb-in) - var(--gtb-side)); border-radius: 999px; box-shadow: inset 0 0 0 2.5px #fff, 0 0 0 2px #0b1219; }
-.gtb-lens { z-index: 0; inset: calc(var(--gtb-room) * -1); pointer-events: none; }
+.gtb-lens { z-index: 0; inset: calc(var(--gtb-room-y) * -1) calc(var(--gtb-room-x) * -1); pointer-events: none; }
 .gtb-row:not(.gtb-lit) { z-index: 1; }
 /* the drawing shows all of these itself; the real ones stay for touch, the keyboard and screen readers */
 .gtb[data-drawn] :is(.gtb-glass, .gtb-pill, .gtb-window, .gtb-face) { opacity: 0; }

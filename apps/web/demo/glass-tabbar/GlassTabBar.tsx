@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { animate, cancelFrame, frame, motionValue, springValue, type AnimationPlaybackControls } from 'motion/react';
 import { HEIGHT, HOLD_MS, INSET, MOVE_PX, PILL, SIDE, SPRINGS, TAB, ZOOM, barWidth, centreOf, keyTo, lensHalf, nearestTab, stretchFor, swollen, unswollen, within } from './feel';
-import { ROOM, drawLens, type Backdrop, type LensDrawing } from './lens';
+import { ROOM, dots, drawLens, type Backdrop, type LensDrawing } from './lens';
 import './glass.css';
 
 /** `icon`: an svg made of paths, in a 24 by 24 box. */
@@ -14,7 +14,7 @@ const useQuery = (query: string): boolean => useSyncExternalStore(
 
 /** The tabs' icons and names as they stand in the bar, for the glass to show, enlarge and bend. */
 function paintNames(bar: HTMLElement, tabs: GlassTab[]): HTMLCanvasElement {
-  const scale = Math.min(3, Math.max(2, devicePixelRatio || 1)) * ZOOM, canvas = document.createElement('canvas'), to = canvas.getContext('2d')!;
+  const scale = dots() * ZOOM, canvas = document.createElement('canvas'), to = canvas.getContext('2d')!;
   canvas.width = Math.round(barWidth(tabs.length) * scale); canvas.height = Math.round(HEIGHT * scale);
   const box = bar.getBoundingClientRect();
   // measured on the white row, which never moves
@@ -63,9 +63,10 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     m.want.set(lift > 0.05 ? stretchFor(m.x.getVelocity()) : 0);
     const size = lensHalf(lift, m.stretch.get()), left = swollen(x, glassy ? lift : 0, n) - PILL.w / 2;
     pill.current.style.transform = under.current.style.transform = `translateX(${left}px)`;
-    const { left: bx, top: by } = place.current, back = glassy && (behind.current?.({ left: bx - ROOM, top: by - ROOM, width: barWidth(n) + 2 * ROOM, height: HEIGHT + 2 * ROOM }) ?? null);
-    // until there is something to see through it, the bar stays frosted
+    const { left: bx, top: by } = place.current, back = glassy && (behind.current?.({ left: bx - ROOM.x, top: by - ROOM.y, width: barWidth(n) + 2 * ROOM.x, height: HEIGHT + 2 * ROOM.y }) ?? null);
+    // until there is something to see through it, the bar stays frosted and looks again a little later
     bar.current.toggleAttribute('data-drawn', !!back);
+    if (glassy && !back) { clearTimeout(m.look); m.look = window.setTimeout(() => frame.render(paint), 100); }
     if (glassy && back) {
       bar.current.querySelectorAll<HTMLElement>('.gtb-face').forEach((face) => { face.style.opacity = ''; });
       glassy.draw({ x, halfW: size.w, halfH: size.h, lift }, back, place.current);
@@ -89,29 +90,38 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
   }, [m, paint]);
 
   // the glass's own canvas: made anew each time, since a context that was given back cannot be asked for again
-  const bends = !!backdrop && !solid;
-  useEffect(() => {
+  const bends = !!backdrop && !solid, [made, remake] = useState(0);
+  useLayoutEffect(() => { // before the page is shown, so that the bar is never seen plain first
     if (!bends || !glass.current || !bar.current) return;
     const holder = glass.current, host = bar.current, canvas = document.createElement('canvas');
+    const scale = dots(), born = performance.now();
     let live = true;
     holder.append(canvas);
-    const lens = drawLens(canvas, n, () => { drawing.current = null; canvas.remove(); paint(); });
+    const lens = drawLens(canvas, n, () => {
+      drawing.current = null; canvas.remove(); paint();
+      // A phone takes the drawing away from a page that was in the background. A new one is made once the page is looked at
+      // again, unless it was taken at once: then the frosted bar stays.
+      const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); if (live) remake((k) => k + 1); };
+      if (performance.now() - born < 1000) return;
+      document.addEventListener('visibilitychange', again); again();
+    });
     if (!lens) { canvas.remove(); return; }
+    const where = () => { const r = host.getBoundingClientRect(); place.current = { left: r.left, top: r.top }; };
     const settle = () => {
       if (!live || !host.isConnected) return; // React takes the bar away before it says so here
-      const r = host.getBoundingClientRect();
-      place.current = { left: r.left, top: r.top };
+      if (dots() !== scale) { remake((k) => k + 1); return; } // zoomed, or moved to another screen
+      where();
       lens.names(paintNames(host, tabs));
       frame.render(paint);
     };
     drawing.current = lens;
     settle(); paint();
     void document.fonts.ready.then(settle);
-    // the page moves behind the glass
-    const moved = () => frame.render(paint);
+    // the page moves behind the glass, and a phone's own bars move the glass
+    const moved = () => { where(); frame.render(paint); };
     window.addEventListener('resize', settle); window.addEventListener('scroll', moved, { passive: true });
     return () => { live = false; drawing.current = null; window.removeEventListener('resize', settle); window.removeEventListener('scroll', moved); lens.stop(); canvas.remove(); };
-  }, [bends, n, tabs, paint, backdrop]);
+  }, [bends, made, n, tabs, paint, backdrop]);
 
   /** Sends the pill to a tab, from wherever it is and at the speed it has. */
   const goTo = useCallback((tab: number) => {
@@ -127,6 +137,9 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
   // the bar swells under the finger, which is allowed for: the lens stays with the finger, not with the bar
   const swell = () => (drawing.current ? m.lift.get() : 0);
   const follow = () => { const p = m.press; if (p?.held) m.x.set(within(unswollen(p.x, swell(), n) + m.offset.get(), n)); };
+  const full = () => (drawing.current ? 1 : 0);
+  /** From the finger to the lens's middle, once it is there. */
+  const aim = (p: Press) => centreOf(p.tab) - unswollen(p.x0, full(), n);
   const raise = () => {
     const p = m.press;
     if (!p || p.held || still) return;
@@ -136,7 +149,7 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     // It stays as far from the finger as the pressed tab's middle is, so it moves exactly as the finger does.
     // Coming from another tab, only that distance is eased away: the finger is never waited for.
     m.offset.jump(m.x.get() - unswollen(p.x, swell(), n));
-    animate(m.offset, centreOf(p.tab) - unswollen(p.x0, drawing.current ? 1 : 0, n), { ...SPRINGS.reach, velocity: 0, onUpdate: follow });
+    animate(m.offset, aim(p), { ...SPRINGS.reach, velocity: 0, onUpdate: follow });
     animate(m.lift, 1, { ...SPRINGS.rise, onUpdate: follow });
   };
   const inBar = (e: PointerEvent) => e.clientX - bar.current!.getBoundingClientRect().left;
@@ -160,7 +173,8 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     clearTimeout(p.timer);
     m.press = null; m.offset.stop();
     const r = bar.current!.getBoundingClientRect(), inside = e.clientY > r.top - 24 && e.clientY < r.bottom + 24;
-    const to = !kept ? at : p.held ? nearestTab(m.x.get(), n) : inside ? nearestTab(p.x, n) : at;
+    // Where the lens is going counts, not where it is: after a short press it is still on its way from the tab before.
+    const to = !kept ? at : p.held ? nearestTab(unswollen(p.x, full(), n) + aim(p), n) : inside ? nearestTab(p.x, n) : at;
     if (p.held) { m.skipClick = true; animate(m.lift, 0, SPRINGS.sink); }
     goTo(to);
     if (to !== at) onChange(tabs[to]!.id);
@@ -173,18 +187,18 @@ export function GlassTabBar({ tabs, value, onChange, label, panelId, backdrop }:
     pick(to);
     list.current?.querySelectorAll<HTMLElement>('[role=tab]')[to]?.focus();
   };
-  useEffect(() => () => { clearTimeout(m.press?.timer); m.press = null; }, [m]);
+  useEffect(() => () => { clearTimeout(m.press?.timer); clearTimeout(m.look); m.press = null; }, [m]);
 
-  const size = { '--gtb-w': `${barWidth(n)}px`, '--gtb-h': `${HEIGHT}px`, '--gtb-tab': `${TAB}px`, '--gtb-side': `${SIDE}px`, '--gtb-in': `${INSET}px`, '--gtb-pill': `${PILL.w}px`, '--gtb-room': `${ROOM}px` } as CSSProperties;
+  const size = { '--gtb-w': `${barWidth(n)}px`, '--gtb-h': `${HEIGHT}px`, '--gtb-tab': `${TAB}px`, '--gtb-side': `${SIDE}px`, '--gtb-in': `${INSET}px`, '--gtb-pill': `${PILL.w}px`, '--gtb-room-x': `${ROOM.x}px`, '--gtb-room-y': `${ROOM.y}px` } as CSSProperties;
   const face = (t: GlassTab) => <>{t.icon}<span className="gtb-name">{t.label}</span></>;
   return (
-    <div ref={bar} className="gtb" style={size} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={(e) => end(e, true)} onPointerCancel={(e) => end(e, false)} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={bar} className="gtb" style={size} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={(e) => end(e, true)} onPointerCancel={(e) => end(e, false)} onLostPointerCapture={(e) => end(e, false)} onContextMenu={(e) => e.preventDefault()}>
       <div className="gtb-glass" aria-hidden />
       <div ref={under} className="gtb-pill" aria-hidden />
       <div ref={list} role="tablist" aria-label={label} className="gtb-row" onKeyDown={onKey}>
         {tabs.map((t, i) => (
           <button key={t.id} type="button" role="tab" id={`${id}${t.id}`} aria-selected={i === at} aria-controls={panelId} tabIndex={i === at ? 0 : -1} className="gtb-tab"
-            onClick={() => { if (m.skipClick) { m.skipClick = false; return; } pick(i); }}>
+            onClick={(e) => { if (e.detail === 0 || !m.skipClick) pick(i); }}>
             <span className="gtb-face">{face(t)}</span>
           </button>
         ))}
@@ -201,5 +215,5 @@ interface Press { id: number; x0: number; x: number; tab: number; held: boolean;
 /** Where the pill is, how far it has risen, how much it is stretched, and how far it is from the finger. */
 function makeMove(x: number) {
   const want = motionValue(0);
-  return { x: motionValue(x), lift: motionValue(0), offset: motionValue(0), want, stretch: springValue(want, SPRINGS.stretch), goal: x as number | null, moving: null as AnimationPlaybackControls | null, press: null as Press | null, skipClick: false };
+  return { x: motionValue(x), lift: motionValue(0), offset: motionValue(0), want, stretch: springValue(want, SPRINGS.stretch), look: 0, goal: x as number | null, moving: null as AnimationPlaybackControls | null, press: null as Press | null, /** the click that follows a drag chooses nothing; one from the keyboard or a screen reader does */ skipClick: false };
 }
