@@ -25,6 +25,12 @@ const PULSE = 160;
 const PAD = 20;
 /** How long a lens stays up at least, from the moment a finger comes down (ms): a tap is over too soon to see it. */
 const SHOWN = 380;
+/**
+ * How the lens moves: how long a swing takes (s) and how softly it ends (1 without swinging past). Calmer than the app's other
+ * selections (lib/springs.ts), because a big piece of glass travels: the timing of the glass tab bar demo, which the owner found
+ * right, and a little longer for the far end of the bar ("Can you make a bit more smoother?", 2026-12-25).
+ */
+const SLIDE = { beat: 0.35, far: 0.13, ease: 0.88 }, RISE = { beat: 0.31, ease: 0.8 }, SINK = { beat: 0.42, ease: 0.95 }, STRETCH = { beat: 0.38, ease: 0.8 };
 /** How much the lens enlarges a name: a short one, and a long one (from 72 px, as "Transactions"). It is as wide as that needs, with some room between the name and its rim (px). */
 const ZOOM = 0.23, LEAST = 0.1, CLEAR = 18;
 /** How much the frost lightens or darkens the page, by day and by night: `brightness()` of the bar in clearglass.css. */
@@ -237,7 +243,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const pictures = new Map<string, HTMLImageElement>();
   let until = 0, raf = 0, timer = 0, last = 0, gone = false, scrolled = 0;
-  let sides = -1, wide = -1;
+  let sides = -1, wide = -1, pace = 1 / 60, trip = 0;
   let inked = '', worded = -1, wordy = 0;
   // the pill: where it belongs, where it is and how fast it goes; how far it has risen into the lens, and how much its speed flattens it
   let goal: { x: number; w: number } | null = null, held = false, pressed = false, touched = false, at: { x: number; w: number } | null = null, speed = 0, shown = 0;
@@ -421,10 +427,11 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
     }
     const mid = { is: at.x + at.w / 2, by: speed }, to = goal.x + goal.w / 2, steps = Math.ceil(dt / 0.004), h = dt / steps;
     for (let i = 0; i < steps; i++) {
-      if (!held) { spring(mid, to, 0.314, 0.75, h); /* stiffness 400, damping 30, as every other selection (lib/springs.ts SLIDE) */ at.w += (goal.w - at.w) * (1 - Math.exp(-h * 16)); }
+      if (!held) { spring(mid, to, SLIDE.beat + SLIDE.far * trip, SLIDE.ease, h); at.w += (goal.w - at.w) * (1 - Math.exp(-h * 13)); }
       const up = held || pressed || (touched && (now < shown || Math.abs(to - mid.is) > 14)); // a tap: up, over, and down again on arrival
-      spring(lift, up ? 1 : 0, up ? 0.26 : 0.3, up ? 0.72 : 0.9, h);
-      spring(flat, Math.min(1, Math.abs(held ? speed : mid.by) / 700), 0.3, 0.62, h);
+      const way = up ? RISE : SINK;
+      spring(lift, up ? 1 : 0, way.beat, way.ease, h);
+      spring(flat, Math.min(1, Math.abs(held ? speed : mid.by) / 700), STRETCH.beat, STRETCH.ease, h);
     }
     if (!held) { at.x = mid.is - at.w / 2; speed = mid.by; }
     if (!held && !pressed && !(touched && now < shown) && Math.abs(to - mid.is) + Math.abs(goal.w - at.w) < 0.1 && Math.abs(speed) < 3 && Math.abs(lift.is) + Math.abs(flat.is) < 0.004 && Math.abs(lift.by) + Math.abs(flat.by) < 0.05) { at = { ...goal }; return rest(); }
@@ -434,7 +441,9 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   const draw = (now: number) => {
     const box = measure();
     if (!box.width || box.top > innerHeight || gl.isContextLost()) return;
-    const dt = Math.min(0.032, Math.max(0.004, (now - last) / 1000)); last = now; // after a pause it goes on from where it was, it does not leap
+    // one late frame (the new page is put on the screen) goes on at the usual pace: the lens pauses for a moment instead of leaping after its time
+    const took = Math.max(0.004, (now - last) / 1000), dt = Math.min(took, pace * 1.25, 0.034); last = now;
+    if (took < 0.05) pace += (took - pace) * 0.2; // not from the few drawings a second at rest
     const scale = Math.min(3, devicePixelRatio || 1), side = Math.max(0, Math.min(PAD, bar.offsetLeft)), W = Math.round((box.width + 2 * side) * scale), H = Math.round((box.height + 2 * PAD) * scale);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); }
     if (side !== sides || box.width !== wide) { sides = side; wide = box.width; canvas.style.left = `${-side - bar.clientLeft}px`; canvas.style.width = `${wide + 2 * side}px`; }
@@ -504,7 +513,7 @@ export function attachGlassBar(bar: HTMLElement, canvas: HTMLCanvasElement, lost
   canvas.addEventListener('webglcontextlost', onLost);
   wake(2600); // the tiles are filling
   return {
-    aim(place, now) { if (!now && !held) worded = -1; goal = place && { x: place.x, w: place.w }; if (held && !now && at && Math.abs(speed) < 30) speed = 0; held = now; wake(300); },
+    aim(place, now) { if (!now && !held) worded = -1; if (place && at && (!goal || held || Math.abs(goal.x - place.x) > 1)) trip = Math.min(1, Math.abs(place.x + place.w / 2 - at.x - at.w / 2) / Math.max(1, bar.offsetWidth * 0.75)); goal = place && { x: place.x, w: place.w }; if (held && !now && at && Math.abs(speed) < 30) speed = 0; held = now; wake(300); },
     press(down, away) { if (down) { worded = -1; touched = true; shown = performance.now() + SHOWN; } else if (away) { shown = 0; touched = held; } pressed = down; wake(300); },
     stop() {
     gone = true;

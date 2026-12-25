@@ -2370,6 +2370,9 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** Measuring on the bar: photograph the whole bar and crop. A screenshot clipped to one name makes Chromium work out the frost behind it differently (125 instead of 108) and gives false contrast.
 - **[Lesson]** Check Spanish on the lens too: its names are all long, and the first version bent their ends or did not enlarge them at all.
 - **[Verified]** Frame times while sliding are as before (software graphics, 3x); works in WebKitGTK 2.52.6. **[Needs verification]** A real iPhone or Android.
+- **[Owner]** "Can you make a bit more smoother?" (2026-12-25). **[Implementation]** The lens has its own, calmer springs (`SLIDE`, `RISE`, `SINK`, `STRETCH` in `glassBar.ts`, about the demo's; longer for a far tab), no longer the app's `SLIDE`. A late frame no longer makes it leap: it goes on at the usual pace (`pace`).
+- **[Verified]** Largest step between two drawings after a tap: 14 to 19 px before, 8 to 11 px now; Reports to Home 72 before, 25 now. While a finger slides, frames were even already (16.7 ms).
+- **[Open]** On a processor slowed 4 times, one frame of 70 to 100 ms remains in a tap: the browser lays out the new page. The lens waits there. Only lighter pages would remove it.
 
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
 - **[Owner]** Asked for a tab bar like glass-pi-blue.vercel.app/tabbar with a written specification, a plan first, then "Yes" to: a separate demo page, the app's own bar unchanged.
