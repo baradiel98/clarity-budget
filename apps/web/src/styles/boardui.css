@@ -248,9 +248,9 @@ html body .demo-banner .btn { height: 28px !important; border-radius: 999px !imp
 html body .sidebar .brand { font-weight: 700 !important; font-size: 17px !important; letter-spacing: -0.01em !important; }
 html body .nav-track { position: relative; display: flex; flex-direction: column; gap: 2px; }
 /* Phase 11D: no CSS transition of its own. The reduced-motion rule for every element gives one of 1 ms, which made it slide for a frame */
-html body .nav-thumb { border-radius: 10px; background: color-mix(in srgb, var(--c-accent) 10%, transparent); transition: none !important; }
+html body .nav-thumb { background: color-mix(in srgb, var(--c-accent) 10%, transparent); }
 html body .nav-track .nav-item[aria-current='page'] { background: transparent !important; }
-html body .nav-track .nav-item { position: relative; z-index: 1; }
+html body .nav-track { isolation: isolate; } html body .nav-track .nav-item { position: relative; } html body .nav-track .nav-item > :not(.slide-mark) { position: relative; z-index: 1; }
 html body .nav-item[aria-current='page'] { font-weight: 600 !important; }
 
 /* Buttons: pressed feedback everywhere (never delays the action) */
@@ -526,7 +526,7 @@ html body .card.capture-input:focus-within { border-color: var(--c-accent) !impo
     backdrop-filter: var(--lq-blur) !important; box-shadow: var(--lq-rim) !important; }
   :root:not([data-bars='classic']):not(#lg-ctl) body :is(.toast, .capture-bar) { box-shadow: var(--lq-rim), var(--lq-shadow) !important; }
   :root:not([data-bars='classic']):not(#lg-ctl) body .segmented { border-radius: 999px !important; }
-  :root:not([data-bars='classic']):not(#lg-ctl) body .segmented :is(button, .seg-thumb) { border-radius: 999px !important; }
+  :root:not([data-bars='classic']):not(#lg-ctl) body .segmented button { border-radius: 999px !important; }
   :root:not([data-bars='classic']):not(#lg-ctl) body .segmented .seg-thumb { background: none !important; background-color: var(--lq-lens) !important; box-shadow: var(--lq-lens-shadow) !important; }
   :root[data-bars='clear']:not(#lg-ctl) body :is(.toast, .capture-bar) { text-shadow: var(--lq-halo); }
 }

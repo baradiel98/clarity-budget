@@ -1,6 +1,5 @@
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, FileUp, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView, buildSpendingShare, paceWords, REPORTS_UI, shiftMonth, updateCategory, type BudgetRingTab } from '@clarity/data';
 
 const RING_TAB = (t: BudgetRingTab) => ({ planned: tr('Planned', 'Planeado'), spent: tr('Spent', 'Gastado'), left: tr('Left', 'Restante') })[t];
@@ -13,6 +12,7 @@ import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
 import { Liquid } from '../ui/Liquid';
 import { Money } from '../ui/Money';
+import { SlideMark } from '../ui/SlideMark';
 import { useToast } from '../ui/Toast';
 import { PageHero } from '../ui/PageHero';
 import { fitChars } from '../ui/fit';
@@ -74,9 +74,9 @@ export function Budget() {
               spent of what, and one bar with today on it */}
           <div className="hero-figure">
             <div className="k">{b.remainingCents < 0 ? tr('Over budget', 'Presupuesto excedido') : tr('Left to spend', 'Queda por gastar')}</div>
-            <div className={`v money ${b.remainingCents < 0 ? 'neg' : ''}`} data-testid="budget-left" style={fitChars(formatCents(Math.abs(b.remainingCents), cur))}><Money cents={Math.abs(b.remainingCents)} currency={cur} animate splitCents /></div>
+            <div className={`v money ${b.remainingCents < 0 ? 'neg' : ''}`} data-testid="budget-left" style={fitChars(formatCents(Math.abs(b.remainingCents), cur))}><Money cents={Math.abs(b.remainingCents)} currency={cur} splitCents /></div>
           </div>
-          <p className="bh-of"><span className="money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} animate /></span> {tr('spent of', 'gastados de')} <span className="money" data-testid="budget-total"><Money cents={b.budgetedCents} currency={cur} animate /></span></p>
+          <p className="bh-of"><span className="money" data-testid="budget-spent"><Money cents={b.spentBudgetedCents} currency={cur} /></span> {tr('spent of', 'gastados de')} <span className="money" data-testid="budget-total"><Money cents={b.budgetedCents} currency={cur} /></span></p>
           <div className={`hero-meter ${b.remainingCents < 0 ? 'over' : ''}`} role="img" aria-label={anyBudget ? tr(`${totalPct}% of the budget spent${isCurrent ? `, ${monthPct}% of the month gone` : ''}`, `${totalPct}% del presupuesto gastado${isCurrent ? `, ${monthPct}% del mes transcurrido` : ''}`) : tr('No budget set', 'Sin presupuesto')}>
             <span style={{ width: `${Math.min(100, totalPct)}%` }} />
             {isCurrent && anyBudget && <i style={{ left: `${monthPct}%` }} data-testid="budget-today"><em aria-hidden>{tr('Today', 'Hoy')}</em></i>}
@@ -143,14 +143,13 @@ export function Budget() {
             <div className="card-head"><h2 className="card-title" id="h-where">{RING_TITLE(ringTab)}</h2></div>
             {/* Phase 10M (EveryDollar-style): the same ring shows what was planned, spent or is left */}
             <div className="utabs" role="tablist" aria-label={tr('Show', 'Mostrar')}>
-              {/* Phase 16: Animate UI Highlight slides the underline to the chosen tab (instant under reduced motion) */}
-              <Highlight controlledItems value={ringTab} hover={false} click={false} className="utab-bar" containerClassName="utab-track" mode="parent">
+              <div className="utab-track">
                 {(['planned', 'spent', 'left'] as const).map((t) => (
-                  <HighlightItem key={t} value={t} asChild>
-                    <button type="button" role="tab" aria-selected={ringTab === t} className={ringTab === t ? 'on' : ''} onClick={() => setRingTab(t)} data-testid={`ring-tab-${t}`}>{RING_TAB(t)}</button>
-                  </HighlightItem>
+                  <button key={t} type="button" role="tab" aria-selected={ringTab === t} className={ringTab === t ? 'on' : ''} onClick={() => setRingTab(t)} data-testid={`ring-tab-${t}`}>
+                    {ringTab === t && <SlideMark group="ring-tab" value={t} radius={0} className="utab-bar" />}<span className="seg-label">{RING_TAB(t)}</span>
+                  </button>
                 ))}
-              </Highlight>
+              </div>
             </div>
             {ringTab === 'spent' ? (
               share.slices.length > 0 ? <SpendingRing share={share} base={share.slices.map((s) => s.id)} currency={cur} monthName={formatMonthYear(from).split(' ')[0]!} /> : <p className="t-callout muted">{REPORTS_UI.noSpending}</p>
@@ -175,8 +174,8 @@ export function Budget() {
         <Liquid pct={pct} />
         <span className="name"><button onClick={() => open(r.categoryId)} aria-label={tr(`${r.name}: view transactions`, `${r.name}: ver movimientos`)}>{r.name}</button><span className="cat-icon"><CategoryIcon name={r.icon} size={18} /></span></span>
         <span className="col-left">
-          {r.over ? <span key="over" className="left-text value-in"><AlertTriangle size={18} aria-hidden /> <small>{tr('Over by', 'Excedido por')}</small> <Money cents={-(r.remainingCents ?? 0)} currency={cur} animate /></span>
-            : <span key="left" className="left-text"><Money cents={r.remainingCents ?? 0} currency={cur} animate /> <small>{tr('left', 'restantes')}</small></span>}
+          {r.over ? <span key="over" className="left-text value-in"><AlertTriangle size={18} aria-hidden /> <small>{tr('Over by', 'Excedido por')}</small> <Money cents={-(r.remainingCents ?? 0)} currency={cur} /></span>
+            : <span key="left" className="left-text"><Money cents={r.remainingCents ?? 0} currency={cur} /> <small>{tr('left', 'restantes')}</small></span>}
         </span>
         <span className="tile-of"><span className="col-spent num"><Money cents={r.spentCents} currency={cur} /> {tr('spent of', 'gastados de')}</span> <BudgetInput key={`${r.categoryId}:${r.budgetCents}`} row={r} /></span>
         {planned !== 0 && <span className="planned-text" data-testid={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(planned, cur))}</span>}

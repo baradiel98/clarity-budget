@@ -1,4 +1,6 @@
-import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
+import { motion } from 'motion/react';
+import { useId } from 'react';
+import { SlideMark } from './SlideMark';
 
 interface Props<T extends string> {
   value: T;
@@ -8,22 +10,21 @@ interface Props<T extends string> {
   block?: boolean;
 }
 
-/**
- * Segmented control. Phase 16 (owner-approved): Animate UI's Highlight slides the selection to the chosen option (a
- * spring; none with reduced motion). The buttons keep aria-pressed, so assistive tech hears the same control.
- */
+/** Segmented control: the selection slides to the chosen option (`SlideMark`). The buttons keep aria-pressed, so assistive tech hears the same control. */
 export function Segmented<T extends string>({ value, options, onChange, label, block }: Props<T>) {
+  const group = useId();
+  const radius = document.documentElement.dataset.bars === 'classic' ? 10 : 999;
   return (
-    <div className={`segmented has-thumb ${block ? 'block' : ''}`} role="group" aria-label={label}>
-      <Highlight controlledItems value={value} hover={false} click={false} className="seg-thumb" containerClassName="seg-track" mode="parent">
+    // layoutScroll: a wide control can be scrolled sideways, and the mark is measured with that
+    <motion.div layoutScroll className={`segmented has-thumb ${block ? 'block' : ''}`} role="group" aria-label={label}>
+      <div className="seg-track">
         {options.map((o) => (
-          <HighlightItem key={o.value} value={o.value} asChild>
-            <button type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-              <span className="seg-label">{o.label}</span>
-            </button>
-          </HighlightItem>
+          <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+            {o.value === value && <SlideMark group={group} value={value} radius={radius} className="seg-thumb" />}
+            <span className="seg-label">{o.label}</span>
+          </button>
         ))}
-      </Highlight>
-    </div>
+      </div>
+    </motion.div>
   );
 }

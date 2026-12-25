@@ -29,22 +29,22 @@ test.describe('motion system', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a changed number fades in already correct (never counts through other values); new rows are highlighted', async ({ page }) => {
+  test('a changed number rolls to the new one while its text is already the exact amount (never another value); new rows are highlighted', async ({ page }) => {
     await fresh(page);
     await onboard(page);
     await toDashboard(page);
     await expect(page.getByTestId('available-cash')).toHaveText('$1,200.00');
     await page.evaluate(() => {
-      const w = window as unknown as { __seen: Set<string> };
+      const w = window as unknown as { __seen: Set<string>; __rolled?: boolean };
       w.__seen = new Set();
       const el = document.querySelector('[data-testid="available-cash"]')!;
-      new MutationObserver(() => w.__seen.add(el.textContent ?? '')).observe(el, { subtree: true, childList: true, characterData: true });
+      new MutationObserver(() => { w.__seen.add(el.textContent ?? ''); if (el.querySelector('[data-rolling]')) w.__rolled = true; }).observe(el, { subtree: true, childList: true, characterData: true });
     });
     await addExpense(page, '43.21', 'Trader Joes');
     await expect(page.getByTestId('available-cash')).toHaveText('$1,156.79');
     const seen = await page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen]);
     for (const v of seen) expect(['$1,200.00', '$1,156.79']).toContain(v);
-    await expect(page.getByTestId('available-cash').locator('.value-in')).toHaveCount(1);
+    expect(await page.evaluate(() => (window as unknown as { __rolled?: boolean }).__rolled)).toBe(true); // Phase 57: digit by digit (NumberFlow)
     // the new transaction is highlighted briefly at the top of Transactions (Phase 23: not repeated on Home)
     await toTransactions(page);
     await expect(page.locator('table.data tr.fresh')).toHaveCount(1);
@@ -74,7 +74,7 @@ test.describe('motion system', () => {
     });
     await target.click();
     await expect(target).toHaveAttribute('aria-pressed', 'true');
-    // Phase 16: Animate UI's Highlight moves one thumb by animating its left/width from script (not a CSS transition)
+    // Phase 57: one shared element (Motion layoutId) slides from option to option
     const measure = () => seg.evaluate((el) => {
       const t = el.querySelector<HTMLElement>('.seg-thumb')!.getBoundingClientRect();
       const b = el.querySelector<HTMLElement>('button[aria-pressed="true"]')!.getBoundingClientRect();

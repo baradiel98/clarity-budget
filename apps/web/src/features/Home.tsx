@@ -99,7 +99,7 @@ export function Home() {
           <div className="tl-lead">
             <h2 id="h-sts">{TERMS.safeToSpend}</h2>
             <div className={`h11-hero money fit ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
-              {sts.cents < 0 ? <>{TERMS.shortBy} <Money roll cents={sts.shortfallCents} currency={cur} animate splitCents /></> : <Money roll cents={sts.cents} currency={cur} animate splitCents />}
+              {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} splitCents /></> : <Money cents={sts.cents} currency={cur} splitCents />}
             </div>
             <p className="h11-cap">
               {sts.cents < 0 ? <span data-testid="sts-caption">{tr(`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`, `Lo programado supera lo que cubren tu efectivo y tu reserva hasta el ${formatShortDate(sts.horizonEnd)}.`)}</span> : (
@@ -277,12 +277,12 @@ export function Home() {
               <div className="g11-row h11-fig" data-testid="recorded-balance">
                 <div className="grow"><div className="h11-fk">{TERMS.recordedBalance} <Why onExplain={ui.explain} ex={d.recordedBalanceExplanation} label={TERMS.recordedBalance} /></div>
                   <div className="h11-fs">{d.balances.cardOwedCents > 0 ? <>{tr('Across spendable accounts', 'En tus cuentas para gastar')} · <Money cents={d.balances.cardOwedCents} currency={cur} /> {TERMS.cardOwed.toLowerCase()}</> : tr('Across spendable accounts', 'En tus cuentas para gastar')}</div></div>
-                <b className={`num ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} animate /></b>
+                <b className={`num ${d.balances.availableCashCents < 0 ? 'neg' : ''}`} data-testid="available-cash"><Money cents={d.balances.availableCashCents} currency={cur} /></b>
               </div>
               <div className="g11-row h11-fig">
                 <div className="grow"><div className="h11-fk">{TERMS.projectedMonthEnd} <Why onExplain={ui.explain} ex={d.monthEnd.explanation} label={TERMS.projectedMonthEnd} /></div>
                   <div className="h11-fs" data-testid="month-end-delta"><Money cents={Math.abs(delta)} currency={cur} /> {tr(`${delta >= 0 ? 'more' : 'less'} than you have today, by ${formatShortDate(d.monthEnd.date)}.`, `${delta >= 0 ? 'más' : 'menos'} de lo que tienes hoy, al ${formatShortDate(d.monthEnd.date)}.`)}</div></div>
-                <b className={`num ${d.monthEnd.cents < 0 ? 'neg' : ''}`} data-testid="month-end"><Money cents={d.monthEnd.cents} currency={cur} animate /></b>
+                <b className={`num ${d.monthEnd.cents < 0 ? 'neg' : ''}`} data-testid="month-end"><Money cents={d.monthEnd.cents} currency={cur} /></b>
               </div>
               {show.monthLow && (
                 <div className="g11-row h11-fig" data-testid="lowest-month">

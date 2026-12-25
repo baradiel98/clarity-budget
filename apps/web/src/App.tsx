@@ -15,9 +15,8 @@ import { UiCtx, type AddPrefill, type UiApi } from './state/ui';
 import { ExplainDialog } from './ui/Explain';
 import { MoreMenu } from './features/MoreMenu';
 import { Dialog } from './ui/Dialog';
-import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
-import { useReducedMotion } from 'motion/react';
 import { attachLiquidGlass, CLEAR_GLASS } from './ui/liquidGlass';
+import { SlideMark } from './ui/SlideMark';
 import { TabBar } from './ui/TabBar';
 import { NoticeSlot } from './ui/BehindBanner';
 import { AccountPreview } from './features/AccountPreview';
@@ -189,7 +188,6 @@ function Shell() {
   const [more, setMore] = useState<HTMLElement | null>(null); // the ☰ it opens from
   // Phase 17: the phone top bar's round controls get liquid-glass refraction (Chromium only; inert elsewhere)
   const appbarRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion(); // reduced motion: no screen fade and no sliding highlight (MotionConfig drops only transforms)
   const data = useData();
   // Phase 19d: Liquid puts the glass on the round menu button and on the pill that holds Ask and Capture; Classic has none.
   // Phase 19f: Clear has the same shapes as Liquid, in a clearer material (boardui.css)
@@ -250,9 +248,10 @@ function Shell() {
   else if (path === '/dev/self-test') page = <SelfTest />;
   else page = <Home />;
 
-  const item = (n: (typeof NAV)[number]) => (
+  const item = (n: (typeof NAV)[number], main = false) => (
     <Link key={n.to} to={n.to} className="nav-item">
-      {n.icon ? <NavIcon name={n.icon} size={18} /> : <SettingsIcon size={17} strokeWidth={1.9} />} {n.label} <kbd aria-hidden="true">{n.key}</kbd>
+      {main && n.to === path && <SlideMark group="nav" value={path} radius={10} className="nav-thumb" />}
+      {n.icon ? <NavIcon name={n.icon} size={18} /> : <SettingsIcon size={17} strokeWidth={1.9} />} <span>{n.label}</span> <kbd aria-hidden="true">{n.key}</kbd>
     </Link>
   );
   const tab = (n: (typeof NAV)[number]) => (
@@ -285,10 +284,8 @@ function Shell() {
           <div className="brand"><img src="/favicon.svg" alt="" /> {TERMS.appName}</div>
           <button className="btn btn-primary btn-block sidebar-add" onClick={() => setAdd({})}><Plus size={16} /> {TERMS.addTransaction} <kbd aria-hidden="true">N</kbd></button>
           <div className="nav-group nav-main">
-            {/* Phase 17: Animate UI Highlight slides one pill to the current destination (a spring; none with reduced motion) */}
-            <Highlight controlledItems value={NAV.slice(0, 5).some((n) => n.to === path) ? path : undefined} hover={false} click={false} className="nav-thumb" containerClassName="nav-track" mode="parent" transition={reduceMotion ? { duration: 0 } : undefined}>
-              {NAV.slice(0, 5).map((n) => <HighlightItem key={n.to} value={n.to}>{item(n)}</HighlightItem>)}
-            </Highlight>
+            {/* one pill slides to the current destination */}
+            <div className="nav-track">{NAV.slice(0, 5).map((n) => item(n, true))}</div>
           </div>
           <div className="nav-group nav-tools" role="group" aria-labelledby="nav-tools">
             <div className="nav-label" id="nav-tools">{tr('Tools', 'Herramientas')}</div>

@@ -66,6 +66,27 @@ function csp(): Plugin {
 }
 
 /**
+ * Phase 57: NumberFlow and Sonner add a <style> tag while running, which the policy above blocks (and must keep blocking).
+ * The same styles reach the page in ways it allows: NumberFlow's as a constructed sheet in its own shadow root, Sonner's from
+ * the stylesheet it ships (imported in main.tsx). A version that no longer fits stops the build instead of losing its styles.
+ */
+function libraryStyles(): Plugin {
+  const edit = (id: string, code: string, name: string, find: RegExp, put: (...m: string[]) => string) => {
+    if (!find.test(code)) throw new Error(`clarity-library-styles: ${name} changed (${id}); see vite.config.ts`);
+    return { code: code.replace(find, put), map: null };
+  };
+  return {
+    name: 'clarity-library-styles',
+    apply: 'build',
+    transform(code, id) {
+      if (/\/number-flow\/dist\/lite\.mjs/.test(id)) return edit(id, code, 'number-flow', /const (\w+) = document\.createElement\("style"\);\s*this\.nonce && \(\1\.nonce = this\.nonce\), \1\.textContent = (\w+), this\.shadowRoot\.appendChild\(\1\), /, (_, v, css) => `const ${v} = new CSSStyleSheet(); ${v}.replaceSync(${css}), this.shadowRoot.adoptedStyleSheets = [${v}], `);
+      if (/\/sonner\/dist\/index\.mjs/.test(id)) return edit(id, code, 'sonner', /^__insertCSS\(.*$/m, () => '');
+      return null;
+    },
+  };
+}
+
+/**
  * Test mode (sample data, no passphrase prompts) exists ONLY in the dev server and in builds made with
  * CLARITY_TEST_MODE=1 (the separate test site). The normal production build compiles it to `false`
  * and the bundler removes that code entirely, so no URL, setting or script can switch it on there.
@@ -77,6 +98,7 @@ export default defineConfig(({ command }) => {
   plugins: [
     designTokens(),
     react(),
+    libraryStyles(),
     csp(),
     stamp(),
     VitePWA({

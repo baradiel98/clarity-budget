@@ -116,7 +116,7 @@ test('Safe to Spend rolls to a new value (exact for readers meanwhile) and settl
     w.__roll = [];
     new MutationObserver(() => {
       const r = document.querySelector('[data-testid="safe-to-spend"] [data-rolling]');
-      if (r) w.__roll.push({ sr: r.querySelector('.sr-only')?.textContent ?? '', hidden: r.querySelector('.money-roll')?.getAttribute('aria-hidden') ?? null });
+      if (r) w.__roll.push({ sr: r.querySelector('roll-text')?.textContent ?? '', hidden: r.querySelector('roll-digits')?.getAttribute('aria-hidden') ?? null });
     }).observe(document.body, { subtree: true, childList: true });
   });
   await addExpense(page, '43.21', 'Test shop');

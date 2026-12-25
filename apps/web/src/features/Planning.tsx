@@ -301,7 +301,7 @@ export function Planning() {
             <div className="hero-figure">
               <div className="k">{low.state !== 'ready' ? tr(`Balance today · ${scopeName}`, `Saldo de hoy · ${scopeName}`) : low.low!.shortfall ? tr(`Projected below zero · ${scopeName}`, `Saldo proyectado bajo cero · ${scopeName}`) : tr(`Lowest projected balance · ${scopeName}`, `Saldo proyectado más bajo · ${scopeName}`)}</div>
               <div className={`v money ${low.state === 'ready' && low.low!.cents < 0 ? 'short' : ''}`} data-testid="plan-low" style={fitChars(formatCents(low.state === 'ready' ? low.low!.cents : low.startCents, low.currency))}>
-                <Money cents={low.state === 'ready' ? low.low!.cents : low.startCents} currency={low.currency} animate splitCents />
+                <Money cents={low.state === 'ready' ? low.low!.cents : low.startCents} currency={low.currency} splitCents />
               </div>
               {low.state === 'ready' && <div className="hero-sub" data-testid="plan-low-date">{low.low!.dateText}</div>}
             </div>

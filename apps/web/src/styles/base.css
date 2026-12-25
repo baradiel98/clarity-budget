@@ -302,9 +302,11 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--c-accent); }
 .segmented button { border: 0; background: transparent; height: 28px; padding: 0 12px; border-radius: calc(var(--radius-control) - 2px); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-secondary); cursor: pointer; white-space: nowrap; transition: background var(--motion-fast), color var(--motion-fast); }
 .segmented button:hover { color: var(--c-text); }
 .segmented button[aria-pressed='true'] { background: var(--c-surface); color: var(--c-text); box-shadow: var(--c-shadow-sm), 0 0 0 1px var(--c-border); }
-.segmented.has-thumb button { position: relative; z-index: 1; }
+/* Phase 57: the mark lies in the chosen button, under every name of the control (also the one it passes) */
+.segmented.has-thumb { isolation: isolate; } .segmented.has-thumb button { position: relative; } .seg-label { position: relative; z-index: 1; }
+.slide-mark { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .segmented.has-thumb button[aria-pressed='true'] { background: transparent; box-shadow: none; }
-.seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: calc(var(--radius-control) - 2px); background: var(--c-surface); box-shadow: var(--c-shadow-sm), 0 0 0 1px var(--c-border); transition: transform var(--motion-base) var(--ease), width var(--motion-base) var(--ease); }
+.seg-thumb { background: var(--c-surface); box-shadow: var(--c-shadow-sm), 0 0 0 1px var(--c-border); }
 .icon-btn:active:not(:disabled) { transform: scale(0.94); }
 .segmented.block { display: flex; }
 .segmented.block button { flex: 1; padding: 0 6px; }
@@ -1517,7 +1519,7 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .card-title, .group-title { font-weight: 700; letter-spacing: -0.02em; }
 
 /* shape: pills for every button, 14 for inputs, 24 for tiles, 28 for sheets and the statement */
-.btn, .btn-sm, .icon-btn, .tab-add, .sidebar-add, .segmented, .segmented button, .seg-thumb { border-radius: 999px !important; }
+.btn, .btn-sm, .icon-btn, .tab-add, .sidebar-add, .segmented, .segmented button { border-radius: 999px !important; }
 .input, .select, .textarea { border-radius: var(--radius-control); }
 .card, .tile { border-radius: var(--radius-card); }
 .statement, .card.statement { border-radius: var(--radius-dialog); }
@@ -1528,7 +1530,7 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .btn-glass { color: var(--c-text); }
 .btn-glass:hover:not(:disabled) { background: color-mix(in srgb, var(--c-surface) 80%, transparent) !important; }
 .segmented { padding: 4px; }
-.seg-thumb { top: 4px; bottom: 4px; background: var(--c-surface); box-shadow: 0 1px 3px rgba(17, 18, 40, 0.12), 0 0 0 0.5px rgba(17, 18, 40, 0.06); }
+.seg-thumb { background: var(--c-surface); box-shadow: 0 1px 3px rgba(17, 18, 40, 0.12), 0 0 0 0.5px rgba(17, 18, 40, 0.06); }
 .statement .btn-secondary { border-radius: 999px; }
 
 /* tiles and groups: a group is a title row above one or more tiles */
@@ -1691,7 +1693,7 @@ body { font-weight: 400; font-feature-settings: normal; }
 .btn, .btn-sm, .icon-btn, .sidebar-add { border-radius: var(--radius-control) !important; }
 .segmented { border-radius: var(--radius-control) !important; padding: 3px; background: color-mix(in srgb, var(--c-text-tertiary) 12%, transparent) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important; }
 .segmented button { border-radius: 10px !important; font-weight: 500; }
-.seg-thumb { border-radius: 10px !important; top: 3px; bottom: 3px; background: var(--c-surface); box-shadow: 0 1px 3px rgba(23, 36, 58, 0.12); }
+.seg-thumb { background: var(--c-surface); box-shadow: 0 1px 3px rgba(23, 36, 58, 0.12); }
 .card, .tile { border-radius: var(--radius-card); box-shadow: var(--card-edge); }
 .btn-primary { background: var(--c-accent); color: var(--c-accent-text); }
 .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--c-accent) 88%, #000); }
@@ -2371,18 +2373,20 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
    Highlight (parent mode) wraps the buttons in a track and moves ONE surface behind the chosen one; motion sets its
    top/left/width/height inline (CSSOM, allowed by the CSP), so no CSS transition may fight it. */
 .seg-track { display: flex; gap: 2px; min-width: 0; flex: 1; }
-.segmented .seg-thumb[data-slot='motion-highlight'] { bottom: auto; transition: none; }
 .segmented.block .seg-track button { flex: 1; }
 .utab-track { display: flex; flex: 1; }
 .utabs button.on { box-shadow: none; }
-.utabs .utab-bar[data-slot='motion-highlight'] { box-shadow: inset 0 -2px 0 var(--c-accent); pointer-events: none; }
+.utabs { isolation: isolate; } .utabs button { position: relative; }
+.utabs .utab-bar { box-shadow: inset 0 -2px 0 var(--c-accent); pointer-events: none; }
 .overlay:not(.closing) .dialog, .overlay:not(.closing) .drawer { animation: none; } /* Zoom / Slide (motion) do the entrance; the CSS exit stays */
 .inline-more-toggle { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; font-weight: 500; color: var(--c-accent); width: fit-content; min-height: 24px; line-height: 24px; }
 .inline-more-toggle .chev { transition: transform var(--motion-fast) var(--ease-out); }
 .inline-more-toggle[data-state='open'] .chev { transform: rotate(90deg); }
 .inline-more-toggle:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 6px; }
 .inline-more p { margin: 6px 0 0; }
-.money-roll { display: inline-flex; align-items: baseline; }
+/* Phase 57: the text keeps the place (and is what readers hear); the digits roll over it, from the same baseline */
+roll-box { display: inline-grid; align-items: baseline; } roll-box > * { grid-area: 1 / 1; } roll-text { opacity: 0; white-space: nowrap; }
+roll-digits { margin-block: -1em; pointer-events: none; white-space: nowrap; } roll-digits number-flow-react { --number-flow-mask-height: 0.2em; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .inline-more-toggle .chev { transition: none; } }
 
 /* Phase 19a: Net worth. The figure and its trend sit on the blue statement panel (same as Budget); what you own and

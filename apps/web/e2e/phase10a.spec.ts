@@ -116,21 +116,24 @@ test.describe('Phase 10A type foundation', () => {
 });
 
 test.describe('Phase 10A motion rules', () => {
-  test('figures do not animate on first render; a changed value settles in once, already exact', async ({ page }) => {
+  test('figures do not animate on first render; a changed value rolls once, its text already exact', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await fresh(page);
     await onboard(page);
     await toDashboard(page);
     await expect(page.getByTestId('available-cash')).toHaveText('$1,200.00');
-    await expect(page.getByTestId('available-cash').locator('.value-in')).toHaveCount(0); // first render: no animation
+    await expect(page.getByTestId('available-cash').locator('[data-rolling]')).toHaveCount(0); // first render: no animation
+    await page.evaluate(() => { const w = window as unknown as { __rolls: number }; w.__rolls = 0; let on = false; new MutationObserver(() => { const now = !!document.querySelector('[data-testid="available-cash"] [data-rolling]'); if (now && !on) w.__rolls++; on = now; }).observe(document.body, { subtree: true, childList: true }); });
     await addExpense(page, '43.21', 'Trader Joes');
     await expect(page.getByTestId('available-cash')).toHaveText('$1,156.79'); // $1,200.00 − $43.21
-    await expect(page.getByTestId('available-cash').locator('.value-in')).toHaveCount(1);
+    await expect(page.getByTestId('available-cash').locator('[data-rolling]')).toHaveCount(0); // done: the plain text is back
+    const rolls = () => page.evaluate(() => (window as unknown as { __rolls: number }).__rolls);
+    expect(await rolls()).toBe(1);
     // navigating away and back is a first render again: no replay
     await page.getByRole('link', { name: /Transactions/ }).first().click();
     await page.getByRole('link', { name: /Home/ }).first().click();
     await expect(page.getByTestId('available-cash')).toHaveText('$1,156.79');
-    await expect(page.getByTestId('available-cash').locator('.value-in')).toHaveCount(0);
+    expect(await rolls()).toBe(1);
   });
 
   test('page change is quick (220 ms) and no section waits more than 135 ms; reduced motion makes both instant', async ({ page }) => {

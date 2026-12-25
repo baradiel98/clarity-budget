@@ -75,7 +75,7 @@ export function NetWorth() {
       >
         <div className="hero-figure">
           <div className="k" data-testid="nw-whose">{owner === 'all' ? tr('Net worth', 'Patrimonio neto') : tr(`Net worth · ${ownerLabel}`, `Patrimonio neto · ${ownerLabel}`)}</div>
-          <div className="v money" data-testid="nw-total" style={fitChars(formatCents(v.netCents, cur))}><Money cents={v.netCents} currency={cur} animate splitCents tone="none" /></div>
+          <div className="v money" data-testid="nw-total" style={fitChars(formatCents(v.netCents, cur))}><Money cents={v.netCents} currency={cur} splitCents tone="none" /></div>
         </div>
         {/* Phase 19e: the change since the trend began, as a chip with an arrow (the words carry the meaning; the arrow and
             colour only repeat it). Until there is a trend it stays a plain line. */}
