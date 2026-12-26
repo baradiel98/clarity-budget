@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, onboard, openDetails, section, toDashboard, startOver } from './helpers';
 
 /**
@@ -171,7 +171,7 @@ test('a section slides in without making the page wider than the phone, at any m
   await page.setViewportSize({ width: 320, height: 700 });
   await startOver(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await page.getByRole('button', { name: 'Explore sample data' }).click(); await expect(page.locator('.shell')).toBeVisible();
   await page.evaluate(() => { history.pushState({}, '', '/settings'); dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible();
   const seen = await page.evaluate(async () => {

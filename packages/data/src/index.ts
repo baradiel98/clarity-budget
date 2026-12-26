@@ -7,6 +7,7 @@ export * from './store';
 export * from './selectors';
 export * from './csvExport';
 export * from './demo';
+export * from './sampleStatement';
 export * from './homeView';
 export * from './monthChecklist';
 export * from './paceView';

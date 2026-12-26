@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Dialog, type Page } from './test';
 import { createAccount, MemoryAdapter, onboard as onboardOps, WorkspaceStore, addTransaction, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import { fresh, onboard, PASS, TODAY, toDashboard, openFullForm } from './helpers';

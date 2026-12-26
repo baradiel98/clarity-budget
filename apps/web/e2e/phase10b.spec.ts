@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import type { TableName } from '@clarity/shared';

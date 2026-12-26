@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openFullForm, toEdit, startOver } from './helpers';
 
 /**
@@ -83,6 +83,7 @@ test('D2: the Phone bill deleted after its payment was linked: the Edit form exp
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await go(page, '/planning');
   await page.getByRole('button', { name: 'Delete Phone' }).click();
+  await page.getByTestId('delete-item-confirm').click(); // Phase 64: asked first
   await go(page, '/transactions');
   await page.getByRole('button', { name: 'Verizon Wireless' }).click();
   await toEdit(page);

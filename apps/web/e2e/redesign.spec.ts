@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, onboard, toDashboard, toTransactions, openFullForm, section, toEdit } from './helpers';
 
 async function addGroceries(page: Page, amount: string) {
@@ -82,7 +82,9 @@ test.describe('budget and reports', () => {
     await expect(page.getByRole('heading', { name: 'Budget', exact: true })).toBeVisible(); // Phase 10C: the cards are titled Budgets / Not budgeted
     const row = page.getByTestId('budget-cat_groceries');
     await expect(row).toContainText('Not budgeted');
+    await row.getByRole('button', { name: 'Set budget for Groceries' }).click(); // Phase 64: opens the field, filled in with what was spent
     const input = row.getByRole('textbox');
+    await expect(input).toHaveValue('60.00');
     await input.fill('50');
     await input.press('Enter');
     await expect(row).toContainText('Over by $10.00');

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, onboard, toDashboard, toTransactions, addExpense, openFullForm, toEdit, breath, startOver } from './helpers';
 
 /** Phase 47 (owner-approved): a transaction opens as a page to read first; Edit, Split, Notes and Delete are on it. */

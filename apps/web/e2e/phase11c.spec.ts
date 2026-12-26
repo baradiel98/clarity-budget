@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addExpense, fresh, onboard, PASS, TODAY, tabLabelContrast, toDashboard, openFullForm, startOver } from './helpers';
 
 /** Phase 11C. Automated Chromium only: nothing here says anything about Safari or a real phone. */

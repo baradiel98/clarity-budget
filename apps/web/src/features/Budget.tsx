@@ -20,7 +20,9 @@ import { fitChars } from '../ui/fit';
 import { SpendingRing } from '../ui/SpendingRing';
 import { useClearPanes } from '../ui/glassBar';
 import { PaceChart } from '../ui/PaceChart';
-import { Rows } from '../ui/Unfold';
+import { Rows, Unfold } from '../ui/Unfold';
+import { AmountInput } from '../ui/AmountInput';
+import { Field } from '../ui/Field';
 
 /** Monthly budget per category against actual spending. All figures come from the engine's budgetSummary (Phase 8G: via the shared `buildBudgetView`, as on mobile). */
 export function Budget() {
@@ -38,6 +40,7 @@ export function Budget() {
   const { from, to, summary: b, currencyNote, groups, isCurrent, monthPct, totalPct, anyBudget } = view;
   const colors = useMemo(() => categoryColors(data.categories), [data.categories]);
   const share = useMemo(() => buildSpendingShare(data, today, month), [data, today, month]); // Phase 10J: Where it went
+  const [setting, setSetting] = useState<string | null>(null); // Phase 64 (review L17): the category being given a budget
   const [ringTab, setRingTab] = useState<BudgetRingTab>('spent');
   const ring = useMemo(() => budgetRingSlices(view, share, ringTab), [view, share, ringTab]);
   const open = (categoryId: string) => navigate(`/transactions?category=${categoryId}&from=${from}&to=${to}`);
@@ -185,7 +188,7 @@ export function Budget() {
     );
   }
 
-  /** A category without a budget: what was spent, and a field to give it one. */
+  /** A category without a budget: what was spent, and Set budget, which opens its field under the row. */
   function row(r: BudgetRow) {
     const idle = r.budgetCents === null && r.spentCents === 0 && !view.plannedByCategory.get(r.categoryId); // Phase 9A: planned-only rows stay visible
     return (
@@ -198,48 +201,79 @@ export function Budget() {
         </span>
         <span className="col-meter" />
         <span className="right num col-spent"><span className="sr-only">{tr('Spent', 'Gastado')} </span><Money cents={r.spentCents} currency={cur} /><span className="row-word" aria-hidden> {tr('spent', 'gastados')}</span></span>
-        <BudgetInput key={`${r.categoryId}:${r.budgetCents}`} row={r} />
+        {setting !== r.categoryId ? <button type="button" className="btn btn-secondary btn-sm set-budget" aria-label={tr(`Set budget for ${r.name}`, `Fijar monto del presupuesto de ${r.name}`)} onClick={() => setSetting(r.categoryId)}>{tr('Set budget', 'Fijar monto')}</button> : <span className="set-budget" />}
         <span className="right col-left">
           <span className="faint">{BUDGET_UI.notBudgeted}</span>
           {(view.plannedByCategory.get(r.categoryId) ?? 0) !== 0 && <span className="planned-text" data-testid={`budget-planned-${r.categoryId}`}>{BUDGET_UI.planned(formatCents(view.plannedByCategory.get(r.categoryId)!, cur))}</span>}
         </span>
+        <Unfold open={setting === r.categoryId}>{() => <SetBudget row={r} month={from} onDone={(saved) => { setSetting(null); setTimeout(() => document.querySelector<HTMLElement>(`[data-testid="budget-${r.categoryId}"] ${saved ? '.name button' : '.set-budget'}`)?.focus(), 60); /* the row it belongs to, which a saved budget moves to the tiles */ }} />}</Unfold>
       </div>
     );
   }
 }
 
 
-function BudgetInput({ row }: { row: BudgetRow }) {
-  const data = useData();
+/** Reads and saves a category's monthly budget; what it couldn't read or save is returned in words. */
+function useSaveBudget(row: BudgetRow) {
+  const cur = useData().settings.baseCurrency;
   const run = useRun();
+  return async (text: string): Promise<string | null> => {
+    const next: Cents | null = text === '' ? null : parseAmountInput(text, cur);
+    if (text !== '' && next === null) {
+      // Phase 9D: say why ("1,250" is unclear; "12 50" isn't an amount) instead of only marking the field
+      const why = parseAmountDetailed(text, cur);
+      return why.ok ? tr('Could not read that amount', 'No se pudo leer ese monto') : why.message;
+    }
+    const r = await run((ctx) => updateCategory(ctx, row.categoryId, { budgetCents: next }), { undoLabel: tr(`Budget for ${row.name}`, `Presupuesto de ${row.name}`) });
+    return r.ok ? null : r.errors[0]?.message ?? tr('Could not save the budget', 'No se pudo guardar el presupuesto');
+  };
+}
+
+/** Phase 64 (review L17): a first budget for a category, filled in with what the month spent there; nothing is saved until Save. */
+function SetBudget({ row, month, onDone }: { row: BudgetRow; month: string; onDone: (saved: boolean) => void }) {
+  const cur = useData().settings.baseCurrency;
+  const save = useSaveBudget(row);
+  const spent = Math.max(0, row.spentCents);
+  const initial = spent ? centsToDecimalString(spent) : '';
+  const [value, setValue] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (busy) return;
+    if (value.trim() === '') return setError(tr('Enter an amount, like 250.', 'Escribe un monto, como 250.'));
+    setBusy(true);
+    const why = await save(value.trim());
+    setBusy(false);
+    if (why) setError(why); else onDone(true);
+  };
+  return (
+    <form className="budget-set" data-testid="budget-set" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <Field label={tr(`Monthly budget for ${row.name}`, `Presupuesto mensual de ${row.name}`)} error={error} hint={spent ? tr(`Filled in with what you spent in ${monthNameLong(Number(month.slice(5, 7)))}. Change it if you want another amount.`, `Puesto con lo que gastaste en ${monthNameLong(Number(month.slice(5, 7)))}. Cámbialo si quieres otro monto.`) : undefined}>
+        {(id) => <AmountInput id={id} value={value} onChange={(v) => { setValue(v); setError(null); }} currency={cur} explained={!!error} autoFocus data-unsaved={value !== initial ? 'page' : undefined} />}
+      </Field>
+      <div className="row"><button type="submit" className="btn btn-primary" aria-busy={busy}>{tr('Save', 'Guardar')}</button><button type="button" className="btn btn-ghost" onClick={() => onDone(false)}>{tr('Cancel', 'Cancelar')}</button></div>
+    </form>
+  );
+}
+
+function BudgetInput({ row }: { row: BudgetRow }) {
+  const cur = useData().settings.baseCurrency;
+  const save = useSaveBudget(row);
   const toast = useToast();
-  const cur = data.settings.baseCurrency;
   const initial = row.budgetCents === null ? '' : centsToDecimalString(row.budgetCents);
   const [value, setValue] = useState(initial);
   const [invalid, setInvalid] = useState(false);
   const commit = async () => {
     const text = value.trim();
     if (text === initial) return;
-    const next: Cents | null = text === '' ? null : parseAmountInput(text, cur);
-    if (text !== '' && next === null) {
-      // Phase 9D: say why ("1,250" is unclear; "12 50" isn't an amount) instead of only marking the field
-      setInvalid(true);
-      const why = parseAmountDetailed(text, cur);
-      toast({ message: why.ok ? tr('Could not read that amount', 'No se pudo leer ese monto') : why.message, tone: 'error' });
-      return;
-    }
-    setInvalid(false);
-    const r = await run((ctx) => updateCategory(ctx, row.categoryId, { budgetCents: next }), { undoLabel: tr(`Budget for ${row.name}`, `Presupuesto de ${row.name}`) });
-    if (!r.ok) {
-      setInvalid(true);
-      toast({ message: r.errors[0]?.message ?? tr('Could not save the budget', 'No se pudo guardar el presupuesto'), tone: 'error' });
-    }
+    const why = await save(text);
+    setInvalid(!!why);
+    if (why) toast({ message: why, tone: 'error' });
   };
   return (
     <input
       className="input num"
       inputMode="decimal"
-      placeholder={tr('Set', 'Fijar')}
       aria-label={tr(`Monthly budget for ${row.name}`, `Presupuesto mensual de ${row.name}`)}
       aria-invalid={invalid}
       data-unsaved={value.trim() !== initial ? 'page' : undefined}

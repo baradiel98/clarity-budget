@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { DAY, skyContrast, startOver } from './helpers';
 
 /**
@@ -91,6 +91,8 @@ test.describe('Budget', () => {
     await sample(page);
     await go(page, '/budget');
     await page.getByTestId('budget-idle').locator('summary').click();
+    await expect(page.getByRole('textbox', { name: 'Monthly budget for Insurance' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Set budget for Insurance' }).click(); // Phase 64: Set budget opens the field
     const gifts = page.getByRole('textbox', { name: 'Monthly budget for Insurance' }); // Phase 10K: Gifts is no longer a default category
     await gifts.fill('25');
     await gifts.press('Enter');

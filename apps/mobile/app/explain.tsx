@@ -25,6 +25,7 @@ export default function Explain() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 4, paddingBottom: 40 }}>
         <T variant="title2">{ex.title}</T>
+        {ex.notice && <T testID="explain-notice" style={{ marginBottom: 8, backgroundColor: c.surface, borderRadius: 16, padding: 14, overflow: 'hidden' }}>{ex.notice}</T>}
         <T color="textSecondary" style={{ marginBottom: 12 }}>{ex.summary}</T>
         {ex.lines.map((l, i) => (
           <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderTopWidth: l.kind === 'result' ? 0 : 1, borderTopColor: c.border }} accessible>

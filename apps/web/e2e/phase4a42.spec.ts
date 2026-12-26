@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { startOver } from './helpers';
 
 /** Phase 4A.4.2 through the real UI, on sample data (Safe to Spend $2,421.42, lowest on Dec 1). Today is Fri, Nov 13, 2026. */

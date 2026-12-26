@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, PASS, DAY, skyContrast, startOver } from './helpers';
 
 /**

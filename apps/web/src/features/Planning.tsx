@@ -1,12 +1,13 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CalendarPlus, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import {
+import { BALANCE_ON_DATE_MEANS, FULL_BALANCE_MEANS, PROJECTED_CASH_MEANS,
   catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
   type RecurringInput,
   nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, previewScheduleDates, itemWhen, scheduleProblem, CommandError } from '@clarity/data';
 import {
   balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, nextScheduleDate, planningWindowEnd, type Occurrence,
+  MOVED_FROM,
 } from '@clarity/engine';
 import {
   addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, amountProblem, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
@@ -44,6 +45,7 @@ function statusText(u: { status: Occurrence['status'] | 'scheduled_tx'; isIncome
 }
 import { WarningList } from '../ui/WarningList';
 import { fitChars } from '../ui/fit';
+import { LabelHelp, statusItems } from '../ui/LabelHelp';
 import { useMedia } from '../lib/media';
 import { SAME_BADGES } from '../lib/sameBadges';
 import { MovingRow, Rows, Unfold } from '../ui/Unfold';
@@ -71,6 +73,7 @@ export function Planning() {
   const [edit, setEdit] = useState<{ item?: RecurringItem; kind: RecurringKind; once?: boolean } | null>(null);
   const [occAction, setOccAction] = useState<{ occ: Occurrence; action: 'move' | 'override' } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<RecurringItem | null>(null); // Phase 64 (review L14): asked first
   const [paidOpen, setPaidOpen] = useState(false);
   const phone = useMedia(PHONE);
   const [allDays, setAllDays] = useState(false);
@@ -197,6 +200,11 @@ export function Planning() {
     setMenu(null);
   };
 
+  const remove = async (r: RecurringItem) => {
+    const res = await saveNow((ctx) => deleteRecurring(ctx, r.id), { undoLabel: tr(`Deleted ${r.name}`, `Se eliminó ${r.name}`) });
+    if (res.ok) toast({ message: tr(`${r.name} deleted. Past transactions are kept.`, `${r.name} eliminado. Los movimientos anteriores se conservan.`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+  };
+
   const paydayRow = (p: (typeof paydays)[number]) => (
     <div className="tr" key={`${p.recurringId}|${p.date}`}>
       <span className="n">{formatWeekdayDate(p.date)}<small>{p.name} · <span data-testid="payday-when">{relativeDay(p.date, today)}</span></small></span>
@@ -218,6 +226,8 @@ export function Planning() {
   const shownDays = phone && !allDays ? timeline.slice(0, PLAN_DAYS_FIRST) : timeline;
   const estimates = shownDays.reduce((n, d) => n + d.items.filter((it) => it.status === 'estimated').length, 0);
   const toldEst = estimates >= SAME_BADGES;
+  // Phase 64 (review L13): the labels that are in view there, explained once under the list
+  const told = shownDays.flatMap((d) => d.items).flatMap((it) => (it.status === 'excluded' || (toldEst && it.status === 'estimated') || (!it.occ && it.status === 'expected') ? [] : [{ status: it.status, isIncome: it.isIncome }]));
 
   const dayRow = (d: (typeof timeline)[number]) => {
     const ld = ledgerDay.get(d.date);
@@ -252,6 +262,7 @@ export function Planning() {
             <span style={{ textDecoration: it.status === 'skipped' ? 'line-through' : undefined }} className={`tl-name ${it.status === 'skipped' ? 'faint' : ''}`}>{it.label}</span>
             <span className="tl-meta">
               {it.status === 'excluded' ? <span className="tl-status warn">{tr('Estimated, not in Safe to Spend', 'Estimado, no incluido en Disponible para gastar')}</span> : toldEst && it.status === 'estimated' ? <span className="sr-only">{OCCURRENCE_STATUS_LABEL.estimated}: {STATUS_HELP.estimated(it.isIncome)}</span> : it.occ || it.status !== 'expected' ? statusText({ status: it.status as Occurrence['status'], isIncome: it.isIncome }) : null /* no schedule behind it (e.g. an overdrawn balance): no status, as before */}
+              {it.occ?.movedFrom ? <span data-testid="tl-moved">{MOVED_FROM(it.occ.movedFrom)}</span> : null}
               {it.earlier ? <span className="faint t-footnote" data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span> : null}
               {cardNotes.has(it.key) && !isCard ? <span className="tl-card-note" data-testid="tl-card-note">{cardNotes.get(it.key)}</span> : null}
               {it.covered ? <span className="badge warn wrap" data-testid="covered-badge">{LEDGER_COVER_BADGE(formatCents(it.covered, it.currency ?? cur), it.overdrawn)}</span> : null}
@@ -391,7 +402,7 @@ export function Planning() {
           <div className="inline-more forecast-about" data-testid="forecast-about">
             <button type="button" className="inline-more-toggle" data-testid="forecast-about-toggle" aria-expanded={about} onClick={() => setAbout((v) => !v)}><ChevronRight size={14} className="chev" aria-hidden /> {tr('About this forecast', 'Acerca de este pronóstico')}</button>
             <Unfold open={about}>{() => <>
-            <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? tr('Balance shown is projected available cash at the end of each day.', 'El saldo mostrado es el efectivo disponible proyectado al final de cada día.') : isCard ? tr(`Amount owed on ${scopeName} at the end of each day.`, `Monto adeudado en ${scopeName} al final de cada día.`) : tr(`Projected balance of ${scopeName} at the end of each day.`, `Saldo proyectado de ${scopeName} al final de cada día.`)} {LEDGER_DAY_HINT('Select')}</p>
+            <p className="hint tl-what" data-testid="tl-what">{scopeId === 'cash' ? PROJECTED_CASH_MEANS() : isCard ? tr(`Amount owed on ${scopeName} at the end of each day.`, `Monto adeudado en ${scopeName} al final de cada día.`) : tr(`Projected balance of ${scopeName} at the end of each day.`, `Saldo proyectado de ${scopeName} al final de cada día.`)} {LEDGER_DAY_HINT('Select')}</p>
             <p className="hint">{LOW_SOURCE}</p>
             </>}</Unfold>
           </div>
@@ -403,6 +414,7 @@ export function Planning() {
               {toldEst && <p className="tl-est-note" data-testid="tl-est-note">{tr(`≈ marks ${estimates} estimates. They count in these balances; record the real amount when it happens.`, `≈ marca ${estimates} estimados. Cuentan en estos saldos; registra el monto real cuando ocurra.`)}</p>}
               {(phone ? timeline.slice(0, PLAN_DAYS_FIRST) : timeline).map(dayRow)}
               {phone && <Unfold open={allDays}>{() => timeline.slice(PLAN_DAYS_FIRST).map(dayRow)}</Unfold>}
+              <LabelHelp testId="tl-label-help" items={statusItems(told, statusText)} />
             </div>
           )}
           {phone && timeline.length > PLAN_DAYS_FIRST && (
@@ -415,7 +427,7 @@ export function Planning() {
             <h2 className="card-title" id="bod">{tr('Balance on a date', 'Saldo en una fecha')}</h2>
             <input className="input" type="date" min={today} value={target} onChange={(e) => setTarget(e.target.value || today)} aria-label={tr('Date', 'Fecha')} />
             <div className="metric money" data-testid="balance-on-date"><Money cents={onDate.cents} currency={cur} /></div>
-            <div className="t-footnote muted">{tr(`Projected available cash at the end of ${formatShortDate(onDate.date)}.`, `Efectivo disponible proyectado al final del ${formatShortDate(onDate.date)}.`)}</div>
+            <div className="t-footnote muted">{BALANCE_ON_DATE_MEANS(formatShortDate(onDate.date))}</div>
             <button className="btn-link" style={{ marginTop: 8 }} onClick={() => ui.explain(onDate.explanation)}>{TERMS.whyThisNumber}</button>
           </section>
           {phone && paydaysCard}
@@ -471,6 +483,12 @@ export function Planning() {
       </div>
 
       {edit && <RecurringDialog item={edit.item} kind={edit.kind} once={edit.once ?? false} onClose={() => setEdit(null)} />}
+      {deleting && (
+        <Dialog nothingToLose title={tr(`Delete ${deleting.name}?`, `¿Eliminar ${deleting.name}?`)} onClose={() => setDeleting(null)}
+          footer={<><button className="btn btn-ghost" onClick={() => setDeleting(null)}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-danger" data-testid="delete-item-confirm" onClick={() => { const r = deleting; setDeleting(null); void remove(r); }}>{tr('Delete', 'Eliminar')}</button></>}>
+          <p className="t-callout" style={{ margin: 0 }}>{tr('It leaves your plan and stops counting in your balances ahead and in Safe to Spend. Past transactions are kept.', 'Sale de tu plan y deja de contarse en tus próximos saldos y en Disponible para gastar. Los movimientos anteriores se conservan.')}</p>
+        </Dialog>
+      )}
       {occAction && <OccurrenceDialog occ={occAction.occ} action={occAction.action} onClose={() => setOccAction(null)} />}
     </div>
   );
@@ -552,24 +570,14 @@ export function Planning() {
           <div className="title" style={{ fontWeight: 500 }}>{r.name} {r.paused && <span className="badge">{tr('Paused', 'En pausa')}</span>}</div>
           <div className="hint">{describeSchedule(r.schedule)}{when && <> · <span className={when.counted ? 'nowrap' : 'warn'} data-testid="item-when">{when.text}</span>{when.relative && <> <span className="h14-rel nowrap" data-testid="item-next-when">· {when.relative}</span></>}</>}</div>
           {view.kind === 'estimate' && <div className="hint" data-testid="estimate-note">{estimateNote(view, (c) => formatCents(c, cur))}</div>}
+          {view.kind === 'card_full_balance' && <div className="hint" data-testid="full-balance-note">{FULL_BALANCE_MEANS()}</div>}
         </div>
         <div>
           <div className="amt num">{amountLabel(view)}</div>
           <div className="actions">
-            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={tr(`Edit ${r.name}`, `Editar ${r.name}`)} title={tr('Edit', 'Editar')} onClick={() => setEdit({ item: r, kind: r.kind })}><Pencil size={14} /></button>
-            <button className="icon-btn" style={{ width: 28, height: 28 }} aria-label={r.paused ? tr(`Resume ${r.name}`, `Reanudar ${r.name}`) : tr(`Pause ${r.name}`, `Pausar ${r.name}`)} title={r.paused ? tr('Resume', 'Reanudar') : tr('Pause', 'Pausar')} onClick={() => void saveNow((ctx) => setRecurringPaused(ctx, r.id, !r.paused))}>{r.paused ? <Play size={14} /> : <Pause size={14} />}</button>
-            <button
-              className="icon-btn"
-              style={{ width: 28, height: 28 }}
-              aria-label={tr(`Delete ${r.name}`, `Eliminar ${r.name}`)}
-              title={tr('Delete', 'Eliminar')}
-              onClick={async () => {
-                const res = await saveNow((ctx) => deleteRecurring(ctx, r.id), { undoLabel: tr(`Deleted ${r.name}`, `Se eliminó ${r.name}`) });
-                if (res.ok) toast({ message: tr(`${r.name} deleted. Past transactions are kept.`, `${r.name} eliminado. Los movimientos anteriores se conservan.`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
-              }}
-            >
-              <Trash2 size={14} />
-            </button>
+            <button className="icon-btn" aria-label={tr(`Edit ${r.name}`, `Editar ${r.name}`)} title={tr('Edit', 'Editar')} onClick={() => setEdit({ item: r, kind: r.kind })}><Pencil size={16} /></button>
+            <button className="icon-btn" aria-label={r.paused ? tr(`Resume ${r.name}`, `Reanudar ${r.name}`) : tr(`Pause ${r.name}`, `Pausar ${r.name}`)} title={r.paused ? tr('Resume', 'Reanudar') : tr('Pause', 'Pausar')} onClick={() => void saveNow((ctx) => setRecurringPaused(ctx, r.id, !r.paused))}>{r.paused ? <Play size={16} /> : <Pause size={16} />}</button>
+            <button className="icon-btn apart" aria-label={tr(`Delete ${r.name}`, `Eliminar ${r.name}`)} title={tr('Delete', 'Eliminar')} onClick={() => setDeleting(r)}><Trash2 size={16} /></button>
           </div>
         </div>
       </div>

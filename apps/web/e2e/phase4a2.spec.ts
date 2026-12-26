@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openFullForm, startOver } from './helpers';
 
 /** Phase 4A.2 through the real UI. Today is Fri, Nov 13, 2026. */

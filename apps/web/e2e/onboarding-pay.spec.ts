@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fresh, PASS, toDashboard } from './helpers';
 
 async function toPayStep(page: import('@playwright/test').Page) {

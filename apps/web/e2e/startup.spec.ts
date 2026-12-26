@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test.describe('startup safety net', () => {
   test('app script fails to load: diagnostics explain it and offer repair', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, onboard, toDashboard, startOver } from './helpers';
 
 /** Phase 46: what ☰ opens on phones: the sky, out of the button itself. */
@@ -8,6 +8,7 @@ const sample = async (page: Page, width: number, height: number, es = false) => 
   await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: es ? 'Explorar datos de ejemplo' : 'Explore sample data' }).click();
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible(); // Phase 64: ☰ comes with Home; a test that taps it from inside the page does not wait for it
 };
 const mid = async (l: ReturnType<Page['locator']>) => { const b = (await l.boundingBox())!; return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]; };
 const still = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => null))));

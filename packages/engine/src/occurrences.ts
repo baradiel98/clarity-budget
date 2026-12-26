@@ -34,6 +34,8 @@ export interface Occurrence {
   originalDate: ISODate;
   /** Effective date after weekend rule and any "move" exception. */
   date: ISODate;
+  /** Phase 64: the day it would fall on had it not been moved; only on an occurrence moved to another day. */
+  movedFrom?: ISODate;
   /** Positive magnitude. 0 for unknown amounts; card_balance is resolved by the forecast. */
   amountCents: Cents;
   amountBasis: AmountBasis;
@@ -119,8 +121,8 @@ export function expandOccurrences(
       if (item.paused && (!item.pausedFrom || originalDate >= item.pausedFrom)) continue;
       const key = occurrenceKey(item.id, originalDate);
       const ex = exByKey.get(key);
-      let date = applyWeekendRule(originalDate, item.weekendRule);
-      if (ex?.action === 'move' && ex.newDate) date = ex.newDate;
+      const usual = applyWeekendRule(originalDate, item.weekendRule);
+      const date = ex?.action === 'move' && ex.newDate ? ex.newDate : usual;
       if (date < from || date > to) continue;
 
       let amountCents: Cents;
@@ -177,6 +179,7 @@ export function expandOccurrences(
         categoryId: item.categoryId,
         originalDate,
         date,
+        ...(date !== usual ? { movedFrom: usual } : {}),
         amountCents,
         amountBasis,
         status,

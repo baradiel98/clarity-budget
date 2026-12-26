@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from './test';
 import { SETTINGS, startOver } from './helpers';
 
 /** Phase 27: Daybreak. The sun on Home, the liquid budget tiles, and the six colours. Sample data, Friday Nov 13, 2026. */
@@ -7,7 +7,7 @@ const start = async (page: Page) => {
   await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
-  await expect(page.getByTestId('timeline')).toBeVisible();
+  await expect(page.locator('.shell').getByTestId('timeline')).toBeVisible(); // Phase 64: Home's own sky, not the one in the first page's film, which leaves a moment later
 };
 const go = (page: Page, url: string) => page.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')); }, url);
 const balance = (page: Page) => page.getByTestId('sky-balance').getAttribute('data-amount');

@@ -41,6 +41,9 @@ export function txHistoryOnly({ data, accounts }: TxLook, t: Transaction): { bad
 /** Which of these are from before their account was added. */
 export const beforeAdded = (accounts: Map<string, Account>, rows: Transaction[]) => rows.filter((t) => { const a = accounts.get(t.accountId); return !!a && inOpeningBalance(a, t); });
 
+/** What "Matched to statement" means for this one. */
+export const matchedText = (t: Transaction): string | null => (t.statementMatch ? tr(`Matched to the statement row “${t.statementMatch.rawDescription}” on ${formatShortDate(t.statementMatch.date)}; posted then. No second transaction was added.`, `Coincide con la fila “${t.statementMatch.rawDescription}” del estado de cuenta del ${formatShortDate(t.statementMatch.date)}; se procesó entonces. No se agregó un segundo movimiento.`) : null);
+
 export function TxBadges({ look, t, told }: { look: TxLook; t: Transaction; /** one line above the list already says which are from before the account was added */ told?: boolean }) {
   const hist = txHistoryOnly(look, t);
   // Phase 4A.5.14: a transfer leg says where the transfer is in its settlement; one side posting is never "posted" for both
@@ -53,7 +56,7 @@ export function TxBadges({ look, t, told }: { look: TxLook; t: Transaction; /** 
       {t.kind === 'adjustment' && <span className="badge" title={t.adjustmentReason}>{tr('Adjustment', 'Ajuste')}</span>}
       {t.splits?.length ? <span className="badge">{tr('Split', 'Dividido')}</span> : null}
       {t.provenance.source === 'import' && <span className="badge hide-mobile" title={t.provenance.rawDescription}>{tr('Imported', 'Importado')}</span>}
-      {t.statementMatch && <span className="badge" data-testid="statement-match" title={tr(`Matched to the statement row “${t.statementMatch.rawDescription}” on ${formatShortDate(t.statementMatch.date)}; posted then. No second transaction was added.`, `Coincide con la fila “${t.statementMatch.rawDescription}” del estado de cuenta del ${formatShortDate(t.statementMatch.date)}; se procesó entonces. No se agregó un segundo movimiento.`)}>{tr('Matched to statement', 'Coincide con el estado de cuenta')}</span>}
+      {t.statementMatch && <span className="badge" data-testid="statement-match" title={matchedText(t)!}>{tr('Matched to statement', 'Coincide con el estado de cuenta')}</span>}
       {t.date > look.today && <span className="badge accent">{tr('Planned', 'Planeado')}</span>}
     </>
   );

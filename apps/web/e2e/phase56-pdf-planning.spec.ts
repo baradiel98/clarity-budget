@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { startOver } from './helpers';
+import { expect, test, type Page } from './test';
+import { startOver, uncovered } from './helpers';
 
 /** Phase 56: a budget PDF beside what Planning already has. Every PDF here is made up. */
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
@@ -58,6 +58,7 @@ for (const width of [390, 440, 1280]) test(`what the PDF and Planning say at ${w
   await expect(form).toContainText('Choose a date.');
   await form.getByRole('button', { name: 'Cancel' }).click();
   await expect(row(page, 'missing', 'Freelance')).not.toContainText('Will be added');
+  await uncovered(page);
 
   await expect(page.getByTestId('pp-plan')).toContainText('Replaces $1,450.00');
   await expect(page.getByTestId('pdf-save-btn')).toHaveText(/^Save \d budgets and 2 Planning changes$/);

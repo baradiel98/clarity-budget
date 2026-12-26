@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { DAY, startOver } from './helpers';
 
 /**
@@ -57,7 +57,7 @@ test.describe('Planning', () => {
     await aboutToggle.click();
     await expect(aboutToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByTestId('tl-what')).toBeVisible();
-    await expect(page.getByTestId('tl-what')).toContainText('Balance shown is projected available cash at the end of each day.');
+    await expect(page.getByTestId('tl-what')).toContainText('Each day shows its projected available cash: what you have now, plus the income and minus the bills scheduled up to that day.');
     await expect(about).toContainText('From the same forecast as the schedule below: nothing is recalculated.');
     // the low-point panel no longer repeats the headline
     await expect(page.getByTestId('low-point')).toBeVisible();

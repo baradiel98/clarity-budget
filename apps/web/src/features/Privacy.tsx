@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Fold } from '../ui/Fold';
+import { PageBack } from '../ui/PageBack';
 import { NO_SYNC_NOTICE, TERMS, tr } from '@clarity/shared';
 import { canPromptInstall, isStandalone, persistenceState, promptInstall, requestPersistence, type PersistState } from '../platform/persistence';
 import { useData } from '../state/session';
@@ -10,7 +12,7 @@ const QA = (): [string, string][] => [
   ],
   [
     tr('Where is my financial information stored?', '¿Dónde se guarda mi información financiera?'),
-    tr('In this browser’s storage (IndexedDB) on this device, and nowhere else. There is no Clarity server or cloud copy. Your other devices only receive data if you move it with an encrypted backup.', 'En el almacenamiento de este navegador (IndexedDB) en este dispositivo, y en ningún otro lugar. No hay servidor de Clarity ni copia en la nube. Tus otros dispositivos solo reciben datos si los pasas con una copia de seguridad cifrada.'),
+    tr('In this browser’s own storage on this device, and nowhere else. There is no Clarity server or cloud copy. Your other devices only receive data if you move it with an encrypted backup.', 'En el almacenamiento propio de este navegador en este dispositivo, y en ningún otro lugar. No hay servidor de Clarity ni copia en la nube. Tus otros dispositivos solo reciben datos si los pasas con una copia de seguridad cifrada.'),
   ],
   [
     tr('How are uploaded statements processed?', '¿Cómo se procesan los estados de cuenta que subo?'),
@@ -26,7 +28,7 @@ const QA = (): [string, string][] => [
   ],
   [
     tr('How is my information protected?', '¿Cómo se protege mi información?'),
-    tr('Every record is encrypted with AES-256-GCM using a random key. That key is protected by your passphrase (Argon2id key derivation) and, optionally, a recovery key. If you turn on passkey unlock, a copy of that key is also kept on this browser, encrypted with a secret your device releases only after Face ID, Touch ID, a fingerprint or its screen lock; nothing is sent anywhere. The app locks after inactivity and clears decrypted data from memory. The page blocks connections to other servers with a Content Security Policy.', 'Cada registro se cifra con AES-256-GCM usando una clave aleatoria. Esa clave está protegida por tu frase de contraseña (derivación de clave Argon2id) y, si quieres, por una clave de recuperación. Si activas el desbloqueo con llave de acceso, también se guarda una copia de esa clave en este navegador, cifrada con un secreto que tu dispositivo solo entrega después de Face ID, Touch ID, una huella o su bloqueo de pantalla; no se envía nada a ningún lado. La app se bloquea tras un rato sin actividad y borra de la memoria los datos descifrados. La página bloquea conexiones a otros servidores con una Política de Seguridad de Contenido.'),
+    PROTECTED(),
   ],
   [
     tr('How do I export my data?', '¿Cómo exporto mis datos?'),
@@ -38,6 +40,10 @@ const QA = (): [string, string][] => [
   ],
 ];
 
+const PROTECTED = () => tr('Everything is encrypted on this device before it is saved, and your passphrase is what opens it. If you set up a recovery key, it opens it too. If you turn on passkey unlock, this browser also keeps a locked copy of the key, which your device opens only after Face ID, Touch ID, a fingerprint or its screen lock; nothing is sent anywhere. Clarity locks after a while without use and clears your data from memory. The page cannot connect to other servers.', 'Todo se cifra en este dispositivo antes de guardarse, y tu frase de contraseña es lo que lo abre. Si configuras una clave de recuperación, también lo abre. Si activas el desbloqueo con llave de acceso, este navegador guarda además una copia bloqueada de la clave, que tu dispositivo solo abre después de Face ID, Touch ID, una huella o su bloqueo de pantalla; no se envía nada a ningún lado. Clarity se bloquea tras un rato sin uso y borra tus datos de la memoria. La página no puede conectarse a otros servidores.');
+/** Phase 64 (review L15): the exact methods, for whoever wants them, under Technical details. */
+const METHODS = () => tr('Each record is encrypted with AES-256-GCM using a random key. That key is protected by your passphrase through Argon2id key derivation. A Content Security Policy blocks connections to other servers.', 'Cada registro se cifra con AES-256-GCM usando una clave aleatoria. Esa clave está protegida por tu frase de contraseña mediante derivación de clave Argon2id. Una política de seguridad de contenido (Content Security Policy) bloquea las conexiones a otros servidores.');
+
 export function PrivacyCenter() {
   const data = useData();
   const [persist, setPersist] = useState<PersistState>('unsupported');
@@ -46,6 +52,7 @@ export function PrivacyCenter() {
   }, []);
   return (
     <div>
+      <PageBack to="/settings#data" label={tr('Settings', 'Ajustes')} />
       <div className="page-head">
         <div>
           <h1 className="t-title1">{TERMS.privacyCenter}</h1>
@@ -58,6 +65,7 @@ export function PrivacyCenter() {
             <div key={q} className="kv" style={{ display: 'block', borderTop: i ? undefined : 0 }}>
               <h2 className="t-headline">{i + 1}. {q}</h2>
               <p className="t-callout muted" style={{ marginBottom: 0 }}>{a}</p>
+              {a === PROTECTED() && <Fold title={tr('Technical details', 'Detalles técnicos')} testId="privacy-methods"><p>{METHODS()}</p></Fold>}
             </div>
           ))}
         </div>

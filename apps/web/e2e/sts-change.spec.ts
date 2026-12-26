@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { STS_CHANGE } from '@clarity/ask';
 import { addExpense, fresh, onboard, PASS, toDashboard, openFullForm } from './helpers';
 

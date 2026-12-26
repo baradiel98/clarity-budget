@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { openPlanning, openFullForm, startOver } from './helpers';
 
 /**
@@ -124,9 +124,9 @@ for (const w of [320, 390]) {
     const [pe, ab] = [await box(page.getByRole('button', { name: 'Planned expense' })), await box(page.getByRole('button', { name: 'Add bill' }))];
     if (w < 380) { expect(ab.y).toBeGreaterThan(pe.y + pe.height - 1); expect(Math.abs(pe.width - ab.width)).toBeLessThan(1); }
     else { expect(Math.abs(pe.y - ab.y)).toBeLessThan(1); expect(Math.abs(pe.width - ab.width)).toBeLessThan(1); }
-    // What if… sits on the forecast card, at its normal size
+    // What if… sits on the forecast card, at its normal size (Phase 64: 44 px, the least a finger needs)
     const wi = await box(page.getByTestId('whatif-entry'));
-    expect(wi.height).toBeLessThanOrEqual(42);
+    expect(wi.height).toBeLessThanOrEqual(44);
     await expect(page.locator('section[aria-labelledby="tl"]').getByTestId('whatif-entry')).toBeVisible();
   });
 }

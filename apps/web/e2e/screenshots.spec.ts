@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fresh } from './helpers';
 
 /** Visual review captures (sample data). Run with SCREENSHOTS=1. Output: docs/screenshots/after. */

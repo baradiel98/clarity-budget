@@ -1,6 +1,7 @@
 import { NameCount } from '../ui/NameCount';
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { DoneTick } from '../ui/DoneTick';
+import { NotInSample } from '../ui/NotInSample';
 import { MovingRow, Rows } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type DraftSplit, type Issue } from '@clarity/capture';
@@ -184,11 +185,11 @@ export function CapturePage() {
             </div>
             <span className="spacer" />
             <button className="btn btn-ghost btn-sm" onClick={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })}>{tr('Discard all', 'Descartar todo')}</button>
-            <button className="btn btn-primary" disabled={ready.length === 0 || saving || demo} aria-busy={saving} onClick={() => void approve(ready.map((d) => d.id))} data-testid="approve-all">
+            <button className="btn btn-primary" disabled={ready.length === 0 || saving || demo} aria-describedby={demo ? 'off-approve' : undefined} aria-busy={saving} onClick={() => void approve(ready.map((d) => d.id))} data-testid="approve-all">
               {saving ? <Spinner /> : <Check size={15} />} {ready.length === st.drafts.length ? tr(`Approve all ${ready.length}`, `Aprobar los ${ready.length}`) : tr(`Approve ${ready.length} ready`, `Aprobar ${ready.length} listos`)}
             </button>
           </div>
-          {demo && <p className="hint">{tr('Sample data: approving is turned off in demo mode.', 'Datos de ejemplo: aprobar está desactivado en el modo de ejemplo.')}</p>}
+          {demo && <p className="off-note" id="off-approve">{tr('Not available in sample data. In your own budget, Approve saves these drafts.', 'No disponible en los datos de ejemplo. En tu propio presupuesto, Aprobar guarda estos borradores.')}</p>}
           <p className="hint capture-note">{tr('Drafts don’t change your balances, budget or Safe to Spend until you approve them.', 'Los borradores no cambian tus saldos, tu presupuesto ni Disponible para gastar hasta que los apruebes.')}</p>
           {batch.notes.map((n) => <p key={n} className="callout capture-batch-note" data-testid="capture-batch-note"><Info size={14} aria-hidden /> {n}</p>)}
           <div className="capture-list">
@@ -213,6 +214,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
   d: CaptureDraft; issues: Issue[]; data: WorkspaceData; ctx: CaptureContext; cur: string; saving: boolean;
   onChange: (p: Partial<CaptureDraft>) => void; onRemove: () => void; onApprove: () => void;
 }) {
+  const { demo } = useStore();
   const [amountText, setAmountText] = useState(d.amountCents === null ? '' : centsToDecimalString(d.amountCents));
   const blocking = issues.filter((i) => i.blocking);
   const notes = issues.filter((i) => !i.blocking);
@@ -303,7 +305,8 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
       )}
 
       <footer className="draft-foot">
-        <button className="btn btn-secondary btn-sm" disabled={blocking.length > 0 || saving} onClick={onApprove}>
+        <NotInSample id={`off-${d.id}`} />
+        <button aria-describedby={demo ? `off-${d.id}` : undefined} className="btn btn-secondary btn-sm" disabled={blocking.length > 0 || saving} onClick={onApprove}>
           <Check size={14} /> {tr('Approve', 'Aprobar')}
         </button>
       </footer>

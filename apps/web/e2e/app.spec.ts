@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Page, type Request } from './test';
 import { PASS, addExpense, fresh, onboard, toDashboard, openFullForm, section } from './helpers';
 
 const money = (page: Page, id: string) => page.getByTestId(id);

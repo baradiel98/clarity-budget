@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { startOver } from './helpers';
 
 /** The QA review's design findings (D1–D6), in the sample data on its own day. */

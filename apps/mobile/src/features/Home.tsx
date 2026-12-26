@@ -18,7 +18,8 @@ import { Press } from '../ui/Press';
 import { T } from '../ui/Text';
 import { SunArc } from '../ui/SunArc';
 import { HEADLINE, useTheme } from '../ui/theme';
-import { FoldArrow, LeavingRows, Unfold } from '../ui/Unfold';
+import { FoldRow } from '../ui/FoldRow';
+import { LeavingRows, Unfold } from '../ui/Unfold';
 
 export interface HomeActions {
   explain: (ex: Explanation) => void;
@@ -118,6 +119,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
             {short ? tr(`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`, `Lo programado supera lo que cubren tu efectivo y tu reserva hasta el ${formatShortDate(sts.horizonEnd)}.`) : perDay && sts.dependableIncome ? HOME_UI.perDayThrough(sts.horizonEnd) : sts.caption}
           </T>
         </T>
+        {view.stsExplanation.notice && <T variant="footnote" testID="sts-notice" style={{ marginTop: 4 }}>{view.stsExplanation.notice}</T>}
         <SunArc line={line} days={days} end={sts.horizonEnd} currency={cur} showLow={view.show.stsLow} />
         {sts.nextAfterNote && <T variant="footnote" testID="sts-next" color="textSecondary" style={{ marginTop: 4 }}>{sts.nextAfterNote}</T>}
         {sts.excludedIncome.length > 0 && (
@@ -347,19 +349,6 @@ function LinkRow({ icon, title, onPress, testID, first, label }: { icon?: ReactN
       {icon}
       <T color="accent" style={{ flex: 1, fontFamily: 'Inter_600SemiBold' }}>{title}</T>
       <ChevronRight size={18} color={c.iconMuted} />
-    </Pressable>
-  );
-}
-
-/** A folded section's row ("Done · 3"): opens and closes the rows under it. */
-function FoldRow({ title, line, count, sub, right, open, onPress, testID, accent }: { title: string; /** A quieter second line. */ line?: string; count?: number; sub?: string; right?: ReactNode; open: boolean; onPress: () => void; testID?: string; accent?: boolean }) {
-  const { c } = useTheme();
-  return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityState={{ expanded: open }}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
-      <T color={accent ? 'accent' : 'text'} style={{ flex: 1 }}>{title}{count !== undefined && <T color="textSecondary"> · {count}</T>}{sub ? <T variant="footnote" color="textSecondary">{` · ${sub}`}</T> : null}{line ? <T variant="footnote" color="textSecondary">{`\n${line}`}</T> : null}</T>
-      {right}
-      <FoldArrow open={open} color={c.iconMuted} />
     </Pressable>
   );
 }

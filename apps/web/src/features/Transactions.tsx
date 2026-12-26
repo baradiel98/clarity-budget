@@ -91,7 +91,10 @@ export function Transactions() {
   const plannedTotals = useMemo(() => periodTotals(plannedRows, '0000-01-01', '9999-12-31', scopeIds), [plannedRows, scopeIds]);
   const currencyNote = useMemo(() => excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, rows, totalsCur, '0000-01-01', '9999-12-31', 'income_spending'), totalsCur), [data.accounts, rows, totalsCur]);
   const rowCur = (t: Transaction) => accounts.get(t.accountId)?.currency ?? cur;
+  /** Phase 64 (review L17): back to how the page opens: this month, everything in it. */
+  const clearAll = () => { setQ(''); setPeriod('this'); setAccountId(''); setCategoryId(''); setType('all'); if (linked) navigate('/transactions'); };
   const filtered = !!q.trim() || !!accountId || !!categoryId || type !== 'all';
+  const anyFilter = data.transactions.length > 0 && (filtered || period !== 'this');
   const periodLabel = period === 'this' ? formatMonthYear(today) : period === 'last' ? formatMonthYear(startOfMonth(addDays(startOfMonth(today), -1))) : period === '90' ? tr('last 90 days', 'últimos 90 días') : period === 'year' ? today.slice(0, 4) : period === 'all' ? tr('all time', 'todo el tiempo') : tr(`${range[0] === '0000-01-01' ? 'start' : formatShortDate(range[0])} to ${range[1] === '9999-12-31' ? 'end' : formatShortDate(range[1])}`, `${range[0] === '0000-01-01' ? 'el inicio' : formatShortDate(range[0])} a ${range[1] === '9999-12-31' ? 'el final' : formatShortDate(range[1])}`);
   const visible = rows.slice(0, limit);
   // The QA review (D5): the same badge on row after row is one line above the list; opened, it explains and marks each row
@@ -264,7 +267,8 @@ export function Transactions() {
             <div className="t-headline">{data.transactions.length ? tr('No transactions match these filters', 'Ningún movimiento coincide con estos filtros') : tr('No transactions yet', 'Aún no hay movimientos')}</div>
             <div className="t-callout">{data.transactions.length ? tr('Try a different period or clear the search.', 'Prueba otro periodo o borra la búsqueda.') : tr('Add your first purchase, or import a statement from your bank.', 'Agrega tu primera compra o importa un estado de cuenta de tu banco.')}</div>
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn btn-primary btn-sm" onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
+              {anyFilter && <button className="btn btn-primary btn-sm" onClick={clearAll} data-testid="tx-clear-all">{tr('Clear all filters', 'Quitar todos los filtros')}</button>}
+              <button className={`btn ${anyFilter ? 'btn-secondary' : 'btn-primary'} btn-sm`} onClick={() => ui.openAdd()}>{TERMS.addTransaction}</button>
               <button className="btn btn-secondary btn-sm" onClick={() => navigate('/import')}>{TERMS.importStatement}</button>
             </div>
           </div>

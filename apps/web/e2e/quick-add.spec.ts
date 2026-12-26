@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, onboard, TODAY, toDashboard, toTransactions, startOver } from './helpers';
 
 /** Phase 30: Quick add and the pace line. */

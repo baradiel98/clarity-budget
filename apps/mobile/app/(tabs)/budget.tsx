@@ -254,7 +254,8 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
   const data = useData();
   const run = useRun();
   const cur = data.settings.baseCurrency;
-  const initial = row.budgetCents === null ? '' : centsToDecimalString(row.budgetCents);
+  const suggested = row.budgetCents === null && row.spentCents > 0; // Phase 64 (review L17), as the web: what was spent, to change or save
+  const initial = suggested ? centsToDecimalString(row.spentCents) : row.budgetCents === null ? '' : centsToDecimalString(row.budgetCents);
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -285,6 +286,7 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
         testID="budget-input"
       />
       {error ? <T variant="footnote" color="negative" testID="budget-error">{error}</T> : <AmountNote text={value} currency={cur} />}
+      {suggested && !error && <T variant="footnote" color="textSecondary" testID="budget-suggested">{tr('Filled in with what you spent that month. Change it if you want another amount.', 'Puesto con lo que gastaste ese mes. Cámbialo si quieres otro monto.')}</T>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Button small title={tr('Save', 'Guardar')} busy={busy} onPress={() => void save(value)} testID="budget-save" style={{ minHeight: 44 }} />
         {row.budgetCents !== null && <Button small kind="secondary" title={tr('Remove budget', 'Quitar presupuesto')} onPress={() => void save('')} testID="budget-remove" style={{ minHeight: 44 }} />}

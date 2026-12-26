@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { startOver } from './helpers';
 import { buildDemoWorkspace } from '@clarity/data';
 import { detectRecurringPayments, SCHEDULE_PROPOSAL_UI, scheduleProposal } from '@clarity/insights';

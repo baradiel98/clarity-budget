@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { startOver } from './helpers';
 
 /**
@@ -43,7 +43,7 @@ test('desktop: the sample-data note stays pinned at the top', async ({ page }) =
   await page.setViewportSize({ width: 1440, height: 900 });
   await startOver(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await page.getByRole('button', { name: 'Explore sample data' }).click(); await expect(page.locator('.shell')).toBeVisible();
   await page.evaluate(() => scrollTo(0, 600));
   const top = await page.locator('.demo-banner').evaluate((e) => e.getBoundingClientRect().top);
   expect(Math.abs(top)).toBeLessThan(10);

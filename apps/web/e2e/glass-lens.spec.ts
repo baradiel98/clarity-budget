@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { startOver } from './helpers';
 
 /**
@@ -135,6 +135,8 @@ for (const mode of ['light', 'dark', 'oled'] as const) test(`${mode}: the name u
     // photographed: a picture of the name alone makes the browser work out the frost behind it differently.
     const whole = { x: 0, y: 700, width: 390, height: 144 };
     const clip = await page.evaluate(() => { const r = document.querySelector('.tabbar a[href="/transactions"] .tab-label')!.getBoundingClientRect(); return { x: Math.round(r.x + 8), y: Math.round(r.y + 6), width: Math.round(r.width - 16), height: 6 }; });
+    // Phase 64: the name changes its ink over a moment, longer on a busy machine: photographed once it has stopped changing
+    for (let last = '', tries = 0; tries < 8; tries++) { const next = (await page.screenshot({ clip })).toString('base64'); if (next === last) break; last = next; await page.waitForTimeout(150); }
     const inked = (await page.screenshot({ clip: whole })).toString('base64');
     const names = (on: boolean) => page.evaluate(([k, on]) => { (window as unknown as Record<string, Told>)[k]!.ink = on; }, [TOLD, on] as const);
     await names(false);

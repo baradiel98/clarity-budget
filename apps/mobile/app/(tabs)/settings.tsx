@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Activity, Database, FileUp, KeyRound, Landmark, Layers, Lightbulb, Lock, MessageSquareText, ShieldCheck, SlidersHorizontal, Sparkles, Tags, Trash2, Users, Wallet } from 'lucide-react-native';
 import { householdPeople, HOUSEHOLD_UI } from '@clarity/data';
-import { DESTINATIONS, NO_SYNC_NOTICE, TERMS, tr } from '@clarity/shared';
+import { DESTINATIONS, NO_SYNC_NOTICE, TERMS, tr, NOT_IN_SAMPLE } from '@clarity/shared';
 import { confirmWipe } from '../../src/features/Lock';
 import { useData, useSession, useStore } from '../../src/state/session';
 import { Card } from '../../src/ui/Card';
@@ -36,7 +36,7 @@ export default function SettingsTab() {
         <ListRow icon={ic(SlidersHorizontal)} title={tr('Preferences', 'Preferencias')} subtitle={tr('Language, reserve, appearance, auto-lock', 'Idioma, reserva, apariencia, bloqueo automático')} onPress={go('/manage/preferences')} chevron last />
       </Card>
       <Card>
-        <ListRow icon={ic(KeyRound)} title={tr('Security', 'Seguridad')} subtitle={s.biometric.enabled && !demo ? tr(`${s.biometric.label} unlock on`, `Desbloqueo con ${s.biometric.label} activado`) : tr('Passphrase, recovery key, biometrics', 'Frase de contraseña, clave de recuperación, biometría')} onPress={demo ? undefined : go('/manage/security')} chevron={!demo} />
+        <ListRow icon={ic(KeyRound)} title={tr('Security', 'Seguridad')} subtitle={demo ? NOT_IN_SAMPLE() : s.biometric.enabled ? tr(`${s.biometric.label} unlock on`, `Desbloqueo con ${s.biometric.label} activado`) : tr('Passphrase, recovery key, biometrics', 'Frase de contraseña, clave de recuperación, biometría')} onPress={demo ? undefined : go('/manage/security')} chevron={!demo} />
         <ListRow icon={ic(Database)} title={tr('Backup & export', 'Copia de seguridad y exportación')} subtitle={tr('Encrypted backup, restore, CSV', 'Copia cifrada, restaurar, CSV')} onPress={go('/manage/backup')} chevron />
         <ListRow icon={ic(FileUp)} title={TERMS.importStatement} onPress={go('/import')} chevron />
         <ListRow icon={ic(Layers)} title={tr('Import history', 'Historial de importaciones')} onPress={go('/manage/imports')} chevron last />

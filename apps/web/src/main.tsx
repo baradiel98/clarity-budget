@@ -22,6 +22,7 @@ import './styles/moremenu.css'; // Phase 46: what the menu button opens on phone
 import './styles/txpage.css'; // Phase 47: a transaction's page
 import './styles/unlock.css'; // Phase 48: the unlock page
 import './styles/clearglass.css'; // Clear glass on the Budget screen, after daybreak.css
+import './styles/plain.css'; // Phase 64: explanations, notes and touch sizes, last
 import { captureInstallPrompt } from './platform/persistence';
 import { watchForUpdates } from './platform/update';
 import { watchUnload } from './lib/unsaved';

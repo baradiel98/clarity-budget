@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openDetails, openPlanning, openFullForm, toEdit, startOver } from './helpers';
 import { NO_DATA_ROWS_MESSAGE } from '@clarity/import';
 
@@ -201,7 +201,7 @@ test('4. estimated bills: Planning shows the forecast amount with ≈ and explai
   const bills = page.getByRole('region', { name: 'Bills & subscriptions' });
   const row = bills.locator('.item-row').filter({ hasText: 'Electricity' });
   await expect(row.locator('.amt')).toHaveText('≈$91.40');
-  await expect(row.getByTestId('estimate-note')).toHaveText('Estimate: average of recent payments (your usual: $88.00)');
+  await expect(row.getByTestId('estimate-note')).toHaveText('Estimate: average of recent payments (you entered $88.00 as the usual amount)');
   await expect(page.getByTestId('timeline').locator('.tl-item').filter({ hasText: 'Electricity' }).first().locator('.tl-amt')).toHaveText('≈−$91.40');
   await expect(page.locator('.item-row .amt').filter({ hasText: '~' })).toHaveCount(0);
 });

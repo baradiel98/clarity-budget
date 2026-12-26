@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, PASS } from './helpers';
 
 /** Phase 44: the six setup pages, one sun. Dates here are the helpers' own: Thursday Sep 3, 2026. */

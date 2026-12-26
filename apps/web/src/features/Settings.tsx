@@ -22,6 +22,8 @@ import { CategoryIcon, CATEGORY_ICON_NAMES } from '../ui/icons';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
 import { LookPicker } from '../ui/LookPicker';
+import { Fold } from '../ui/Fold';
+import { NotInSample } from '../ui/NotInSample';
 import { SettingsRow } from '../ui/SettingsRow';
 import { useToast } from '../ui/Toast';
 import { ImportHistory } from './Import';
@@ -194,7 +196,7 @@ export function Settings() {
                     <div className="set-act">
                       <button className="btn btn-secondary btn-sm" aria-label={tr(`Update balance of ${a.name}`, `Actualizar saldo de ${a.name}`)} onClick={() => setDialog({ kind: 'balance', account: a })}><Scale size={14} /> {tr('Update balance', 'Actualizar saldo')}</button>
                       <button className="icon-btn" aria-label={tr(`Edit ${a.name}`, `Editar ${a.name}`)} onClick={() => setDialog({ kind: 'account', account: a })}><Pencil size={15} /></button>
-                      <button className="icon-btn" aria-label={a.archived ? tr(`Restore ${a.name}`, `Restaurar ${a.name}`) : tr(`Archive ${a.name}`, `Archivar ${a.name}`)} onClick={() => {
+                      <button className="icon-btn apart" aria-label={a.archived ? tr(`Restore ${a.name}`, `Restaurar ${a.name}`) : tr(`Archive ${a.name}`, `Archivar ${a.name}`)} onClick={() => {
                         if (a.archived) return void saveNow((ctx) => updateAccount(ctx, a.id, { archived: false }));
                         // Phase 4A.4.2: review what still uses the account before archiving it
                         const u = accountUsage(data, a.id, today);
@@ -219,7 +221,7 @@ export function Settings() {
                       <span className="cat-icon sm cc" style={colors.get(c.id) ? ({ '--cc': colors.get(c.id) } as CSSProperties) : undefined}><CategoryIcon name={c.icon} size={15} /></span>
                       <span className="set-title">{c.name}</span>
                       <button className="icon-btn" aria-label={tr(`Rename ${c.name}`, `Cambiar nombre de ${c.name}`)} onClick={() => setDialog({ kind: 'editCategory', category: c })}><Pencil size={15} /></button>
-                      <button className="icon-btn" aria-label={c.archived ? tr(`Restore ${c.name}`, `Restaurar ${c.name}`) : tr(`Archive ${c.name}`, `Archivar ${c.name}`)} onClick={() => void saveNow((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}</button>
+                      <button className="icon-btn apart" aria-label={c.archived ? tr(`Restore ${c.name}`, `Restaurar ${c.name}`) : tr(`Archive ${c.name}`, `Archivar ${c.name}`)} onClick={() => void saveNow((ctx) => updateCategory(ctx, c.id, { archived: !c.archived }))}>{c.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}</button>
                     </MovingRow>
                   ))}</Listed>
               </div>
@@ -267,7 +269,7 @@ export function Settings() {
 
           <Section id="security" shown={shown}>
             <div className="card">
-            <SettingsRow icon={KeyRound} title={tr('Passphrase', 'Frase de contraseña')} hint={tr('Changing it does not re-encrypt your data; it re-protects the key.', 'Cambiarla no vuelve a cifrar tus datos; vuelve a proteger la clave.')}><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'passphrase' })}><KeyRound size={14} /> {tr('Change', 'Cambiar')}</button></SettingsRow>
+            <SettingsRow icon={KeyRound} title={tr('Passphrase', 'Frase de contraseña')} hint={tr('Changes what you type to unlock Clarity. Your data stays as it is.', 'Cambia lo que escribes para desbloquear Clarity. Tus datos quedan como están.')} note={<NotInSample id="off-pass" />}><button className="btn btn-secondary btn-sm" disabled={demo} aria-describedby={demo ? 'off-pass' : undefined} onClick={() => setDialog({ kind: 'passphrase' })}><KeyRound size={14} /> {tr('Change', 'Cambiar')}</button></SettingsRow>
             {!demo && <RecoveryResetRow shown={shown === 'security'} onReset={() => setHasKey(store.hasRecoveryKey)} />}
             <RecoveryRow disabled={demo} has={hasKey} onHas={setHasKey} onShow={(key) => setDialog({ kind: 'recovery', key })} />
             {!demo && <PasskeyRow />}
@@ -278,7 +280,7 @@ export function Settings() {
           <Section id="backup" shown={shown}>
             <div className="card">
             <BackupRow disabled={demo} />
-            <SettingsRow icon={RotateCcw} title={tr('Restore a backup', 'Restaurar una copia de seguridad')} hint={tr("Replaces everything on this device with the backup's contents.", 'Reemplaza todo lo que hay en este dispositivo con el contenido de la copia.')}><button className="btn btn-secondary btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'restore' })}><Upload size={14} /> {tr('Restore', 'Restaurar')}</button></SettingsRow>
+            <SettingsRow icon={RotateCcw} title={tr('Restore a backup', 'Restaurar una copia de seguridad')} hint={tr("Replaces everything on this device with the backup's contents.", 'Reemplaza todo lo que hay en este dispositivo con el contenido de la copia.')} note={<NotInSample id="off-restore" />}><button className="btn btn-secondary btn-sm" disabled={demo} aria-describedby={demo ? 'off-restore' : undefined} onClick={() => setDialog({ kind: 'restore' })}><Upload size={14} /> {tr('Restore', 'Restaurar')}</button></SettingsRow>
             <SettingsRow icon={FileSpreadsheet} title={tr('Export transactions as CSV', 'Exportar movimientos como CSV')} hint={tr('Readable in any spreadsheet. Not encrypted.', 'Se puede abrir en cualquier hoja de cálculo. No está cifrado.')}><button className="btn btn-secondary btn-sm" onClick={() => setDialog({ kind: 'csv' })}><Download size={14} /> {tr('Export CSV', 'Exportar CSV')}</button></SettingsRow>
             </div>
           </Section>
@@ -290,14 +292,16 @@ export function Settings() {
           <Section id="data" shown={shown}>
             <div className="card">
             <SettingsRow icon={ShieldCheck} title={TERMS.privacyCenter} hint={tr('What is stored, where, and how it is protected.', 'Qué se guarda, dónde y cómo se protege.')}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/privacy')}><ShieldCheck size={14} /> {tr('Open', 'Abrir')}</button></SettingsRow>
-            <SettingsRow icon={FlaskConical} title={tr('Diagnostics', 'Diagnóstico')} hint={tr('Checks that calculations and encryption on this browser match the reference results.', 'Comprueba que los cálculos y el cifrado en este navegador coincidan con los resultados de referencia.')}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/dev/self-test')}><RefreshCw size={14} /> {tr('Run self-test', 'Ejecutar autoprueba')}</button></SettingsRow>
             <SettingsRow icon={UserRound} title={tr('Account sign-in (preview)', 'Inicio de sesión con cuenta (vista previa)')} hint={tr('See the planned email and password sign-in. It is not connected: nothing is sent or stored.', 'Mira el inicio de sesión planeado con correo y contraseña. No está conectado: no se envía ni se guarda nada.')}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/preview/sign-in')}>{tr('Open preview', 'Abrir vista previa')}</button></SettingsRow>
             <SettingsRow icon={RefreshCw} title={tr('App version', 'Versión de la app')} hint={<span data-testid="app-version">{tr('Version', 'Versión')} {buildId()}</span>}><button className="btn btn-secondary btn-sm" onClick={async () => {
               const r = await checkForUpdate(true);
               toast({ message: r === 'latest' ? tr('You have the latest version.', 'Tienes la versión más reciente.') : r === 'unavailable' ? tr('Couldn’t check for updates right now (offline or not installed).', 'No se pudo buscar actualizaciones en este momento (sin conexión o no instalada).') : r === 'ready' ? tr('A new version of Clarity is ready.', 'Hay una nueva versión de Clarity lista.') : tr('A new version is downloading. A Reload button will appear when it’s ready.', 'Se está descargando una nueva versión. Aparecerá un botón Recargar cuando esté lista.') });
             }}><RefreshCw size={14} /> {tr('Check for updates', 'Buscar actualizaciones')}</button></SettingsRow>
             </div>
-            <div className="card"><SettingsRow danger icon={Trash2} title={tr('Delete all data', 'Eliminar todos los datos')} hint={tr('Permanently removes everything on this device.', 'Elimina para siempre todo lo que hay en este dispositivo.')}><button className="btn btn-danger btn-sm" disabled={demo} onClick={() => setDialog({ kind: 'delete' })}><Trash2 size={14} /> {tr('Delete', 'Eliminar')}</button></SettingsRow></div>
+            <div className="card"><SettingsRow danger icon={Trash2} title={tr('Delete all data', 'Eliminar todos los datos')} hint={tr('Permanently removes everything on this device.', 'Elimina para siempre todo lo que hay en este dispositivo.')} note={<NotInSample id="off-delete" />}><button className="btn btn-danger btn-sm" disabled={demo} aria-describedby={demo ? 'off-delete' : undefined} onClick={() => setDialog({ kind: 'delete' })}><Trash2 size={14} /> {tr('Delete', 'Eliminar')}</button></SettingsRow></div>
+            <div className="card set-advanced"><Fold title={tr('Advanced', 'Avanzado')} testId="advanced">
+              <SettingsRow icon={FlaskConical} title={tr('Check this browser', 'Revisar este navegador')} hint={tr('Works out known examples here and compares the answers, to show that the sums and the encryption are right.', 'Resuelve aquí ejemplos conocidos y compara las respuestas, para mostrar que las cuentas y el cifrado son correctos.')}><button className="btn btn-secondary btn-sm" onClick={() => navigate('/dev/self-test')}><RefreshCw size={14} /> {tr('Run the check', 'Hacer la revisión')}</button></SettingsRow>
+            </Fold></div>
           </Section>
         </div>
       </div>
@@ -380,9 +384,10 @@ function RecoveryRow({ onShow, has, onHas, disabled }: { onShow: (key: string) =
       icon={LifeBuoy}
       title={<>{tr('Recovery key', 'Clave de recuperación')} {has ? <span className="badge pos">{tr('Set up', 'Configurada')}</span> : <span className="badge warn">{tr('Not set up', 'Sin configurar')}</span>}</>}
       hint={has ? tr('Creating a new one makes the old key stop working.', 'Si creas una nueva, la anterior deja de funcionar.') : tr('Without one, a forgotten passphrase means your data cannot be recovered.', 'Sin ella, si olvidas tu frase de contraseña no podrás recuperar tus datos.')}
+      note={<NotInSample id="off-key" />}
     >
-        {has && <button className="btn btn-ghost btn-sm" disabled={disabled} onClick={async () => { if (!window.confirm(tr('Remove the recovery key? Only your passphrase will unlock your data.', '¿Quitar la clave de recuperación? Solo tu frase de contraseña podrá desbloquear tus datos.'))) return; await store.removeRecoveryKey(); onHas(false); toast({ message: tr('Recovery key removed', 'Clave de recuperación quitada') }); }}>{tr('Remove', 'Quitar')}</button>}
-        <button className="btn btn-secondary btn-sm" disabled={disabled} onClick={async () => { const k = await store.regenerateRecoveryKey(); onHas(true); onShow(k); }}>{has ? tr('Create new key', 'Crear clave nueva') : tr('Create key', 'Crear clave')}</button>
+        {has && <button className="btn btn-ghost btn-sm" disabled={disabled} aria-describedby={disabled ? 'off-key' : undefined} onClick={async () => { if (!window.confirm(tr('Remove the recovery key? Only your passphrase will unlock your data.', '¿Quitar la clave de recuperación? Solo tu frase de contraseña podrá desbloquear tus datos.'))) return; await store.removeRecoveryKey(); onHas(false); toast({ message: tr('Recovery key removed', 'Clave de recuperación quitada') }); }}>{tr('Remove', 'Quitar')}</button>}
+        <button className="btn btn-secondary btn-sm" disabled={disabled} aria-describedby={disabled ? 'off-key' : undefined} onClick={async () => { const k = await store.regenerateRecoveryKey(); onHas(true); onShow(k); }}>{has ? tr('Create new key', 'Crear clave nueva') : tr('Create key', 'Crear clave')}</button>
     </SettingsRow>
   );
 }
@@ -434,8 +439,9 @@ function BackupRow({ disabled }: { disabled: boolean }) {
         icon={ShieldCheck}
         title={tr('Encrypted backup', 'Copia de seguridad cifrada')}
         hint={<>{data.settings.lastBackupAt ? tr(`Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.`, `Última copia: ${new Date(data.settings.lastBackupAt).toLocaleString('es-419')}.`) : tr('No backup yet.', 'Todavía no hay copia.')} {tr('Restores on this browser, another computer, or the Clarity app on iPhone and Android, with your passphrase or recovery key.', 'Se puede restaurar en este navegador, en otra computadora o en la app Clarity para iPhone y Android, con tu frase de contraseña o tu clave de recuperación.')}</>}
+        note={<NotInSample id="off-backup" />}
       >
-        <button className="btn btn-primary btn-sm" disabled={disabled || busy} data-testid="backup-btn" onClick={() => void make()} aria-busy={busy}>
+        <button className="btn btn-primary btn-sm" disabled={disabled || busy} aria-describedby={disabled ? 'off-backup' : undefined} data-testid="backup-btn" onClick={() => void make()} aria-busy={busy}>
           {busy ? <Spinner /> : <Download size={14} />} {tr('Download backup', 'Descargar copia')}
         </button>
       </SettingsRow>
@@ -491,7 +497,7 @@ function AccountDialog({ account, onClose }: { account?: Account; onClose: () =>
         {!account && type === 'credit_card' && <Field label={tr('Card balance', 'Saldo de la tarjeta')}>{() => <Segmented label={tr('Card balance', 'Saldo de la tarjeta')} value={cardMode} onChange={setCardMode} options={[{ value: 'owed', label: tr('Owed', 'Adeudado') }, { value: 'credit', label: tr('In credit', 'A favor') }]} block />}</Field>}
         {!account && <Field label={type === 'credit_card' ? (cardMode === 'owed' ? tr('Amount owed today', 'Monto adeudado hoy') : tr('Credit on the card today', 'Saldo a favor en la tarjeta hoy')) : tr('Balance today', 'Saldo de hoy')} hint={type === 'credit_card' ? CARD_BALANCE_ENTRY_HINT : BALANCE_ENTRY_HINT} error={errors.balance}>{(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed />}</Field>}
         {type !== 'credit_card' && (
-          <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>{tr('Count toward available cash and Safe to Spend', 'Contar en el efectivo disponible y en Disponible para gastar')}<br /><span className="hint">{tr('Turn off for savings you don\'t want to spend from.', 'Desactívalo para ahorros que no quieras gastar.')}</span></span></label>
+          <label className="check"><input type="checkbox" checked={spendable} onChange={(e) => setSpendable(e.target.checked)} /><span>{tr('Count toward available cash and Safe to Spend', 'Contar en el efectivo disponible y en Disponible para gastar')}<br /><span className="hint">{tr('Available cash is the money you can spend from right now. Turn this off for savings you want to leave alone.', 'El efectivo disponible es el dinero que puedes gastar ahora mismo. Desactívalo para ahorros que quieras dejar aparte.')}</span></span></label>
         )}
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
         <FormChanges sync={sync} />
@@ -539,7 +545,7 @@ function HouseholdCard({ shown }: { shown: SectionId | null }) {
                   const next = window.prompt(tr('Rename', 'Cambiar nombre'), p.name);
                   if (next !== null) void run((ctx) => renamePerson(ctx, p.id, next), { undoLabel: tr('Rename', 'Cambiar nombre') }).then((r) => { if (!r.ok) toast({ message: r.errors[0]?.message ?? tr('Could not rename', 'No se pudo cambiar el nombre') }); });
                 }}><Pencil size={15} /></button>
-                <button className="icon-btn" aria-label={tr(`Remove ${p.name}`, `Quitar a ${p.name}`)} onClick={() => {
+                <button className="icon-btn apart" aria-label={tr(`Remove ${p.name}`, `Quitar a ${p.name}`)} onClick={() => {
                   if (!window.confirm(HOUSEHOLD_UI.removeConfirm(p.name))) return;
                   void saveNow((ctx) => removePerson(ctx, p.id), { undoLabel: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`) }).then((r) => { if (r.ok) toast({ message: tr(`Removed ${p.name}`, `Se quitó a ${p.name}`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } }); });
                 }}><Trash2 size={15} /></button>
@@ -730,7 +736,7 @@ function RecoveryResetDialog({ onClose, onDone }: { onClose: () => void; onDone:
         <p className="t-callout" style={{ margin: 0 }}>{RECOVERY_RESET_UI.intro}</p>
         {formError && <div className="callout neg" role="alert" data-testid="recovery-reset-error">{formError}</div>}
         <Field label={RECOVERY_RESET_UI.keyLabel} error={keyError}>{(id) => <input id={id} className="input mono" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="XXXX-XXXX-XXXX-…" value={key} onChange={(e) => setKey(e.target.value)} aria-invalid={!!keyError} autoFocus />}</Field>
-        <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={show} autoFocus={false} />
+        <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={show} autoFocus={false} reveal />
         <p className="hint" style={{ margin: 0 }}>{RECOVERY_RESET_UI.note}</p>
       </form>
     </Dialog>
@@ -764,7 +770,7 @@ function PassphraseDialog({ onClose }: { onClose: () => void }) {
     <Dialog title={tr('Change passphrase', 'Cambiar frase de contraseña')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={() => void save()}>{busy ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : tr('Change passphrase', 'Cambiar frase de contraseña')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Field label={tr('Current passphrase', 'Frase de contraseña actual')} error={error}>{(id) => <input id={id} className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />}</Field>
-        <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={show} />
+        <PassphraseFields pass={pass} confirm={confirm} setPass={setPass} setConfirm={setConfirm} showErrors={show} autoFocus={false} reveal />
       </form>
     </Dialog>
   );

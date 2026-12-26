@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 
 /**
  * Phase 6F through the real web app with a saved workspace (the test-mode build: a real encrypted IndexedDB vault filled

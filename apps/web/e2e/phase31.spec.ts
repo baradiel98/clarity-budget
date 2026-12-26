@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { fresh, onboard, toDashboard, startOver } from './helpers';
 
 /** Phase 31: one way for things to open, close and leave a list; at once with reduced motion; nothing left clipped. */

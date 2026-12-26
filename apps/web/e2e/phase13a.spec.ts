@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './test';
 import { MemoryAdapter, onboard as firstData, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import { fresh, onboard, PASS, TODAY, toDashboard, toTransactions, openFullForm, section } from './helpers';

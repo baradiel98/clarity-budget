@@ -37,6 +37,11 @@ export function estimateNote(v: Extract<RecurringAmountView, { kind: 'estimate' 
   return v.basis === 'history_average'
     ? v.forecastCents === v.typicalCents
       ? tr('Estimate: average of recent payments', 'Estimado: promedio de los pagos recientes')
-      : tr(`Estimate: average of recent payments (your usual: ${fmt(v.typicalCents)})`, `Estimado: promedio de los pagos recientes (lo usual: ${fmt(v.typicalCents)})`)
-    : tr('Estimate: your usual amount (no payments recorded yet)', 'Estimado: tu monto usual (aún no hay pagos registrados)');
+      : tr(`Estimate: average of recent payments (you entered ${fmt(v.typicalCents)} as the usual amount)`, `Estimado: promedio de los pagos recientes (pusiste ${fmt(v.typicalCents)} como monto usual)`)
+    : tr('Estimate: the usual amount you entered (no payments recorded yet)', 'Estimado: el monto usual que pusiste (aún no hay pagos registrados)');
 }
+
+/* Phase 64 (review L15): the forecast's own words, said in plain ones where they are used */
+export const FULL_BALANCE_MEANS = () => tr('Full balance: pays off everything owed on the card that day.', 'Saldo total: paga todo lo que se deba en la tarjeta ese día.');
+export const PROJECTED_CASH_MEANS = () => tr('Each day shows its projected available cash: what you have now, plus the income and minus the bills scheduled up to that day.', 'Cada día muestra su efectivo disponible proyectado: lo que tienes ahora, más los ingresos y menos los pagos programados hasta ese día.');
+export const BALANCE_ON_DATE_MEANS = (day: string) => tr(`Projected available cash at the end of ${day}: what you have now, plus the income and minus the bills scheduled up to then.`, `Efectivo disponible proyectado al final del ${day}: lo que tienes ahora, más los ingresos y menos los pagos programados hasta entonces.`);

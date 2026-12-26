@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addExpense, fresh, onboard, toDashboard } from './helpers';
 
 const money = (page: Page, id: string) => page.getByTestId(id);

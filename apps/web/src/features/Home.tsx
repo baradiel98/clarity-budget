@@ -14,6 +14,7 @@ import { PaceLine } from './PaceLine';
 import { BudgetRing } from '../ui/BudgetRing';
 import { Money } from '../ui/Money';
 import { categoryColors } from '../ui/categoryColor';
+import { LabelHelp, statusItems } from '../ui/LabelHelp';
 import { SunArc } from '../ui/SunArc';
 import { MovingRow, Rows, Unfold } from '../ui/Unfold';
 import { Rolling, RollIn } from '../ui/Rolling';
@@ -104,6 +105,8 @@ export function Home() {
             <div className={`h11-hero money fit ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
               {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} splitCents /></> : <Money cents={sts.cents} currency={cur} splitCents />}
             </div>
+            {/* Phase 64 (owner): a figure that changed says why, right under it */}
+            {view.stsExplanation.notice && <p className="h11-means sts-notice" role="note" data-testid="sts-notice">{view.stsExplanation.notice}</p>}
             {sts.cents >= 0 && <p className="h11-means" data-testid="sts-means">{sts.reserveCents > 0 ? tr(`What you can spend after the bills ahead, keeping ${formatCents(sts.reserveCents, cur)} in reserve.`, `Lo que puedes gastar después de los pagos que vienen, dejando ${formatCents(sts.reserveCents, cur)} en reserva.`) : tr('What you can spend after the bills ahead.', 'Lo que puedes gastar después de los pagos que vienen.')}</p>}
             <p className="h11-cap">
               {sts.cents < 0 ? <span data-testid="sts-caption">{tr(`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`, `Lo programado supera lo que cubren tu efectivo y tu reserva hasta el ${formatShortDate(sts.horizonEnd)}.`)}</span> : (
@@ -167,6 +170,7 @@ export function Home() {
                 {rows.length === 0 && <p className="g11-pad t-callout muted" data-testid="upcoming-none">{tr(`Nothing scheduled through ${formatShortDate(checklist.to)}.`, `Nada programado hasta el ${formatShortDate(checklist.to)}.`)}</p>}
                 <div data-testid="upcoming"><Rows>{(allRows ? rows : rows.slice(0, limit)).map((r) => <MovingRow key={r.item.id}>{nextRow(r)}</MovingRow>)}</Rows></div>
                 {rows.length > limit && <button className="g11-row g11-link" data-testid="next-up-more" aria-expanded={allRows} onClick={() => setAllRows((v) => !v)}>{allRows ? HOME_UI.fewer : HOME_UI.more(rows.length - limit)}</button>}
+                <LabelHelp testId="status-help" items={statusItems((allRows ? rows : rows.slice(0, limit)).map((r) => r.item).filter((u) => u.status !== 'expected'), statusBadge)} />
                 {doneCount > 0 && (
                   <>
                     <button className="g11-row g11-fold" data-testid="checklist-done-toggle" aria-expanded={openDone} onClick={() => setOpenDone((v) => !v)}>

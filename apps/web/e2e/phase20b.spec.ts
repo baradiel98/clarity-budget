@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { SETTINGS } from './helpers';
 import { scan, type Finding } from './spanish';
 

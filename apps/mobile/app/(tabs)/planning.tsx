@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from 'react-native';
-import { withRecordedActivity, catchUp, nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, itemWhen, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
-import { balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, planningWindowEnd, type Occurrence } from '@clarity/engine';
+import { BALANCE_ON_DATE_MEANS, FULL_BALANCE_MEANS, withRecordedActivity, catchUp, nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, itemWhen, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
+import { balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, planningWindowEnd, type Occurrence, MOVED_FROM } from '@clarity/engine';
 import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, relativeDay, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE, tr } from '@clarity/shared';
 import { LowPointPanel } from '../../src/features/LowPoint';
 import { ForecastChart } from '../../src/ui/ForecastChart';
@@ -176,6 +176,11 @@ export default function Planning() {
                   <T variant="footnote" color="textTertiary">{sched}</T>
                   <T variant="footnote" color="textTertiary" testID={`estimate-note-${r.name}`}>{estimateNote(v, (x) => formatCents(x, cur))}</T>
                 </View>
+              ) : v.kind === 'card_full_balance' ? (
+                <View style={{ gap: 2 }}>
+                  <T variant="footnote" color="textTertiary">{sched}</T>
+                  <T variant="footnote" color="textTertiary" testID="full-balance-note">{FULL_BALANCE_MEANS()}</T>
+                </View>
               ) : sched}
               right={amt ? <T color="textTertiary">{amt}</T> : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }} testID={`plan-amount-${r.name}`}>
@@ -265,6 +270,7 @@ export default function Planning() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                 {e.excluded ? <T variant="caption" color="warning">{e.excluded === 'unknown_amount' ? tr('Amount unknown', 'Monto desconocido') : tr('Not counted', 'No se cuenta')}</T>
                   : status ? <T variant="caption" color={tone} testID="tl-status" accessibilityLabel={`${status}: ${STATUS_HELP[statusKey](e.isIncome)}`}>{status}</T> : null}
+                {e.occ?.movedFrom ? <T variant="footnote" color="textSecondary" testID="tl-moved">{MOVED_FROM(e.occ.movedFrom)}</T> : null}
                 {e.earlier ? <T variant="caption" color="textTertiary" testID="covered-earlier">{FULL_BALANCE_COVERED}</T> : null}
                 {cardNotes.has(e.key) && !ledger.isCard ? <T variant="footnote" color="textSecondary" testID="tl-card-note">{cardNotes.get(e.key)}</T> : null}
                 {e.covered ? <View testID="covered-badge"><Badge label={LEDGER_COVER_BADGE(formatCents(e.covered, e.currency), e.overdrawn)} tone="warn" /></View> : null}
@@ -331,7 +337,7 @@ export default function Planning() {
       <Card title={tr('Balance on a date', 'Saldo en una fecha')}>
         <DateField label={tr('Date', 'Fecha')} value={target} minimum={today} onChange={setTarget} />
         <Money cents={onDate.cents} currency={cur} variant="title1" style={{ marginTop: 10 }} />
-        <T variant="footnote" color="textSecondary">{tr(`Projected available cash at the end of ${formatShortDate(onDate.date)}.`, `Efectivo disponible proyectado al final del ${formatShortDate(onDate.date)}.`)}</T>
+        <T variant="footnote" color="textSecondary">{BALANCE_ON_DATE_MEANS(formatShortDate(onDate.date))}</T>
         <LinkButton title={TERMS.whyThisNumber} onPress={() => { setExplain(onDate.explanation); router.push('/explain'); }} />
       </Card>
 

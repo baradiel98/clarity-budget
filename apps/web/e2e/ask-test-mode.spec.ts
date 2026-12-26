@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /**
  * Phase 7B with a saved workspace (the test-mode build: a real encrypted IndexedDB vault with sample data, port 4174):

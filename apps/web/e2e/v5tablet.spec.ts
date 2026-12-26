@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { SETTINGS, startOver } from './helpers';
 
 /**
@@ -96,7 +96,9 @@ test.describe('tablet layouts', () => {
     await page.getByTestId('whatif-add').click(); await page.getByTestId('whatif-kind-purchase').click();
     await page.getByTestId('whatif-amount').fill('100'); await page.getByTestId('whatif-save').click();
     const now = page.getByTestId('whatif-why-now-sts'), withC = page.getByTestId('whatif-why-sts');
-    expect(Math.abs((await now.boundingBox())!.y - (await withC.boundingBox())!.y)).toBeLessThan(2);
+    await expect(now).toBeVisible(); await expect(withC).toBeVisible();
+    // Phase 64: both places at the same moment; read one after the other, the card had moved in between while it was still coming in
+    expect(await page.evaluate(() => { const y = (t: string) => document.querySelector(`[data-testid="${t}"]`)!.getBoundingClientRect().y; return Math.abs(y('whatif-why-now-sts') - y('whatif-why-sts')); })).toBeLessThan(2);
     page.once('dialog', (d) => void d.accept());
     await page.getByTestId('whatif-close').click();
     await page.getByRole('button', { name: 'Add Transaction' }).first().click();

@@ -11,7 +11,7 @@ import { Liquid } from '../ui/Liquid';
 import { MerchantHistory } from '../ui/MerchantHistory';
 import { Money } from '../ui/Money';
 import { useToast } from '../ui/Toast';
-import { describeTx, TxBadges, txColor, txHistoryOnly, type TxLook } from '../ui/txView';
+import { describeTx, matchedText, TxBadges, txColor, txHistoryOnly, type TxLook } from '../ui/txView';
 import { Unfold } from '../ui/Unfold';
 
 const LABEL = 'txp-name';
@@ -104,10 +104,11 @@ export function TransactionPage({ id, from, still, onEdit, onClose }: { id: stri
       <Budgets t={t} currency={cur} />
 
       {t.notes && <div className="txp-pane txp-text" data-testid="tx-notes"><h3>{tr('Notes', 'Notas')}</h3><p>{t.notes}</p></div>}
-      {(link || hist || t.date > today || t.kind === 'adjustment') && (
+      {(link || hist || matchedText(t) || t.date > today || t.kind === 'adjustment') && (
         <div className="txp-more">
           {link && <p data-testid="tx-link">{link.state === 'ok' ? LINKED_TO_OCCURRENCE(link.name ?? '', due!) : link.state === 'item_missing' ? LINK_ITEM_MISSING : link.state === 'occurrence_missing' ? LINK_OCCURRENCE_MISSING(link.name ?? '', due!) : LINK_INVALID(link.name ?? '', due!)}</p>}
           {hist && <p>{hist.reason}</p>}
+          {matchedText(t) && <p data-testid="tx-matched">{matchedText(t)}</p>}
           {t.date > today && <p data-testid="tx-ahead">{tr(`Dated in the future: it counts toward your balance on ${formatShortDate(t.date)}.`, `Con fecha futura: contará en tu saldo el ${formatShortDate(t.date)}.`)}</p>}
           {t.kind === 'adjustment' && <p>{tr('Balance adjustments can’t be edited. Delete it, or use Update balance again in Settings.', 'Los ajustes de saldo no se pueden editar. Elimínalo o vuelve a usar Actualizar saldo en Ajustes.')}</p>}
         </div>

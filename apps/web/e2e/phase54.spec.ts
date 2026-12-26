@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addExpense, fresh, onboard, section, toDashboard, toTransactions } from './helpers';
 
 /** Phase 54: Ctrl+Z on Transactions means the newest change. It used to reach past one that offers no Undo to an older one. */

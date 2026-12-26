@@ -1,4 +1,4 @@
-import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { expect, test, type CDPSession, type Page } from './test';
 import { addExpense, fresh, onboard, PASS, toDashboard, section } from './helpers';
 
 /**

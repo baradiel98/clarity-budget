@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { addExpense, fresh, toTransactions } from './helpers';
 
 /** Runs against the CLARITY_TEST_MODE=1 build (port 4174), never the production build. */

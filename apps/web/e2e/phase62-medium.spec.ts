@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { breath, startOver, fresh, onboard, openFullForm, toDashboard, lowestContrast } from './helpers';
 
 /** Phase 62: the review's Medium tier (M5 to M12), on the sample of Dec 26, 2026, on a phone. */

@@ -84,6 +84,9 @@ export let INCOME_STATUS_LABEL = {
 export let NO_SYNC_NOTICE =
   'Your data lives only on this device. Changes made here do not appear on your other devices until you move them with an encrypted backup.';
 
+/** Phase 64 (review L16): beside every control that is off in the sample. */
+export const NOT_IN_SAMPLE = () => tr('Not available in sample data.', 'No disponible en los datos de ejemplo.');
+
 /** What each Upcoming status means (web: tooltip + screen-reader text; mobile: status help). Same words on both apps. */
 export let STATUS_HELP: Record<keyof typeof OCCURRENCE_STATUS_LABEL, (income: boolean) => string> = {
   expected: (i) => (i ? 'Fixed amount, not received yet. Counted in projections.' : 'Fixed amount, not paid yet. Counted in projections.'),

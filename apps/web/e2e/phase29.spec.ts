@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /** Phase 29: the starter page, Reports' weeks and Budget's ring. Sample data, Friday Nov 13, 2026. */
 const open = async (page: Page) => { await page.clock.setFixedTime(new Date('2026-11-13T10:00:00')); await page.goto('/'); await expect(page.getByTestId('welcome-preview')).toContainText('$2,421.42'); };
@@ -202,7 +202,7 @@ test('the starter page: each button goes where it did', async ({ page }) => {
 test('Reports and Budget: nothing collides or runs out of its panel at any width; a category keeps its colour across tabs', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  await page.getByRole('button', { name: 'Explore sample data' }).click();
+  await page.getByRole('button', { name: 'Explore sample data' }).click(); await expect(page.locator('.shell')).toBeVisible();
   for (const [url, id, row, cells] of [['/reports', 'report-by-week', '.wkb li', ['.wkb-day', '.wkb-bars']], ['/budget', 'spending-ring', '.ring-list:not(details *) .ring-row', ['.ring-dot', '.ring-name', '.ring-pct', '.ring-amt']]] as const) {
     await go(page, url);
     const box = page.getByTestId(id);

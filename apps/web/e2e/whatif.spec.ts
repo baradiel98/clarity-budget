@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { buildDemoWorkspace, simulate, whatIfRecordLabel, type ScenarioEdit } from '@clarity/data';
 import { formatCents } from '@clarity/shared';
 import { fresh, leaveAnyway, onboard, toDashboard, openFullForm, startOver } from './helpers';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addExpense, fresh, onboard, toDashboard, openPlanning, DAY, SETTINGS, startOver } from './helpers';
 
 /**

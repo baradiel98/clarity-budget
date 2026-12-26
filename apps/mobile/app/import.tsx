@@ -2,17 +2,17 @@ import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import * as ExpoCrypto from 'expo-crypto';
-import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch, type ImportDecision } from '@clarity/data';
+import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch, type ImportDecision, SAMPLE_STATEMENT_FILE, SAMPLE_STATEMENT_UI, sampleStatementCsv } from '@clarity/data';
 import {
   buildPreview, checkImportFile, findMatchCandidates, csvParser, MATCH_WINDOWS, dataRowCount, guessMapping, headerSignature, NO_DATA_ROWS_MESSAGE, nonBlankRowCount, reconcilePreview, suggestSignConvention, type ImportCandidate, type ImportPreview,
   type MappingGuess, type RawTable,
 } from '@clarity/import';
 import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
 import { Check } from '../src/features/Welcome';
-import { pickTextFile } from '../src/platform/files';
+import { pickTextFile, type PickedFile } from '../src/platform/files';
 import { useLeaveGuard } from '../src/ui/useLeaveGuard';
 import { useSave } from '../src/state/changes';
-import { useData, useRun, useSession } from '../src/state/session';
+import { useData, useRun, useSession, useStore } from '../src/state/session';
 import { Button } from '../src/ui/Button';
 import { Badge, Card } from '../src/ui/Card';
 import { Field } from '../src/ui/Field';
@@ -44,6 +44,7 @@ const kindWord = (k: ImportDecision['kind']): string => ({ expense: tr('expense'
 export default function ImportScreen() {
   const data = useData();
   const { today } = useSession();
+  const { demo } = useStore();
   const run = useRun();
   const saveNow = useSave();
   const toast = useToast();
@@ -65,9 +66,9 @@ export default function ImportScreen() {
   useLeaveGuard(stage === 'map' || stage === 'review');
   const account = data.accounts.find((a) => a.id === accountId);
 
-  const choose = async () => {
+  const choose = async (sample?: PickedFile) => {
     setError(null);
-    const f = await pickTextFile(['text/csv', 'text/comma-separated-values', 'text/plain', 'application/csv', 'application/vnd.ms-excel', '*/*']);
+    const f = sample ?? await pickTextFile(['text/csv', 'text/comma-separated-values', 'text/plain', 'application/csv', 'application/vnd.ms-excel', '*/*']);
     if (!f) return;
     const check = checkImportFile(f.name, f.size || f.text.length, f.text.slice(0, 4096));
     if (!check.ok) return setError(check.reason);
@@ -197,6 +198,12 @@ export default function ImportScreen() {
             <Button title={tr('Choose CSV file', 'Elegir archivo CSV')} onPress={() => void choose()} disabled={busy} />
             <T variant="caption" color="textTertiary">{tr('Download a CSV export from your bank\'s app or website, then pick it from Files or Downloads. PDF, OFX/QFX and Excel are not supported yet.', 'Descarga una exportación CSV desde la app o el sitio web de tu banco y elígela desde Archivos o Descargas. Aún no se admiten PDF, OFX/QFX ni Excel.')}</T>
           </View>
+        </Card>
+      )}
+      {stage === 'choose' && demo && (
+        <Card title={SAMPLE_STATEMENT_UI.title} testID="import-sample">
+          <T color="textSecondary" style={{ marginBottom: 12 }}>{SAMPLE_STATEMENT_UI.text}</T>
+          <Button kind="secondary" title={SAMPLE_STATEMENT_UI.use} disabled={busy} testID="import-sample-use" onPress={() => { const text = sampleStatementCsv(today); void choose({ name: SAMPLE_STATEMENT_FILE, text, size: text.length }); }} />
         </Card>
       )}
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fresh, onboard, section, toDashboard } from './helpers';
 
 test('Settings shows the build version and can check for updates', async ({ page }) => {

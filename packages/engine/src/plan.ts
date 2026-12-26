@@ -183,13 +183,17 @@ function forecastTo(input: EngineInput, horizonEnd: ISODate, includeEstimatedInc
   });
 }
 
+/** Phase 64: a moved bill or paycheck says so wherever it is counted, so a figure it changes can be traced to the move. */
+export const MOVED_FROM = (day: ISODate) => tr(`moved from ${formatShortDate(day)}`, `movido del ${formatShortDate(day)}`);
+
 /** Phase 5A: the notes on an event that explain an amount different from the scheduled one (shared with the daily ledger). */
 export function eventDetailNotes(e: ForecastEvent, cur: CurrencyCode): string[] {
   const short = e.unfundedCents ? tr(`only ${formatCents(e.cashDeltaCents, cur)} is available to move; ${formatCents(e.unfundedCents, cur)} not counted`, `solo hay ${formatCents(e.cashDeltaCents, cur)} disponibles para mover; ${formatCents(e.unfundedCents, cur)} no se cuentan`) : undefined;
   const cover = e.source === 'archived_balance' ? (e.label.includes('(archived)') ? tr('an archived account\'s negative balance; still owed', 'saldo negativo de una cuenta archivada; se sigue debiendo') : tr('a negative balance on an account not counted as spendable; still owed', 'saldo negativo en una cuenta que no se cuenta como disponible; se sigue debiendo')) : e.coverCents ? tr(`the account it's paid from is short; ${formatCents(e.coverCents, cur)} has to come from your spendable accounts`, `a la cuenta de la que se paga le falta dinero; ${formatCents(e.coverCents, cur)} tienen que salir de tus cuentas disponibles`) : undefined;
   const repaid = e.repaidCents ? tr(`${formatCents(e.repaidCents, cur)} of it repays an overdrawn balance already counted, so it isn't counted again`, `${formatCents(e.repaidCents, cur)} de esto pagan un sobregiro que ya se contó, así que no se vuelve a contar`) : undefined;
   const earlier = e.coveredByEarlierPayment ? FULL_BALANCE_COVERED.toLowerCase() : undefined;
-  return [short, cover, repaid, earlier].filter((x): x is string => !!x);
+  const moved = e.occurrence?.movedFrom ? MOVED_FROM(e.occurrence.movedFrom) : undefined;
+  return [moved, short, cover, repaid, earlier].filter((x): x is string => !!x);
 }
 
 function eventLine(e: ForecastEvent, cur: CurrencyCode): ExplainLine {

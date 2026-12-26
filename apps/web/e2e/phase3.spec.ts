@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, PASS, toDashboard, openDetails, startOver } from './helpers';
 // Same fixture as the mobile jest test and the engine test: the two apps must show the same things.
 import { HOME_SAMPLE as X } from '../../../packages/data/test/fixtures/home-sample-nov13';
@@ -176,7 +176,7 @@ test.describe('web Home shows the cross-platform sample figures (Nov 13, 2026)',
       await page.setViewportSize({ width: w, height: 1000 });
       await startOver(page);
       await page.goto('/');
-      await page.getByRole('button', { name: 'Explore sample data' }).click();
+      await page.getByRole('button', { name: 'Explore sample data' }).click(); await expect(page.locator('.shell')).toBeVisible();
       await openDetails(page);
       await expect(page.getByTestId('month-end')).toHaveText(X.monthEnd);
       await expect(page.getByTestId('month-end-delta')).toHaveText(X.monthEndDelta);

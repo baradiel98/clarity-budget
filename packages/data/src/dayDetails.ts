@@ -7,6 +7,8 @@ import { LEDGER_RECORDED_ACTIVITY_NOTE, LEDGER_VIEW_TRANSACTIONS, TERMS } from '
  */
 export interface ExplanationView extends Explanation {
   link?: { label: string; to: 'transactions' };
+  /** Phase 64: why the figure differs from what earlier versions showed; said before the lines, and by the figure on Home. */
+  notice?: string;
 }
 
 /**

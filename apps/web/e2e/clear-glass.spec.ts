@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { withoutWebGL2, startOver } from './helpers';
 
 /** Clear glass: Budget's panes, and the phone's bottom bar on every screen (owner, 2026-12-23). Only the material changes. Sample data, phone size. */

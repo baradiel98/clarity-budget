@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { exportTransactionsCsv, SchemaTooNewError, WorkspaceChangedError, type BackupReceipt } from '@clarity/data';
 import { BACKUP_EXTENSION } from '@clarity/security';
-import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
+import { NO_SYNC_NOTICE, tr, NOT_IN_SAMPLE } from '@clarity/shared';
 import { Restore } from '../../src/features/Welcome';
 import { shareTextFile, ShareUnavailableError, stamp } from '../../src/platform/files';
 import { useData, useStore } from '../../src/state/session';
@@ -77,6 +77,7 @@ export default function Backup() {
         <T color="textSecondary">{tr(`${data.settings.lastBackupAt ? `Last backup ${new Date(data.settings.lastBackupAt).toLocaleString()}.` : 'No backup yet.'} Save the file to Files, iCloud Drive, Google Drive or a computer. It restores on any phone or on the Clarity web app with your passphrase or recovery key.`, `${data.settings.lastBackupAt ? `Última copia de seguridad: ${new Date(data.settings.lastBackupAt).toLocaleString()}.` : 'Aún no hay copia de seguridad.'} Guarda el archivo en Archivos, iCloud Drive, Google Drive o una computadora. Se restaura en cualquier teléfono o en la app web de Clarity con tu frase de contraseña o tu clave de recuperación.`)}</T>
         <View style={{ marginTop: 12 }}>
           <Button title={tr('Save encrypted backup', 'Guardar copia de seguridad cifrada')} busy={busy} disabled={demo} onPress={() => void make()} />
+          {demo && <T variant="footnote" color="textSecondary" style={{ marginTop: 6 }}>{NOT_IN_SAMPLE()}</T>}
         </View>
         {asked && (
           <View testID="backup-check" accessibilityLiveRegion="polite" style={{ marginTop: 16, gap: 8 }}>
@@ -90,7 +91,7 @@ export default function Backup() {
       </Card>
       <Card title={tr('Restore a backup', 'Restaurar una copia de seguridad')}>
         <T color="textSecondary">{tr('Replaces everything on this phone with the backup\'s contents.', 'Reemplaza todo lo que hay en este teléfono con el contenido de la copia de seguridad.')}</T>
-        <View style={{ marginTop: 12 }}><Button title={tr('Restore from file', 'Restaurar desde archivo')} kind="secondary" disabled={demo} onPress={() => setRestoring(true)} /></View>
+        <View style={{ marginTop: 12 }}><Button title={tr('Restore from file', 'Restaurar desde archivo')} kind="secondary" disabled={demo} onPress={() => setRestoring(true)} />{demo && <T variant="footnote" color="textSecondary" style={{ marginTop: 6 }}>{NOT_IN_SAMPLE()}</T>}</View>
       </Card>
       <Card title={tr('Export CSV', 'Exportar CSV')}>
         <T color="textSecondary">{tr('Readable in any spreadsheet. Not encrypted.', 'Se puede abrir en cualquier hoja de cálculo. No está cifrado.')}</T>

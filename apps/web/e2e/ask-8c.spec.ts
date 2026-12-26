@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { startOver } from './helpers';
 import { ask, HISTORY_CHANGE_EXAMPLES, HISTORY_NONE, lineText, type AnswerResponse } from '@clarity/ask';
 import { buildDemoWorkspace } from '@clarity/data';

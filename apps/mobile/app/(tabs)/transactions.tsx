@@ -14,6 +14,7 @@ import { Input } from '../../src/ui/Field';
 import { CatCircle, useCategoryColors } from '../../src/ui/CatCircle';
 import { DemoBanner, TopActions } from '../../src/ui/Screen';
 import { reportScroll } from '../../src/state/tabBar';
+import { Button } from '../../src/ui/Button';
 import { Money } from '../../src/ui/Money';
 import { Segmented } from '../../src/ui/Segmented';
 import { Glow } from '../../src/ui/Glow';
@@ -113,6 +114,7 @@ export default function Transactions() {
           <View style={{ alignItems: 'center', gap: 8, paddingVertical: 40 }}>
             <T variant="headline">{data.transactions.length ? tr('Nothing in this period', 'Nada en este periodo') : tr('No transactions yet', 'Aún no hay movimientos')}</T>
             <T color="textSecondary" style={{ textAlign: 'center' }}>{data.transactions.length ? tr('Try a different period or search.', 'Prueba otro periodo u otra búsqueda.') : tr('Tap + to add a purchase, or import a statement.', 'Toca + para agregar una compra o importa un estado de cuenta.')}</T>
+            {data.transactions.length > 0 && (q !== '' || period !== 'this') && <Button kind="secondary" title={tr('Clear all filters', 'Quitar todos los filtros')} onPress={() => { setQ(''); setPeriod('this'); }} testID="tx-clear-all" />}
           </View>
         }
         renderSectionHeader={({ section }) => (section.title ? (

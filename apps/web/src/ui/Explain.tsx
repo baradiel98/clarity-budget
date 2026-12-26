@@ -11,6 +11,7 @@ export function ExplainDialog({ ex, currency, onClose }: { ex: ExplanationView; 
   const hasRunning = ex.lines.some((l) => l.balanceAfterCents !== undefined);
   return (
     <Dialog title={hasRunning ? ex.title : `${TERMS.whyThisNumber} · ${ex.title}`} onClose={onClose} variant="drawer" labelId="explain-title">
+      {ex.notice && <div className="callout" role="note" data-testid="explain-notice" style={{ marginBottom: 12 }}>{ex.notice}</div>}
       <p className="t-callout muted" style={{ margin: 0 }}>{ex.summary}</p>
       <div className="explain-lines">
         {ex.lines.map((l, i) => (

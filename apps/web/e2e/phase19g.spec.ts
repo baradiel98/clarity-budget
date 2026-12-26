@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { LENS, withoutWebGL2, startOver } from './helpers';
 
 /**

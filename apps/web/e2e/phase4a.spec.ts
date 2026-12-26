@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /**
  * Phase 4A: the rent entered during onboarding (due Dec 1) is counted in Safe to Spend and can be found

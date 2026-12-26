@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, onboard, toDashboard, openDetails, openFullForm, startOver } from './helpers';
 
 /** Phase 2: dashboard reconciliation and explanations, chart, transactions totals, responsive layout. */

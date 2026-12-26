@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import { fresh, onboard, startOver, toDashboard } from './helpers';
 
 /** Phase 63 (owner): nothing saved out of sight, and nothing undone by the second half of a double tap. */
@@ -158,7 +158,8 @@ test('Undo after Approve still works, puts the draft back, and the page stops sa
   await touch(...await low('Approve'), [0, 200], 1); // the next draft slides up into its place: it must not be approved too
   await expect(page.getByTestId('draft')).toHaveCount(1);
   expect(await transactions(page)).toBe(1);
-  await page.waitForTimeout(700);
+  // Phase 64: the message has come to rest, however long that takes here, and has been still for longer than the guard asks (600 ms)
+  await page.waitForFunction(() => { const w = window as unknown as { was?: string; at?: number }, r = document.querySelector('.toast')?.getBoundingClientRect(), now = r ? `${r.x},${r.y},${r.height}` : ''; if (now !== w.was) { w.was = now; w.at = performance.now(); } return !!now && performance.now() - w.at! > 900; }, undefined, { polling: 'raf' });
   const undo = (await page.locator('.toast').getByRole('button', { name: 'Undo' }).boundingBox())!;
   await touch(undo.x + undo.width / 2, undo.y + undo.height / 2, [0], 1); // read, and pressed once more: that is an answer
   await expect(page.locator('.toast')).toContainText('Undone: Captured 1');
@@ -191,7 +192,13 @@ for (const rate of [1, 6]) {
     await press('Pause Phone');
     await expect(page.getByRole('button', { name: 'Resume Phone' })).toBeVisible();
     await press('Delete Electricity');
+    // Phase 64: Delete asks first; the double tap neither answers for the person nor closes the question
+    await expect(page.getByRole('dialog', { name: 'Delete Electricity?' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Delete (Rent|Electricity|Phone|Streaming)$/, includeHidden: true })).toHaveCount(4);
+    const yes = (await page.getByTestId('delete-item-confirm').boundingBox())!;
+    await touch(yes.x + yes.width / 2, yes.y + yes.height / 2, [0, 250], rate);
     await expect(page.locator('.toast')).toContainText('Electricity deleted.');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Delete (Rent|Electricity|Phone|Streaming)$/ })).toHaveCount(3);
     await done();
   });

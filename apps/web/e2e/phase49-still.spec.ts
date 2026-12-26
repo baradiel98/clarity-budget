@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, lowestContrast, onboard, PASS, toDashboard } from './helpers';
 
 /** Phase 49 (owner: "I dont like that you can scroll down when on the menu"): nothing moves under an open menu or panel. */

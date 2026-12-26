@@ -43,8 +43,10 @@ export const beforeSeen = (shown: Settled): boolean => pressedAt < shown.at + SA
 interface Closed { x: number; y: number; page: Settled; /** The last press here that was stopped: a third tap belongs to the same ones. */ last: number }
 
 /** What a button says it does; empty for a switch, which stays the same thing whichever way it is turned. */
-const says = (c: Element): string => (c.matches('[aria-expanded], [aria-pressed], [aria-checked], [aria-selected], input, select, textarea, label') ? '' : c.getAttribute('aria-label') ?? c.textContent ?? '');
-const controlOf = (el: EventTarget | null): Element | null => (el instanceof Element ? el.closest(CONTROL) : null);
+const says = (c: Element): string => (c.matches(AROUND) || c.matches('[aria-expanded], [aria-pressed], [aria-checked], [aria-selected], input, select, textarea, label') ? '' : c.getAttribute('aria-label') ?? c.textContent ?? '');
+/** The dimmed page around a form: pressing it closes the form, so it is something to press too (Phase 64). */
+const AROUND = '.sheet-view, .sheet-back, .overlay';
+const controlOf = (el: EventTarget | null): Element | null => (el instanceof Element ? (el.matches(AROUND) ? el : el.closest(CONTROL)) : null);
 
 /** The controls a finger at one place could reach, and where they lie. */
 class Spot {
@@ -114,7 +116,8 @@ class Spot {
  * message with its Undo arrives; a row's button, where the next row's slides up. In the place of the last press (`Spot`),
  * whatever was not there when it was pressed can be pressed only once that place has come to rest, and a moment after.
  * What was there stays usable at once: the same button again, and its neighbours. A mouse says itself which click is the
- * second of a double click, so only that one is stopped.
+ * second of a double click, so only that one is stopped. Phase 64: the dimmed page around a form that has just opened counts
+ * too: the second tap on Add transaction landed on it and closed the form again.
  */
 export function installClickThrough(win: Window = window): void {
   let pressed: { cover: Element; x: number; y: number } | null = null;

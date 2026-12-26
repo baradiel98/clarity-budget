@@ -1,16 +1,16 @@
-import { AlertTriangle, CheckCircle2, CopyCheck, FileUp, Link2, ListChecks, ShieldCheck, Upload } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CopyCheck, Download, FileUp, Link2, ListChecks, ShieldCheck, Upload } from 'lucide-react';
 import { DoneTick } from '../ui/DoneTick';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch as undoImport, type ImportDecision } from '@clarity/data';
+import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch as undoImport, type ImportDecision, SAMPLE_STATEMENT_FILE, SAMPLE_STATEMENT_UI, sampleStatementCsv } from '@clarity/data';
 import {
   checkImportFile, dataRowCount, DATE_FORMATS, findMatchCandidates, headerSignature, MATCH_WINDOWS, NO_DATA_ROWS_MESSAGE, reconcilePreview, type ImportCandidate, type ImportPreview, type ImportSettings,
 } from '@clarity/import';
-import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCCURRENCE_WEAK_HINT, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type ColumnMapping, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
+import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type ColumnMapping, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
 import { useRouter } from '../lib/router';
-import { sha256Hex } from '../platform/files';
+import { downloadText, sha256Hex } from '../platform/files';
 import { reloadIntoUpdate } from '../platform/update';
 import { useSave } from '../state/changes';
-import { useData, useRun, useSession } from '../state/session';
+import { useData, useRun, useSession, useStore } from '../state/session';
 import { Field } from '../ui/Field';
 import { Money } from '../ui/Money';
 import { Segmented } from '../ui/Segmented';
@@ -19,6 +19,8 @@ import { AccountSelect, CategorySelect } from './AddTransaction';
 import { ImportClient, ReaderUnavailableError, type Analysis } from './importClient';
 import { Spinner } from '../ui/Spinner';
 
+const REPEATED = () => tr('The same amount, date and description appears more than once in this file. Both are kept.', 'El mismo monto, fecha y descripción aparece más de una vez en este archivo. Se conservan ambos.');
+const LINKED = () => tr('Links this row to the scheduled item so it isn\'t counted twice in your forecast', 'Vincula esta fila con el elemento programado para que no se cuente dos veces en tu pronóstico');
 const STAGES = ['choose', 'map', 'review', 'done'] as const;
 type Stage = (typeof STAGES)[number];
 interface Row extends ImportCandidate {
@@ -33,6 +35,7 @@ interface Row extends ImportCandidate {
 export function ImportPage() {
   const data = useData();
   const { today } = useSession();
+  const { demo } = useStore();
   const run = useRun();
   const saveNow = useSave();
   const toast = useToast();
@@ -266,6 +269,15 @@ export function ImportPage() {
               {busy ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : <><Upload size={15} /> {tr('Choose file', 'Elegir archivo')}</>}
               <input type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = ''; }} data-testid="import-file" />
             </label>
+            {demo && (
+              <div className="try-sample" data-testid="import-sample">
+                <p className="t-callout"><strong>{SAMPLE_STATEMENT_UI.title}</strong> {SAMPLE_STATEMENT_UI.text}</p>
+                <div className="row wrap">
+                  <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void onFile(new File([sampleStatementCsv(today)], SAMPLE_STATEMENT_FILE, { type: 'text/csv' }))}>{SAMPLE_STATEMENT_UI.use}</button>
+                  <button type="button" className="btn btn-ghost" onClick={() => downloadText(SAMPLE_STATEMENT_FILE, sampleStatementCsv(today), 'text/csv')}><Download size={15} aria-hidden /> {SAMPLE_STATEMENT_UI.download}</button>
+                </div>
+              </div>
+            )}
             <p className="hint" style={{ marginTop: 14 }}>{tr('PDF, OFX/QFX and Excel statements are not supported yet.', 'Todavía no se admiten estados de cuenta en PDF, OFX/QFX ni Excel.')}</p>
           </div>
           <div className="assure">
@@ -406,17 +418,18 @@ export function ImportPage() {
                       </>)}
                       <td style={{ maxWidth: 260 }}>
                         <div className="row wrap" style={{ gap: 4 }}>
-                          {r.duplicate && <span className={`badge ${r.duplicate.level === 'exact' ? 'neg' : 'warn'}`} title={r.duplicate.reason}>{r.duplicate.level === 'exact' ? tr('Already imported', 'Ya importado') : tr('Possible duplicate', 'Posible duplicado')}</span>}
+                          {r.duplicate && <span className={`badge ${r.duplicate.level === 'exact' ? 'neg' : 'warn'}`}>{r.duplicate.level === 'exact' ? tr('Already imported', 'Ya importado') : tr('Possible duplicate', 'Posible duplicado')}</span>}
                           {r.confidence === 'low' && <span className="badge neg">{tr('Check', 'Revisar')}</span>}
-                          {r.repeatInFile && <span className="badge" title={tr('The same amount, date and description appears more than once in this file. Both are kept.', 'El mismo monto, fecha y descripción aparece más de una vez en este archivo. Se conservan ambos.')}>{tr('Repeated', 'Repetido')}</span>}
+                          {r.repeatInFile && <span className="badge">{tr('Repeated', 'Repetido')}</span>}
                           {r.occurrenceMatch && (
-                            <label className={`badge ${r.occurrenceMatch.strong ? 'accent' : ''}`} style={{ cursor: 'pointer' }} data-testid={`occurrence-${r.rowNumber}`} title={r.occurrenceMatch.strong ? tr('Links this row to the scheduled item so it isn\'t counted twice in your forecast', 'Vincula esta fila con el elemento programado para que no se cuente dos veces en tu pronóstico') : OCCURRENCE_WEAK_HINT}>
+                            <label className={`badge ${r.occurrenceMatch.strong ? 'accent' : ''}`} style={{ cursor: 'pointer' }} data-testid={`occurrence-${r.rowNumber}`}>
                               <input type="checkbox" checked={r.linkOccurrence} onChange={(e) => setRow(i, { linkOccurrence: e.target.checked })} style={{ width: 12, height: 12, margin: 0 }} aria-label={tr(`Row ${r.rowNumber} pays ${r.occurrenceMatch.name}`, `La fila ${r.rowNumber} paga ${r.occurrenceMatch.name}`)} />
                               <Link2 size={11} /> {r.occurrenceMatch.strong ? r.occurrenceMatch.name : OCCURRENCE_WEAK_BADGE(r.occurrenceMatch.name)}
                             </label>
                           )}
                         </div>
-                        {(r.duplicate || r.reasons.length > 0) && <div className="hint" style={{ marginTop: 4 }}>{[r.duplicate?.reason, ...r.reasons].filter(Boolean).join(' ')}</div>}
+                        {/* Phase 64 (review L13): what each label means, in words under it instead of a hover title */}
+                        {(r.duplicate || r.reasons.length > 0 || r.repeatInFile || r.occurrenceMatch?.strong) && <div className="hint" style={{ marginTop: 4 }}>{[r.duplicate?.reason, ...r.reasons, r.repeatInFile ? REPEATED() : '', r.occurrenceMatch?.strong ? LINKED() : ''].filter(Boolean).join(' ')}</div>}
                         {/* Phase 4A.9: an amount-and-date-only suggestion is explained, never pre-selected */}
                         {r.occurrenceMatch && !r.occurrenceMatch.strong && <div className="hint" style={{ marginTop: 4 }} data-testid={`occurrence-weak-${r.rowNumber}`}>{OCCURRENCE_WEAK_ROW(r.occurrenceMatch.name, formatShortDate(r.occurrenceMatch.date ?? r.occurrenceMatch.originalDate))}</div>}
                         {hasChoice(r) && (() => {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fresh, onboard, PASS, toDashboard, addExpense, section } from './helpers';
 
 /** Phase 48 (owner-approved): the unlock page under Daybreak's sky, and the sample data from it. Real vault, real cryptography. */

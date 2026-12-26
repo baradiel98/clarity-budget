@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { startOver } from './helpers';
 
 /** Phase 31: a week of spending opens into a card of what made it up. */

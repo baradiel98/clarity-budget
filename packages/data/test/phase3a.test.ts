@@ -16,13 +16,13 @@ describe('Phase 3A: estimated bill amounts (Planning vs forecast)', () => {
     // Planning now shows the same figure as Upcoming / the forecast
     const up = buildDashboard(engineInput(data, SAMPLE_TODAY)).upcoming.find((u) => u.label === 'Electricity')!;
     expect(up.cents).toBe(-9140);
-    expect(estimateNote(v as Extract<typeof v, { kind: 'estimate' }>, (c) => formatCents(c))).toBe('Estimate: average of recent payments (your usual: $88.00)');
+    expect(estimateNote(v as Extract<typeof v, { kind: 'estimate' }>, (c) => formatCents(c))).toBe('Estimate: average of recent payments (you entered $88.00 as the usual amount)');
   });
 
   it('without payment history the forecast uses the usual amount, and says so', () => {
     const v = recurringAmountView(electricity, []);
     expect(v).toEqual({ kind: 'estimate', forecastCents: 8800, typicalCents: 8800, basis: 'user_estimate' });
-    expect(estimateNote(v as Extract<typeof v, { kind: 'estimate' }>, (c) => formatCents(c))).toBe('Estimate: your usual amount (no payments recorded yet)');
+    expect(estimateNote(v as Extract<typeof v, { kind: 'estimate' }>, (c) => formatCents(c))).toBe('Estimate: the usual amount you entered (no payments recorded yet)');
   });
 
   it('fixed, unknown and card-balance items are passed through unchanged', () => {

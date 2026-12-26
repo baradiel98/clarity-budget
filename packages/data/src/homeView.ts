@@ -1,6 +1,7 @@
 import { tr } from '@clarity/shared';
-import type { Account, ISODate, Transaction, WorkspaceData } from '@clarity/shared';
-import { buildDashboard, type Dashboard, type Explanation } from '@clarity/engine';
+import { addDays, formatCents, formatShortDate, type Account, type ISODate, type Transaction, type WorkspaceData } from '@clarity/shared';
+import { buildDashboard, computeSafeToSpend, OVERDUE_LOOKBACK_DAYS, type Dashboard, type SafeToSpend } from '@clarity/engine';
+import type { ExplanationView } from './dayDetails';
 import { engineInput } from './selectors';
 
 /**
@@ -36,7 +37,7 @@ export interface HomeView {
    * Phase 4B.2: Safe to Spend's "Why this number?": the engine's explanation, with the card's former "after the low
    * point" sentence added to its summary (the card no longer shows it). Lines, amounts and assumptions unchanged.
    */
-  stsExplanation: Explanation;
+  stsExplanation: ExplanationView;
 }
 
 /** Phase 11B (Budget First spec): Home shows the 3 most recent transactions, then All. */
@@ -50,9 +51,36 @@ export function recentTransactions(data: WorkspaceData, today: ISODate, count: n
     .slice(0, count);
 }
 
+/** Phase 63 went live on this day. A bill moved later was never left out for the person who moved it. */
+const MOVES_COUNTED_SINCE = Date.UTC(2026, 11, 27);
+
+/**
+ * Phase 64 (owner): "a correct figure that changes silently reads as a bug". Until Phase 63 an item moved to a day inside
+ * the period was left out when its usual day was more than a week outside what the period looks at. For someone who had
+ * moved one, this says by how much the figure changed and because of what. The figure from before is worked out by the
+ * same calculation with those items left out. Null for everyone else, and once the moved item has passed or is recorded.
+ */
+export function movedItemsNotice(data: WorkspaceData, today: ISODate, now: SafeToSpend): string | null {
+  const first = addDays(today, -OVERDUE_LOOKBACK_DAYS - 7), last = addDays(now.horizonEnd, 7);
+  const late = data.exceptions.filter((e) => e.action === 'move' && e.newDate && e.newDate <= now.horizonEnd && e.updatedAt < MOVES_COUNTED_SINCE && (e.originalDate < first || e.originalDate > last));
+  if (!late.length) return null;
+  const ids = new Set(late.map((e) => e.id));
+  const without = (skip: (id: string) => boolean) => computeSafeToSpend(engineInput({ ...data, exceptions: data.exceptions.map((e) => (skip(e.id) ? { ...e, action: 'skip' as const } : e)) }, today)).cents;
+  const difference = now.cents - without((id) => ids.has(id));
+  if (difference === 0) return null;
+  const names = late.filter((e) => without((id) => id === e.id) !== now.cents).map((e) => tr(`${data.recurring.find((r) => r.id === e.recurringId)?.name} (moved from ${formatShortDate(e.originalDate)} to ${formatShortDate(e.newDate!)})`, `${data.recurring.find((r) => r.id === e.recurringId)?.name} (movido del ${formatShortDate(e.originalDate)} al ${formatShortDate(e.newDate!)})`));
+  const amount = formatCents(Math.abs(difference), data.settings.baseCurrency);
+  const list = names.length > 1 ? tr(`${names.slice(0, -1).join(', ')} and ${names.at(-1)}`, `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`) : names[0] ?? '';
+  const counted = names.length > 1 ? tr('they are counted now', 'ahora se cuentan') : tr('it is counted now', 'ahora se cuenta');
+  return difference < 0
+    ? tr(`This is ${amount} lower than earlier versions of Clarity showed. They left out ${list} by mistake; ${counted}.`, `Es ${amount} menos de lo que mostraban las versiones anteriores de Clarity. Omitían por error ${list}; ${counted}.`)
+    : tr(`This is ${amount} higher than earlier versions of Clarity showed. They left out ${list} by mistake; ${counted}.`, `Es ${amount} más de lo que mostraban las versiones anteriores de Clarity. Omitían por error ${list}; ${counted}.`);
+}
+
 export function buildHomeView(data: WorkspaceData, today: ISODate): HomeView {
   const d = buildDashboard(engineInput(data, today));
   const s = d.safeToSpend;
+  const notice = movedItemsNotice(data, today, s);
   const lb = d.lowestBeforeNextIncome;
   const cash = d.balances.availableCashCents;
   const same = (a: { date: ISODate; cents: number }, b: { date: ISODate; cents: number }) => a.date === b.date && a.cents === b.cents;
@@ -73,7 +101,7 @@ export function buildHomeView(data: WorkspaceData, today: ISODate): HomeView {
       lowBeforeIncome: !!lb && !same(lb, month) && !same(lb, s.lowPoint) && !isBalanceToday(lb),
       endOfDay: !quietToday && !same({ date: today, cents: d.endOfDay.cents }, s.lowPoint) && !same({ date: today, cents: d.endOfDay.cents }, month),
     },
-    stsExplanation: s.afterLow.note ? { ...s.explanation, summary: `${s.explanation.summary} ${s.afterLow.note}` } : s.explanation,
+    stsExplanation: { ...s.explanation, ...(s.afterLow.note ? { summary: `${s.explanation.summary} ${s.afterLow.note}` } : {}), ...(notice ? { notice } : {}) },
   };
 }
 
