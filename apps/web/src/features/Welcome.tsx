@@ -1,8 +1,9 @@
 import { ChevronDown, LockKeyhole, Upload } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { WorkspaceStore } from '@clarity/data';
-import { tr } from '@clarity/shared';
+import { tr, WHY_OFF } from '@clarity/shared';
 import { UNLOCK_LEFT_AFTER_RESTORE, useSession } from '../state/session';
+import { OffNote } from '../ui/OffNote';
 import { useToast } from '../ui/Toast';
 import { pickFile } from '../platform/files';
 import { checkPassphrase } from '@clarity/security';
@@ -169,9 +170,10 @@ function Restore({ onBack }: { onBack: () => void }) {
           </div>
         )}
         {error && <p className="error-text" role="alert">{error}</p>}
+        <OffNote id="restore-why" on={!file || !secret} keep>{!file ? WHY_OFF.backupFile() : mode === 'recovery' ? WHY_OFF.backupKey() : WHY_OFF.backupPassphrase()}</OffNote>
         <div className="dialog-foot">
           <button type="button" className="btn btn-ghost" onClick={onBack}>{tr('Back', 'Atrás')}</button>
-          <button type="submit" className="btn btn-primary" disabled={!file || !secret || busy} aria-busy={busy}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Restore', 'Restaurar')}</button>
+          <button type="submit" className="btn btn-primary" disabled={!file || !secret || busy} aria-describedby={!file || !secret ? 'restore-why' : undefined} aria-busy={busy}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Restore', 'Restaurar')}</button>
         </div>
       </form>
     </div>

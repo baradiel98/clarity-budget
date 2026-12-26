@@ -1,8 +1,9 @@
 import { ArrowRight, Info, RotateCcw } from 'lucide-react';
+import { OffNote } from '../ui/OffNote';
 import { Listed, MovingRow } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ASK_UI, askAnnouncement, BASIS_LABEL, handoffOf, HANDOFF_UI, evidenceRecords, explanationFor, isStale, MAX_QUESTION_LENGTH, workingActions, type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction } from '@clarity/ask';
-import { formatShortDate, tr } from '@clarity/shared';
+import { formatShortDate, tr, WHY_OFF } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useAskHistory, useHandoffs, type AskEntry, type AskSource } from '../state/ask';
 import { useData, useSession, useWorkspaceRevision } from '../state/session';
@@ -55,8 +56,9 @@ export function Ask() {
               id={inputId} ref={inputRef} className="input" data-testid="ask-input" value={text} maxLength={MAX_QUESTION_LENGTH}
               onChange={(e) => setText(e.target.value)} placeholder={tr('For example: How much did I spend last month?', 'Por ejemplo: ¿Cuánto gasté el mes pasado?')} autoComplete="off" spellCheck
             />
-            <button className="btn btn-primary" type="submit" disabled={!text.trim()} data-testid="ask-submit">{tr('Ask', 'Preguntar')} <ArrowRight size={16} /></button>
+            <button className="btn btn-primary" type="submit" disabled={!text.trim()} aria-describedby={text.trim() ? undefined : 'ask-why'} data-testid="ask-submit">{tr('Ask', 'Preguntar')} <ArrowRight size={16} /></button>
           </div>
+          <OffNote id="ask-why" on={!text.trim()} keep>{WHY_OFF.ask()}</OffNote>
         </form>
         <div className="ask-suggest" role="group" aria-label={tr('Suggested questions', 'Preguntas sugeridas')}>
           {ASK_UI.suggestions.map((s) => (

@@ -5,13 +5,14 @@ import { accountUsage, BAR_STYLE_UI, barStyleOf, LOOK_UI, lookOf, adjustBalance,
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
 import { BACKUP_EXTENSION } from '@clarity/security';
 import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
-import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatShortDate, NO_SYNC_NOTICE, parseAmountInput, parseBalanceEntry, formatCents, LANGUAGE_UI, tr, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, TERMS, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type Category, type CardBalanceMode } from '@clarity/shared';
+import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatShortDate, NO_SYNC_NOTICE, parseAmountInput, parseBalanceEntry, formatCents, LANGUAGE_UI, tr, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, TERMS, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type Category, type CardBalanceMode, WHY_OFF } from '@clarity/shared';
 import { useMedia } from '../lib/media';
 import { Link, useRouter } from '../lib/router';
 import { canDownload, downloadText, pickFile, stamp } from '../platform/files';
 import { buildId, checkForUpdate } from '../platform/update';
 import { useSave, useUndo } from '../state/changes';
 import { UNLOCK_LEFT_AFTER_RESTORE, UNLOCK_NOT_REMOVED, useData, useRun, useSession, useStore } from '../state/session';
+import { OffNote } from '../ui/OffNote';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
@@ -610,7 +611,7 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
     <Dialog
       title={tr(`Update ${account.name} balance`, `Actualizar el saldo de ${account.name}`)}
       onClose={onClose}
-      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={diff === null || blocked} onClick={() => void save()}>{diff === 0 ? tr('Confirm balance', 'Confirmar saldo') : tr('Record adjustment', 'Registrar ajuste')}</button></>}
+      footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" disabled={diff === null || blocked} aria-describedby={blocked || !value.trim() ? 'balance-why' : undefined} onClick={() => void save()}>{diff === 0 ? tr('Confirm balance', 'Confirmar saldo') : tr('Record adjustment', 'Registrar ajuste')}</button></>}
     >
       <div className="stack">
         <p className="t-callout muted" style={{ margin: 0 }} data-testid="update-balance-hint">{tr('Clarity\'s posted balance is', 'El saldo procesado en Clarity es')} {isCard ? (current > 0 ? <><Money cents={current} currency={cur} /> {tr('in credit', 'a favor')}</> : <><Money cents={-current} currency={cur} /> {tr('owed', 'adeudado')}</>) : <Money cents={current} currency={cur} />}. {isCard ? CARD_BALANCE_ENTRY_HINT : UPDATE_BALANCE_HINT}</p>
@@ -643,6 +644,7 @@ export function BalanceDialog({ account, onClose }: { account: Account; onClose:
         <Field label={tr('Reason', 'Motivo')}>{(id) => <input id={id} className="input" value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         {diff !== null && diff !== 0 && <div className="callout" data-testid="adjustment-preview">{tr('Adjustment:', 'Ajuste:')} <Money cents={shown(diff)} currency={cur} sign="always" />{isCard ? tr(' to the amount owed', ' al monto adeudado') : ''}</div>}
         {diff === 0 && <div className="callout" data-testid="balance-matches">{tr(`This matches Clarity's posted balance. Confirming records that it was reconciled on ${formatShortDate(today)}; no adjustment is created.`, `Coincide con el saldo procesado en Clarity. Al confirmar, se registra que se concilió el ${formatShortDate(today)}; no se crea ningún ajuste.`)}</div>}
+        <OffNote id="balance-why" on={blocked || !value.trim()}>{blocked ? WHY_OFF.pendingItems() : WHY_OFF.bankBalance()}</OffNote>
       </div>
     </Dialog>
   );
@@ -785,7 +787,7 @@ function RestoreDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Dialog title={tr('Restore a backup', 'Restaurar una copia de seguridad')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-danger" disabled={!file || !secret || busy} aria-busy={busy} onClick={async () => { setBusy(true); setError(null); try { const clean = await session.restore(file!.text, useRecovery ? { recoveryKey: secret } : { passphrase: secret }); onClose(); if (!clean) toast({ message: UNLOCK_LEFT_AFTER_RESTORE() }); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Replace data on this device', 'Reemplazar los datos de este dispositivo')}</button></>}>
+    <Dialog title={tr('Restore a backup', 'Restaurar una copia de seguridad')} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-danger" disabled={!file || !secret || busy} aria-describedby={!file || !secret ? 'restore-why' : undefined} aria-busy={busy} onClick={async () => { setBusy(true); setError(null); try { const clean = await session.restore(file!.text, useRecovery ? { recoveryKey: secret } : { passphrase: secret }); onClose(); if (!clean) toast({ message: UNLOCK_LEFT_AFTER_RESTORE() }); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{busy ? <><Spinner /> {tr('Decrypting…', 'Descifrando…')}</> : tr('Replace data on this device', 'Reemplazar los datos de este dispositivo')}</button></>}>
       <div className="stack">
         <div className="callout warn">{tr('Everything currently on this device is replaced by the backup. Make a backup of the current data first if you might need it.', 'Todo lo que hay en este dispositivo se reemplaza con la copia de seguridad. Haz primero una copia de los datos actuales si podrías necesitarlos.')}</div>
         {file ? (
@@ -800,6 +802,7 @@ function RestoreDialog({ onClose }: { onClose: () => void }) {
           </>
         )}
         {!file && error && <div className="error-text">{error}</div>}
+        <OffNote id="restore-why" on={!file || !secret} keep>{!file ? WHY_OFF.backupFile() : useRecovery ? WHY_OFF.backupKey() : WHY_OFF.backupPassphrase()}</OffNote>
       </div>
     </Dialog>
   );

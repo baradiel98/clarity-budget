@@ -87,6 +87,24 @@ export let NO_SYNC_NOTICE =
 /** Phase 64 (review L16): beside every control that is off in the sample. */
 export const NOT_IN_SAMPLE = () => tr('Not available in sample data.', 'No disponible en los datos de ejemplo.');
 
+/** Phase 65 (review L16, no exceptions): why a control is off, said beside it. Same words in both apps. */
+export const WHY_OFF = {
+  latestMonth: () => tr('This is the latest month you can open.', 'Este es el último mes que puedes abrir.'),
+  prepare: () => tr('Type something first, or pick an example.', 'Primero escribe algo o elige un ejemplo.'),
+  ask: () => tr('Type a question first, or pick one below.', 'Primero escribe una pregunta o elige una de abajo.'),
+  noneReady: () => tr('No draft is ready yet. Each one says what it needs.', 'Todavía no hay ningún borrador listo. Cada uno dice lo que le falta.'),
+  backupFile: () => tr('Choose the backup file first.', 'Primero elige el archivo de la copia de seguridad.'),
+  backupPassphrase: () => tr('Enter the passphrase to restore.', 'Escribe la frase de contraseña para restaurar.'),
+  backupKey: () => tr('Enter the recovery key to restore.', 'Escribe la clave de recuperación para restaurar.'),
+  columns: () => tr('Choose which columns hold the date, the description and the amount.', 'Elige qué columnas tienen la fecha, la descripción y el monto.'),
+  dateFormat: () => tr('Choose the date format above.', 'Elige arriba el formato de fecha.'),
+  noRows: () => tr('Select at least one row to import.', 'Selecciona al menos una fila para importar.'),
+  bankBalance: () => tr('Enter the balance your bank shows.', 'Escribe el saldo que muestra tu banco.'),
+  pendingItems: () => tr('Mark the pending items above as posted, or check the box that says the difference isn’t related to them.', 'Marca como procesados los elementos pendientes de arriba, o marca la casilla que dice que la diferencia no tiene relación con ellos.'),
+  affordAmount: () => tr('Enter an amount to see the answer.', 'Escribe un monto para ver la respuesta.'),
+  lastGroup: () => tr('That doesn’t match the last group of the key above. Check it and type it again.', 'No coincide con el último grupo de la clave de arriba. Revísalo y escríbelo otra vez.'),
+} as const;
+
 /** What each Upcoming status means (web: tooltip + screen-reader text; mobile: status help). Same words on both apps. */
 export let STATUS_HELP: Record<keyof typeof OCCURRENCE_STATUS_LABEL, (income: boolean) => string> = {
   expected: (i) => (i ? 'Fixed amount, not received yet. Counted in projections.' : 'Fixed amount, not paid yet. Counted in projections.'),

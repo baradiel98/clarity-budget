@@ -4,7 +4,8 @@ import { Alert, View } from 'react-native';
 import { accountUsage, adjustBalance, archiveAccount, archiveBalanceReview, createAccount, markTransactionPosted, ownerName, previewBalanceUpdate, updateAccount } from '@clarity/data';
 import { OwnerChips, ownerValue } from '../../src/ui/OwnerChips';
 import { accountBalance, pendingItems, postedBalance } from '@clarity/engine';
-import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatCents, formatShortDate, parseBalanceEntry, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type CardBalanceMode, tr, onLocale } from '@clarity/shared';
+import { BALANCE_ENTRY_HINT, CARD_BALANCE_ENTRY_HINT, cardModeOf, centsToDecimalString, formatCents, formatShortDate, parseBalanceEntry, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, PENDING_PARTIAL_NOTE, PENDING_PARTIAL_TITLE, RECONCILED_MESSAGE, UPDATE_BALANCE_HINT, UPDATE_BALANCE_PENDING_NOTE, type Account, type AccountType, type CardBalanceMode, tr, onLocale, WHY_OFF } from '@clarity/shared';
+import { OffNote } from '../../src/ui/OffNote';
 import { useToast } from '../../src/ui/Toast';
 import { Check } from '../../src/features/Welcome';
 import { useSave } from '../../src/state/changes';
@@ -184,6 +185,7 @@ export function UpdateBalancePanel({ account: a, onDone }: { account: Account; o
       {diff !== null && diff !== 0 && <T variant="footnote" testID="adjustment-preview">{tr(`Adjustment: ${formatCents(shown(diff), cur, { sign: 'always' })}${isCard ? ' to the amount owed' : ''}`, `Ajuste: ${formatCents(shown(diff), cur, { sign: 'always' })}${isCard ? ' al monto adeudado' : ''}`)}</T>}
       {diff === 0 && <T variant="footnote" color="textSecondary" testID="balance-matches">{tr(`This matches Clarity's posted balance. Confirming records that it was reconciled on ${formatShortDate(today)}; no adjustment is created.`, `Esto coincide con el saldo procesado de Clarity. Al confirmar se registra que se concilió el ${formatShortDate(today)}; no se crea ningún ajuste.`)}</T>}
       {(error ?? (!parsed.ok && value.trim() ? parsed.message : null)) && <T color="negative">{error ?? (parsed.ok ? '' : parsed.message)}</T>}
+      <OffNote on={blocked || !value.trim()} testID="balance-why">{blocked ? WHY_OFF.pendingItems() : WHY_OFF.bankBalance()}</OffNote>
       <Button title={diff === 0 ? tr('Confirm balance', 'Confirmar saldo') : tr('Record adjustment', 'Registrar ajuste')} small disabled={diff === null || blocked} onPress={() => void save()} />
     </View>
   );

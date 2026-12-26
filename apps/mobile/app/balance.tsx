@@ -51,7 +51,7 @@ export default function BalanceDayScreen() {
           {v.kind === 'future' ? tag(tr('Projected', 'Proyectado'), true) : v.kind === 'beyond' ? null : tag(tr('Recorded', 'Registrado'))}
           {date !== today && <Button small kind="secondary" title={tr('Today', 'Hoy')} onPress={() => go(today)} style={{ minHeight: 36 }} />}
         </View>
-        <T variant="footnote" color="textTertiary" style={{ textAlign: 'center' }}>
+        <T variant="footnote" style={{ textAlign: 'center' }}>
           {v.kind === 'future' ? tr('Not recorded yet: what’s scheduled, estimates included.', 'Aún no registrado: lo programado, con estimaciones incluidas.') : v.kind === 'beyond' ? tr(`Projections run through ${formatWeekdayDate(v.windowEnd)}.`, `Las proyecciones llegan hasta el ${formatWeekdayDate(v.windowEnd)}.`) : tr('From the transactions you’ve recorded.', 'Según los movimientos que registraste.')}
         </T>
       </View>

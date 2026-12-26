@@ -4,7 +4,8 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { engineInput, whatIfRecordLabel } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
-import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr } from '@clarity/shared';
+import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr, WHY_OFF } from '@clarity/shared';
+import { OffNote } from '../src/ui/OffNote';
 import { HANDOFF_FILLED } from '@clarity/ask';
 import { useHandoffOnce } from '../src/state/ask';
 import { setAddPrefill, setWhatIfSeed } from '../src/state/nav';
@@ -69,6 +70,7 @@ export default function Afford() {
       </ScrollView>
       <View style={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: c.border, gap: 8 }}>
         <Keypad value={amount} onChange={setAmount} />
+        <OffNote on={!r} testID="afford-why" align="center">{WHY_OFF.affordAmount()}</OffNote>
         {/* Phase 5B.2 (D1): carry this purchase into What-if, in memory only; nothing is recorded */}
         <Button title={WHATIF_FROM_AFFORD} kind="secondary" disabled={!r} testID="afford-whatif" onPress={() => { setWhatIfSeed({ id: 'afford', kind: 'purchase', accountId, date, amountCents: cents, label: whatIfRecordLabel('', 'purchase') }); router.replace('/what-if'); }} />
         <Button title={tr('Add as transaction', 'Agregar como movimiento')} kind="secondary" disabled={!r} onPress={() => { setAddPrefill({ kind: 'expense', amountCents: cents, accountId, date }); router.replace('/add'); }} />

@@ -7,7 +7,8 @@ import {
   buildPreview, checkImportFile, findMatchCandidates, csvParser, MATCH_WINDOWS, dataRowCount, guessMapping, headerSignature, NO_DATA_ROWS_MESSAGE, nonBlankRowCount, reconcilePreview, suggestSignConvention, type ImportCandidate, type ImportPreview,
   type MappingGuess, type RawTable,
 } from '@clarity/import';
-import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
+import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type DateFormat, type DecimalSeparator, type SignConvention, tr, WHY_OFF } from '@clarity/shared';
+import { OffNote } from '../src/ui/OffNote';
 import { Check } from '../src/features/Welcome';
 import { pickTextFile, type PickedFile } from '../src/platform/files';
 import { useLeaveGuard } from '../src/ui/useLeaveGuard';
@@ -218,6 +219,7 @@ export default function ImportScreen() {
             </Field>
             <Field label={tr('Decimal separator', 'Separador decimal')}><Segmented label={tr('Decimal separator', 'Separador decimal')} value={decimal} onChange={setDecimal} options={[{ value: '.', label: '1,234.56' }, { value: ',', label: '1.234,56' }]} /></Field>
             <Field label={tr('Money out appears as', 'El dinero que sale aparece como')} hint={signReason}><Segmented label={tr('Sign convention', 'Convención de signo')} value={sign} onChange={(v) => { setSign(v); setSignReason(''); }} options={[{ value: 'as_is', label: tr('Negative', 'Negativo') }, { value: 'invert', label: tr('Positive', 'Positivo') }]} /></Field>
+            <OffNote on={!dateFormat} testID="map-why" align="center">{WHY_OFF.dateFormat()}</OffNote>
             <Button title={tr('Review transactions', 'Revisar movimientos')} disabled={!dateFormat || busy} onPress={review} />
           </View>
         </Card>
@@ -332,6 +334,7 @@ export default function ImportScreen() {
           )}
           {blocking > 0 && <T color="warning">{tr(`Choose the other account for ${blocking} transfer${blocking > 1 ? 's' : ''}.`, `Elige la otra cuenta para ${blocking} ${blocking > 1 ? 'transferencias' : 'transferencia'}.`)}</T>}
           {pairBlocking.length > 0 && <T color="warning" testID="pair-blocking">{pairBlocking.map((r) => paymentRowProblem(r)).join(' ')}</T>}
+          <OffNote on={included.length === 0} testID="rows-why" align="center">{WHY_OFF.noRows()}</OffNote>
           <Button title={IMPORT_BUTTON(included.filter((r) => !linked(r) && !returnOf(r)).length, included.filter(linked).length, included.filter((r) => !!returnOf(r)).length)} disabled={busy || included.length === 0 || blocking > 0 || pairBlocking.length > 0} busy={busy} onPress={() => void commit()} />
         </>
       )}

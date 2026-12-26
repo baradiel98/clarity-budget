@@ -6,7 +6,8 @@ import {
   ASK_UI, askAnnouncement, BASIS_LABEL, evidenceRecords, explanationFor, handoffOf, HANDOFF_UI, isStale, MAX_QUESTION_LENGTH, workingActions,
   type AnswerResponse, type Basis, type Evidence, type Fact, type Line, type Response, type WorkingAction,
 } from '@clarity/ask';
-import { formatCents, formatShortDate, tr, onLocale } from '@clarity/shared';
+import { formatCents, formatShortDate, tr, onLocale, WHY_OFF } from '@clarity/shared';
+import { OffNote } from '../src/ui/OffNote';
 import { useAskHistory, useHandoffs, type AskEntry, type AskSource } from '../src/state/ask';
 import { setExplain } from '../src/state/nav';
 import { useData, useSession, useWorkspaceRevision } from '../src/state/session';
@@ -58,6 +59,7 @@ export default function AskScreen() {
             />
           </Field>
           <Button title={tr('Ask', 'Preguntar')} onPress={send} disabled={!text.trim()} testID="ask-submit" accessibilityLabel={tr('Ask', 'Preguntar')} />
+          <OffNote on={!text.trim()} keep testID="ask-why" align="center">{WHY_OFF.ask()}</OffNote>
           <View accessibilityLabel={tr('Suggested questions', 'Preguntas sugeridas')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {ASK_UI.suggestions.map((s) => (
               <Pressable key={s} testID="ask-suggestion" accessibilityRole="button" onPress={() => run({ kind: 'text', text: s })}

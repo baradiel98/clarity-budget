@@ -1,11 +1,12 @@
 import { AlertTriangle, CheckCircle2, CopyCheck, Download, FileUp, Link2, ListChecks, ShieldCheck, Upload } from 'lucide-react';
+import { OffNote } from '../ui/OffNote';
 import { DoneTick } from '../ui/DoneTick';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { commitImport, describeImportResult, describeImportUndo, markTransactionPosted, isLinkChoice, isStatementReturnChoice, matchOptionView, postedByMatchOf, returnRowText, rowChoiceDecision, STATEMENT_RETURN_CHOICE, statementReturnRowText, TO_REVIEW_UI, toReviewCount, undoImportBatch as undoImport, type ImportDecision, SAMPLE_STATEMENT_FILE, SAMPLE_STATEMENT_UI, sampleStatementCsv } from '@clarity/data';
 import {
   checkImportFile, dataRowCount, DATE_FORMATS, findMatchCandidates, headerSignature, MATCH_WINDOWS, NO_DATA_ROWS_MESSAGE, reconcilePreview, type ImportCandidate, type ImportPreview, type ImportSettings,
 } from '@clarity/import';
-import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type ColumnMapping, type DateFormat, type DecimalSeparator, type SignConvention, tr } from '@clarity/shared';
+import { formatCents, formatShortDate, IMPORT_BUTTON, OCCURRENCE_WEAK_BADGE, OCCURRENCE_WEAK_ROW, RETURN_ROW_BADGE, STATEMENT_RETURN_LABEL, STATEMENT_RETURN_NEEDS_PAYMENT, STATEMENT_RETURN_NONE_LABEL, STATEMENT_RETURN_NOTE, STATEMENT_RETURN_TITLE, MATCH_CHOICE_TITLE, MATCH_NONE_LABEL, MATCH_SKIP_LABEL, MATCH_STALE_TITLE, MATCH_TAKEN, PENDING_MATCH_NOTE, PENDING_MATCH_TITLE, PENDING_MATCH_UNRELATED, TERMS, type ColumnMapping, type DateFormat, type DecimalSeparator, type SignConvention, tr, WHY_OFF } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { downloadText, sha256Hex } from '../platform/files';
 import { reloadIntoUpdate } from '../platform/update';
@@ -351,9 +352,10 @@ export function ImportPage() {
               </table>
             </div>
           </div>
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
+            <OffNote id="map-why" on={!columns || !dateFormat}>{!columns ? WHY_OFF.columns() : WHY_OFF.dateFormat()}</OffNote>
             {dataRows === 0 ? <span className="hint neg" role="alert">{NO_DATA_ROWS_MESSAGE}</span> : <span className="hint">{tr(`${dataRows} ${dataRows === 1 ? 'row' : 'rows'} to read`, `${dataRows} fila${dataRows === 1 ? '' : 's'} por leer`)}</span>}
-            <button className="btn btn-primary" disabled={!columns || !dateFormat || busy || dataRows === 0} onClick={() => void toReview()} data-testid="to-review" aria-busy={busy}>{busy ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : tr('Review transactions', 'Revisar movimientos')}</button>
+            <button className="btn btn-primary" disabled={!columns || !dateFormat || busy || dataRows === 0} aria-describedby={!columns || !dateFormat ? 'map-why' : undefined} onClick={() => void toReview()} data-testid="to-review" aria-busy={busy}>{busy ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : tr('Review transactions', 'Revisar movimientos')}</button>
           </div>
         </div>
       )}
@@ -527,9 +529,10 @@ export function ImportPage() {
           )}
 
           <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <OffNote id="rows-why" on={included.length === 0}>{WHY_OFF.noRows()}</OffNote>
             {transferBlocking.length > 0 && <span className="t-footnote warn">{tr(`Choose the other account for ${transferBlocking.length} transfer${transferBlocking.length > 1 ? 's' : ''}.`, `Elige la otra cuenta para ${transferBlocking.length > 1 ? `${transferBlocking.length} transferencias` : '1 transferencia'}.`)}</span>}
             {pairBlocking.length > 0 && <span className="t-footnote warn" data-testid="pair-blocking">{pairBlocking.map((r) => paymentRowProblem(r)).join(' ')}</span>}
-            <button className="btn btn-primary btn-lg" disabled={busy || included.length === 0 || blocking.length > 0} onClick={() => void commit()} data-testid="commit-import" aria-busy={busy}>
+            <button className="btn btn-primary btn-lg" disabled={busy || included.length === 0 || blocking.length > 0} aria-describedby={included.length === 0 ? 'rows-why' : undefined} onClick={() => void commit()} data-testid="commit-import" aria-busy={busy}>
               {busy && <Spinner />}{IMPORT_BUTTON(included.filter((r) => !linked(r) && !returnOf(r)).length, included.filter(linked).length, included.filter((r) => !!returnOf(r)).length)}
             </button>
           </div>

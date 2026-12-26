@@ -1,6 +1,8 @@
-import { tr } from '@clarity/shared';
+import { tr, NOT_IN_SAMPLE } from '@clarity/shared';
+import { OffNote } from '../../src/ui/OffNote';
+import { shareKey } from '../../src/platform/shareKey';
 import { useState } from 'react';
-import { Alert, Share, Switch, View } from 'react-native';
+import { Alert, Switch, View } from 'react-native';
 import { RECOVERY_RESET_UI, recoveryResetError } from '@clarity/data';
 import { PassphraseFields, passphraseValid } from '../../src/features/Passphrase';
 import { useSession, useStore } from '../../src/state/session';
@@ -56,6 +58,7 @@ export default function Security() {
       {!demo && <RecoveryReset />}
 
       <Card title={tr('Passphrase', 'Frase de contraseña')}>
+        <OffNote on={demo} testID="off-passphrase">{NOT_IN_SAMPLE()}</OffNote>
         {!changing ? (
           <Button title={tr('Change passphrase', 'Cambiar frase de contraseña')} kind="secondary" small disabled={demo} onPress={() => setChanging(true)} />
         ) : (
@@ -85,10 +88,11 @@ export default function Security() {
         {newKey && (
           <View style={{ marginTop: 10, gap: 8 }}>
             <T selectable style={{ fontFamily: 'Courier', fontSize: fontSize.lg, textAlign: 'center' }}>{newKey}</T>
-            <Button title={tr('Save to password manager or notes', 'Guardar en el gestor de contraseñas o en notas')} small kind="secondary" onPress={() => void Share.share({ message: tr(`Clarity recovery key: ${newKey}`, `Clave de recuperación de Clarity: ${newKey}`) })} />
+            <Button title={tr('Save to password manager or notes', 'Guardar en el gestor de contraseñas o en notas')} small kind="secondary" onPress={() => void shareKey(newKey)} />
             <T variant="footnote" color="warning">{tr('Shown only once. Save it now.', 'Se muestra solo una vez. Guárdala ahora.')}</T>
           </View>
         )}
+        <OffNote on={demo} testID="off-key">{NOT_IN_SAMPLE()}</OffNote>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
           <Button title={hasRecovery ? tr('Create new key', 'Crear clave nueva') : tr('Create key', 'Crear clave')} small kind="secondary" disabled={demo} onPress={async () => { setNewKey(await store.regenerateRecoveryKey()); setHasRecovery(true); }} />
           {hasRecovery && <Button title={tr('Remove', 'Quitar')} small kind="ghost" onPress={() => Alert.alert(tr('Remove the recovery key?', '¿Quitar la clave de recuperación?'), tr('Only your passphrase will unlock your data.', 'Solo tu frase de contraseña desbloqueará tus datos.'), [{ text: tr('Cancel', 'Cancelar'), style: 'cancel' }, { text: tr('Remove', 'Quitar'), style: 'destructive', onPress: async () => { await store.removeRecoveryKey(); setHasRecovery(false); setNewKey(null); } }])} />}

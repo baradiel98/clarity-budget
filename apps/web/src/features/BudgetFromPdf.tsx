@@ -234,7 +234,7 @@ export function BudgetFromPdf() {
         <PlanningCompare matches={compared} choices={planning} setChoices={setPlanning} currency={cur} />
 
         <section className="card" aria-labelledby="pdf-save"><h2 className="card-title" id="pdf-save">{tr('What will be saved', 'Lo que se guardará')}</h2>
-          {plan.size === 0 && nPlan > 0 ? null : plan.size === 0 ? <p className="t-callout muted">{tr('Nothing yet. Give at least one line a category.', 'Nada todavía. Ponle una categoría al menos a una línea.')}</p> : (
+          {plan.size === 0 && (nPlan > 0 || unread.length > 0) ? null : plan.size === 0 ? <p className="t-callout muted">{tr('Nothing yet. Give at least one line a category.', 'Nada todavía. Ponle una categoría al menos a una línea.')}</p> : (
             <>
               <ul className="pdf-plan" data-testid="pdf-plan">
                 {[...plan].map(([key, p]) => (
@@ -245,9 +245,9 @@ export function BudgetFromPdf() {
                 <li className="pdf-sum"><span /><strong>{tr('Every month', 'Cada mes')}</strong><strong className="num" data-testid="pdf-sum"><Money cents={total} currency={cur} /></strong></li>
               </ul>
               {noCategory > 0 && <p className="t-callout muted">{tr(`${noCategory} line${noCategory === 1 ? ' has' : 's have'} no category and won’t be saved.`, noCategory === 1 ? '1 línea no tiene categoría y no se guardará.' : `${noCategory} líneas no tienen categoría y no se guardarán.`)}</p>}
-              {unread.length > 0 && <p className="error-text" role="alert">{tr(`Check the amount for ${unread[0]!.name}.`, `Revisa el monto de ${unread[0]!.name}.`)}</p>}
             </>
           )}
+          {unread.length > 0 && <p className="error-text" role="alert">{tr(`Check the amount for ${unread[0]!.name}.`, `Revisa el monto de ${unread[0]!.name}.`)}</p>}
           <PlanningPlan changes={changes} matches={compared} currency={cur} />
           <button className="btn btn-primary" disabled={(plan.size === 0 && nPlan === 0) || unread.length > 0 || changes.unread !== null || busy !== null} aria-busy={busy === 'saving'} onClick={() => void save()} data-testid="pdf-save-btn">{busy === 'saving' ? <><Spinner /> {tr('Saving…', 'Guardando…')}</> : saveLabel(plan.size, nPlan)}</button>
         </section>

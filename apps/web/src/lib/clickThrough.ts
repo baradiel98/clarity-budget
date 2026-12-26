@@ -115,7 +115,7 @@ class Spot {
  * Phase 63 (owner): the same for every button whose place is taken by something else, on a page too: Approve, where the
  * message with its Undo arrives; a row's button, where the next row's slides up. In the place of the last press (`Spot`),
  * whatever was not there when it was pressed can be pressed only once that place has come to rest, and a moment after.
- * What was there stays usable at once: the same button again, and its neighbours. A mouse says itself which click is the
+ * What was there stays usable at once: the same button again, and its neighbours (so two presses on a Download save two files: allowed on purpose, owner 2026-12-26). A mouse says itself which click is the
  * second of a double click, so only that one is stopped. Phase 64: the dimmed page around a form that has just opened counts
  * too: the second tap on Add transaction landed on it and closed the form again.
  */

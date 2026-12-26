@@ -8,7 +8,8 @@ let RING_TAB = RING_TAB__();
 const RING_TITLE__ = () => ({ planned: tr('How it’s planned', 'Cómo está planeado'), spent: tr('Where it went', 'En qué se fue'), left: tr('What’s left', 'Lo que queda') } as const);
 let RING_TITLE = RING_TITLE__();
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents, tr, onLocale } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents, tr, onLocale, WHY_OFF } from '@clarity/shared';
+import { OffNote } from '../../src/ui/OffNote';
 import { useData, useRun, useSession } from '../../src/state/session';
 import { Button } from '../../src/ui/Button';
 import { Card, SectionTitle, useBox } from '../../src/ui/Card';
@@ -79,6 +80,7 @@ export default function BudgetScreen() {
         <T variant="headline" accessibilityLiveRegion="polite" testID="budget-month">{formatMonthYear(v.from)}</T>
         <NavButton label={tr('Next month', 'Mes siguiente')} disabled={month >= thisMonth} onPress={() => { setEditing(null); setFrom(18); setMonth(shiftMonth(month, 1)); }} testID="budget-next"><ChevronRight size={22} color={month >= thisMonth ? c.textTertiary : c.accent} /></NavButton>
       </View>
+      <OffNote on={month >= thisMonth} keep testID="budget-latest" align="center">{WHY_OFF.latestMonth()}</OffNote>
 
       <Arrive key={month} from={from} sideways style={{ gap: space.xl }}>
       {v.currencyNote && <Note testID="currency-note">{v.currencyNote}</Note>}

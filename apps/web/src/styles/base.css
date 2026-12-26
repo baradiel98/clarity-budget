@@ -2090,7 +2090,7 @@ table.data span.cat-icon.cc.cc { width: 32px; height: 32px; }
 .bd-date-text svg { color: var(--c-text-tertiary); }
 .bd-date input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .bd-date:focus-within { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 12px; }
-.bd-kind { margin: -6px 0 0; text-align: center; font-size: 13px; color: var(--c-text-tertiary); }
+.bd-kind { margin: -6px 0 0; text-align: center; text-wrap: balance; font-size: 13px; color: var(--c-text); }
 .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: linear-gradient(var(--c-accent-soft), var(--c-accent-soft)) var(--c-surface); /* its own ground: it can lie on the bare sky */ color: var(--c-accent); vertical-align: 1px; margin-right: 4px; }
 .pill.proj { background: color-mix(in srgb, var(--c-warning) 14%, var(--c-surface)); color: var(--c-warning); }
 .bd-hero .overline { font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--c-text-tertiary); margin: 0 0 2px; }

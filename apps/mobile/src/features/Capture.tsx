@@ -3,7 +3,8 @@ import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
 import { capturedStill, matchOptionView, type CapturedBatch, type CaptureItem } from '@clarity/data';
-import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr, onLocale } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr, onLocale, WHY_OFF, NOT_IN_SAMPLE } from '@clarity/shared';
+import { OffNote } from '../ui/OffNote';
 import { captureStore } from '../state/capture';
 import { Check as CheckRow } from './Welcome';
 import { Button } from '../ui/Button';
@@ -134,6 +135,7 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
           <T variant="caption" color="textTertiary" style={{ flex: 1 }}>{tr('Read on this device. Nothing is sent anywhere.', 'Se lee en este dispositivo. No se envía nada a ningún lado.')}</T>
         </View>
         <Button testID="capture-read" title={reading ? tr('Reading…', 'Leyendo…') : tr('Prepare', 'Preparar')} busy={reading} disabled={!st.text.trim()} onPress={() => void read()} />
+        <OffNote on={!st.text.trim()} keep testID="capture-why" align="center">{WHY_OFF.prepare()}</OffNote>
       </View>
 
       {st.error && (
@@ -165,10 +167,11 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
             </View>
           ))}
           <LeavingRows gap={12} rows={st.drafts.map((d) => ({ key: d.id, node: (
-            <DraftCard d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} today={today} cur={cur} busy={saving || !!disabled}
+            <DraftCard d={d} issues={draftCardIssues(reviews.get(d.id)!, d.id, batch)} data={data} ctx={ctx} today={today} cur={cur} busy={saving || !!disabled} off={!!disabled}
               onChange={(p) => update(d.id, p)} onRemove={() => captureStore.set((s) => ({ drafts: s.drafts.filter((x) => x.id !== d.id) }))} onApprove={() => void doApprove([d.id])} />
           ) }))} />
           <Button testID="approve-all" title={ready.length === st.drafts.length ? tr(`Approve all ${ready.length}`, `Aprobar los ${ready.length}`) : tr(`Approve ${ready.length} ready`, `Aprobar ${ready.length} listos`)} disabled={ready.length === 0 || saving || disabled} busy={saving} onPress={() => void doApprove(ready.map((d) => d.id))} />
+          <OffNote on={!!disabled || ready.length === 0} testID="none-ready" align="center">{disabled ? NOT_IN_SAMPLE() : WHY_OFF.noneReady()}</OffNote>
           <Button kind="ghost" title={tr('Discard all', 'Descartar todo')} onPress={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })} />
         </View>
       )}
@@ -182,8 +185,8 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
   );
 }
 
-function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove, onApprove }: {
-  d: CaptureDraft; issues: Issue[]; data: WorkspaceData; ctx: CaptureContext; today: string; cur: string; busy: boolean;
+function DraftCard({ d, issues, data, ctx, today, cur, busy, off, onChange, onRemove, onApprove }: {
+  d: CaptureDraft; issues: Issue[]; data: WorkspaceData; ctx: CaptureContext; today: string; cur: string; busy: boolean; /** Off in the sample. */ off: boolean;
   onChange: (p: Partial<CaptureDraft>) => void; onRemove: () => void; onApprove: () => void;
 }) {
   const { c } = useTheme();
@@ -241,6 +244,7 @@ function DraftCard({ d, issues, data, ctx, today, cur, busy, onChange, onRemove,
         </View>
       ))}
       <Button small kind="secondary" title={tr('Approve', 'Aprobar')} accessibilityLabel={tr(`Approve ${label}`, `Aprobar ${label}`)} disabled={blocking.length > 0 || busy} onPress={onApprove} />
+      <OffNote on={off} testID="off-draft" align="center">{NOT_IN_SAMPLE()}</OffNote>
     </View>
   );
 }

@@ -1,9 +1,10 @@
 import { Plus, TriangleAlert, X } from 'lucide-react-native';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { countedOutflows, engineInput, onboard, previewScheduleDates, type OnboardingInput } from '@clarity/data';
 import { buildDashboard } from '@clarity/engine';
-import { addDays, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, formatCents, formatShortDate, formatWeekdayDate, getLocale, monthNameLong, parseAmountInput, parseBalanceEntry, parseISO, TERMS, tr, weekdayLong, type CurrencyCode, type DayOfMonth, type ISODate, type Schedule } from '@clarity/shared';
+import { addDays, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, formatCents, formatShortDate, formatWeekdayDate, getLocale, monthNameLong, parseAmountInput, parseBalanceEntry, parseISO, TERMS, tr, weekdayLong, type CurrencyCode, type DayOfMonth, type ISODate, type Schedule, WHY_OFF } from '@clarity/shared';
+import { shareKey } from '../platform/shareKey';
 import { useData, useRun, useSession } from '../state/session';
 import { AmountNote } from '../ui/AmountNote';
 import { DateField, DayPicker } from '../ui/DateField';
@@ -40,7 +41,7 @@ export function RecoveryKeyView({ recoveryKey, onDone }: { recoveryKey: string; 
       <Body>
         <KeyPane recoveryKey={recoveryKey} />
         <Warn>{tr('If you lose both your passphrase and this recovery key, no one, including us, can recover your data.', 'Si pierdes tu frase de contraseña y esta clave de recuperación, nadie, ni nosotros, puede recuperar tus datos.')}</Warn>
-        <CodeBoxes label={tr(`To confirm, type the last group (${last.length} characters)`, `Para confirmar, escribe el último grupo (${last.length} caracteres)`)} length={last.length} value={check} onChange={setCheck} />
+        <CodeBoxes label={tr(`To confirm, type the last group (${last.length} characters)`, `Para confirmar, escribe el último grupo (${last.length} caracteres)`)} length={last.length} value={check} onChange={setCheck} error={!ok && check.trim().length >= last.length ? WHY_OFF.lastGroup() : null} />
       </Body>
       <Horizon height={116} from="bottom"><Orb size={184} style={{ marginBottom: -80 }} /></Horizon>
     </EntryPage>
@@ -63,7 +64,7 @@ function KeyPane({ recoveryKey }: { recoveryKey: string }) {
       <T selectable testID="recovery-key" maxFontSizeMultiplier={1.15} style={{ textAlign: 'center', fontSize: size, lineHeight: size * 1.8, letterSpacing: 0.6, fontFamily: FONT.bold }}>
         {groups.map((g, i) => <Fragment key={i}>{g}{i < groups.length - 1 && <T maxFontSizeMultiplier={1.15} style={{ fontSize: size, lineHeight: size * 1.8, opacity: 0.45 }}>{i === 3 ? '-\n' : '-'}</T>}</Fragment>)}
       </T>
-      <Pressable accessibilityRole="button" onPress={() => void Share.share({ message: tr(`Clarity recovery key: ${recoveryKey}`, `Clave de recuperación de Clarity: ${recoveryKey}`) })}
+      <Pressable accessibilityRole="button" onPress={() => void shareKey(recoveryKey)}
         style={({ pressed }) => ({ minHeight: 44, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: e.well, opacity: pressed ? 0.7 : 1 })}>
         <T style={{ fontSize: 16, lineHeight: 21, textAlign: 'center', fontFamily: FONT.semibold }}>{tr('Save to password manager or notes', 'Guardar en el gestor de contraseñas o en notas')}</T>
       </Pressable>
@@ -77,7 +78,7 @@ function Warn({ children }: { children: string }) {
 }
 
 /** The last group, a box for each character. One ordinary field lies over them, so pasting, deleting and screen readers work as always. */
-function CodeBoxes({ label, length, value, onChange }: { label: string; length: number; value: string; onChange: (v: string) => void }) {
+function CodeBoxes({ label, length, value, onChange, error }: { label: string; length: number; value: string; onChange: (v: string) => void; error: string | null }) {
   const { c } = useTheme();
   const e = useEntry();
   const [on, setOn] = useState(false);
@@ -96,6 +97,7 @@ function CodeBoxes({ label, length, value, onChange }: { label: string; length: 
         <Input value={value} onChangeText={(t) => onChange(t.trim().slice(0, length))} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false} accessibilityLabel={label} caretHidden selectionColor="transparent"
           onFocus={() => setOn(true)} onBlur={() => setOn(false)} style={{ position: 'absolute', inset: 0, minHeight: 56, borderWidth: 0, backgroundColor: 'transparent', color: 'transparent', ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : {}) }} />
       </View>
+      {error && <T accessibilityRole="alert" style={{ fontSize: 15, lineHeight: 21, paddingHorizontal: 4, fontFamily: FONT.semibold }}>{error}</T>}
     </View>
   );
 }

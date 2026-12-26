@@ -15,8 +15,10 @@
 /* a figure that changed says why, under it */
 html:root body #root .home11 .h11-means.sts-notice { margin-bottom: 8px; font-weight: 600; }
 
-/* ── off in the sample ── */
+/* ── off, and why ── */
 .off-note { margin: 4px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-text); text-wrap: pretty; }
+.month-side { display: grid; justify-items: end; } .month-nav .icon-btn:disabled svg { opacity: 0.35; } .month-side .off-note { font-size: 13px; line-height: 18px; text-align: right; }
+.key-said { display: flex; gap: 8px; margin: 12px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--c-text); text-align: left; text-wrap: pretty; } .key-said svg { flex: none; margin-top: 2px; }
 .draft-foot .off-note { margin: 0; flex: 1 1 160px; text-align: left; }
 .try-sample { display: grid; gap: 12px; justify-items: center; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--glass-line, var(--c-border)); } .try-sample p { margin: 0; max-width: 58ch; } .try-sample .row { flex-wrap: wrap; justify-content: center; gap: 10px; }
 

@@ -4,7 +4,7 @@ import { Unfold } from '../ui/Unfold';
 import { engineInput } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
 import { whatIfRecordLabel } from '@clarity/data';
-import { AMOUNT_ZERO, centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr } from '@clarity/shared';
+import { AMOUNT_ZERO, centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr, WHY_OFF } from '@clarity/shared';
 import { HANDOFF_FILLED } from '@clarity/ask';
 import { useRouter } from '../lib/router';
 import { setWhatIfSeed } from '../state/whatif';
@@ -34,7 +34,7 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
   const result = useMemo(() => (cents && cents > 0 && accountId ? canIAfford(engineInput(data, today), { amountCents: cents, accountId, date, label }) : null), [cents, accountId, date, label, data, today]);
 
   // Phase 62 (review M6): while there is no answer, the reason is said under the amount (one that can't be read says its own)
-  const why = result ? null : !amount.trim() ? tr('Enter an amount to see the answer.', 'Escribe un monto para ver la respuesta.') : cents === 0 ? AMOUNT_ZERO() : cents !== null && !accountId ? tr('Choose the account you would pay with.', 'Elige la cuenta con la que pagarías.') : null;
+  const why = result ? null : !amount.trim() ? WHY_OFF.affordAmount() : cents === 0 ? AMOUNT_ZERO() : cents !== null && !accountId ? tr('Choose the account you would pay with.', 'Elige la cuenta con la que pagarías.') : null;
 
   // move_first and unverified are never a plain yes (Phase 4A.4).
   const tone = result?.verdict === 'yes' ? 'pos' : result?.verdict === 'no' ? 'neg' : 'warn';

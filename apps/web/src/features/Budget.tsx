@@ -1,3 +1,4 @@
+import { OffNote } from '../ui/OffNote';
 import { Fill } from '../ui/Sprung';
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, FileUp, PieChart } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
@@ -6,7 +7,7 @@ import { BUDGET_UI, budgetPace, budgetRingSlices, budgetRowPct, buildBudgetView,
 const RING_TAB = (t: BudgetRingTab) => ({ planned: tr('Planned', 'Planeado'), spent: tr('Spent', 'Gastado'), left: tr('Left', 'Restante') })[t];
 const RING_TITLE = (t: BudgetRingTab) => ({ planned: tr('How it’s planned', 'Cómo está planeado'), spent: tr('Where it went', 'En qué se fue'), left: tr('What’s left', 'Lo que queda') })[t];
 import type { BudgetRow } from '@clarity/engine';
-import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents, tr } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatMonthYear, monthNameLong, parseAmountDetailed, parseAmountInput, type Cents, tr, WHY_OFF } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useRun, useSession } from '../state/session';
 import { categoryColors } from '../ui/categoryColor';
@@ -61,7 +62,7 @@ export function Budget() {
         tone="plain"
         title={BUDGET_UI.title}
         actions={
-          <div className="month-nav" role="group" aria-label={tr('Month', 'Mes')}>
+          <div className="month-side"><div className="month-nav" role="group" aria-label={tr('Month', 'Mes')}>
             <button className="icon-btn" aria-label={tr('Previous month', 'Mes anterior')} onClick={() => go(-1)}><ChevronLeft size={18} /></button>
             {/* Phase 10M: the month is also a dropdown (EveryDollar-style "November ▾"); the arrows stay */}
             <label className="month-pick">
@@ -70,8 +71,8 @@ export function Budget() {
                 {Array.from({ length: 24 }, (_, i) => shiftMonth(thisMonth, -i)).map((m) => <option key={m} value={m}>{formatMonthYear(`${m}-01`)}</option>)}
               </select>
             </label>
-            <button className="icon-btn" aria-label={tr('Next month', 'Mes siguiente')} disabled={month >= thisMonth} onClick={() => go(1)}><ChevronRight size={18} /></button>
-          </div>
+            <button className="icon-btn" aria-label={tr('Next month', 'Mes siguiente')} disabled={month >= thisMonth} aria-describedby={month >= thisMonth ? 'budget-latest' : undefined} onClick={() => go(1)}><ChevronRight size={18} /></button>
+          </div><OffNote id="budget-latest" on={month >= thisMonth} keep>{WHY_OFF.latestMonth()}</OffNote></div>
         }
       >
         <div className="hero-month" key={month} data-dir={dir ?? undefined} aria-label={tr('Budget summary', 'Resumen del presupuesto')} role="group">

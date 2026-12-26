@@ -1,3 +1,4 @@
+import { OffNote } from '../ui/OffNote';
 import { NameCount } from '../ui/NameCount';
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { DoneTick } from '../ui/DoneTick';
@@ -6,7 +7,7 @@ import { MovingRow, Rows } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type DraftSplit, type Issue } from '@clarity/capture';
 import { capturedStill, matchOptionView, saveCaptured, type CapturedBatch } from '@clarity/data';
-import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr } from '@clarity/shared';
+import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr, WHY_OFF } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { captureStore } from '../state/capture';
 import { useHandoffOnce } from '../state/ask';
@@ -153,10 +154,11 @@ export function CapturePage() {
         <div className="capture-foot">
           <span className="capture-privacy"><ShieldCheck size={14} aria-hidden /> {tr('Read on this device. Nothing is sent anywhere.', 'Se lee en este dispositivo. No se envía nada a ningún lado.')}</span>
           <span className="spacer" />
-          <button type="button" className="btn btn-primary" onClick={() => void read()} disabled={reading || !st.text.trim()} aria-busy={reading} data-testid="capture-read">
+          <button type="button" className="btn btn-primary" onClick={() => void read()} disabled={reading || !st.text.trim()} aria-describedby={st.text.trim() ? undefined : 'capture-why'} aria-busy={reading} data-testid="capture-read">
             {reading ? <><Spinner /> {tr('Reading…', 'Leyendo…')}</> : <><Sparkles size={15} aria-hidden /> {tr('Prepare', 'Preparar')}</>}
           </button>
         </div>
+        <OffNote id="capture-why" on={!st.text.trim()} keep>{WHY_OFF.prepare()}</OffNote>
       </section>
 
       {st.error && (
@@ -185,11 +187,12 @@ export function CapturePage() {
             </div>
             <span className="spacer" />
             <button className="btn btn-ghost btn-sm" onClick={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })}>{tr('Discard all', 'Descartar todo')}</button>
-            <button className="btn btn-primary" disabled={ready.length === 0 || saving || demo} aria-describedby={demo ? 'off-approve' : undefined} aria-busy={saving} onClick={() => void approve(ready.map((d) => d.id))} data-testid="approve-all">
+            <button className="btn btn-primary" disabled={ready.length === 0 || saving || demo} aria-describedby={demo ? 'off-approve' : ready.length === 0 ? 'none-ready' : undefined} aria-busy={saving} onClick={() => void approve(ready.map((d) => d.id))} data-testid="approve-all">
               {saving ? <Spinner /> : <Check size={15} />} {ready.length === st.drafts.length ? tr(`Approve all ${ready.length}`, `Aprobar los ${ready.length}`) : tr(`Approve ${ready.length} ready`, `Aprobar ${ready.length} listos`)}
             </button>
           </div>
           {demo && <p className="off-note" id="off-approve">{tr('Not available in sample data. In your own budget, Approve saves these drafts.', 'No disponible en los datos de ejemplo. En tu propio presupuesto, Aprobar guarda estos borradores.')}</p>}
+          {!demo && <OffNote id="none-ready" on={ready.length === 0}>{WHY_OFF.noneReady()}</OffNote>}
           <p className="hint capture-note">{tr('Drafts don’t change your balances, budget or Safe to Spend until you approve them.', 'Los borradores no cambian tus saldos, tu presupuesto ni Disponible para gastar hasta que los apruebes.')}</p>
           {batch.notes.map((n) => <p key={n} className="callout capture-batch-note" data-testid="capture-batch-note"><Info size={14} aria-hidden /> {n}</p>)}
           <div className="capture-list">
@@ -293,7 +296,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
       <OccurrenceCheck d={d} ctx={ctx} onChange={onChange} />
 
       {(blocking.length > 0 || notes.length > 0) && (
-        <ul className="draft-issues">
+        <ul className="draft-issues" id={`needs-${d.id}`}>
           {blocking.map((i) => (
             <li key={i.code} className="blocking">
               <AlertTriangle size={14} aria-hidden /> <span className="grow">{i.message}</span>
@@ -306,7 +309,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
 
       <footer className="draft-foot">
         <NotInSample id={`off-${d.id}`} />
-        <button aria-describedby={demo ? `off-${d.id}` : undefined} className="btn btn-secondary btn-sm" disabled={blocking.length > 0 || saving} onClick={onApprove}>
+        <button aria-describedby={demo ? `off-${d.id}` : blocking.length > 0 ? `needs-${d.id}` : undefined} className="btn btn-secondary btn-sm" disabled={blocking.length > 0 || saving} onClick={onApprove}>
           <Check size={14} /> {tr('Approve', 'Aprobar')}
         </button>
       </footer>

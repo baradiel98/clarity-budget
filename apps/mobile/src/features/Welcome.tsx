@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Alert, Animated, Image, Pressable, useWindowDimensions, View } from 'react-native';
 import { WorkspaceStore } from '@clarity/data';
 import { checkPassphrase } from '@clarity/security';
-import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
+import { NO_SYNC_NOTICE, tr, WHY_OFF } from '@clarity/shared';
+import { OffNote } from '../ui/OffNote';
 import { pickTextFile } from '../platform/files';
 import { useSession } from '../state/session';
 import { Button } from '../ui/Button';
@@ -168,7 +169,7 @@ export function Restore({ onBack, replacing }: { onBack: () => void; replacing?:
     }
   };
   return (
-    <Panel footer={<><Button title={busy ? tr('Decrypting…', 'Descifrando…') : replacing ? tr('Replace data on this phone', 'Reemplazar los datos de este teléfono') : tr('Restore', 'Restaurar')} kind={replacing ? 'danger' : 'primary'} busy={busy} disabled={!file || !secret} onPress={() => void restore()} /><Button title={tr('Back', 'Atrás')} kind="ghost" onPress={onBack} /></>}>
+    <Panel footer={<><OffNote on={!file || !secret} keep testID="restore-why" align="center">{!file ? WHY_OFF.backupFile() : mode === 'recovery' ? WHY_OFF.backupKey() : WHY_OFF.backupPassphrase()}</OffNote><Button title={busy ? tr('Decrypting…', 'Descifrando…') : replacing ? tr('Replace data on this phone', 'Reemplazar los datos de este teléfono') : tr('Restore', 'Restaurar')} kind={replacing ? 'danger' : 'primary'} busy={busy} disabled={!file || !secret} onPress={() => void restore()} /><Button title={tr('Back', 'Atrás')} kind="ghost" onPress={onBack} /></>}>
       <T variant="title1" accessibilityRole="header">{tr('Restore a backup', 'Restaurar una copia de seguridad')}</T>
       <T color="textSecondary">{tr('Choose a .claritybackup file made on this phone, another phone, or the Clarity web app.', 'Elige un archivo .claritybackup hecho en este teléfono, en otro teléfono o en la app web de Clarity.')}</T>
       {replacing && <T color="warning">{tr('Everything currently on this phone will be replaced by the backup.', 'Todo lo que hay ahora en este teléfono se reemplazará con la copia de seguridad.')}</T>}
