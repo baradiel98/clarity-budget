@@ -138,6 +138,7 @@ test.describe('phone-width layout', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const noOverflow = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await noOverflow();
+    await page.waitForTimeout(900); // the form has slid away (lib/clickThrough.ts)
     await bar.getByRole('link', { name: 'Transactions' }).click();
     await expect(page.getByTestId('tx-list')).toContainText('Bakery'); // phones get stacked rows, not the table (Phase 3A)
     await noOverflow();

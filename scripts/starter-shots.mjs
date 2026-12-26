@@ -6,12 +6,12 @@ import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] ?? 'http://localhost:4198';
-const out = new URL('../apps/web/public/shots/', import.meta.url);
+const out = process.argv[3] ? new URL(`file://${process.argv[3]}/`) : new URL('../apps/web/public/shots/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const HIDE = '.demo-bar, .demo-banner, .appbar, .tabbar, .tab-bar, .glass-bar, .bottom-bar { visibility: hidden !important }';
 const browser = await chromium.launch();
 const webp = await browser.newPage();
-const TILE = '.ltile', DAYS = '.card:has([data-testid=tl-day])';
+const TILE = '.ltile';
 const T = { en: { demo: 'Explore sample data' }, es: { demo: 'Explorar datos de ejemplo' } };
 await Promise.all(['en', 'es'].flatMap((lang) => ['light', 'dark'].map(async (scheme) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 1100 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, reducedMotion: 'reduce', locale: lang === 'es' ? 'es-MX' : 'en-US', timezoneId: 'America/New_York', serviceWorkers: 'block', bypassCSP: true });
@@ -32,8 +32,9 @@ await Promise.all(['en', 'es'].flatMap((lang) => ['light', 'dark'].map(async (sc
   await go('/planning');
   await page.getByTestId('tl-more').click();
   await page.waitForTimeout(500);
-  await into(DAYS);
-  await snap('planning', (await top(DAYS)) - 14);
+  const day = '[data-testid=tl-day]:nth-of-type(2)'; // the caption names paydays, bills and the balance after each: the days from the second on have all three
+  await into(day);
+  await snap('planning', (await top(day)) + 1);
   await go('/budget');
   await into(TILE);
   await snap('budget', (await top(TILE)) - 60);
@@ -41,8 +42,7 @@ await Promise.all(['en', 'es'].flatMap((lang) => ['light', 'dark'].map(async (sc
   await page.getByTestId('home-afford').click();
   await page.locator('[role=dialog] input').first().fill('120');
   await page.waitForTimeout(700);
-  await into('[role=dialog] [data-testid^=afford-resul]');
-  await snap('afford', (await top('[role=dialog] [data-testid^=afford-resul]')) - 16);
+  await snap('afford', (await top('[role=dialog] .dialog')) + 8); // from the price that is entered down to the answer
   await ctx.close();
 })));
 await browser.close();

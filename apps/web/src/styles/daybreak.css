@@ -18,7 +18,7 @@
 @keyframes sky-drift { from { transform: scale(4); } to { transform: translate(0%, -39%) scale(4.4); } }
 .sky > b { position: absolute; inset: 0 0 45%; opacity: var(--night, 0); }
 .sky > b::before, .sky > b::after { content: ''; position: absolute; inset: 0; background-repeat: no-repeat; animation: sky-twinkle 3.6s steps(36) infinite alternate;
-  background-image: radial-gradient(circle at 9% 12%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 24% 34%, #fff 1px, transparent 1.6px), radial-gradient(circle at 38% 9%, #fff 1.2px, transparent 1.8px), radial-gradient(circle at 57% 27%, #fff 1px, transparent 1.6px), radial-gradient(circle at 71% 14%, #fff 1.3px, transparent 1.9px), radial-gradient(circle at 88% 38%, #fff 1px, transparent 1.6px), radial-gradient(circle at 16% 62%, #fff 1px, transparent 1.6px), radial-gradient(circle at 81% 66%, #fff 1.2px, transparent 1.8px); }
+  background-image: radial-gradient(circle at 9% 12%, var(--star, #585E80) 1.2px, transparent 1.8px), radial-gradient(circle at 24% 34%, var(--star, #585E80) 1px, transparent 1.6px), radial-gradient(circle at 38% 9%, var(--star, #585E80) 1.2px, transparent 1.8px), radial-gradient(circle at 57% 27%, var(--star, #585E80) 1px, transparent 1.6px), radial-gradient(circle at 71% 14%, var(--star, #585E80) 1.3px, transparent 1.9px), radial-gradient(circle at 88% 38%, var(--star, #585E80) 1px, transparent 1.6px), radial-gradient(circle at 16% 62%, var(--star, #585E80) 1px, transparent 1.6px), radial-gradient(circle at 81% 66%, var(--star, #585E80) 1.2px, transparent 1.8px); }
 .sky > b::after { transform: scaleX(-1) translateY(9%); animation-delay: -1.9s; }
 @keyframes sky-twinkle { from { opacity: 0.75; } to { opacity: 0.15; } }
 
@@ -51,6 +51,9 @@ html:root body .home11 .tl.arc.tl-long { height: 216px; }
 html:root body .home11 .h11-sts { overflow: clip; overflow-clip-margin: 16px; } /* room for the sun's halo; never past a phone's edge */
 .arc .tl-pic { left: 22px; right: 22px; top: 6px; height: 156px; }
 .arc .tl-pic > svg { position: absolute; inset: 0; width: 100%; height: 160px; overflow: visible; }
+/* Phase 61: the bright stars are here, in the two corners above the path: no word is ever in front of them */
+.arc .tl-pic::before { --s: rgb(255 255 255 / calc(0.95 * var(--night, 0))); content: ''; position: absolute; inset: 0; pointer-events: none; background-repeat: no-repeat; animation: sky-twinkle 3.6s steps(36) infinite alternate;
+  background-image: radial-gradient(circle at 3% 34px, var(--s) 1.2px, transparent 1.9px), radial-gradient(circle at 11% 8px, var(--s) 1.4px, transparent 2.1px), radial-gradient(circle at 18% 52px, var(--s) 1px, transparent 1.6px), radial-gradient(circle at 82% 16px, var(--s) 1.2px, transparent 1.9px), radial-gradient(circle at 90% 60px, var(--s) 1px, transparent 1.6px), radial-gradient(circle at 97% 30px, var(--s) 1.4px, transparent 2.1px); }
 .arc-path { fill: none; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .arc .arc-ground { left: -18px; right: -18px; top: 151px; height: 1px; background: currentColor; opacity: 0.3; }
 .home11 .arc .tl-pic > :is(.tl-bill, .tl-pay, .tl-low) { box-sizing: border-box; margin: 0; border-radius: 50%; translate: -50% -50%; transition: scale 350ms cubic-bezier(0.3, 2, 0.5, 1); }
@@ -62,7 +65,7 @@ html:root body .home11 .h11-sts { overflow: clip; overflow-clip-margin: 16px; } 
 .home11 .arc .tl-pay.hit::before { animation: pay-ring 800ms ease-out; }
 @keyframes pay-ring { from { opacity: 1; transform: scale(0.6); } to { opacity: 0; transform: scale(4); } }
 .arc .tl-bot { top: 178px; } .arc.tl-long .tl-lowest { top: 196px; }
-.home11 .arc .tl-t { color: var(--c-text-secondary); } .home11 .arc .tl-lowest { color: var(--c-text); }
+.home11 .arc .tl-t { color: var(--c-text); /* the moon's glow reaches them */ } .home11 .arc .tl-lowest { color: var(--c-text); }
 .sun { position: absolute; z-index: 2; width: 68px; height: 68px; margin: -34px 0 0 -34px; left: var(--x); top: var(--y); animation: sun-nudge 1.5s 1.2s ease-in-out 2; }
 .sun > svg { display: block; overflow: visible; transition: scale 300ms cubic-bezier(0.3, 1.7, 0.5, 1); }
 .held .sun > svg { scale: 1.2; } .held .sun { animation: none; }
@@ -134,11 +137,12 @@ html:root body .ltile .planned-text { color: var(--c-text); }
 }
 
 /* ── the person's own settings ── */
-@media (prefers-reduced-motion: reduce) { .sky > i, .sky > b::before, .sky > b::after, .sun, .sun-rays, .liquid, .liquid > svg, .tl-pay.hit::before { animation: none !important; } .sun, .rd i, .liquid, .arc .tl-pic > *, .looks i { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sky > i, .sky > b::before, .sky > b::after, .arc .tl-pic::before, .sun, .sun-rays, .liquid, .liquid > svg, .tl-pay.hit::before { animation: none !important; } .sun, .rd i, .liquid, .arc .tl-pic > *, .looks i { transition: none !important; } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { :root { --glass: var(--c-surface) !important; --glass-line: var(--c-border-strong) !important; } .sky { opacity: 0; } }
 
 /* ── small parts that carried an opaque grey ── */
 html:root body .main { --c-surface-pressed: color-mix(in srgb, var(--c-text) 14%, transparent); }
+html:root body .main .segmented .seg-label { color: var(--c-text); } /* Phase 61: Classic's darker track */
 html:root body .main .month-nav .month-pick { border-radius: 14px; }
 html:root body .ltile .col-left .money { font-weight: 700; } html:root body .ltile .tile-of .input.num { padding: 0 4px; }
 @media (max-width: 480px) { html:root body .ltile .tile-of .input.num { margin-left: -4px; } .liquid-tiles > :first-child:nth-last-child(odd of :where(:not([hidden]))) .input.num { margin-left: 0; } }
@@ -263,7 +267,7 @@ html:root body #root .wl .btn:not(.wl-restore) { border-radius: 26px !important;
 .film-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 14px; line-height: 20px; } .film-key span { display: flex; align-items: center; gap: 6px; } .film-key i { width: 10px; height: 10px; border-radius: 4px; }
 .film-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .film-tiles > div { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; min-height: 116px; padding: 12px 14px; box-sizing: border-box; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-line); font-size: 15px; line-height: 20px; font-weight: 600; } .film-tiles b { font-size: 22px; line-height: 28px; letter-spacing: -0.02em; } .film-tiles small { color: inherit; }
 .film-liquid { position: absolute; z-index: -1; inset: auto 0 0; height: var(--fill); background: color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff); animation: film-rise 900ms var(--at) var(--cut) both; } .film-liquid svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 11px; fill: inherit; fill: color-mix(in srgb, var(--lq) calc(100% - 38% * var(--day, 1)), #fff); animation: liquid-wave 4.5s linear infinite; } @keyframes film-rise { from { transform: translateY(calc(100% + 12px)); } }
-.film-btn { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 190px; height: 36px; margin: 6px auto 0; padding: 0 16px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass); box-shadow: var(--glass-rim); color: var(--c-accent); font: inherit; font-size: 15px; line-height: 20px; font-weight: 600; cursor: pointer; transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1); } .film-btn::after { content: ''; position: absolute; inset: -5px 0; } .film-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.film-btn { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 190px; height: 36px; margin: 6px auto 0; padding: 0 16px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass); box-shadow: var(--glass-rim); color: light-dark(#1A45B5, var(--c-accent)); font: inherit; font-size: 15px; line-height: 20px; font-weight: 600; cursor: pointer; transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1); } .film-btn::after { content: ''; position: absolute; inset: -5px 0; } .film-btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 @media (min-width: 700px) { .film-card { align-items: center; } .film-card > :not(.film-shapes) { width: 100%; max-width: 640px; } .film-round { width: 220px !important; } .film-tiles { max-width: 860px !important; grid-template-columns: repeat(4, 1fr); } .film-tiles > div { min-height: 160px; } .film-h { text-align: center; } }
 @media (max-width: 599px) and (max-height: 720px) { .wl-first { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 4px; } .wl-say { padding-top: 6px; } .wl h1 { font-size: clamp(28px, 8.2vw, 32px); } .wl-sub { display: none; } .film-btn { margin-top: 4px; } .wl .btn:not(.wl-restore) { min-height: 48px; } .wl-end { padding-top: 10px; } .wl-acts p { margin-top: 3px; } .wl-pre { margin-top: 4px; } .wl-top { gap: 10px; } }
 @media (min-width: 600px) { .wl { padding: 0 48px 48px; } .wl-first { padding: 28px 0 16px; } .wl-end { padding-top: 26px; } .wl-private { margin-top: 10px; } .wl h1 { font-size: clamp(40px, 5vw, 60px); } .wl-sub { max-width: none; font-size: 20px; line-height: 28px; } .wl-pre { margin-top: 28px; } .wl-pre-amt, .wl-pre-amt .money { font-size: 52px; line-height: 60px; } .wl-pre-top h2 { font-size: 17px; line-height: 24px; } .wl-pre-sub { font-size: 16px; line-height: 22px; }

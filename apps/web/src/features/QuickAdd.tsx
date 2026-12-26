@@ -4,7 +4,7 @@ import { addTransaction, QUICK_ADD_UI, quickAddView, quickCategories, quickShown
 import { buildMerchantMemory, merchantKey } from '@clarity/engine';
 import { formatCents, formatShortDate, shortName, TERMS, tr } from '@clarity/shared';
 import { useMedia } from '../lib/media';
-import { SAME_PRESS_MS } from '../lib/clickThrough';
+import { beforeSeen, settle, type Settled } from '../lib/clickThrough';
 import { NameCount } from '../ui/NameCount';
 import { useUndo } from '../state/changes';
 import { useData, useRun, useSession } from '../state/session';
@@ -41,7 +41,7 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
   const [open, setOpen] = useState<null | 'account' | 'date' | 'notes'>(null);
   const [all, setAll] = useState(false);
   const [sure, setSure] = useState('');
-  const askedAt = useRef(0);
+  const asked = useRef<Settled>({ at: Infinity }); // since when the question about a duplicate can be read
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ field: 'amount' | 'category' | 'where' | 'form'; text: string } | null>(null);
 
@@ -64,8 +64,8 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
   const save = async () => {
     if (v.problem) return setError(v.problem);
     setError(null);
-    if (v.duplicate && !asking) { askedAt.current = performance.now(); return setSure(v.key); }
-    if (v.duplicate && performance.now() - askedAt.current < SAME_PRESS_MS) return; // the same double-click: the question has not been read
+    if (v.duplicate && !asking) { asked.current = settle(); return setSure(v.key); }
+    if (v.duplicate && beforeSeen(asked.current)) return; // the same double-click: the question has not been read
     const label = `${shortName(v.merchant)} ${formatCents(-v.input.amountCents, cur, { sign: 'always' })}`;
     setBusy(true);
     const r = await run((ctx) => addTransaction(ctx, v.input), { undoLabel: label });

@@ -53,13 +53,16 @@ export async function toTransactions(page: Page) {
 }
 
 /** Phase 30: a plain Add opens Quick add; the full form is one step further ("More options"). On What-if, and without an account, N opens it directly. */
-export async function openFullForm(page: Page, press: () => Promise<void> = () => page.keyboard.press('n')) {
-  await press();
+export async function openFullForm(page: Page, press?: () => Promise<void>) {
+  if (press) { await breath(page); await press(); } else await page.keyboard.press('n');
   const more = page.getByTestId('qa-more');
   await expect(more.or(page.getByTestId('save-tx')).first()).toBeVisible();
-  if (await more.isVisible()) await more.click();
+  if (await more.isVisible()) { await more.click(); await breath(page); } // the full form's own buttons lie where Quick add's were
   await expect(page.getByTestId('save-tx')).toBeVisible();
 }
+
+/** Phase 61: what closed has slid away, and the next press is a person's, not the second half of a double tap (lib/clickThrough.ts stops that one). */
+export const breath = (page: Page) => page.waitForTimeout(900);
 
 /** Phase 47 (owner's decision): a transaction opens as a page to read first; its form is behind Edit. */
 export async function toEdit(page: Page, name?: string | RegExp) {
@@ -157,10 +160,11 @@ export async function openPlanning(page: Page) {
 /**
  * Phase 27 (Daybreak, the default look), hand-copied from the approved design, not read from the app: text #1C1930 /
  * #F7F6FF, second line #453F5F / #E8E7F5, accent #3F2A86 / #FFD3B5, main button #1C1930 with white / white with #14122A.
+ * Phase 61: by night a pane is the sky's own dark, #0D1030 at 30 to 40 %, so its words keep 4.5:1.
  */
 export const DAY = {
   light: { bg: 'rgb(207, 227, 255)', surface: 'rgb(249, 252, 255)', text: 'rgb(28, 25, 48)', second: 'rgb(69, 63, 95)', accent: 'rgb(63, 42, 134)', good: 'rgb(7, 75, 47)', bad: 'rgb(134, 13, 8)', line: 'rgba(28, 25, 48, 0.1)', cta: 'rgb(28, 25, 48)', ctaText: 'rgb(255, 255, 255)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.42))' },
-  dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05))' },
+  dark: { bg: 'rgb(13, 16, 48)', surface: 'rgb(30, 33, 62)', text: 'rgb(247, 246, 255)', second: 'rgb(232, 231, 245)', accent: 'rgb(255, 211, 181)', good: 'rgb(169, 245, 205)', bad: 'rgb(255, 208, 203)', line: 'rgba(255, 255, 255, 0.13)', cta: 'rgb(255, 255, 255)', ctaText: 'rgb(20, 18, 42)', glass: 'linear-gradient(155deg, rgba(13, 16, 48, 0.3), rgba(13, 16, 48, 0.4))' },
 } as const;
 /** The bars' frost over the page: 64 % of the surface in light (Phase 11C), 52 % in dark (Clear), and the chosen tab's pill: 18 % of the accent. */
 export const FROST = { light: 'color(srgb 0.976471 0.988235 1 / 0.64)', dark: 'color(srgb 0.117647 0.129412 0.243137 / 0.52)' } as const;

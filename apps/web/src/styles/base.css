@@ -1175,6 +1175,7 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 /* ───────── What-if (Phase 5B.2; Visual V4). Hypothetical things are always labelled in words; the visual cue is one quiet
    accent marker: a solid rule on change cards and the banner, a light tint on the "With these changes" column. ───────── */
 .whatif-banner { display: flex; align-items: center; gap: 10px; padding: 9px 14px; margin-bottom: var(--space-lg); border: 1px solid var(--c-border); border-left: 3px solid var(--c-accent); border-radius: var(--radius-control); background: var(--c-accent-soft); color: var(--c-text); font-size: var(--fs-sm); font-weight: 500; }
+.main .whatif-banner { background: var(--glass); }
 .whatif-banner svg { flex: none; color: var(--c-accent); }
 .badge.whatif { background: var(--c-accent-soft); color: var(--c-accent); }
 .whatif .page-head { margin-bottom: 20px; }
@@ -1705,7 +1706,7 @@ body { font-weight: 400; font-feature-settings: normal; }
 .card, .tile { border-radius: var(--radius-card); box-shadow: var(--card-edge); }
 .btn-primary { background: var(--c-accent); color: var(--c-accent-text); }
 .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--c-accent) 88%, #000); }
-.btn-primary kbd { border-color: color-mix(in srgb, var(--c-accent-text) 45%, transparent); color: var(--c-accent-text); }
+.btn-primary kbd { border-color: color-mix(in srgb, var(--c-accent-text) 30%, transparent); color: var(--c-accent-text); opacity: 1; }
 
 /* sidebar (wide screens): a white panel; the current page on a soft blue */
 @media (min-width: 901px) {
@@ -2087,8 +2088,8 @@ table.data span.cat-icon.cc.cc { width: 32px; height: 32px; }
 .bd-date input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .bd-date:focus-within { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 12px; }
 .bd-kind { margin: -6px 0 0; text-align: center; font-size: 13px; color: var(--c-text-tertiary); }
-.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--c-accent-soft); color: var(--c-accent); vertical-align: 1px; margin-right: 4px; }
-.pill.proj { background: color-mix(in srgb, var(--c-warning) 14%, transparent); color: var(--c-warning); }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: linear-gradient(var(--c-accent-soft), var(--c-accent-soft)) var(--c-surface); /* its own ground: it can lie on the bare sky */ color: var(--c-accent); vertical-align: 1px; margin-right: 4px; }
+.pill.proj { background: color-mix(in srgb, var(--c-warning) 14%, var(--c-surface)); color: var(--c-warning); }
 .bd-hero .overline { font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--c-text-tertiary); margin: 0 0 2px; }
 .bd-acct .select { height: 36px; min-width: 0; max-width: 180px; font-size: 14px; }
 .balance-day .statement, .balance-day .card.statement { margin-bottom: 0 !important; }
@@ -2244,7 +2245,7 @@ button.g11-row:hover { background: var(--c-surface-pressed); }
 .home11 .h11-fig .h11-fs { font-size: 13px; color: var(--c-text-secondary); }
 .home11 .h11-fig b { font-size: 17px; font-weight: 700; white-space: nowrap; }
 .home11 .home-insights { margin: 0; }
-.home11 .upcoming-card .h11-foot { margin: 8px 4px 0; }
+.home11 .upcoming-card .h11-foot { margin: 8px 4px 0; color: var(--c-text); /* Phase 61: it lies in the shadow of the pane above */ }
 /* Phase 11B: the cash chart keeps its desktop height on Planning (as it had on Home) */
 @media (min-width: 1081px) { .cash-outlook .chart-area { min-height: 320px; } }
 

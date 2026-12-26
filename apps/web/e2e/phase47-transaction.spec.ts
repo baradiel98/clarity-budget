@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, toTransactions, addExpense, openFullForm, toEdit } from './helpers';
+import { fresh, onboard, toDashboard, toTransactions, addExpense, openFullForm, toEdit, breath } from './helpers';
 
 /** Phase 47 (owner-approved): a transaction opens as a page to read first; Edit, Split, Notes and Delete are on it. */
 const SHOTS = process.env.SHOTS_DIR;
@@ -70,6 +70,7 @@ test('an older month names it; income and a transfer have no budget; a scheduled
   await page.getByLabel('To account').selectOption({ label: 'Visa Card (card payment)' });
   await page.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await breath(page); // the new row lies where Save was
   await row(page, 'To Visa Card').click();
   await expect(paper(page).locator('dt')).toHaveText(['From account', 'To account']);
   await expect(paper(page).locator('dd')).toHaveText(['Everyday Checking', 'Visa Card']);
@@ -90,6 +91,7 @@ test('Edit, Cancel back to the page, Save: a new amount; Notes and Split start w
   await page.getByTestId('amount').fill('99');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog', { name: 'Corner Market' }).getByTestId('tx-amount')).toHaveText('−$60.00'); // nothing saved
+  await breath(page);
   await toEdit(page, 'Corner Market');
   await page.getByTestId('amount').fill('70');
   await page.getByTestId('save-tx').click();
@@ -137,6 +139,7 @@ test('dated ahead: said on the page, and not taken from the budget yet', async (
   await page.getByLabel('Date', { exact: true }).fill('2026-11-20');
   await page.getByTestId('save-tx').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await breath(page); // the new row lies where Save was
   await row(page, 'Farm box').click();
   await expect(page.getByTestId('tx-ahead')).toHaveText('Dated in the future: it counts toward your balance on Nov 20.');
   await expect(page.getByTestId('tx-budget')).toContainText('$333.55 left');

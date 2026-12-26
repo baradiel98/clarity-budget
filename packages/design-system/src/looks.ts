@@ -40,6 +40,16 @@ const rgba = (hex: string, a: number) => `rgba(${[1, 3, 5].map((i) => parseInt(h
 
 /** How much white the glass adds over the sky: the least of it, which the contrast tests use. */
 export const GLASS_TINT = { light: 0.42, dark: 0.05 } as const;
+/**
+ * Phase 61: by night (Dim) the panes are smoked: this much of the sky's own dark, so that near-white words keep 4.5:1 over
+ * the sky's warmest colour wherever it drifts, also inside a lighter field or button. `WELL` is what those add.
+ */
+export const SMOKE = { most: 0.4, least: 0.3 } as const;
+export const WELL = 0.1;
+/** The stars pass behind words, so they are no brighter than words can bear (at `STAR_MOST`, the top of their twinkle). The bright ones are around the moon, where there are none (`.tl-pic::before`). */
+export const STAR = { dim: '#585E80', oled: '#8086A4' } as const;
+export const STAR_MOST = 0.75;
+export const SKY_STRENGTH = { light: 1, dim: 1, oled: 0.45 } as const;
 
 /** The full colour scheme of a look: the app's own scheme with the look's ink, accent and surfaces in it. */
 export function lookScheme(look: Look, mode: 'light' | 'dim' | 'oled'): ColorScheme {
@@ -57,7 +67,7 @@ export function lookScheme(look: Look, mode: 'light' | 'dim' | 'oled'): ColorSch
   const w = (t: number) => mix(base, '#FFFFFF', t);
   return {
     ...(mode === 'oled' ? oled : dark), bg: base, bgElevated: w(0.07), surface: w(0.07), surfaceMuted: w(0.12), surfacePressed: w(0.18),
-    text: '#F7F6FF', textSecondary: '#E8E7F5', textTertiary: '#DAD9E8', iconMuted: '#A9A8BC', border: 'rgba(255, 255, 255, 0.13)', borderStrong: 'rgba(255, 255, 255, 0.3)',
+    text: '#F7F6FF', textSecondary: '#E8E7F5', textTertiary: '#E4E3F0', iconMuted: '#A9A8BC', border: 'rgba(255, 255, 255, 0.13)', borderStrong: 'rgba(255, 255, 255, 0.3)',
     accent: p.accentDark, accentText: '#14122A', accentSoft: rgba(p.accentDark, 0.18), hero: p.skyDark[2], heroEnd: p.skyDark[2], positive: '#A9F5CD', warning: '#FFDCB8', negative: '#FFD0CB', negativeSoft: '#4A1D22',
     focus: '#FFFFFF', chartLine: p.accentDark, chartFill: rgba(p.accentDark, 0.18),
   };
@@ -68,15 +78,15 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 export function looksCss(): string {
   const block = (look: Look, mode: 'light' | 'dim' | 'oled') => {
     const p = palettes[look], from: ColorScheme = mode === 'light' ? light : mode === 'dim' ? dark : oled, to = lookScheme(look, mode);
-    const sky = mode === 'light' ? p.sky : ([to.bg, ...p.skyDark.slice(1)] as string[]);
+    const sky = mode === 'light' ? p.sky : ([to.bg, ...p.skyDark.slice(1)] as string[]), base = p.skyDark[0];
     return [
       ...(Object.keys(to) as (keyof ColorScheme)[]).filter((k) => mode !== 'light' || to[k] !== from[k]).map((k) => `--c-${kebab(k)}: ${to[k]} !important;`),
       ...sky.slice(1).map((c, i) => `--sky-${i + 1}: ${c};`),
       ...(mode === 'light' ? p.liquid : liquidDark).map((c, i) => `--liquid-${i}: ${c};`),
       ...(mode === 'light'
         ? ['--glass: linear-gradient(155deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.42));', '--glass-line: rgba(255, 255, 255, 0.6);', '--glass-well: rgba(255, 255, 255, 0.5);', `--glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 rgba(255, 255, 255, 0.4), 0 14px 34px -18px ${rgba(p.ink, 0.3)};`, '--day: 1;', '--night: 0;']
-        : ['--glass: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));', '--glass-line: rgba(255, 255, 255, 0.14);', '--glass-well: rgba(255, 255, 255, 0.12);', '--glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 40px -18px rgba(0, 0, 0, 0.6);', '--day: 0;', '--night: 1;']),
-      `--sky-strength: ${mode === 'oled' ? 0.45 : 1};`,
+        : [mode === 'oled' ? '--glass: linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));' : `--glass: linear-gradient(155deg, ${rgba(base, SMOKE.least)}, ${rgba(base, SMOKE.most)});`, '--glass-line: rgba(255, 255, 255, 0.14);', `--glass-well: rgba(255, 255, 255, ${WELL});`, `--star: ${STAR[mode]};`, '--glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 40px -18px rgba(0, 0, 0, 0.6);', '--day: 0;', '--night: 1;']),
+      `--sky-strength: ${SKY_STRENGTH[mode]};`,
       `--liquid-over: ${mode === 'light' ? '#FFB3AB' : '#8E1F2B'};`,
       ...(mode === 'light' ? [`--sun: ${p.sun};`, `--cta: ${p.cta};`, '--cta-text: #FFFFFF;'] : ['--cta: #FFFFFF;', '--cta-text: #14122A;']),
     ].join(' ');

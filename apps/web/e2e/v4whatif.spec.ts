@@ -28,6 +28,7 @@ async function add(page: Page, kind: string, fill: () => Promise<void>) {
   await fill();
   await page.getByTestId('whatif-save').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(900); // a press sooner is still the one on Save (lib/clickThrough.ts)
 }
 const occ = async (page: Page, text: string) => {
   const sel = page.getByTestId('whatif-occurrence');

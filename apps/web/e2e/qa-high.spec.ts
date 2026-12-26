@@ -45,11 +45,11 @@ test('H1: a double-click on Save still asks about a possible duplicate; Cancel, 
     await add(page, 'Twice Shop', false);
     const save = page.getByTestId('qa-save');
     if (i === 0) await save.click(); else await save.dblclick();
-    if (i === 0) { await expect(page.getByRole('dialog')).toHaveCount(0); await page.waitForTimeout(650); } // a press this soon in the same place would still be the first double-click's
+    if (i === 0) { await expect(page.getByRole('dialog')).toHaveCount(0); await page.waitForTimeout(900); } // a press this soon in the same place would still be the first double-click's
   }
   await expect(page.getByTestId('qa-save')).toHaveText('Save anyway');
   await expect(rows(page).filter({ hasText: 'Twice Shop' })).toHaveCount(1);
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(900);
   await page.getByTestId('qa-save').click();
   await expect(rows(page).filter({ hasText: 'Twice Shop' })).toHaveCount(2);
 

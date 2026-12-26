@@ -1,6 +1,6 @@
 import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { SAME_PRESS_MS } from '../lib/clickThrough';
+import { beforeSeen, settle, type Settled } from '../lib/clickThrough';
 import { NameCount } from '../ui/NameCount';
 import { addTransaction, deleteTransaction, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
@@ -120,7 +120,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
     el?.scrollIntoView({ block: 'center' });
   };
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const askedAt = useRef(0);
+  const asked = useRef<Settled>({ at: Infinity }); // since when the question about a duplicate can be read
   const [dupConfirmed, setDupConfirmed] = useState(false);
   // Phase 4A.9: null = not chosen → ticked only for a strong suggestion (evidence beyond amount and date)
   const [linkOccChoice, setLinkOcc] = useState<boolean | null>(null);
@@ -259,10 +259,10 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
     }
     if (duplicates.length && !dupConfirmed) {
       setDupConfirmed(true);
-      askedAt.current = performance.now();
+      asked.current = settle();
       return;
     }
-    if (duplicates.length && performance.now() - askedAt.current < SAME_PRESS_MS) return; // the same double-click: the question has not been read
+    if (duplicates.length && beforeSeen(asked.current)) return; // the same double-click: the question has not been read
     const input: TxInput = {
       kind,
       accountId,

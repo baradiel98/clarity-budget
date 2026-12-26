@@ -33,6 +33,7 @@ async function addChange(page: Page, kind: string, fill: (page: Page) => Promise
   await page.getByTestId(`whatif-kind-${kind}`).click();
   await fill(page);
   await page.getByTestId('whatif-save').click();
+  await page.waitForTimeout(900); // the next press is a new one (lib/clickThrough.ts)
 }
 const row = (page: Page, key: string) => page.getByTestId(`whatif-row-${key}`);
 /** The API's own result for the same scenario on the same sample data. */

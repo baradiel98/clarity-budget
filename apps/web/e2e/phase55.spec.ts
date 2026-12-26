@@ -89,6 +89,7 @@ for (const still of [false, true]) test(`${still ? 'reduced motion: at once' : '
   await page.getByTestId('whatif-amount').fill('100');
   await dialog.locator('.btn-primary').last().click();
   await expect(page.getByTestId('whatif-card')).toHaveCount(1);
+  await page.waitForTimeout(900); // a press sooner is still the one on Save (lib/clickThrough.ts)
   check(await heights(page, '[data-testid="whatif-changes"]', () => page.getByTestId('whatif-remove').click()), 'closes');
   await expect(page.getByTestId('whatif-empty')).toBeVisible();
   await expect(page.getByTestId('whatif-add')).toBeFocused();

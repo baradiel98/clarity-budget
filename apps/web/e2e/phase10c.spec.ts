@@ -139,6 +139,7 @@ async function filtersFlow(page: Page) {
   await expect(page.getByTestId('tx-scope')).toContainText('filtered');
   for (const t of await page.getByTestId('tx-list').locator('.tx-item').all()) await expect(t.locator('.tx-main')).toHaveAccessibleDescription(/Account: Visa Card/);
   // select mode: checkboxes appear, bulk actions work, Done clears the selection
+  await page.waitForTimeout(900); // the sheet has slid away (lib/clickThrough.ts)
   await page.getByTestId('tx-select').click();
   await expect(page.getByTestId('tx-select')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('tx-list').getByRole('checkbox', { name: 'Select Whole Foods' }).check();

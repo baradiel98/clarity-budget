@@ -77,7 +77,7 @@ test('Settings › Dark style: Dim by default when dark; OLED is true black; Lig
   await style.getByRole('button', { name: 'OLED' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-dark-style', 'oled');
   await expect.poll(() => bodyBg(page)).toBe('rgb(0, 0, 0)'); // OLED #000000
-  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor])).toEqual([DAY.dark.glass, '1px', 'rgba(255, 255, 255, 0.14)']); // the same glass, over a fainter sky
+  expect(await page.locator('.card').first().evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor])).toEqual(['linear-gradient(155deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05))', '1px', 'rgba(255, 255, 255, 0.14)']); // white glass over a fainter sky (Phase 61: Dim's is the sky's own dark)
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-border').trim().toLowerCase())).toBe('#ffffff21');
   await theme.getByRole('button', { name: 'Light' }).click();
   await expect.poll(() => bodyBg(page)).toBe(DAY.light.bg); // OLED only applies while dark

@@ -100,10 +100,10 @@ test('by night no sharp star on Budget, where it could be read as part of an amo
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page, '/');
   const stars = () => page.locator('.sky > b').evaluate((e) => ['::before', '::after'].map((side) => getComputedStyle(e, side).backgroundImage));
-  for (const image of await stars()) expect(image).toContain('rgb(255, 255, 255)'); // sharp on Home, as before
+  for (const image of await stars()) expect(image).toContain('rgb(88, 94, 128)'); // sharp on Home, and dim enough to lie behind words (Phase 61)
   await go(page, '/budget');
   await expect(page.locator('.clear-glass .ltile').first()).toBeVisible();
-  for (const image of await stars()) { expect(image).toContain('rgba(255, 255, 255, 0.3)'); expect(image).not.toContain('rgb(255, 255, 255)'); }
+  for (const image of await stars()) { expect(image).toContain('color(srgb 0.345098 0.368627 0.501961 / 0.6)'); expect(image).not.toMatch(/rgb\((255, 255, 255|88, 94, 128)\)/); }
   expect(await page.locator('.clear-glass :is(.card, .ltile)').evaluateAll((els) => els.map((e) => getComputedStyle(e).backdropFilter).filter((f) => f !== 'none'))).toEqual([]);
 });
 
