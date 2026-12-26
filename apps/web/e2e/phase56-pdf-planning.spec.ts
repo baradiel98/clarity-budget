@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /** Phase 56: a budget PDF beside what Planning already has. Every PDF here is made up. */
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
 async function review(page: Page, rows: string[][], es = false) {
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: es ? 'Explorar datos de ejemplo' : 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

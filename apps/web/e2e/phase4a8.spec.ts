@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { leaveAnyway, openFullForm } from './helpers';
+import { leaveAnyway, openFullForm, startOver } from './helpers';
 
 /**
  * Phase 4A.8 through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026). A Store card owing
@@ -15,6 +15,7 @@ async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 1100 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

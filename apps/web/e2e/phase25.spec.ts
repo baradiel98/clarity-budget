@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openPlanning } from './helpers';
+import { openPlanning, startOver } from './helpers';
 
 /**
  * Phase 25 (owner: "Shorten Planning"): on phones the long lists start short. Hand-checked (sample data, Fri, Nov 13, 2026,
@@ -12,6 +12,7 @@ async function planning(page: Page, width: number, opts: { es?: boolean; date?: 
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: 844 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Explore sample data|Explorar datos de ejemplo/ }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

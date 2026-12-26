@@ -1,4 +1,4 @@
-import { onLocale, type Loc } from './i18n';
+import { onLocale, type Loc, tr } from './i18n';
 import { TERMS_ES } from './terms.es';
 
 /**
@@ -203,6 +203,12 @@ export let MARK_PAID_EXISTING_TITLE = 'Already recorded? If one of these transac
 export let MARK_PAID_NEW = 'No, record a new payment';
 export let MARK_PAID_CHOOSE = 'Choose the transaction that paid it, or “No, record a new payment”.';
 export let MARK_PAID_LINK_NOTE = 'Nothing new is added: the transaction keeps its amount, date and status, and this scheduled payment stops counting in your forecast.';
+/** Phase 62 (review M10): a payment recorded before the day it is due says so, instead of quietly taking today's date. */
+export const MARK_PAID_EARLY = (due: string, date: string, isToday: boolean) => tr(
+  `This is due ${due}. You are recording it as paid early, ${isToday ? `today (${date})` : `on ${date}`}.`,
+  `Esto vence el ${due}. Lo estás registrando como pagado antes, ${isToday ? `hoy (${date})` : `el ${date}`}.`);
+export const MARK_PAID_USE_DUE = (due: string) => tr(`Not paid yet? Date it ${due} instead`, `¿Aún no lo pagas? Usa la fecha del ${due}`);
+export const MARK_PAID_SAVE_EARLY = () => tr('Save as paid early', 'Guardar como pagado antes');
 export let MARK_PAID_SCHEDULED = (name: string, date: string, amount: string, account: string) => `${name} · due ${date} · ${amount} · ${account}`;
 /** Phase 4A.11: late payments of an overdue occurrence, and links whose occurrence is gone. */
 export let MARK_PAID_SHOW_OLDER = 'Show older transactions';

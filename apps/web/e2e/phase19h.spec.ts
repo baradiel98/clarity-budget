@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { withoutWebGL2 } from './helpers';
+import { withoutWebGL2, startOver } from './helpers';
 
 /**
  * Phase 19h (owner: "use the same liquid glass you used for the bottom bar on the whole app where buttons or pills are
@@ -12,6 +12,7 @@ async function sample(page: Page, scheme: 'light' | 'dark' = 'light', contrast: 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme, contrast });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

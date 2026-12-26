@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useLiquid, DAY, skyContrast } from './helpers';
+import { useLiquid, DAY, skyContrast, startOver } from './helpers';
 
 /**
  * Phase 17 ("Statement" direction): the Safe to Spend card (white since Phase 24), the Liquid Glass menu tier on More, quiet Budget
@@ -11,6 +11,7 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
   await page.setViewportSize({ width, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

@@ -284,7 +284,7 @@ function TwoDays({ p, onChange }: Omit<PayProps, 'today'>) {
   );
 }
 
-const AmountField = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <PaneInput value={value} onChangeText={(t) => onChange(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" accessibilityLabel={label} style={{ textAlign: 'right' }} />;
+const AmountField = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <PaneInput value={value} onChangeText={(t) => onChange(t.replace(/[^\d.,\-\u2212]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" accessibilityLabel={label} style={{ textAlign: 'right' }} />;
 
 function PayAmount({ p, index, currency, onChange, first }: Omit<PayProps, 'today'> & { index: number; currency: CurrencyCode; first?: boolean }) {
   return (

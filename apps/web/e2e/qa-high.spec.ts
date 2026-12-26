@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /** The QA review's High findings, in the sample data on its own day. */
 const LONG = 'M'.repeat(100);
 async function open(page: Page, path = '/transactions') {
   await page.clock.setFixedTime(new Date('2026-12-26T15:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dec 26');

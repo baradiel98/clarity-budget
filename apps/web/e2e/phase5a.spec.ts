@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, startOver } from './helpers';
 
 /**
  * Phase 5A through the real UI in Chromium (production build, sample data; today Fri, Nov 13, 2026). Planning's
@@ -14,6 +14,7 @@ async function sample(page: Page, width = 1440) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: 1000 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

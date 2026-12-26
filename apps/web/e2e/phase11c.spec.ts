@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, PASS, TODAY, tabLabelContrast, toDashboard, openFullForm } from './helpers';
+import { addExpense, fresh, onboard, PASS, TODAY, tabLabelContrast, toDashboard, openFullForm, startOver } from './helpers';
 
 /** Phase 11C. Automated Chromium only: nothing here says anything about Safari or a real phone. */
 const go = (p: Page, path: string) => p.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, path);
@@ -78,6 +78,7 @@ test.describe('3. tab names keep 4.5:1 on the Clear bar, measured on the screen'
   async function sample(page: Page, dark: boolean) {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light' });
+    await startOver(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await expect(sts(page)).toBeVisible();

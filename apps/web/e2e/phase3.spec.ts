@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, PASS, toDashboard, openDetails } from './helpers';
+import { fresh, PASS, toDashboard, openDetails, startOver } from './helpers';
 // Same fixture as the mobile jest test and the engine test: the two apps must show the same things.
 import { HOME_SAMPLE as X } from '../../../packages/data/test/fixtures/home-sample-nov13';
 
@@ -130,6 +130,7 @@ test.describe('chart axis labels never cover the data', () => {
     await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1280, height: 1000 });
+    await startOver(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -173,6 +174,7 @@ test.describe('web Home shows the cross-platform sample figures (Nov 13, 2026)',
       await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.setViewportSize({ width: w, height: 1000 });
+      await startOver(page);
       await page.goto('/');
       await page.getByRole('button', { name: 'Explore sample data' }).click();
       await openDetails(page);

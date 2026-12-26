@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useBars, DAY, skyContrast } from './helpers';
+import { useBars, DAY, skyContrast, startOver } from './helpers';
 
 /**
  * Phase 24 (owner: "Finish the new look"): white cards on a pale ground, category icons on a tint of their colour, budget
@@ -12,6 +12,7 @@ async function sample(page: Page, width = 390, opts: { scheme?: 'light' | 'dark'
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: opts.scheme ?? 'light' });
   await page.setViewportSize({ width, height: 844 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Explore sample data|Explorar datos de ejemplo/ }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

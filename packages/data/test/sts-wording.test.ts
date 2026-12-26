@@ -13,7 +13,7 @@ const NOW = Date.UTC(2026, 10, 15, 15);
 const TODAY = '2026-11-15'; // a Sunday
 
 describe('Safe to Spend breakdown wording (Phase 4B.1)', () => {
-  it('one bill after the low point: "comes … so it doesn\'t"; amounts unchanged', async () => {
+  it('one bill after the low point: "that payment doesn\'t"; amounts unchanged', async () => {
     const { store } = await WorkspaceStore.create(new MemoryAdapter(), noble, 'correct horse battery', { withRecoveryKey: false, now: NOW });
     // the first-run case from the Phase 4B audit: $2,400 checking, $1,800 every 2 weeks from Nov 22, rent $1,200 Dec 1
     await store.apply(onboard(store.ctx(NOW, TODAY), {
@@ -25,6 +25,6 @@ describe('Safe to Spend breakdown wording (Phase 4B.1)', () => {
     // low today ($2,400, nothing before Nov 22); after it through Dec 31: paychecks Nov 22, Dec 6, Dec 20 = $5,400 in, rent $1,200 out
     expect([s.cents, s.lowPoint.date, s.horizonEnd]).toEqual([240000, TODAY, '2026-12-31']);
     expect([s.afterLow.inCents, s.afterLow.outCents]).toEqual([540000, 120000]);
-    expect(s.afterLow.note).toBe("Rent ($1,200.00) comes after Nov 15, once $5,400.00 has come in. Your balance stays at or above the Nov 15 low through Dec 31, so it doesn't lower Safe to Spend.");
+    expect(s.afterLow.note).toBe("After the Nov 15 low, $5,400.00 comes in (Paycheck on Nov 22, Dec 6 and Dec 20) and $1,200.00 goes out (Rent). Your balance stays at or above that low through Dec 31, so that payment doesn't lower Safe to Spend.");
   });
 });

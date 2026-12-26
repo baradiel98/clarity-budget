@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import type { TableName } from '@clarity/shared';
@@ -137,6 +138,7 @@ test.describe('USD and EUR accounts in one workspace', () => {
 
 test('USD-only sample data: no currency note anywhere, figures as before', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, startOver } from './helpers';
 
 /**
  * Phase 19c (owner: "a way for the app to tell me how much money I am supposed to have the day I login"). Home shows
@@ -9,6 +9,7 @@ import { openFullForm } from './helpers';
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('bank-today')).toBeVisible();

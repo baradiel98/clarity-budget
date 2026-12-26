@@ -6,7 +6,7 @@ import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import type { TableName } from '@clarity/shared';
 import { buildMixedCurrencyWorkspace, MIXED_NOW, MIXED_PASSPHRASE } from '../../../packages/data/test/fixtures/mixed-currency';
-import { fresh, PASS, openDetails, SETTINGS } from './helpers';
+import { fresh, PASS, openDetails, SETTINGS, startOver } from './helpers';
 
 /**
  * Phase 10B in Chromium (production build): Home's hierarchy and the navigation structure. Presentation only: every
@@ -19,6 +19,7 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -276,6 +277,7 @@ test.describe('navigation', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
     await page.setViewportSize({ width: 1440, height: 900 });
+    await startOver(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     const marker = () => page.locator('.nav-main .nav-item[aria-current="page"]').evaluate((e) => ({ t: getComputedStyle(e).transitionDuration.split(',')[0]!.trim(), s: getComputedStyle(e).backgroundColor }));

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * Phase 19a (owner: "Start with net worth"). Sample data, today Nov 13, 2026. The hand-entered sample values on that day
@@ -12,6 +13,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function openNetWorth(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await page.getByRole('link', { name: 'Net worth' }).first().click();
@@ -106,6 +108,7 @@ test('update, paid off and restore, remove and undo', async ({ page }) => {
 test('phones: rows keep the amount beside the name; no sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await page.getByRole('button', { name: 'More', exact: true }).click();

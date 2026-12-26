@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 import { buildDemoWorkspace } from '@clarity/data';
 import { detectRecurringPayments, SCHEDULE_PROPOSAL_UI, scheduleProposal } from '@clarity/insights';
 import { centsToDecimalString } from '@clarity/shared';
@@ -18,6 +19,7 @@ async function sample(page: Page, width = 1440) {
   await page.clock.setFixedTime(CLOCK);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,352.82');

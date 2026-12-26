@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFullForm } from './helpers';
+import { openFullForm, startOver } from './helpers';
 
 /**
  * Phase 9D (audit H3) in Chromium, sample data (Fri, Nov 13, 2026): amounts typed with a comma decimal are read
@@ -9,6 +9,7 @@ import { openFullForm } from './helpers';
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
@@ -20,7 +21,7 @@ test('Add Transaction: "12,50" is $12.50 and says so; "1,250" is refused with th
   await openFullForm(page);
   const d = page.getByRole('dialog');
   await d.getByTestId('amount').fill('1,250');
-  await expect(d.getByTestId('amount-note')).toHaveText('“1,250” is unclear: the comma could separate thousands or decimals. Type 1250 for $1,250.00, or use two decimals (like 12.50 or 12,50).');
+  await expect(d.getByTestId('amount-note')).toHaveText('“1,250” is unclear: the comma could separate thousands or decimals. Type 1250 for $1,250.00, or use at most 2 decimal places (like 12.50 or 12,50).');
   await d.getByTestId('merchant').fill('Locale test');
   await d.getByTestId('save-tx').click();
   await expect(d).toBeVisible(); // not saved

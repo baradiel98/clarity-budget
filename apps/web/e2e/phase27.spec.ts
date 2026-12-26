@@ -1,9 +1,10 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { SETTINGS } from './helpers';
+import { SETTINGS, startOver } from './helpers';
 
 /** Phase 27: Daybreak. The sun on Home, the liquid budget tiles, and the six colours. Sample data, Friday Nov 13, 2026. */
 const start = async (page: Page) => {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('timeline')).toBeVisible();

@@ -267,6 +267,7 @@ kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; 
 .field > label, .label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-secondary); }
 .hint { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-text-tertiary); }
 .error-text { font-size: var(--fs-sm); color: var(--c-negative); }
+.amount-wrap + .error-text { margin-top: 4px; }
 .input, .select, .textarea {
   height: 40px;
   padding: 0 12px;
@@ -1116,9 +1117,11 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .draft-cell { display: grid; gap: 5px; min-width: 0; }
 .draft-cell label { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .draft-hint { font-weight: 500; color: var(--c-text-tertiary); }
+/* Phase 62: on a phone, names and choices take the full width ("Everyday Checking" was cut off); amount and date stay side by side */
+@media (max-width: 560px) { .draft-cell:has(> .select, > .name-field) { grid-column: 1 / -1; } .draft-cell label { white-space: normal; } }
 .draft-cell.invalid .input, .draft-cell.invalid .select { border-color: var(--c-warning); }
 .draft-splits { margin-top: 12px; display: grid; gap: 8px; }
-.split-line { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(150px, 1fr); gap: 10px; align-items: center; font-size: var(--fs-md); }
+.split-line { display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(150px, 1fr); gap: 10px; align-items: center; font-size: var(--fs-md); }
 .split-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .draft-issues { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
 /* Phase 9A: a draft that records a scheduled payment (link checkbox, as in the Add form) */
@@ -1131,8 +1134,8 @@ input[type='date'].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
 .capture-done { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--radius-card); background: var(--c-positive-soft); color: var(--c-positive); font-size: var(--fs-md); }
 .capture-done a { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
 @media (max-width: 560px) {
-  .split-line { grid-template-columns: minmax(0, 1fr) auto; }
-  .split-line .select { grid-column: 1 / -1; }
+  .split-line { grid-template-columns: minmax(110px, 2fr) minmax(0, 3fr); gap: 4px 10px; }
+  .split-line .split-label { grid-column: 1 / -1; }
   .capture-bar { top: 8px; }
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY } from './helpers';
+import { DAY, startOver } from './helpers';
 
 /**
  * Phase 13 (owner-approved combined design) in Chromium: Budget's pace card and Transactions' category pills.
@@ -11,6 +11,7 @@ async function sample(page: Page, width = 390) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

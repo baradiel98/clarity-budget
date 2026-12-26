@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, toTransactions, addExpense, openFullForm, toEdit, breath } from './helpers';
+import { fresh, onboard, toDashboard, toTransactions, addExpense, openFullForm, toEdit, breath, startOver } from './helpers';
 
 /** Phase 47 (owner-approved): a transaction opens as a page to read first; Edit, Split, Notes and Delete are on it. */
 const SHOTS = process.env.SHOTS_DIR;
@@ -9,6 +9,7 @@ async function sample(page: Page, o: { width?: number; height?: number; es?: boo
   await page.emulateMedia({ colorScheme: o.scheme ?? 'light', reducedMotion: o.motion ? 'no-preference' : 'reduce' });
   await page.setViewportSize({ width: o.width ?? 390, height: o.height ?? 844 });
   if (o.es) await page.addInitScript(() => localStorage.setItem('clarity.language', 'es'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: o.es ? 'Explorar datos de ejemplo' : 'Explore sample data' }).first().click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -126,6 +127,7 @@ test('Edit, Cancel back to the page, Save: a new amount; Notes and Split start w
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(row(page, 'Corner Market')).toHaveCount(0);
+  await breath(page); // the page has just closed under this press
   await page.locator('.toast').filter({ hasText: 'Transaction deleted' }).getByRole('button', { name: 'Undo' }).click();
   await expect(row(page, 'Corner Market')).toContainText('$70.00');
 });
@@ -211,6 +213,7 @@ test.describe('pulled down', () => {
   test('a short, quick flick closes it at once', async ({ page }) => {
     // on the real clock: with a fixed one nothing is ever fast
     await page.setViewportSize({ width: 390, height: 640 });
+    await startOver(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).first().click();
     await expect(page.getByTestId('safe-to-spend')).toBeVisible();

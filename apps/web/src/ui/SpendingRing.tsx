@@ -31,8 +31,8 @@ export function SpendingRing({ share, base, currency, monthName, centre, pctOf =
   const later = useLater();
   const [kept, setKept] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
-  const { parts, rest } = ringParts(share.slices, share.purchasesCents);
-  const pick = ringPick(share.slices, share.purchasesCents, over) ?? ringPick(share.slices, share.purchasesCents, kept);
+  const { parts, rest } = ringParts(share.slices);
+  const pick = ringPick(share.slices, over) ?? ringPick(share.slices, kept);
   const choose = (key: string) => { setOver(null); setKept(key === 'centre' || key === kept ? null : key); };
   /** The piece under the pointer. The whole drawing listens, so a thin piece is as easy to reach as its row. */
   const under = (e: MouseEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(); return ringHit(parts, share.purchasesCents, (e.clientX - b.left) / (b.width / 2) - 1, (e.clientY - b.top) / (b.height / 2) - 1); };

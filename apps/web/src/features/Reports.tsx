@@ -3,7 +3,7 @@ import { SETTLE } from '../lib/springs';
 import { Arc, Bar, Fill, useLater } from '../ui/Sprung';
 import { ArrowDownLeft, ArrowUpRight, BarChart3, Scale } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { buildReportsView, buildWeekSpending, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
+import { barAmount, buildReportsView, buildWeekSpending, pctText, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
 import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS, tr } from '@clarity/shared';
 import { useRouter } from '../lib/router';
 import { useData, useSession } from '../state/session';
@@ -79,23 +79,33 @@ export function Reports() {
                 <h2 className="card-title" id="r-ie">{tr('Income and spending', 'Ingresos y gastos')}</h2>
                 <div className="legend" style={{ marginTop: 0 }} aria-hidden><span><i className="in" /> {tr('Income', 'Ingresos')}</span><span><i className="spend" /> {tr('Spending', 'Gastos')}</span></div>
               </div>
-              <div className="bars r21" role="group" aria-label={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')}>
-                {/* Phase 21: a dashed guide at the chosen month's spending, its amount at the left (the bars carry the words) */}
-                {selPoint.spendingCents > 0 && <motion.span layout="position" layoutDependency={`${selPoint.spendingCents}/${max}`} transition={SETTLE} className="bar-guide" aria-hidden style={{ bottom: `${(Math.max(0, selPoint.spendingCents) * 100) / max}%` }}><em className="num">{formatCents(selPoint.spendingCents, cur)}</em></motion.span>}
-                {series.map((p) => (
+              {/* Phase 62 (review M11): every bar has its figure under it; twelve months are two rows of six on one scale, so that the figures fit a phone */}
+              {(series.length > 6 ? [series.slice(0, 6), series.slice(6)] : [series]).map((band) => {
+                // one scale for both rows: a row is only as tall as its own largest amount needs
+                const top = Math.max(1, ...band.map((p) => Math.max(p.incomeCents, p.spendingCents)));
+                return <div key={band[0]!.month} className="bar-band">
+              <div className="bars r21" style={{ height: 26 + Math.round((184 * top) / max) }} role="group" aria-label={tr('Months. Choose one to see its categories.', 'Meses. Elige uno para ver sus categorías.')}>
+                {/* Phase 21: a dashed guide at the chosen month's spending (Phase 62: level with that bar; it was 14 px too high, by the box's top padding), its amount at the left (the bars carry the words) */}
+                {selPoint.spendingCents > 0 && band.includes(selPoint) && <motion.span layout="position" layoutDependency={`${selPoint.spendingCents}/${max}`} transition={SETTLE} className="bar-guide" aria-hidden style={{ bottom: `calc((100% - 26px) * ${selPoint.spendingCents / top})` }}><em className="num">{formatCents(selPoint.spendingCents, cur)}</em></motion.span>}
+                {band.map((p) => (
                   <button key={p.month} className={`bar-col ${p.month === sel ? 'on' : ''}`} aria-pressed={p.month === sel} onClick={() => setPicked(p.month)} data-testid={`bar-${p.month}`}
                     aria-label={tr(`${formatMonthYear(`${p.month}-01`)}: income ${formatCents(p.incomeCents, cur)}, spending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}: ingresos ${formatCents(p.incomeCents, cur)}, gastos ${formatCents(p.spendingCents, cur)}`)}
                     title={tr(`${formatMonthYear(`${p.month}-01`)}\nIncome ${formatCents(p.incomeCents, cur)}\nSpending ${formatCents(p.spendingCents, cur)}`, `${formatMonthYear(`${p.month}-01`)}
 Ingresos ${formatCents(p.incomeCents, cur)}
 Gastos ${formatCents(p.spendingCents, cur)}`)}>
                     <span className="bar-pair">
-                      <Bar className="bar in" on={`${p.incomeCents}/${max}`} style={{ height: `${(p.incomeCents * 100) / max}%`, borderRadius: 999 }} />
-                      <Bar className="bar out" on={`${p.spendingCents}/${max}`} style={{ height: `${(Math.max(0, p.spendingCents) * 100) / max}%`, borderRadius: 999 }} />
+                      <Bar className="bar in" on={`${p.incomeCents}/${max}`} style={{ height: `${(p.incomeCents * 100) / top}%`, borderRadius: 999, ...(p.incomeCents > 0 ? {} : { minHeight: 0 }) }} />
+                      <Bar className="bar out" on={`${p.spendingCents}/${max}`} style={{ height: `${(Math.max(0, p.spendingCents) * 100) / top}%`, borderRadius: 999, ...(p.spendingCents > 0 ? {} : { minHeight: 0 }) }} />
                     </span>
                   </button>
                 ))}
               </div>
-              <div className="bar-labels" aria-hidden>{series.map((p) => <span key={p.month} className={p.month === sel ? 'on' : ''}>{label(p.month)}</span>)}</div>
+              <div className="bar-labels" aria-hidden>{band.map((p) => (
+                <span key={p.month} className={p.month === sel ? 'on' : ''}>{label(p.month)}<b className="num in">{barAmount(p.incomeCents, cur)}</b><b className="num out">{barAmount(p.spendingCents, cur)}</b></span>
+              ))}</div>
+              </div>;
+              })}
+              <p className="hint" style={{ margin: '12px 0 0' }}>{REPORTS_UI.barsNote}</p>
             </section>
 
             <section className="card" aria-labelledby="r-sel">
@@ -123,9 +133,9 @@ Gastos ${formatCents(p.spendingCents, cur)}`)}>
                   <p className="hint" style={{ margin: '0 0 10px' }}>{REPORTS_UI.categoryNote}</p>
                   {byCat.map((r) => (
                     <button key={r.id ?? 'none'} className="hbar" data-testid="report-category" onClick={() => navigate(`/transactions?category=${r.id ?? '__none'}&from=${from}&to=${to}`)}
-                      aria-label={tr(`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. View transactions.`, `${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (compras ${formatCents(r.purchasesCents, cur)}, reembolsos ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}. Ver movimientos.`)}>
+                      aria-label={tr(`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(pctText(r.pct, r.purchasesCents))}` : ''}. View transactions.`, `${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? ` (compras ${formatCents(r.purchasesCents, cur)}, reembolsos ${formatCents(r.refundsCents, cur)})` : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(pctText(r.pct, r.purchasesCents))}` : ''}. Ver movimientos.`)}>
                       <span className="name"><span className="dot" style={{ background: r.id ? colors.get(r.id) : undefined }} /> {r.name}</span>
-                      <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} />{r.pct !== null && <span className="pct" title={REPORTS_UI.pctOfPurchases(r.pct)}>{r.pct}%</span>}</span>
+                      <span className="num" style={{ fontWeight: 600 }}><Money cents={r.cents} currency={cur} />{r.pct !== null && <span className="pct">{pctText(r.pct, r.purchasesCents)}</span>}</span>
                       <span className="track"><Fill share={r.barPct / 100} style={{ background: (r.id && colors.get(r.id)) || 'var(--c-chart-neutral)' }} /></span>
                       {r.refundsCents > 0 && <span className="hbar-sub">{REPORTS_UI.rowRefunds(formatCents(r.purchasesCents, cur), formatCents(r.refundsCents, cur))}</span>}
                     </button>

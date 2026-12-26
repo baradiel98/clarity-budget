@@ -12,12 +12,23 @@ const position = (): number | null => (window.history.state as { at?: number } |
 const number = (at: number) => { window.history.replaceState({ at }, '', window.location.href); return at; };
 /** `soft`: the next page is built in small parts, so that something that moves (the bottom bar's bubble) goes on moving. */
 type Navigate = (to: string, how?: { soft?: boolean }) => void;
-const Ctx = createContext<Loc & { navigate: Navigate }>({ path: '/', search: '', navigate: () => {} });
+/** Phase 62 (review M7): every address that has a page of its own. Any other is said to be not found, never shown as another page. */
+const PAGES = new Set(['/', '/transactions', '/transactions/review', '/budget', '/budget/pdf', '/capture', '/planning', '/balance', '/what-if', '/reports', '/insights', '/net-worth', '/ask', '/settings', '/import', '/privacy', '/dev/self-test', '/preview/sign-in']);
+export const isPage = (path: string) => PAGES.has(path);
+let follow = () => {};
+/** The address becomes the start's without a new step in the history: for changes of state that end where the app starts (the sample opens or closes). */
+export function addressToStart() {
+  window.history.replaceState(window.history.state, '', '/');
+  follow();
+}
+const Ctx = createContext<Loc & { navigate: Navigate; toStart: () => void }>({ path: '/', search: '', navigate: () => {}, toStart: () => {} });
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [loc, setLoc] = useState(read);
   const shown = useRef(window.location.pathname);
   const moved = useRef(() => {});
+  const again = useCallback(() => { shown.current = window.location.pathname; setLoc(read()); }, []);
+  const toStart = useCallback(() => { addressToStart(); again(); }, [again]);
   const top = useRef(false);
   // a soft change goes to the top together with its page: before that, the page being left would be seen jumping up
   useLayoutEffect(() => { if (top.current) { top.current = false; window.scrollTo(0, 0); } }, [loc]);
@@ -40,8 +51,9 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     };
     moved.current = () => { at = position() ?? at; };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+    follow = again;
+    return () => { window.removeEventListener('popstate', onPop); follow = () => {}; };
+  }, [again]);
   const navigate = useCallback<Navigate>((to, how) => {
     if (to === window.location.pathname + window.location.search + window.location.hash) return;
     const path = new URL(to, window.location.href).pathname;
@@ -55,7 +67,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     setLoc(next);
     window.scrollTo(0, 0);
   }, []);
-  return <Ctx.Provider value={{ ...loc, navigate }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ...loc, navigate, toStart }}>{children}</Ctx.Provider>;
 }
 
 export const useRouter = () => useContext(Ctx);

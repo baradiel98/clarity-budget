@@ -1,3 +1,4 @@
+import { addressToStart } from '../lib/router';
 import { setSaving } from '../lib/unsaved';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { buildDemoWorkspace, CommandError, localizeWorkspace, MemoryAdapter, StaleDataError, storedWipeExpectation, WorkspaceChangedError, WorkspaceStore, type Ctx, type Op, type WipeExpectation, type WorkspaceRef } from '@clarity/data';
@@ -71,6 +72,8 @@ interface Session {
   restore(fileText: string, secret: { passphrase: string } | { recoveryKey: string }): Promise<boolean>;
   startDemo(): Promise<void>;
   exitDemo(): void;
+  /** Phase 62: the sample was opened again by a reload, so what was changed in it is gone. */
+  sampleAgain: boolean;
   lock(reason?: 'manual' | 'idle' | 'elsewhere'): void;
   /** Phase 9K: 'changed' = refused, nothing erased: the data on this device was changed in another tab (screen refreshed). */
   /** Phase 13A: 'incomplete' = the data is gone, but a saved unlock may be left (the welcome screen says so). */
@@ -161,6 +164,23 @@ function useToday(): ISODate {
   return today;
 }
 
+/**
+ * Phase 62 (review M7): that the sample is open is kept for this tab only, so that a reload shows it again instead of the
+ * start under another page's address. Nothing in it is kept: the sample is made new each time.
+ */
+const SAMPLE_OPEN = 'clarity-sample';
+/** Not when the site's own address was opened afresh in the same tab: that asks for the start page. */
+const openedAfresh = () => window.location.pathname === '/' && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate' && !(document as { wasDiscarded?: boolean }).wasDiscarded;
+const sampleOpen = () => { try { return sessionStorage.getItem(SAMPLE_OPEN) === '1'; } catch { return false; } };
+const markSample = (on: boolean) => { try { if (on) sessionStorage.setItem(SAMPLE_OPEN, '1'); else sessionStorage.removeItem(SAMPLE_OPEN); } catch { /* without it, a reload ends the sample */ } };
+async function sampleStore(): Promise<WorkspaceStore> {
+  const now = Date.now();
+  const pass = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16)).join('');
+  const { store } = await WorkspaceStore.create(new MemoryAdapter('demo'), provider, pass, { withRecoveryKey: false, now });
+  await store.apply(sampleOps(now));
+  return store;
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null);
@@ -175,6 +195,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [lockingFor, setLockingFor] = useState<WorkspaceStore | null>(null);
   const locking = phase.kind === 'ready' && lockingFor === phase.store;
   const [notice, setNotice] = useState<string | null>(null);
+  const [sampleAgain, setSampleAgain] = useState(false);
   const [behind, setBehind] = useState(false);
   const [shown, setShown] = useState(0);
   const today = useToday();
@@ -219,6 +240,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
    * In test mode the sample-data vault opens with its known test passphrase.
    */
   const startup = useCallback(async (): Promise<Phase> => {
+    // Phase 62 (review M7): a reload while looking at the sample opens the sample again, at the same page, and says so
+    if (!TEST_MODE && sampleOpen() && openedAfresh()) markSample(false);
+    if (!TEST_MODE && sampleOpen()) {
+      setSampleAgain(true);
+      return { kind: 'ready', store: await sampleStore(), demo: true };
+    }
     const adapter = await getAdapter();
     const meta = await adapter.loadVaultMeta();
     if (!meta) {
@@ -275,6 +302,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!stillCurrent()) return done();
       // Phase 48: the sample data can be opened from the lock screen, so what follows it depends on what is on this device
       if (p.demo) {
+        markSample(false);
+        addressToStart();
         setPhase({ kind: 'loading' });
         return void startup().then(setPhase);
       }
@@ -409,6 +438,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await recheck(() => true);
       },
       notice,
+      sampleAgain,
       trust,
       async forgetDevice() {
         const gone = await forgetDevice();
@@ -528,16 +558,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return deviceGone && passkeyGone;
       },
       async startDemo() {
-        const now = Date.now();
-        const mem = new MemoryAdapter('demo');
-        const pass = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16)).join('');
         setNotice(null);
-        const { store } = await WorkspaceStore.create(mem, provider, pass, { withRecoveryKey: false, now });
-        await store.apply(sampleOps(now));
+        const store = await sampleStore();
+        setSampleAgain(false);
+        markSample(true);
+        addressToStart(); // the sample starts on Home, whatever page was asked for before
         setPhase({ kind: 'ready', store, demo: true });
       },
       exitDemo() {
         const p = phaseRef.current;
+        markSample(false);
+        addressToStart();
         captureStore.clear(); // Phase 48: drafts made from the sample data must not wait in the real data
         if (p.kind === 'ready') void p.store.lockWhenSettled(); // sample data in memory only; never cleared mid-write
         setPhase({ kind: 'loading' });
@@ -577,7 +608,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return gone ? 'deleted' : 'incomplete';
       },
     }),
-    [phase, locking, behind, shown, recheck, notice, trust, passkey, today, lock, startup, pendingRecoveryKey, introActive, post],
+    [phase, locking, behind, shown, recheck, notice, sampleAgain, trust, passkey, today, lock, startup, pendingRecoveryKey, introActive, post],
   );
 
   return (

@@ -1,8 +1,9 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { countedOutflows, engineInput, onboard, type OnboardingInput } from '@clarity/data';
 import { buildDashboard, scheduleDates } from '@clarity/engine';
-import { addDays, formatCents, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, parseBalanceEntry, formatShortDate, formatWeekdayDate, monthNameLong, parseAmountInput, parseISO, type ISODate, type Schedule, TERMS, tr, weekdayLong } from '@clarity/shared';
+import { addDays, amountProblem, formatCents, BALANCE_ENTRY_HINT, BALANCE_ENTRY_MORE, BALANCE_ENTRY_SHORT, parseBalanceEntry, formatShortDate, formatWeekdayDate, monthNameLong, parseAmountInput, parseISO, type ISODate, type Schedule, TERMS, tr, weekdayLong } from '@clarity/shared';
 import { Plus, X } from 'lucide-react';
+import { useFieldErrors } from '../lib/fieldErrors';
 import { useData, useRun, useSession } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
 import { Field } from '../ui/Field';
@@ -50,42 +51,39 @@ export function Onboarding() {
   const [billMonthly, setBillMonthly] = useState(true);
   const [skipBill, setSkipBill] = useState(false);
   const [balanceMore, setBalanceMore] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // Phase 4A.5.8: signed; an overdrawn balance keeps its minus sign
+  const balanceParsed = parseBalanceEntry(balance, cur);
+  const balanceCents = balanceParsed.ok ? balanceParsed.cents : null;
+  const billCents = parseAmountInput(billAmount, cur);
+  // Phase 62 (review M6, M8): what is wrong now on this page; its button shows it, and it goes once it is put right
+  const wrong: Record<string, string | null> = step === 0
+    ? { balance: balanceParsed.ok ? null : balance.trim() ? balanceParsed.message : tr('Enter your current balance (0 is fine).', 'Escribe tu saldo actual (0 está bien).') }
+    : step === 1 ? Object.fromEntries(pays.filter((p) => p.freq !== 'none').flatMap((p) => {
+      const c = parseAmountInput(p.amount, cur);
+      return [
+        [`${p.key}.nextPay`, p.freq !== 'twice' && (!p.nextPay || p.nextPay < session.today) ? tr('Choose a date today or later.', 'Elige una fecha de hoy o posterior.') : null],
+        [`${p.key}.amount`, p.varies || p.amount === '' || (c !== null && c > 0) ? null : c === null && p.amount.trim() ? amountProblem(p.amount, cur) : tr('Enter an amount, or choose “It varies”.', 'Escribe un monto o elige “Varía”.')],
+        [`${p.key}.name`, pays.length > 1 && !p.name.trim() ? tr('Give this paycheck a name.', 'Ponle nombre a este sueldo.') : null],
+      ];
+    }))
+    : { billName: billName.trim() ? null : tr('Name the bill.', 'Ponle nombre a la factura.'), billAmount: billAmount.trim() ? amountProblem(billAmount, cur) : tr('Enter the amount.', 'Escribe el monto.'), billDate: billDate ? null : tr('Choose the due date.', 'Elige la fecha de vencimiento.') };
+  const [errors, setErrors] = useFieldErrors(wrong);
+  const wrongNow = () => Object.fromEntries(Object.entries(wrong).filter((x): x is [string, string] => !!x[1]));
 
   const done = data.settings.onboardingComplete;
   const dash = useMemo(() => (done ? buildDashboard(engineInput(data, session.today)) : null), [done, data, session.today]);
 
   if (session.pendingRecoveryKey) return <RecoveryKeyStep recoveryKey={session.pendingRecoveryKey} onDone={session.clearPendingRecoveryKey} />;
 
-  // Phase 4A.5.8: signed; an overdrawn balance keeps its minus sign
-  const balanceParsed = parseBalanceEntry(balance, cur);
-  const balanceCents = balanceParsed.ok ? balanceParsed.cents : null;
-  const billCents = parseAmountInput(billAmount, cur);
-
   const next = () => {
-    const e: Record<string, string> = {};
-    if (step === 0 && !balanceParsed.ok) e.balance = balance.trim() ? balanceParsed.message : tr('Enter your current balance (0 is fine).', 'Escribe tu saldo actual (0 está bien).');
-    if (step === 1) {
-      for (const p of pays) {
-        if (p.freq === 'none') continue;
-        if (p.freq !== 'twice' && (!p.nextPay || p.nextPay < session.today)) e[`${p.key}.nextPay`] = tr('Choose a date today or later.', 'Elige una fecha de hoy o posterior.');
-        const c = parseAmountInput(p.amount, cur);
-        if (!p.varies && p.amount !== '' && (c === null || c <= 0)) e[`${p.key}.amount`] = tr('Enter an amount, or choose “It varies”.', 'Escribe un monto o elige “Varía”.');
-        if (pays.length > 1 && !p.name.trim()) e[`${p.key}.name`] = tr('Give this paycheck a name.', 'Ponle nombre a este sueldo.');
-      }
-    }
+    const e = wrongNow();
     setErrors(e);
     if (Object.keys(e).length === 0) setStep(step + 1);
   };
 
   const finish = async (withBill: boolean) => {
-    const e: Record<string, string> = {};
-    if (withBill) {
-      if (!billName.trim()) e.billName = tr('Name the bill.', 'Ponle nombre a la factura.');
-      if (billCents === null || billCents <= 0) e.billAmount = tr('Enter the amount.', 'Escribe el monto.');
-      if (!billDate) e.billDate = tr('Choose the due date.', 'Elige la fecha de vencimiento.');
-    }
+    const e = withBill ? wrongNow() : {};
     setErrors(e);
     if (Object.keys(e).length) return;
     const input: OnboardingInput = {
@@ -162,7 +160,7 @@ export function Onboarding() {
             <Orb>
               <div className="en-amt" style={len(balance)}>
                 <Field label={tr('Current checking balance', 'Saldo actual de la cuenta de cheques')} hint={BALANCE_ENTRY_SHORT} error={errors.balance}>
-                  {(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed autoFocus />}
+                  {(id) => <AmountInput id={id} value={balance} onChange={setBalance} currency={cur} signed explained={!!errors.balance} autoFocus />}
                 </Field>
               </div>
               <small data-testid="onb-today">{tr(`Today, ${formatWeekdayDate(session.today)}`, `Hoy, ${formatWeekdayDate(session.today)}`)}</small>
@@ -212,7 +210,7 @@ export function Onboarding() {
             {!skipBill && (
               <div className="en-card">
                 <Field label={tr('Name', 'Nombre')} error={errors.billName} className="en-f">{(id) => <input id={id} className="input" value={billName} onChange={(e) => setBillName(e.target.value)} />}</Field>
-                <Field label={tr('Amount', 'Monto')} error={errors.billAmount} className="en-f">{(id) => <AmountInput id={id} value={billAmount} onChange={setBillAmount} currency={cur} />}</Field>
+                <Field label={tr('Amount', 'Monto')} error={errors.billAmount} className="en-f">{(id) => <AmountInput id={id} value={billAmount} onChange={setBillAmount} currency={cur} explained={!!errors.billAmount} />}</Field>
                 <label className="en-row"><span>{tr('Repeats every month', 'Se repite cada mes')}</span><input type="checkbox" className="en-sw" checked={billMonthly} onChange={(e) => setBillMonthly(e.target.checked)} /></label>
               </div>
             )}
@@ -289,7 +287,7 @@ function PayCard({ p, index, many, today, cur, errors, onChange, onRemove }: {
   const amount = (
     <>
       <Field label={tr('Usual paycheck amount (optional)', 'Monto habitual del sueldo (opcional)')} className="en-f" error={errors[`${p.key}.amount`]} hint={p.varies ? tr('It will be shown as “amount unknown” and not counted until you add an amount.', 'Se mostrará como “monto desconocido” y no se contará hasta que agregues un monto.') : tr('After taxes: what actually arrives in your account.', 'Después de impuestos: lo que de verdad llega a tu cuenta.')}>
-        {(id) => <AmountInput id={id} value={p.varies ? '' : p.amount} onChange={(amount) => onChange({ amount })} currency={cur} disabled={p.varies} />}
+        {(id) => <AmountInput id={id} value={p.varies ? '' : p.amount} onChange={(amount) => onChange({ amount })} currency={cur} explained={!!errors[`${p.key}.amount`]} disabled={p.varies} />}
       </Field>
       <label className="en-row"><span>{tr('It varies', 'Varía')}</span><input type="checkbox" className="en-sw" checked={p.varies} onChange={(e) => onChange({ varies: e.target.checked })} /></label>
     </>

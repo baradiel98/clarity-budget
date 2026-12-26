@@ -402,14 +402,24 @@ export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly 
   const excludedIncome = f.excludedEvents.filter((e) => e.date <= low.date || e.excluded === 'overdue_income');
   const cur = input.baseCurrency;
   const afterEvents = f.days.filter((d) => d.date > low.date && d.date <= h.end).flatMap((d) => d.events.filter((e) => e.cashDeltaCents !== 0));
-  const afterIn = afterEvents.reduce((a, e) => a + Math.max(0, e.cashDeltaCents), 0);
-  const afterOut = afterEvents.reduce((a, e) => a + Math.max(0, -e.cashDeltaCents), 0);
-  const outs = afterEvents.filter((e) => e.cashDeltaCents < 0).map((e) => e.label);
+  // Phase 62 (review M12): money going out is applied first on each day, so a paycheck on the day of the low arrives after it:
+  // it is named too. Every figure in the note is the sum of the items named beside it, and each is a line in the list below.
+  const sameDayIn = low === dayLow ? f.days.filter((d) => d.date === low.date).flatMap((d) => d.events.filter((e) => e.cashDeltaCents > 0)) : [];
+  const ins = [...sameDayIn, ...afterEvents.filter((e) => e.cashDeltaCents > 0)];
+  const outs = afterEvents.filter((e) => e.cashDeltaCents < 0);
+  const afterIn = ins.reduce((a, e) => a + e.cashDeltaCents, 0);
+  const afterOut = outs.reduce((a, e) => a - e.cashDeltaCents, 0);
   const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : tr(`${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`, `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`));
+  const inWords = list([...new Set(ins.map((e) => e.label))].map((label) => { const on = list(ins.filter((e) => e.label === label).map((e) => formatShortDate(e.date))); return tr(`${label} on ${on}`, `${label} el ${on}`); }));
+  const outWords = list(outs.map((e) => e.label));
+  const L = formatShortDate(low.date), one = outs.length === 1;
   const afterNote =
     afterOut > 0
-      ? tr(`${list(outs)} (${formatCents(afterOut, cur)}) ${outs.length === 1 ? 'comes' : 'come'} after ${formatShortDate(low.date)}${afterIn > 0 ? `, once ${formatCents(afterIn, cur)} has come in` : ''}. Your balance stays at or above the ${formatShortDate(low.date)} low through ${formatShortDate(h.end)}, so ${outs.length === 1 ? "it doesn't" : "they don't"} lower Safe to Spend.`, `${list(outs)} (${formatCents(afterOut, cur)}) ${outs.length === 1 ? 'llega' : 'llegan'} después del ${formatShortDate(low.date)}${afterIn > 0 ? `, una vez que entren ${formatCents(afterIn, cur)}` : ''}. Tu saldo se mantiene igual o por encima del mínimo del ${formatShortDate(low.date)} hasta el ${formatShortDate(h.end)}, así que ${outs.length === 1 ? 'no reduce' : 'no reducen'} Disponible para gastar.`)
+      ? tr(
+        `After the ${L} low, ${afterIn > 0 ? `${formatCents(afterIn, cur)} comes in (${inWords}) and ` : ''}${formatCents(afterOut, cur)} goes out (${outWords}). Your balance stays at or above that low through ${formatShortDate(h.end)}, so ${one ? "that payment doesn't" : "those payments don't"} lower Safe to Spend.`,
+        `Después del mínimo del ${L}, ${afterIn > 0 ? `entran ${formatCents(afterIn, cur)} (${inWords}) y ` : ''}salen ${formatCents(afterOut, cur)} (${outWords}). Tu saldo se mantiene igual o por encima de ese mínimo hasta el ${formatShortDate(h.end)}, así que ${one ? 'ese pago no reduce' : 'esos pagos no reducen'} Disponible para gastar.`)
       : null;
+  const later = (e: ForecastEvent, note: string): ExplainLine => { const l = eventLine(e, cur); return { ...l, note: [l.note, note].filter(Boolean).join('; ') }; };
 
   const lines: ExplainLine[] = [
     ...startLines(f, input.accounts, cur),
@@ -417,7 +427,8 @@ export function computeSafeToSpend(input: EngineInput, hypotheticals?: readonly 
     ...low.obligations.map((e) => eventLine(e, cur)),
     ...cardLines(low, input, h.end, nextAfterEnd),
     { kind: 'info', label: tr(`Lowest point: ${formatShortDate(low.date)}`, `Punto más bajo: ${formatShortDate(low.date)}`), cents: low.cents },
-    ...afterEvents.map((e): ExplainLine => ({ ...eventLine(e, cur), note: [eventLine(e, cur).note, tr(`after the lowest point, doesn't lower it`, 'después del punto más bajo, no lo reduce')].filter(Boolean).join('; ') })),
+    ...sameDayIn.map((e) => later(e, tr("arrives after that day's payments, so it doesn't raise the lowest point", 'llega después de los pagos de ese día, así que no sube el punto más bajo'))),
+    ...afterEvents.map((e) => later(e, e.cashDeltaCents > 0 ? tr("after the lowest point, doesn't raise it", 'después del punto más bajo, no lo sube') : tr("after the lowest point, doesn't lower it", 'después del punto más bajo, no lo reduce'))),
     { kind: 'reserve', label: tr('Minimum cash reserve', 'Reserva mínima de efectivo'), cents: -reserve },
     { kind: 'result', label: cents >= 0 ? tr('Safe to Spend', 'Disponible para gastar') : tr('Short by', 'Faltan'), cents },
     ...excludedIncome.map(excludedLine),
@@ -504,8 +515,10 @@ export interface AffordResult {
   scope: string;
   before: SafeToSpend;
   after: SafeToSpend;
-  /** Positive when the purchase would leave you short. */
+  /** Positive when the purchase would leave you short: below zero, plus the minimum cash reserve. */
   shortfallCents: Cents;
+  /** Phase 62: the shortfall in words, from the lowest balance and the reserve; null when there is none. */
+  shortfallNote: string | null;
   /** move_first: how much to move into which account, by when (covers every day it would be below zero). */
   requiredMove: { accountId: ID; cents: Cents; by: ISODate } | null;
   notes: string[];
@@ -536,10 +549,11 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
     return {
       verdict: 'unverified',
       headline: tr(`Can't check this: ${name} is in ${acct.currency}`, `No se puede revisar: ${name} está en ${acct.currency}`),
-      scope: `Safe to Spend is in ${cur}, and Clarity doesn't convert currencies, so a purchase from ${name} can't be checked against it.`,
+      scope: tr(`Safe to Spend is in ${cur}, and Clarity doesn't convert currencies, so a purchase from ${name} can't be checked against it.`, `Disponible para gastar está en ${cur} y Clarity no convierte monedas, así que una compra desde ${name} no se puede comparar.`),
       before,
       after: before,
       shortfallCents: 0,
+      shortfallNote: null,
       requiredMove: null,
       notes,
     };
@@ -549,10 +563,11 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
     return {
       verdict: 'unverified',
       headline: tr(`Can't check ${formatShortDate(date)} yet: the forecast ends ${H}`, `Aún no se puede revisar el ${formatShortDate(date)}: el pronóstico termina el ${H}`),
-      scope: `Your forecast only covers what's scheduled through ${H}, so a purchase on ${formatShortDate(date)} can't be checked yet. Bills and income after ${H} aren't counted.${before.nextAfterNote ? ` ${before.nextAfterNote}` : ''}`,
+      scope: `${tr(`Your forecast only covers what's scheduled through ${H}, so a purchase on ${formatShortDate(date)} can't be checked yet. Bills and income after ${H} aren't counted.`, `Tu pronóstico solo cubre lo programado hasta el ${H}, así que una compra el ${formatShortDate(date)} aún no se puede revisar. Las facturas y los ingresos después del ${H} no se cuentan.`)}${before.nextAfterNote ? ` ${before.nextAfterNote}` : ''}`,
       before,
       after: before,
       shortfallCents: 0,
+      shortfallNote: null,
       requiredMove: null,
       notes,
     };
@@ -570,6 +585,8 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
     );
   }
 
+  const newLow = after.lowPoint.cents;
+  const combined: 'yes' | 'tight' | 'no' = newLow >= input.minReserveCents ? 'yes' : newLow >= 0 ? 'tight' : 'no';
   // The account it's paid from, not just the combined total (Phase 4A.4).
   let requiredMove: AffordResult['requiredMove'] = null;
   const cover = after.coveredPayments.find((c) => c.eventId === 'hyp:afford');
@@ -583,15 +600,21 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
     if (caused.length) {
       const deepest = Math.min(...mine.map((x) => x.lowCents));
       requiredMove = { accountId: acct.id, cents: -deepest, by: caused[0]!.date };
-      notes.push(tr(`${name} would go to ${formatCents(caused[0]!.lowCents, cur)} on ${formatShortDate(caused[0]!.date)}. You'd need to move ${formatCents(-deepest, cur)} into ${name} by ${formatShortDate(caused[0]!.date)} from your other spendable accounts.`, `${name} bajaría a ${formatCents(caused[0]!.lowCents, cur)} el ${formatShortDate(caused[0]!.date)}. Tendrías que pasar ${formatCents(-deepest, cur)} a ${name} antes del ${formatShortDate(caused[0]!.date)} desde tus otras cuentas disponibles.`));
+// Phase 62: moving money helps only when the total covers it; and one account's own low is said once
+      const moves = combined !== 'no';
+      if (moves || caused[0]!.lowCents !== newLow || caused[0]!.date !== after.lowPoint.date) notes.push(tr(`${name} would go to ${formatCents(caused[0]!.lowCents, cur)} on ${formatShortDate(caused[0]!.date)}.${moves ? ` You'd need to move ${formatCents(-deepest, cur)} into ${name} by ${formatShortDate(caused[0]!.date)} from your other spendable accounts.` : ''}`, `${name} bajaría a ${formatCents(caused[0]!.lowCents, cur)} el ${formatShortDate(caused[0]!.date)}.${moves ? ` Tendrías que pasar ${formatCents(-deepest, cur)} a ${name} antes del ${formatShortDate(caused[0]!.date)} desde tus otras cuentas disponibles.` : ''}`));
     } else if (mine.length) {
       notes.push(tr(`${name} is already projected to go to ${formatCents(mine[0]!.lowCents, cur)} on ${formatShortDate(mine[0]!.date)} without this purchase; see the warning on your dashboard.`, `Ya se proyecta que ${name} baje a ${formatCents(mine[0]!.lowCents, cur)} el ${formatShortDate(mine[0]!.date)} sin esta compra; revisa el aviso en tu inicio.`));
     }
   }
 
-  const newLow = after.lowPoint.cents;
-  const combined: 'yes' | 'tight' | 'no' = newLow >= input.minReserveCents ? 'yes' : newLow >= 0 ? 'tight' : 'no';
-  if (combined === 'tight') notes.push(tr('You would dip into your minimum cash reserve.', 'Usarías parte de tu reserva mínima de efectivo.'));
+  // Phase 62 (review M12): how the lowest balance, the reserve and the shortfall fit together, each figure named once
+  const reserve = input.minReserveCents, short = after.cents < 0 ? -after.cents : 0;
+  const [LOW, RES, SHORT, on] = [formatCents(newLow, cur), formatCents(reserve, cur), formatCents(short, cur), formatShortDate(after.lowPoint.date)];
+  const shortfallNote = short === 0 ? null
+    : newLow >= 0 ? tr(`Your balance would drop to ${LOW} on ${on}. That is ${SHORT} below your ${RES} minimum cash reserve.`, `Tu saldo bajaría a ${LOW} el ${on}. Son ${SHORT} menos que tu reserva mínima de efectivo de ${RES}.`)
+      : reserve > 0 ? tr(`Your balance would drop to ${LOW} on ${on}. You'd need ${formatCents(-newLow, cur)} to get back to zero, plus ${RES} for your minimum cash reserve: ${SHORT} in all.`, `Tu saldo bajaría a ${LOW} el ${on}. Necesitarías ${formatCents(-newLow, cur)} para volver a cero, más ${RES} de tu reserva mínima de efectivo: ${SHORT} en total.`)
+        : tr(`Your balance would drop to ${LOW} on ${on}. You'd need ${SHORT} to get back to zero.`, `Tu saldo bajaría a ${LOW} el ${on}. Necesitarías ${SHORT} para volver a cero.`);
   const verdict: AffordResult['verdict'] = combined === 'no' ? 'no' : requiredMove ? 'move_first' : combined;
   const headline =
     verdict === 'yes' ? tr(`Yes, through ${H}`, `Sí, hasta el ${H}`)
@@ -602,7 +625,7 @@ export function canIAfford(input: EngineInput, q: AffordQuery): AffordResult {
   const unreliable = before.unreliableCards;
   if (unreliable.length) notes.push(tr(`Not included because the balance can't be calculated: ${unreliable.map((u) => `${u.name} (${u.reason})`).join('; ')}.`, `No se incluye porque no se puede calcular el saldo: ${unreliable.map((u) => `${u.name} (${u.reason})`).join('; ')}.`));
   const qualified = unreliable.length && verdict !== 'no' ? tr(`${headline}, not counting ${unreliable.map((u) => u.name).join(', ')}`, `${headline}, sin contar ${unreliable.map((u) => u.name).join(', ')}`) : headline;
-  return { verdict, headline: qualified, scope, before, after, shortfallCents: after.cents < 0 ? -after.cents : 0, requiredMove, notes };
+  return { verdict, headline: qualified, scope, before, after, shortfallCents: short, shortfallNote, requiredMove, notes };
 }
 
 export interface Projection {

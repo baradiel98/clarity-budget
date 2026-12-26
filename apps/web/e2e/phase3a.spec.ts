@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails, openPlanning, openFullForm, toEdit } from './helpers';
+import { openDetails, openPlanning, openFullForm, toEdit, startOver } from './helpers';
 import { NO_DATA_ROWS_MESSAGE } from '@clarity/import';
 
 const PHONES = [320, 360, 390, 430];
@@ -9,6 +9,7 @@ async function sample(page: Page, width: number) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.setViewportSize({ width, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

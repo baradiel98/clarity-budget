@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SETTINGS } from './helpers';
+import { SETTINGS, startOver } from './helpers';
 
 /**
  * Visual V5 (production build, sample data, today Fri, Nov 13, 2026).
@@ -13,6 +13,7 @@ async function sample(page: Page, width = 1440, height = 1000) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

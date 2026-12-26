@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * Phase 18d (owner, iPhone: the "Sample data" note "goes down but its mixed with the settings and capture" buttons).
@@ -11,6 +12,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     for (const w of [375, 440]) {
       await page.setViewportSize({ width: w, height: 900 });
+      await startOver(page);
       await page.goto('/');
       await page.getByRole('button', { name: 'Explore sample data' }).click();
       const note = page.locator('.demo-banner');
@@ -39,6 +41,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('desktop: the sample-data note stays pinned at the top', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await page.evaluate(() => scrollTo(0, 600));

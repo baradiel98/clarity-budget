@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, openDetails, useBars, openFullForm } from './helpers';
+import { tabLabelWorstContrast, openDetails, useBars, openFullForm, startOver } from './helpers';
 
 async function sample(page: Page, width: number, height = 900, scheme: 'dark' | 'light' = 'dark') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
   await page.setViewportSize({ width, height });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

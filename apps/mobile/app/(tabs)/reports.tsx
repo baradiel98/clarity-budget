@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, BarChart3, Scale } from 'lucide-react-nati
 import Svg, { Line as SvgLine } from 'react-native-svg';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { buildReportsView, buildWeekSpending, categoryColorIndex, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
+import { buildReportsView, buildWeekSpending, categoryColorIndex, pctText, REPORTS_UI, weeklySpending, weeklyWords } from '@clarity/data';
 import { categoryColorFor } from '@clarity/design-system';
 import { formatCents, formatMonthYear, formatShortDate, monthNameShort, TERMS, tr } from '@clarity/shared';
 import { openTx, setAddPrefill } from '../../src/state/nav';
@@ -141,12 +141,12 @@ export default function ReportsScreen() {
                 {v.categories.map((r) => {
                   const color = r.id && colorIdx.has(r.id) ? categoryColorFor(colorIdx.get(r.id)!, scheme) : c.chartNeutral; // Phase 10J: one colour per category
                   return (
-                    <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? tr(` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})`, ` (compras ${formatCents(r.purchasesCents, cur)}, reembolsos ${formatCents(r.refundsCents, cur)})`) : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(r.pct)}` : ''}.`} style={{ gap: 6 }} testID="report-category">
+                    <View key={r.id ?? 'none'} accessible accessibilityLabel={`${r.name}: ${formatCents(r.cents, cur)}${r.refundsCents ? tr(` (purchases ${formatCents(r.purchasesCents, cur)}, refunds ${formatCents(r.refundsCents, cur)})`, ` (compras ${formatCents(r.purchasesCents, cur)}, reembolsos ${formatCents(r.refundsCents, cur)})`) : ''}${r.pct !== null ? `, ${REPORTS_UI.pctOfPurchases(pctText(r.pct, r.purchasesCents))}` : ''}.`} style={{ gap: 6 }} testID="report-category">
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
                         <T style={{ flex: 1 }} numberOfLines={2}>{r.name}</T>
                         <Money cents={r.cents} currency={cur} style={{ fontFamily: FONT.semibold }} />
-                        <T variant="footnote" color="textTertiary" num style={{ width: 38, textAlign: 'right' }}>{r.pct !== null ? `${r.pct}%` : ''}</T>
+                        <T variant="footnote" color="textTertiary" num style={{ width: 38, textAlign: 'right' }}>{r.pct !== null ? pctText(r.pct, r.purchasesCents) : ''}</T>
                       </View>
                       <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surfaceMuted }}>
                         <View style={{ width: `${r.barPct}%`, height: 6, borderRadius: 3, backgroundColor: color }} />

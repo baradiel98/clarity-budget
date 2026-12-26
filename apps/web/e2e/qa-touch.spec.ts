@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * H1 again, with real touches (the first tests used a mouse, which missed it): the browser is given the finger's own events,
@@ -8,6 +9,7 @@ async function phone(browser: Browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date('2026-12-26T15:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dec 26');

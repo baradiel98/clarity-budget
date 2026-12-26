@@ -3,10 +3,11 @@ import { Menu, Landmark, Lightbulb, Lock, MessageSquareText, Plus, Settings as S
 import type { NavIconName } from '@clarity/design-system';
 import { NavIcon } from './ui/NavIcon';
 import { blend } from './lib/motion';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Explanation } from '@clarity/engine';
 import { DESTINATIONS, formatLongWeekdayDate, TERMS, tr, WHATIF_TITLE } from '@clarity/shared';
-import { Link, RouterProvider, useRouter } from './lib/router';
+import { useToast } from './ui/Toast';
+import { isPage, Link, RouterProvider, useRouter } from './lib/router';
 import { TEST_MODE, useData, useSession, useStore } from './state/session';
 import { Sky } from './ui/Sky';
 import { barStyleOf, dailySnapshotOps, lookOf, TO_REVIEW_UI } from '@clarity/data';
@@ -84,7 +85,26 @@ export function StartupProblem({ message }: { message: string }) {
 function PublicRoutes() {
   const { path } = useRouter();
   if (path === '/dev/self-test') return <div className="main"><div className="main-inner"><SelfTest /></div></div>;
+  return isPage(path) ? <Start /> : <main className="nf-start"><NotFound start /></main>;
+}
+
+/** Phase 62 (review M7): the start is one page, so its address is "/", whatever page was asked for. */
+function Start() {
+  const { path, toStart } = useRouter();
+  useLayoutEffect(() => { if (path !== '/') toStart(); }, [path, toStart]);
   return <Welcome />;
+}
+
+/** Phase 62 (review M7): an address with no page of its own says so. */
+function NotFound({ start }: { start?: boolean }) {
+  const { navigate } = useRouter();
+  return (
+    <div className="card empty" data-testid="not-found">
+      <h1 className="t-headline">{tr('Page not found', 'No encontramos esa página')}</h1>
+      <p className="t-callout" style={{ margin: 0 }}>{tr('This address doesn’t lead to a page in Clarity. It may be mistyped or out of date.', 'Esta dirección no lleva a ninguna página de Clarity. Quizá esté mal escrita o ya no exista.')}</p>
+      <button className="btn btn-primary" style={{ marginTop: 10 }} onClick={() => navigate('/')}>{start ? tr('Go to the start page', 'Ir a la página de inicio') : tr('Go to Home', 'Ir a Inicio')}</button>
+    </div>
+  );
 }
 
 function Unlocked() {
@@ -201,6 +221,10 @@ function Shell() {
     return () => cleanups.forEach((c) => c());
   }, [liquid, clear]);
   const demo = session.phase.kind === 'ready' && session.phase.demo;
+  // Phase 62 (review M7): a reload keeps the place in the sample, but not what was changed in it; that is said
+  const toast = useToast();
+  const again = demo && session.sampleAgain;
+  useEffect(() => { if (again) toast({ message: tr('The page was reloaded, so the sample data started over. Changes you made to it were not kept.', 'La página se volvió a cargar y los datos de ejemplo empezaron de nuevo. Los cambios que hiciste no se guardaron.') }); }, [again, toast]);
 
   const ui = useMemo<UiApi>(() => ({ openAdd: (p) => setAdd(p ?? {}), openTx: (id, from) => setTx({ id, from }), openAfford: () => setAfford(true), explain: setExplain }), []);
   const anyOpen = add !== null || tx !== null || afford || explain !== null || help || more;
@@ -247,7 +271,7 @@ function Shell() {
   else if (path === '/import') page = <ImportPage />;
   else if (path === '/privacy') page = <PrivacyCenter />;
   else if (path === '/dev/self-test') page = <SelfTest />;
-  else page = <Home />;
+  else page = demo && !isPage(path) ? <NotFound /> : <Home />;
 
   const item = (n: (typeof NAV)[number], main = false) => (
     <Link key={n.to} to={n.to} className="nav-item">

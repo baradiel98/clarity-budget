@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { openPlanning, SETTINGS } from './helpers';
+import { openPlanning, SETTINGS, startOver } from './helpers';
 import { MemoryAdapter, WorkspaceStore, type Op } from '@clarity/data';
 import { createWebCryptoProvider } from '@clarity/security/webcrypto';
 import type { TableName } from '@clarity/shared';
@@ -113,6 +113,7 @@ test.describe('M3: target size (WCAG 2.2 SC 2.5.8, automated check)', () => {
       await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.setViewportSize({ width: 1440, height: 900 });
+      await startOver(page);
       await page.goto('/');
       await page.getByRole('button', { name: 'Explore sample data' }).click();
       await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -137,6 +138,7 @@ test.describe('M3: target size (WCAG 2.2 SC 2.5.8, automated check)', () => {
   test('the Low point "Show the N items in date order" disclosure is 24 px tall and still works with the keyboard', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
     await page.setViewportSize({ width: 390, height: 900 });
+    await startOver(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await go(page, '/planning');

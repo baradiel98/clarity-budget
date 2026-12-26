@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, openDetails, section, toDashboard } from './helpers';
+import { fresh, onboard, openDetails, section, toDashboard, startOver } from './helpers';
 
 /**
  * Phase 37 (owner: "redesign the settings area, make it better"): a list that says each section's state, and one section at
@@ -9,6 +9,7 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
   await page.setViewportSize({ width, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
@@ -168,6 +169,7 @@ for (const width of [320, 390, 768, 1280]) {
 
 test('a section slides in without making the page wider than the phone, at any moment', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await page.evaluate(() => { history.pushState({}, '', '/settings'); dispatchEvent(new PopStateEvent('popstate')); });

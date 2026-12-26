@@ -9,6 +9,11 @@ export async function fresh(page: Page) {
   await page.goto('/');
 }
 
+/** Phase 62: a reload keeps the sample open, so a test that opens it a second time in the same tab ends the first one here. */
+export async function startOver(page: Page) {
+  if (page.url().startsWith('http')) await page.evaluate(() => sessionStorage.removeItem('clarity-sample'));
+}
+
 export async function onboard(page: Page, opts: { withBill?: boolean } = {}) {
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByLabel('Passphrase', { exact: true }).fill(PASS);

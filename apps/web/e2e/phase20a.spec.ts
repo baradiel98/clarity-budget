@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * Phase 20a (owner: "available in 2 languages … EVERYTHING the landing page too"): Settings → Language. Español switches
@@ -12,6 +13,7 @@ async function sample(page: Page, width = 1280) {
   await page.setViewportSize({ width, height: 900 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

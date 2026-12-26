@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldChe
 import { DoneTick } from '../ui/DoneTick';
 import { MovingRow, Rows } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
+import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type DraftSplit, type Issue } from '@clarity/capture';
 import { matchOptionView, saveCaptured } from '@clarity/data';
 import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr } from '@clarity/shared';
 import { Link } from '../lib/router';
@@ -233,7 +233,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
             {(id) => <div className="name-field"><input id={id} className="input" value={d.merchant} onChange={(e) => onChange({ merchant: e.target.value, merchantSource: 'words' })} aria-invalid={has('merchant')} /><NameCount value={d.merchant} /></div>}
           </Cell>
         )}
-        <Cell label={tr('Amount', 'Monto')} hint={d.approximate && !d.acknowledged.includes('amount_approx') ? 'approximate' : undefined} invalid={has('amount') || has('currency')}>
+        <Cell label={tr('Amount', 'Monto')} hint={d.approximate && !d.acknowledged.includes('amount_approx') ? tr('approximate', 'aproximado') : undefined} invalid={has('amount') || has('currency')}>
           {(id) => <AmountInput id={id} value={amountText} currency={cur} aria-invalid={has('amount')} onChange={(v) => {
             setAmountText(v);
             const c = parseAmountInput(v, cur);
@@ -273,11 +273,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
         <div className="draft-splits" role="group" aria-label={tr('Split into categories', 'Dividir en categorías')}>
           <div className="t-footnote muted">{tr(`Split into ${d.splits.length} categories (one transaction)`, `Dividir en ${d.splits.length} categorías (un movimiento)`)}</div>
           {d.splits.map((s, i) => (
-            <div key={i} className="split-line">
-              <span className="split-label">{s.label || tr(`Part ${i + 1}`, `Parte ${i + 1}`)}</span>
-              <span className="num">{formatCents(s.amountCents, cur)}</span>
-              <CategorySelect value={s.categoryId} kind="expense" onChange={(v) => onChange({ splits: d.splits.map((x, j) => (j === i ? { ...x, categoryId: v } : x)) })} />
-            </div>
+            <SplitPart key={i} s={s} name={s.label || tr(`Part ${i + 1}`, `Parte ${i + 1}`)} cur={cur} onChange={(p) => onChange({ splits: d.splits.map((x, j) => (j === i ? { ...x, ...p } : x)) })} />
           ))}
         </div>
       )}
@@ -303,6 +299,18 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
         </button>
       </footer>
     </article>
+  );
+}
+
+/** One part of a split: its amount and category (Phase 62, review M9: the amount can be corrected here). An amount that can't be read counts as 0, which blocks approving. */
+function SplitPart({ s, name, cur, onChange }: { s: DraftSplit; name: string; cur: string; onChange: (p: Partial<DraftSplit>) => void }) {
+  const [text, setText] = useState(centsToDecimalString(s.amountCents, cur));
+  return (
+    <div className="split-line">
+      <span className="split-label">{name}</span>
+      <AmountInput value={text} currency={cur} aria-label={tr(`Amount for ${name}`, `Monto de ${name}`)} aria-invalid={s.amountCents <= 0} onChange={(v) => { setText(v); onChange({ amountCents: parseAmountInput(v, cur) ?? 0 }); }} data-testid="split-amount" />
+      <CategorySelect value={s.categoryId} kind="expense" label={tr(`Category for ${name}`, `Categoría de ${name}`)} onChange={(v) => onChange({ categoryId: v })} />
+    </div>
   );
 }
 

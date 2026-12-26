@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, fresh, onboard, toDashboard, openPlanning, DAY, SETTINGS } from './helpers';
+import { addExpense, fresh, onboard, toDashboard, openPlanning, DAY, SETTINGS, startOver } from './helpers';
 
 /**
  * Phase 10A in Chromium (production build): the readability foundation and the motion rules.
@@ -13,6 +13,7 @@ async function sample(page: Page, width: number, scheme: 'light' | 'dark' = 'lig
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   await page.setViewportSize({ width, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

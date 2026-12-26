@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openPlanning } from './helpers';
+import { openPlanning, startOver } from './helpers';
 
 /**
  * Phase 6C: what leads to the lowest point, in Planning, through the real UI in Chromium (production build). Sample data,
@@ -13,6 +13,7 @@ async function planning(page: Page, width = 1440, scheme: 'light' | 'dark' = 'li
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
   await page.setViewportSize({ width, height: 1000 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

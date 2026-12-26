@@ -9,7 +9,7 @@ import {
 } from '@clarity/data';
 import { planningWindowEnd, type Explanation } from '@clarity/engine';
 import {
-  centsToDecimalString, formatCents, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_SHOW, parseAmountInput, transferStatusOptions, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL,
+  centsToDecimalString, formatCents, formatShortDate, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_SHOW, amountProblem, parseAmountInput, transferStatusOptions, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL,
   WHATIF_ADD, WHATIF_AFTER, WHATIF_BADGE, WHATIF_BANNER, WHATIF_BEFORE, WHATIF_CALCULATING, WHATIF_DISCARD_CONFIRM, WHATIF_EMPTY, WHATIF_INVALID,
   WHATIF_INVALID_WHY, WHATIF_INVOLVES, WHATIF_NO_CHANGED_DAYS, WHATIF_OUTSIDE, WHATIF_PENDING_INCOME, WHATIF_PLANNED_HINT, WHATIF_START_OVER,
   WHATIF_START_OVER_CONFIRM, WHATIF_TITLE, WHATIF_TODAY_START, WHATIF_TODAY_START_NOTE, type ISODate, type TransferSettlementChoice, type WorkspaceData, tr } from '@clarity/shared';
@@ -370,7 +370,9 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
   const [newDate, setNewDate] = useState<string>((e?.newDate as string) ?? '');
   const errs = issues ? issuesByField(issues, id) : {};
   const others = issues ? issues.filter((i) => i.editId !== id) : [];
-  const cents = parseAmountInput(amount, kind === 'setAmount' ? data.settings.baseCurrency : acctCur) ?? 0;
+  const amountCur = kind === 'setAmount' ? data.settings.baseCurrency : acctCur;
+  const cents = parseAmountInput(amount, amountCur) ?? 0;
+  const amountError = errs.amount ? amountProblem(amount, amountCur) : null; // Phase 62: the real reason, and gone once it is put right
   const isToday = statusChoiceAllowed(date, today);
   const selected = choices.find((o) => occKey(o.recurringId, o.originalDate) === occ);
 
@@ -404,7 +406,7 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
         {others.length > 0 && <div className="t-footnote neg" role="alert" data-testid="whatif-form-others">{others.map((i) => <div key={i.editId + i.field}>{i.message}</div>)}</div>}
         {errs.internal && <div className="t-footnote neg" role="alert">{errs.internal}</div>}
         {!isOcc && <>
-          <Field label={tr('Amount', 'Monto')} error={errs.amount}>{(fid) => <AmountInput id={fid} value={amount} onChange={setAmount} currency={acctCur} large autoFocus data-testid="whatif-amount" />}</Field>
+          <Field label={tr('Amount', 'Monto')} error={amountError}>{(fid) => <AmountInput id={fid} explained={!!amountError} value={amount} onChange={setAmount} currency={acctCur} large autoFocus data-testid="whatif-amount" />}</Field>
           <div className="form-grid">
             <Field label={kind === 'transfer' ? tr('From', 'De') : kind === 'income' ? tr('Into', 'Hacia') : tr('Pay with', 'Pagar con')} error={errs.accountId ?? errs.fromAccountId}>{(fid) => <AccountSelect id={fid} value={accountId} onChange={changeFrom} />}</Field>
             {kind === 'transfer' && <Field label={tr('To', 'A')} error={errs.toAccountId}>{(fid) => <AccountSelect id={fid} value={toAccountId} onChange={setToAccountId} exclude={accountId} />}</Field>}
@@ -440,7 +442,7 @@ function EditForm({ kind, edit, isNew, issues, edits, busy, newId, onCancel, onS
           )}</Field>
           {selected && realExceptionOf(data, selected) && <p className="hint" style={{ margin: 0 }}>{tr('This what-if replaces that real change only here. Your plan keeps it.', 'Este escenario reemplaza ese cambio real solo aquí. Tu plan lo conserva.')}</p>}
           {kind === 'move' && <Field label={tr('New date', 'Nueva fecha')} error={errs.newDate}>{(fid) => <input id={fid} className="input" type="date" min={today} max={windowEnd} value={newDate} onChange={(ev) => setNewDate(ev.target.value)} data-testid="whatif-newdate" />}</Field>}
-          {kind === 'setAmount' && <Field label={tr('New amount', 'Nuevo monto')} error={errs.amount}>{(fid) => <AmountInput id={fid} value={amount} onChange={setAmount} currency={data.settings.baseCurrency} data-testid="whatif-amount" />}</Field>}
+          {kind === 'setAmount' && <Field label={tr('New amount', 'Nuevo monto')} error={amountError}>{(fid) => <AmountInput id={fid} explained={!!amountError} value={amount} onChange={setAmount} currency={data.settings.baseCurrency} data-testid="whatif-amount" />}</Field>}
         </>)}
       </div>
     </Dialog>

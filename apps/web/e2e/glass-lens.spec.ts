@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * The bottom bar's lens after the glass tab bar demo (owner, 2026-12-25): a tap shows it, the names under it take the look's
@@ -32,6 +33,7 @@ const lift = (page: Page) => page.evaluate((k) => (window as unknown as Record<s
 const now = async (page: Page) => (await lift(page)).at(-1)![1];
 async function open(page: Page, path = '/') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Explore sample data|Explorar datos de ejemplo/ }).click();
   await page.locator('.shell').waitFor();

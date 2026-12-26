@@ -22,7 +22,7 @@ export const HOME_SAMPLE = {
   // Phase 23: on Home the caption follows "$49.41 a day" and keeps its qualification
   safeToSpendThrough: 'through Dec 31, if your paychecks arrive as scheduled',
   safeToSpendNext: 'Next after Dec 31: Rent $1,450.00 on Jan 1, not included.',
-  safeToSpendAfterLow: "Electricity, Phone, Card payment and Savings ($421.89) come after Dec 1, once $5,580.00 has come in. Your balance stays at or above the Dec 1 low through Dec 31, so they don't lower Safe to Spend.",
+  safeToSpendAfterLow: "After the Dec 1 low, $5,580.00 comes in (Paycheck on Dec 3, Dec 17 and Dec 31) and $421.89 goes out (Electricity, Phone, Card payment and Savings). Your balance stays at or above that low through Dec 31, so those payments don't lower Safe to Spend.",
   recordedBalance: '$2,871.23',
   lowest: '$2,779.83',
   // Phase 4B.2: named by its time span (was "Nov 18 · through month-end")

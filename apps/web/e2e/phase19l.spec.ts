@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { FROST, LENS, tabLabelWorstContrast, withoutWebGL2 } from './helpers';
+import { FROST, LENS, tabLabelWorstContrast, withoutWebGL2, startOver } from './helpers';
 
 /**
  * Phase 19l (owner: "in OLED you cannot see which one is chosen when you use Clear liquid glass"). On OLED the older
@@ -12,6 +12,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

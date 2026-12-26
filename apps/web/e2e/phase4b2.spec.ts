@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails } from './helpers';
+import { openDetails, startOver } from './helpers';
 
 /**
  * Phase 4B.2 through the real UI in Chromium (production build). Home hierarchy and repeated figures only: every amount
@@ -10,6 +10,7 @@ async function sample(page: Page, width: number, at?: string) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: 1000 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
@@ -69,7 +70,7 @@ test('Safe to Spend\'s "Why this number?" holds the full calculation, every item
   const dlg = page.getByRole('dialog');
   await expect(dlg).toContainText('Current recorded balance$2,871.23');
   for (const t of ['Paycheck', 'Nov 19', '+$1,860.00', 'Rent', 'Dec 1', '−$1,450.00', 'Lowest point: Dec 1$2,621.42', 'Minimum cash reserve−$200.00', 'Safe to Spend$2,421.42', "after the lowest point, doesn't lower it"]) await expect(dlg).toContainText(t);
-  await expect(dlg).toContainText("Electricity, Phone, Card payment and Savings ($421.89) come after Dec 1, once $5,580.00 has come in. Your balance stays at or above the Dec 1 low through Dec 31, so they don't lower Safe to Spend.");
+  await expect(dlg).toContainText("After the Dec 1 low, $5,580.00 comes in (Paycheck on Dec 3, Dec 17 and Dec 31) and $421.89 goes out (Electricity, Phone, Card payment and Savings). Your balance stays at or above that low through Dec 31, so those payments don't lower Safe to Spend.");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4b2-1440-why-sts.png` });
 });
 

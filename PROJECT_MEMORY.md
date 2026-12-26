@@ -2409,7 +2409,7 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Superseded by Phase 61]** H1 with real touches: the 600 ms were counted from the first press, so on a slow phone the second tap opened Reports.
 - **[Known inconsistency, accepted by the owner]** The phone app still has the old logo and the old Home, Transactions and Planning layout. Bring it in line later.
 
-## Phase 61 (2026-12-26): the double tap on slow phones, contrast over the moving sky, the starter pictures (website and shared colours)
+## Phase 61 (2026-12-26): the double tap on slow phones, contrast over the moving sky, the starter pictures (website and shared colours, live since `cdf16cd`)
 - **[Owner]** Both close out before Medium: the double tap must not depend on timing and must be tested with real touches on simulated slow phones; every text at least 4.5:1 at the sky's worst moment, amounts and labels; picture and caption must match exactly. "Known failures get fixed in this pass, not carried."
 - **[Mistake, fixed] Cause of the double tap:** the guard counted 600 ms from the first press. A phone six times slower had not even closed the form by then, so the guard had run out when the page came back. Mouse tests on a fast computer could not show it.
 - **[Implementation]** `lib/clickThrough.ts` follows the page, not the clock: from the moment the pressed form leaves the page, nothing under it can be pressed until the leaving picture is gone and the page has been drawn twice on time (`settle`); no click counts until a new press was let through. Moments are `event.timeStamp`, when the finger touched, not when the phone got round to it. Only then does a 600 ms rest begin, in the same place (44 px) alone. Scrolling, the keyboard and assistive technology are never stopped. "Save anyway" uses the same (`beforeSeen`).
@@ -2423,6 +2423,23 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Rule for tests]** A robot that presses within about 0.2 s of a form closing is stopped, as a person's second tap is. Use `breath(page)` in `helpers.ts`; never shorten the guard for a test.
 - **[Verified] Worst contrast, all six colours, day, Dim and black, 390 px:** 4.53 (starter by day; Insights in Clear Sky). Amounts: 4.55 (Home and Budget, Clear Sky by day). At 1280 px only Daybreak's main pages.
 - **[Not measured]** The phone app's own sky; a real iPhone or Android; text while something moves in or out; the Clear and Classic bars outside Daybreak on pages other than Home and Reports; pages that exist only with a person's own unusual data; tablets.
+
+## Phase 62 (2026-12-26): the review's Medium tier, M5 to M12 (website, some shared with the phone app; local)
+- **[Owner]** "Yes, start the Medium tier". Low waits for a word of its own.
+- **[Rule] Amounts (M5, M6):** a sign is never dropped and every refusal gives its own reason: negative, zero, more than 2 decimal places, unclear separator, over the maximum. Words live in `packages/shared/src/money.ts` (`amountProblem`). Fields keep a typed minus sign in both apps.
+- **[Decision, new, entry only]** The most that can be typed is $999,999,999.99 (`MAX_AMOUNT_CENTS`). Stored or imported amounts are not checked against it.
+- **[Implementation] M8:** `apps/web/src/lib/fieldErrors.ts`: an error leaves as soon as its field is right and does not come back before the next Save.
+- **[Decision] M7, sample data and the start page only:** a reload keeps the sample open on the same page and says it started over (`sessionStorage`, `clarity-sample`). Opening the site's own address afresh, or Exit demo, gives the start page. Unknown addresses say "Page not found" there. A real vault is as before: an unknown address opens Home.
+- **[Rule for tests]** Opening `/` again in the same tab is a reload to Chromium, so the sample stays. Call `startOver(page)` (`e2e/helpers.ts`) before opening the sample a second time.
+- **[Implementation] M9:** part amounts in a Capture draft can be edited and are checked against the total as typed. **[Checked]** "Who was it with?" is not in the code or its history. The phone app's Capture parts still can't be edited.
+- **[Implementation] M10:** recording a payment before its due date says so, offers the due date, and the button reads "Save as paid early" (both apps). A planned expense starts without a date and says it happens once.
+- **[Rule] M11:** shares come from `wholePercents` (largest remainder, always 100 in all); a share that rounds to 0 is "<1%". The grey ring part shows the sum of its parts' shares. Bars have their figures under them; twelve months are two rows on one scale.
+- **[Mistake, fixed]** The dashed line at the chosen month's spending was drawn about 14 px above its bar since Phase 21: a share of the box with its padding, not of the bars.
+- **[Rule] M12, math unchanged:** every figure in the Safe to Spend sentence is the sum of lines listed under it. Income on the low day, after that day's payments, is a line too. A shortfall names what is below zero and what is the reserve.
+- **[Also fixed on the screens changed]** Capture on phones: the account name was cut off, and the summary bar slid behind the round top buttons. Budget in Spanish: "Entretenimiento" broke in two (a tile with a word over 13 letters drops its icon on phones).
+- **[Rule for tests]** `page.clock.setFixedTime` also hides how a page was opened (`performance` navigation type): test that without it. Undo pressed right after a page closes needs `breath(page)`; the guard ignores about one in four instant robot presses (measured the same on `cdf16cd`).
+- **[Verified]** Full browser suite 892 passed, 10 skipped, none failed; unit tests 1,691; phone tests 512; lint and types clean.
+- **[Test]** `packages/data/test/phase62-medium.test.ts` (exact figures), `apps/web/e2e/phase62-medium.spec.ts`.
 
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
 - **[Owner]** Asked for a tab bar like glass-pi-blue.vercel.app/tabbar with a written specification, a plan first, then "Yes" to: a separate demo page, the app's own bar unchanged.

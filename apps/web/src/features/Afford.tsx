@@ -4,7 +4,7 @@ import { Unfold } from '../ui/Unfold';
 import { engineInput } from '@clarity/data';
 import { canIAfford } from '@clarity/engine';
 import { whatIfRecordLabel } from '@clarity/data';
-import { centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr } from '@clarity/shared';
+import { AMOUNT_ZERO, centsToDecimalString, formatShortDate, parseAmountInput, TERMS, WHATIF_FROM_AFFORD, tr } from '@clarity/shared';
 import { HANDOFF_FILLED } from '@clarity/ask';
 import { useRouter } from '../lib/router';
 import { setWhatIfSeed } from '../state/whatif';
@@ -33,6 +33,9 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
   const cents = parseAmountInput(amount, cur);
   const result = useMemo(() => (cents && cents > 0 && accountId ? canIAfford(engineInput(data, today), { amountCents: cents, accountId, date, label }) : null), [cents, accountId, date, label, data, today]);
 
+  // Phase 62 (review M6): while there is no answer, the reason is said under the amount (one that can't be read says its own)
+  const why = result ? null : !amount.trim() ? tr('Enter an amount to see the answer.', 'Escribe un monto para ver la respuesta.') : cents === 0 ? AMOUNT_ZERO() : cents !== null && !accountId ? tr('Choose the account you would pay with.', 'Elige la cuenta con la que pagarías.') : null;
+
   // move_first and unverified are never a plain yes (Phase 4A.4).
   const tone = result?.verdict === 'yes' ? 'pos' : result?.verdict === 'no' ? 'neg' : 'warn';
   const Icon = result?.verdict === 'yes' ? CheckCircle2 : result?.verdict === 'no' ? CircleAlert : CircleMinus;
@@ -45,10 +48,10 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
         <>
           <button className="btn btn-ghost" onClick={onClose}>{tr('Close', 'Cerrar')}</button>
           {/* Phase 5B.2 (D1): carry this purchase into What-if, in memory only; nothing is recorded */}
-          <button className="btn btn-ghost" disabled={!result} data-testid="afford-whatif" onClick={() => { setWhatIfSeed({ id: 'afford', kind: 'purchase', accountId, date, amountCents: cents!, label: whatIfRecordLabel(label, 'purchase') }); onClose(); navigate('/what-if'); }}>
+          <button className="btn btn-ghost" disabled={!result} aria-describedby={why ? 'afford-why' : undefined} data-testid="afford-whatif" onClick={() => { setWhatIfSeed({ id: 'afford', kind: 'purchase', accountId, date, amountCents: cents!, label: whatIfRecordLabel(label, 'purchase') }); onClose(); navigate('/what-if'); }}>
             {WHATIF_FROM_AFFORD}
           </button>
-          <button className="btn btn-secondary" disabled={!result} onClick={() => { onClose(); ui.openAdd({ kind: 'expense', amountCents: cents!, accountId, date, merchant: label }); }}>
+          <button className="btn btn-secondary" disabled={!result} aria-describedby={why ? 'afford-why' : undefined} onClick={() => { onClose(); ui.openAdd({ kind: 'expense', amountCents: cents!, accountId, date, merchant: label }); }}>
             {tr('Add as transaction', 'Agregar como movimiento')}
           </button>
         </>
@@ -56,7 +59,7 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="stack">
         {handoff && <p className="hint" style={{ margin: 0 }} data-testid="afford-handoff-note">{HANDOFF_FILLED}</p>}
-        <Field label={tr('How much?', '¿Cuánto?')}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus data-testid="afford-amount" />}</Field>
+        <Field label={tr('How much?', '¿Cuánto?')} hint={why && <span id="afford-why" data-testid="afford-why">{why}</span>}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus data-testid="afford-amount" />}</Field>
         {/* Phase 55: the answer opens under the fields; kept in one block with them, so the space above it opens too */}
         <div>
         <div className="form-grid">
@@ -70,9 +73,9 @@ export function AffordDialog({ onClose }: { onClose: () => void }) {
             {result.verdict !== 'unverified' && <div className="facts" style={{ borderTop: 0, paddingTop: 0 }}>
               <div><div className="k">{tr(`${TERMS.safeToSpend} now`, `${TERMS.safeToSpend} ahora`)}</div><div className="v"><Money cents={result.before.cents} currency={cur} /></div></div>
               <div><div className="k">{tr('Safe to Spend after this purchase', 'Disponible para gastar después de esta compra')}</div><div className={`v ${result.after.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.cents} currency={cur} /></div></div>
-              <div><div className="k">{tr('New lowest point', 'Nuevo punto más bajo')}</div><div className={`v ${result.after.lowPoint.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.lowPoint.cents} currency={cur} /> <span className="faint t-footnote">{formatShortDate(result.after.lowPoint.date)}</span></div></div>
+              <div><div className="k">{tr('Lowest balance after this purchase', 'Saldo más bajo después de esta compra')}</div><div className={`v ${result.after.lowPoint.cents < 0 ? 'neg' : ''}`}><Money cents={result.after.lowPoint.cents} currency={cur} /> <span className="faint t-footnote">{formatShortDate(result.after.lowPoint.date)}</span></div></div>
             </div>}
-            {result.verdict === 'no' && <p className="t-callout neg" style={{ marginBottom: 0 }}>{tr('You\'d be short', 'Te faltarían')} <Money cents={result.shortfallCents} currency={cur} /> {tr('before', 'antes del')} {formatShortDate(result.after.lowPoint.date)}.</p>}
+            {result.shortfallNote && <p className={`t-callout ${result.verdict === 'no' ? 'neg' : ''}`} style={{ marginBottom: 0 }} data-testid="afford-short">{result.shortfallNote}</p>}
             <p className="t-footnote" style={{ marginBottom: 0 }} data-testid="afford-scope">{result.scope}</p>
             {result.notes.map((n) => <p key={n} className="t-footnote muted" style={{ marginBottom: 0 }} data-testid="afford-note">{n}</p>)}
             <p className="hint" style={{ marginBottom: 0 }}>{tr('This is a what-if. Nothing has been saved.', 'Esto es una simulación. No se guardó nada.')}</p>

@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /** Phase 31: a week of spending opens into a card of what made it up. */
 const SHOTS = process.env.PREVIEW_SHOTS;
 const cents = (s: string) => Math.round(Number(s.replace(/[^\d.−-]/g, '').replace('−', '-')) * 100);
 async function sample(page: Page, es = false) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   if (es) { await page.evaluate(() => localStorage.setItem('clarity-lang', 'es')); await page.reload(); }
   await page.locator('.wl-demo').click();

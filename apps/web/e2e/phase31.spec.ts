@@ -1,10 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, onboard, toDashboard, startOver } from './helpers';
 
 /** Phase 31: one way for things to open, close and leave a list; at once with reduced motion; nothing left clipped. */
 const go = (page: Page, to: string) => page.evaluate((t) => { history.pushState({}, '', t); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0); }, to);
 async function sample(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.locator('.wl-demo').click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

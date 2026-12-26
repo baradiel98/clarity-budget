@@ -9,6 +9,7 @@ import {
   centsToDecimalString, type Holding, type HoldingKind, tr } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { useSave, useUndo } from '../state/changes';
+import { useFieldErrors } from '../lib/fieldErrors';
 import { useData, useRun, useSession } from '../state/session';
 import { AmountInput } from '../ui/AmountInput';
 import { Dialog } from '../ui/Dialog';
@@ -184,7 +185,8 @@ function AddHoldingDialog({ onClose, defaultOwner }: { onClose: () => void; defa
   const [value, setValue] = useState('');
   const [date, setDate] = useState(today);
   const [owner, setOwner] = useState(defaultOwner);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const readable = parseAmountDetailed(value, cur);
+  const [errors, setErrors] = useFieldErrors({ value: readable.ok ? null : readable.message }, { name, kind, date, owner, value });
   const debt = isDebtKind(kind);
   const save = async () => {
     const p = parseAmountDetailed(value, cur);
@@ -203,7 +205,7 @@ function AddHoldingDialog({ onClose, defaultOwner }: { onClose: () => void; defa
           </select>
         )}</Field>
         <Field label={tr('Name', 'Nombre')} error={errors.name}>{(id) => <input id={id} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={UI.placeholder[kind]} autoFocus data-testid="nw-name" />}</Field>
-        <Field label={UI.valueLabel(debt)} hint={UI.valueHint(debt)} error={errors.value}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} data-testid="nw-value" />}</Field>
+        <Field label={UI.valueLabel(debt)} hint={UI.valueHint(debt)} error={errors.value}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} explained={!!errors.value} data-testid="nw-value" />}</Field>
         <Field label={tr('As of', 'Al')} hint={UI.dateHint} error={errors.date}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} data-testid="nw-date" />}</Field>
         {data.people.length > 0 && <OwnerSelect value={owner} onChange={setOwner} error={errors.owner} />}
         {(errors.form ?? errors.stale) && <div className="error-text" role="alert">{errors.form ?? errors.stale}</div>}
@@ -224,7 +226,9 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
   const last = h.values.at(-1)!;
   const [value, setValue] = useState(centsToDecimalString(last.cents, cur));
   const [date, setDate] = useState(today);
-  const [error, setError] = useState<string | null>(null);
+  const readable = parseAmountDetailed(value, cur);
+  const [{ error = null }, setErrors] = useFieldErrors({ error: readable.ok ? null : readable.message }, { error: `${value}|${date}` });
+  const setError = (error: string) => setErrors({ error });
   const save = async () => {
     const p = parseAmountDetailed(value, cur);
     if (!p.ok) return setError(p.message);
@@ -235,7 +239,7 @@ function ValueDialog({ holding, onClose, onRename, onSoldOrPaid, onRemove }: { h
   return (
     <Dialog title={tr(`Update ${h.name}`, `Actualizar ${h.name}`)} onClose={onClose} footer={<><button className="btn btn-ghost" onClick={onClose}>{tr('Cancel', 'Cancelar')}</button><button className="btn btn-primary" onClick={() => void save()} data-testid="nw-value-save">{tr('Save', 'Guardar')}</button></>}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <Field label={UI.updateLabel(debt)} error={error}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} autoFocus data-testid="nw-update-value" />}</Field>
+        <Field label={UI.updateLabel(debt)} error={error}>{(id) => <AmountInput id={id} value={value} onChange={setValue} currency={cur} autoFocus explained={!!error} data-testid="nw-update-value" />}</Field>
         <Field label={tr('As of', 'Al')}>{(id) => <input id={id} className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
         {data.people.length > 0 && <OwnerSelect value={h.ownerId && data.people.some((p) => p.id === h.ownerId) ? h.ownerId : ''} onChange={(o) => void saveNow((ctx) => setHoldingOwner(ctx, h.id, o || null), { undoLabel: tr('Change owner', 'Cambiar propietario') })} hint={tr('Saved as soon as you choose.', 'Se guarda en cuanto eliges.')} />}
         <div>

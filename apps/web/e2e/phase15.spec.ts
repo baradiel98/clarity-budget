@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DAY } from './helpers';
+import { DAY, startOver } from './helpers';
 
 /**
  * Phase 15 (owner-approved, BoardUI used as the reference): the primary button in Clarity's accent. Phase 23: flat, no gradient.
@@ -8,6 +8,7 @@ async function sample(page: Page, scheme: 'light' | 'dark' = 'light') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

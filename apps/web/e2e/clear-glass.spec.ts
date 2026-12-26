@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { withoutWebGL2 } from './helpers';
+import { withoutWebGL2, startOver } from './helpers';
 
 /** Clear glass: Budget's panes, and the phone's bottom bar on every screen (owner, 2026-12-23). Only the material changes. Sample data, phone size. */
 const go = (page: Page, to: string) => page.evaluate((p) => { history.pushState({}, '', p); dispatchEvent(new PopStateEvent('popstate')); }, to);
 async function open(page: Page, path = '/budget') {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Explore sample data|Explorar datos de ejemplo/ }).click();
   await page.locator('.shell').waitFor();

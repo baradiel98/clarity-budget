@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * Phase 55: the moments between. What goes closes up, what comes opens in its place, a finished import draws its tick, the
@@ -11,6 +12,7 @@ const go = async (page: Page, to: string) => { await page.evaluate((t) => { hist
 async function sample(page: Page, still = false, stepped = false) {
   await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
   if (stepped) await page.clock.install({ time: new Date('2026-12-24T10:00:00') }); else await page.clock.setFixedTime(new Date('2026-12-24T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.locator('.wl-demo').click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -53,7 +55,7 @@ for (const still of [false, true]) test(`${still ? 'reduced motion: at once' : '
   // Next up: the payment leaves, the one under it takes its place and has no line above it
   const row = page.getByTestId('upcoming').locator('button.g11-row').first();
   await row.click();
-  const save = page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true });
+  const save = page.getByRole('dialog').getByTestId('save-tx');
   await expect(save).toBeVisible();
   check(await heights(page, '.upcoming-note', () => save.click(), 'place'), 'closes');
   await expect(page.getByTestId('upcoming').locator('.g11-row')).toHaveCount(2);
@@ -160,7 +162,7 @@ for (const still of [false, true]) test(`a new colour ${still ? 'is there at onc
 test('a message says in its own place what its Undo did, and undoes once (Phase 57)', async ({ page }) => {
   await sample(page);
   await page.getByTestId('upcoming').locator('button.g11-row').first().click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('dialog').getByTestId('save-tx').click();
   const toast = page.locator('.toast');
   await expect(toast).toContainText('Added');
   await toast.evaluate((t) => { (window as unknown as { __toast: Element }).__toast = t; });

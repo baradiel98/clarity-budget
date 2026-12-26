@@ -36,7 +36,13 @@ html body .bars.r21 .bar-col.on .bar.in { background: var(--bar-on-in); }
 html body .bars.r21 .bar-col.on .bar.out { background: var(--bar-on); box-shadow: 0 8px 18px -6px rgb(36 87 214 / 0.55); }
 html body .bars.r21 .bar-guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed color-mix(in srgb, var(--c-chart-line) 55%, transparent); pointer-events: none; z-index: 3; }
 html body .bars.r21 .bar-guide em { position: absolute; left: 0; bottom: 4px; font-style: normal; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--c-accent); background: var(--c-surface); padding: 2px 8px; border-radius: 999px; box-shadow: 0 1px 4px rgb(16 24 40 / 0.12); }
-html body .bars.r21 + .bar-labels { gap: 8px; margin-top: 10px; font-size: 13px; }
+html body .bars.r21 + .bar-labels { gap: 8px; margin-top: 10px; font-size: 13px; white-space: nowrap; }
+/* Phase 62: each month's figures, income then spending, in the bars' own colours made dark enough to read */
+html body .bar-labels b { display: block; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+html body .bar-labels b.in { color: var(--c-positive); margin-top: 2px; }
+html body .bar-labels b.out { color: var(--c-text); }
+html body .bar-band + .bar-band { margin-top: 12px; }
+@media (max-width: 380px) { html body .bar-band .bars.r21, html body .bar-band .bars.r21 + .bar-labels { gap: 4px; } html body .bar-labels b { letter-spacing: -0.045em; } }
 html body .bars.r21 + .bar-labels .on { color: var(--c-accent); font-weight: 700; }
 
 /* ── Reports: ring gauges for income, spending and net ── */

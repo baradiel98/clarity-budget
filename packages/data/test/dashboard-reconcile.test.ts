@@ -31,7 +31,7 @@ describe('dashboard reconciliation (sample data)', () => {
     expect(s.lowPoint.obligations.map((e) => [e.label, e.cashDeltaCents])).toEqual([['Electricity', -9140], ['Phone', -6500], ['Card payment', -25341], ['Savings', -25000], ['Rent', -145000]]);
     expect(s.afterLow.events.map((e) => e.label)).toEqual(['Paycheck', 'Paycheck', 'Electricity', 'Phone', 'Card payment', 'Savings', 'Paycheck']);
     expect([s.afterLow.inCents, s.afterLow.outCents]).toEqual([558000, 42189]);
-    expect(s.afterLow.note).toBe("Electricity, Phone, Card payment and Savings ($421.89) come after Dec 1, once $5,580.00 has come in. Your balance stays at or above the Dec 1 low through Dec 31, so they don't lower Safe to Spend.");
+    expect(s.afterLow.note).toBe("After the Dec 1 low, $5,580.00 comes in (Paycheck on Dec 3, Dec 17 and Dec 31) and $421.89 goes out (Electricity, Phone, Card payment and Savings). Your balance stays at or above that low through Dec 31, so those payments don't lower Safe to Spend.");
   });
 
   it('on every day for 90 days: available cash + listed cash items through month-end = projected month-end', () => {

@@ -4,9 +4,10 @@ import { beforeSeen, settle, type Settled } from '../lib/clickThrough';
 import { NameCount } from '../ui/NameCount';
 import { addTransaction, deleteTransaction, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
-import { merchantProblem, shortName, WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
+import { amountProblem, merchantProblem, shortName, WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EARLY, MARK_PAID_SAVE_EARLY, MARK_PAID_USE_DUE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
 import { useSave, useUndo } from '../state/changes';
 import { useFormSync } from '../state/formSync';
+import { useFieldErrors } from '../lib/fieldErrors';
 import { useData, useRun, useSession } from '../state/session';
 import type { AddPrefill } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -119,7 +120,6 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
     el?.focus({ preventScroll: true });
     el?.scrollIntoView({ block: 'center' });
   };
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const asked = useRef<Settled>({ at: Infinity }); // since when the question about a duplicate can be read
   const [dupConfirmed, setDupConfirmed] = useState(false);
   // Phase 4A.9: null = not chosen → ticked only for a strong suggestion (evidence beyond amount and date)
@@ -206,6 +206,8 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
   const [payChoice, setPayChoice] = useState<string | null>(null); // an existing transaction id, 'new', or null (not chosen)
   const linkingTx = markPaid?.candidates.find((c) => c.tx.id === payChoice)?.tx ?? null;
   const needsPayChoice = !!markPaid?.candidates.length && payChoice === null;
+  // Phase 62 (review M10): recorded as paid before the day it is due
+  const paidEarly = !!markPaid?.occurrence && !linkingTx && !needsPayChoice && markPaid.occurrence.date > today && !!date && date < markPaid.occurrence.date;
   // Phase 4A.10: an existing link, shown in the Edit form with a way to undo it
   // Phase 4A.11: the link's state (its item or occurrence may be gone); Unlink is always offered
   const linkState = isEdit ? linkedOccurrenceState(data, existing![0]!.id, today) : null;
@@ -224,6 +226,15 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
   const isPreOpeningPending = isEdit && existing!.length === 1 && existing![0]!.status === 'pending' && (data.accounts.find((a) => a.id === existing![0]!.accountId)?.openingDate ?? '') > existing![0]!.date;
 
   const splitTotal = splits.reduce((s, x) => s + (parseAmountInput(x.amount, cur) ?? 0), 0);
+  // Phase 62 (review M6, M8): what is wrong now, field by field; Save shows it, and it goes once it is put right
+  const wrong: Record<string, string | null> = {
+    amount: amountProblem(amount, cur),
+    merchant: kind === 'transfer' ? null : kind !== 'income' && !merchant.trim() ? tr('Add a merchant or description.', 'Agrega un comercio o una descripción.') : merchantProblem(merchant, existing?.[0]?.merchant),
+    toAccountId: kind === 'transfer' && !toAccountId ? tr('Choose where the money goes.', 'Elige a dónde va el dinero.') : null,
+    splits: splits.some((s) => !s.categoryId || (parseAmountInput(s.amount, cur) ?? 0) <= 0) ? tr('Each split part needs a category and an amount.', 'Cada parte necesita una categoría y un monto.')
+      : splits.length > 0 && cents !== null && splitTotal !== cents ? tr(`Split parts add up to ${formatCents(splitTotal, cur)}, not ${formatCents(cents, cur)}.`, `Las partes suman ${formatCents(splitTotal, cur)}, no ${formatCents(cents, cur)}.`) : null,
+  };
+  const [errors, setErrors] = useFieldErrors(wrong, { amount, merchant, toAccountId, accountId, categoryId, date });
 
   const save = async () => {
     if (needsPayChoice) { setErrors({ paid: MARK_PAID_CHOOSE }); return; }
@@ -236,14 +247,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
       onClose();
       return;
     }
-    const e: Record<string, string> = {};
-    if (cents === null || cents <= 0) e.amount = tr('Enter an amount greater than zero.', 'Escribe un monto mayor que cero.');
-    if (kind !== 'income' && kind !== 'transfer' && !merchant.trim()) e.merchant = tr('Add a merchant or description.', 'Agrega un comercio o una descripción.');
-    if (kind === 'transfer' && !toAccountId) e.toAccountId = tr('Choose where the money goes.', 'Elige a dónde va el dinero.');
-    if (splits.length > 0 && cents !== null && splitTotal !== cents) e.splits = tr(`Split parts add up to ${formatCents(splitTotal, cur)}, not ${formatCents(cents, cur)}.`, `Las partes suman ${formatCents(splitTotal, cur)}, no ${formatCents(cents, cur)}.`);
-    if (splits.some((s) => !s.categoryId || (parseAmountInput(s.amount, cur) ?? 0) <= 0)) e.splits = tr('Each split part needs a category and an amount.', 'Cada parte necesita una categoría y un monto.');
-    const long = kind === 'transfer' ? null : merchantProblem(merchant, existing?.[0]?.merchant);
-    if (long) e.merchant = long;
+    const e = Object.fromEntries(Object.entries(wrong).filter((x): x is [string, string] => !!x[1]));
     setErrors(e);
     if (Object.keys(e).length) return;
     if (needsReturnDecision) { setErrors({ form: RETURN_NEEDS_DECISION }); return; }
@@ -333,7 +337,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
           )}
           <button type="button" className="btn btn-ghost" onClick={onBack}>{tr('Cancel', 'Cancelar')}</button>
           <button type="submit" form="tx-form" className="btn btn-primary" disabled={busy || isAdjustment} aria-busy={busy} data-testid="save-tx">
-            {busy && <Spinner />}{linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')} <kbd aria-hidden="true" style={{ background: 'transparent', color: 'inherit', borderColor: 'currentColor', opacity: 0.9 }}>↵</kbd>
+            {busy && <Spinner />}{linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : paidEarly ? MARK_PAID_SAVE_EARLY() : tr('Save', 'Guardar')} <kbd aria-hidden="true" style={{ background: 'transparent', color: 'inherit', borderColor: 'currentColor', opacity: 0.9 }}>↵</kbd>
           </button>
         </>
       }
@@ -344,6 +348,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
         {markPaid?.occurrence && (() => { const o = markPaid.occurrence; return (
           <div className="callout" data-testid="mark-paid">
             <div className="hint" data-testid="mark-paid-scheduled">{MARK_PAID_SCHEDULED(o.name, formatShortDate(o.date), o.amountCents ? formatCents(o.amountCents, cur) : tr('amount not set', 'monto sin definir'), data.accounts.find((a) => a.id === o.accountId)?.name ?? '')}</div>
+            {paidEarly && <p data-testid="mark-paid-early" style={{ margin: '6px 0 0' }}>{MARK_PAID_EARLY(formatShortDate(o.date), formatShortDate(date), date === today)} <button type="button" className="btn-link" onClick={() => setDate(o.date)} data-testid="mark-paid-use-due">{MARK_PAID_USE_DUE(formatShortDate(o.date))}</button></p>}
             {overdue && showOlder && <div className="hint" data-testid="mark-paid-older-hint">{MARK_PAID_OLDER_HINT(OVERDUE_LINK_WINDOW_DAYS)}</div>}
             {overdue && showOlder && markPaid.candidates.length === 0 && <div className="hint" data-testid="mark-paid-no-older">{MARK_PAID_NO_OLDER(OVERDUE_LINK_WINDOW_DAYS)}</div>}
             {markPaid.candidates.length > 0 && (
@@ -375,7 +380,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
         {!linkingTx && <>
         {!prefill?.occurrenceRef && !isEdit && <Segmented label={tr('Type', 'Tipo')} value={kind} options={KINDS()} onChange={(k) => { changeKind(k); if (!categoryTouched) setCategoryId(k === 'income' ? 'cat_paycheck' : null); }} block />}
         <Field label={tr('Amount', 'Monto')} error={errors.amount}>
-          {(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus={!start} aria-invalid={!!errors.amount} data-testid="amount" />}
+          {(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} large autoFocus={!start} aria-invalid={!!errors.amount} explained={!!errors.amount} data-testid="amount" />}
         </Field>
         <div className="form-grid">
           {kind !== 'transfer' && (
@@ -503,7 +508,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
                     </div>
                   ))}
                   {splits.length > 0 && cents !== null && (
-                    <div className={`hint ${splitTotal !== cents ? 'warn' : ''}`}>{splitTotal === cents ? tr('Parts add up to the total.', 'Las partes suman el total.') : tr(`${formatCents(cents - splitTotal, cur)} left to assign.`, `Faltan ${formatCents(cents - splitTotal, cur)} por asignar.`)}</div>
+                    <div className={`hint ${splitTotal !== cents ? 'warn' : ''}`}>{splitTotal === cents ? tr('Parts add up to the total.', 'Las partes suman el total.') : splitTotal > cents ? tr(`The parts are ${formatCents(splitTotal - cents, cur)} more than the total.`, `Las partes suman ${formatCents(splitTotal - cents, cur)} más que el total.`) : tr(`${formatCents(cents - splitTotal, cur)} left to assign.`, `Faltan ${formatCents(cents - splitTotal, cur)} por asignar.`)}</div>
                   )}
                   {errors.splits && <div className="error-text">{errors.splits}</div>}
                 </div>

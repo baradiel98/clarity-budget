@@ -60,7 +60,7 @@ export default function Afford() {
             </View>
             <T variant="footnote" color="textSecondary" style={{ marginTop: 8 }}>{tr(`New lowest point: ${formatShortDate(r.after.lowPoint.date)}`, `Nuevo punto más bajo: ${formatShortDate(r.after.lowPoint.date)}`)}</T>
             </>}
-            {r.verdict === 'no' && <T color="negative">{tr('You\'d be short', 'Te faltarían')} {/* engine value */}<Money cents={r.shortfallCents} currency={cur} color="negative" />.</T>}
+            {r.shortfallNote && <T color={r.verdict === 'no' ? 'negative' : 'text'} testID="afford-short">{r.shortfallNote}</T>}
             <T variant="footnote" color="textSecondary" testID="afford-scope">{r.scope}</T>
             {r.notes.map((n) => <T key={n} variant="footnote" color="textSecondary">{n}</T>)}
             <T variant="caption" color="textTertiary" style={{ marginTop: 6 }}>{tr('This is a what-if. Nothing has been saved.', 'Esto es una simulación. No se guardó nada.')}</T>

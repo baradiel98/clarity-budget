@@ -94,6 +94,8 @@ html:root body .main .card:has(> .liquid-tiles) { background: none !important; b
 html:root body .budget-row.ltile { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 176px; padding: 14px 16px 12px; border: 1px solid var(--glass-line); border-radius: 26px; background: var(--glass); box-shadow: var(--glass-rim); font-size: 14px; line-height: 20px; }
 html:root body .ltile .name { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
 html:root body .ltile .name button { min-height: 40px; display: flex; align-items: center; font-size: 16px; line-height: 20px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+/* Phase 62: a word like "Entretenimiento" needs the icon's place on a phone; without it the word broke in two */
+@media (max-width: 480px) { html:root body #root .ltile.long:not(:first-child) .cat-icon { display: none; } }
 html:root body #root .ltile .cat-icon { flex: none; width: auto; height: auto; background: none !important; color: var(--c-text) !important; }
 html:root body .ltile .col-left { margin-top: auto; width: 100%; text-align: left; justify-self: start; color: var(--c-text); font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; white-space: normal; }
 html:root body .ltile .col-left .left-text { display: inline; color: inherit; } .ltile .col-left small { font-size: 14px; font-weight: 500; letter-spacing: 0; }
@@ -286,3 +288,8 @@ html:root body #root .home11 .h12-afford.below { width: 100%; height: 54px; marg
 .tx-early p { margin: 0; padding: 0 16px 14px 44px; max-width: 68ch; font-size: 15px; line-height: 22px; color: var(--c-text-secondary); }
 .tl-est-note { margin: 0 0 8px; font-size: 14px; line-height: 20px; color: var(--c-text-secondary); }
 @media (prefers-reduced-motion: reduce) { .tx-early .chev { transition: none; } }
+/* Phase 62 (review M7): "Page not found" before the app is opened: a card in the middle of the sky */
+html:root body .nf-start { display: grid; place-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px; }
+html:root body .nf-start > * { max-width: 440px; }
+/* Phase 62: Capture's summary stays under the round buttons at the top instead of behind them */
+@media (max-width: 900px) { html:root body .capture-bar { top: calc(env(safe-area-inset-top) + 62px); } }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { useLiquid, DAY, openFullForm } from './helpers';
+import { useLiquid, DAY, openFullForm, startOver } from './helpers';
 
 /**
  * Phase 16 (owner-approved): BoardUI's look (src/styles/boardui.css) and Animate UI motion pieces.
@@ -10,6 +10,7 @@ async function sample(page: Page, opts: { scheme?: 'light' | 'dark'; motion?: 'r
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: opts.motion ?? 'reduce', colorScheme: opts.scheme ?? 'light' });
   await page.setViewportSize({ width: opts.width ?? 1440, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

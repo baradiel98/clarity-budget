@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tabLabelWorstContrast, useLiquid, DAY } from './helpers';
+import { tabLabelWorstContrast, useLiquid, DAY, startOver } from './helpers';
 
 /**
  * Phase 19d (owner: "in mobile I want the bottom bar and the top bar to look like this, very liquid, maybe we can give
@@ -12,6 +12,7 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
   await page.setViewportSize({ width, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

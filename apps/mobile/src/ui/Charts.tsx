@@ -90,8 +90,8 @@ export function SpendingRing({ share, base, currency, monthName, centre, pctOf =
   const [kept, setKept] = useState<string | null>(null);
   const rv = useReveal();
   const draw = useDrawIn({ duration: MOTION.sweep, native: false, start: rv.seen }); // Phase 21b/c: the segments sweep in (web ring-sweep) once in view
-  const { parts, rest } = ringParts(share.slices, share.purchasesCents);
-  const pick = ringPick(share.slices, share.purchasesCents, kept);
+  const { parts, rest } = ringParts(share.slices);
+  const pick = ringPick(share.slices, kept);
   const choose = (key: string) => { const next = key === 'centre' || key === kept ? null : key; if (next !== kept) { void Haptics.selectionAsync(); setKept(next); } };
   const numbers = ringNumbers(share.slices.map((s) => s.id), base);
   const color = (id: string | null) => v.ring[numbers.get(id)! - 1]!;

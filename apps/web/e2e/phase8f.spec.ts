@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openDetails } from './helpers';
+import { openDetails, startOver } from './helpers';
 
 /**
  * Phase 8F: Home hierarchy and navigation (Chromium, production build; sample data, Fri, Nov 13, 2026). Safe to Spend
@@ -14,6 +14,7 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
   await page.setViewportSize({ width, height });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

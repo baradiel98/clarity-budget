@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LENS, withoutWebGL2 } from './helpers';
+import { LENS, withoutWebGL2, startOver } from './helpers';
 
 /**
  * Phase 19g (owner: "Make Clear the default and build the drag bubble").
@@ -15,6 +15,7 @@ async function sample(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

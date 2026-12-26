@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, PASS, DAY, skyContrast } from './helpers';
+import { fresh, PASS, DAY, skyContrast, startOver } from './helpers';
 
 /**
  * Phase 12C (owner-approved combined design) in Chromium: Home. Hand-checked (sample data, Fri, Nov 13, 2026):
@@ -10,6 +10,7 @@ async function sample(page: Page, width = 390, scheme: 'light' | 'dark' = 'light
   await page.clock.setFixedTime(new Date(date));
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

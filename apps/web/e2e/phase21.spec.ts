@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * Phase 21 (owner: "use these two app UIs and Copilot Money as examples"): the references refresh. Presentation only;
@@ -12,6 +13,7 @@ async function sample(page: Page, width = 1440, scheme: 'light' | 'dark' = 'ligh
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -78,7 +80,7 @@ test('Reports gauges and bars fit a 320 px phone in Spanish, no sideways scroll'
   await sample(page, 320);
   await page.evaluate(() => localStorage.setItem('clarity.language', 'es'));
   await page.reload();
-  await page.getByRole('button', { name: 'Explorar datos de ejemplo' }).click();
+  await expect(page.locator('.demo-banner')).toBeVisible(); // Phase 62: a reload keeps the sample open
   await go(page, '/reports');
   await expect(page.getByTestId('report-gauges')).toContainText('Ingresos');
   await expect(page.getByTestId('report-gauges')).toContainText('Neto');

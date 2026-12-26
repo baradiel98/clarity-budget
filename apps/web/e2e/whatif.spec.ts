@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { buildDemoWorkspace, simulate, whatIfRecordLabel, type ScenarioEdit } from '@clarity/data';
 import { formatCents } from '@clarity/shared';
-import { fresh, leaveAnyway, onboard, toDashboard, openFullForm } from './helpers';
+import { fresh, leaveAnyway, onboard, toDashboard, openFullForm, startOver } from './helpers';
 
 /**
  * Phase 5B.2: the What-if screen through the real UI (production build, Chromium). Expected figures come from the
@@ -17,6 +17,7 @@ async function sample(page: Page, opts: { width?: number; scheme?: 'light' | 'da
   await page.clock.setFixedTime(CLOCK);
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: opts.scheme ?? 'light' });
   await page.setViewportSize({ width: opts.width ?? 1440, height: 1000 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

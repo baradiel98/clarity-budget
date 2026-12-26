@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * Phase 19e: the net worth change as a chip with an arrow (owner chose it from the LazyInterface "Orchard" reference).
@@ -10,6 +11,7 @@ async function sample(page: Page, scheme: 'light' | 'dark' = 'light') {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

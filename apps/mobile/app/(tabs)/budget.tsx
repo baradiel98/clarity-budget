@@ -275,7 +275,7 @@ function BudgetEditor({ row, onDone }: { row: BudgetRow; onDone: () => void }) {
     <View style={{ gap: 8, marginTop: 10 }} testID="budget-editor">
       <Input
         value={value}
-        onChangeText={(t) => { setError(null); setValue(t.replace(/[^\d.,]/g, '')); }}
+        onChangeText={(t) => { setError(null); setValue(t.replace(/[^\d.,\-\u2212]/g, '')); }}
         keyboardType="decimal-pad"
         placeholder={tr('Monthly amount', 'Monto mensual')}
         accessibilityLabel={tr(`Monthly budget for ${row.name}`, `Presupuesto mensual para ${row.name}`)}

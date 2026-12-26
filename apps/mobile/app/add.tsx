@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addTransaction, deleteProblem, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, deleteTransaction, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
-import { merchantProblem, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, tr } from '@clarity/shared';
+import { merchantProblem, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EARLY, MARK_PAID_SAVE_EARLY, MARK_PAID_USE_DUE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, tr } from '@clarity/shared';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
 import { Check } from '../src/features/Welcome';
 import { QuickAdd } from '../src/features/QuickAdd';
@@ -161,6 +161,8 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
   const [payChoice, setPayChoice] = useState<string | null>(null);
   const linkingTx = markPaid?.candidates.find((x) => x.tx.id === payChoice)?.tx ?? null;
   const needsPayChoice = !!markPaid?.candidates.length && payChoice === null;
+  // Phase 62 (review M10): recorded as paid before the day it is due
+  const paidEarly = !!markPaid?.occurrence && !linkingTx && !needsPayChoice && markPaid.occurrence.date > today && date < markPaid.occurrence.date;
   // Phase 4A.11: the link's state (its item or occurrence may be gone); Unlink is always offered
   const linkState = isEdit && existing?.[0] ? linkedOccurrenceState(data, existing[0].id, today) : null;
 
@@ -259,6 +261,8 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
         {markPaid?.occurrence && (() => { const o = markPaid.occurrence; return (
           <View testID="mark-paid" style={{ gap: 8, backgroundColor: c.surface, borderRadius: 12, padding: 12 }}>
             <T variant="footnote" color="textSecondary" testID="mark-paid-scheduled">{MARK_PAID_SCHEDULED(o.name, formatShortDate(o.date), o.amountCents ? formatCents(o.amountCents, cur) : tr('amount not set', 'monto sin definir'), data.accounts.find((a) => a.id === o.accountId)?.name ?? '')}</T>
+            {paidEarly && <T variant="footnote" testID="mark-paid-early">{MARK_PAID_EARLY(formatShortDate(o.date), formatShortDate(date), date === today)}</T>}
+            {paidEarly && <LinkButton title={MARK_PAID_USE_DUE(formatShortDate(o.date))} onPress={() => setDate(o.date)} />}
             {overdue && showOlder && <T variant="caption" color="textSecondary" testID="mark-paid-older-hint">{MARK_PAID_OLDER_HINT(OVERDUE_LINK_WINDOW_DAYS)}</T>}
             {overdue && showOlder && markPaid.candidates.length === 0 && <T variant="caption" color="textSecondary" testID="mark-paid-no-older">{MARK_PAID_NO_OLDER(OVERDUE_LINK_WINDOW_DAYS)}</T>}
             {markPaid.candidates.length > 0 && (
@@ -367,7 +371,7 @@ function AddForm({ prefill }: { prefill: AddPrefill }) {
       <View style={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: c.border }}>
         {!linkingTx && <Keypad value={amount} onChange={setAmount} />}
         {isAdjustment && <T color="warning" accessibilityRole="alert" testID="adjustment-locked">{tr('Balance adjustments can’t be edited: changing it here would turn it into an expense or income and could flip its sign. Delete it, or use Update balance again.', 'Los ajustes de saldo no se pueden editar: cambiarlo aquí lo convertiría en gasto o ingreso y podría invertir su signo. Elimínalo o vuelve a usar Actualizar saldo.')}</T>}
-        <Button title={linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : tr('Save', 'Guardar')} busy={busy} disabled={isAdjustment} onPress={() => void save()} />
+        <Button title={linkingTx ? tr('Link transaction', 'Vincular movimiento') : duplicates.length && dupConfirmed ? tr('Save anyway', 'Guardar de todos modos') : paidEarly ? MARK_PAID_SAVE_EARLY() : tr('Save', 'Guardar')} busy={busy} disabled={isAdjustment} onPress={() => void save()} />
       </View>
     </Ground>
   );

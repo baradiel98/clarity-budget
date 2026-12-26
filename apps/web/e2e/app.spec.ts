@@ -118,7 +118,7 @@ test.describe('transactions', () => {
     await expect(page.getByTestId('afford-result')).toContainText('Yes, through Oct 31'); // Phase 4A.2: a yes is always qualified with the forecast end date
     await page.getByTestId('afford-amount').fill('1300');
     await expect(page.getByTestId('afford-result')).toContainText('Not without coming up short');
-    await expect(page.getByTestId('afford-result')).toContainText("You'd be short $100.00");
+    await expect(page.getByTestId('afford-result')).toContainText("Your balance would drop to −$100.00");
     await page.keyboard.press('Escape');
     await expect(money(page, 'safe-to-spend')).toHaveText('$1,200.00');
   });

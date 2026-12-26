@@ -18,7 +18,8 @@ export function parseBalanceEntry(text: string, currency: CurrencyCode, card?: C
   const v = parseSignedAmountInput(t, currency);
   // Phase 9D: an amount that could be read two ways ("1,250") says so, instead of the general format hint
   const detail = parseSignedAmountDetailed(t, currency);
-  if (!detail.ok && detail.reason === 'ambiguous') return { ok: false, message: detail.message };
+  // Phase 62 (review M6): and so does one with too many decimals, or above the largest amount
+  if (!detail.ok && (detail.reason === 'ambiguous' || detail.reason === 'decimals' || detail.reason === 'max')) return { ok: false, message: detail.message };
   if (card) {
     if (v === null || v < 0) return { ok: false, message: CARD_BALANCE_ERROR };
     return { ok: true, cents: card === 'credit' && v !== 0 ? -v : v };

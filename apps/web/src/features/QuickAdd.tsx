@@ -55,6 +55,9 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
   const memory = useMemo(() => buildMerchantMemory(data.transactions, merchantKey), [data.transactions]);
   const draft: QuickDraft = { amount, categoryId: picked, where, accountId: account, date, notes, link };
   const v = quickAddView(data, today, draft, memory);
+  // Phase 62 (review M8): a message goes as soon as what it asks for is there
+  const stale = error && error.field !== 'form' && v.problem?.field !== error.field;
+  if (stale) setError(null);
   const shown = all ? cats : quickShown(cats, v.category, FIRST);
   const asking = !!v.duplicate && sure === v.key;
 
@@ -79,6 +82,8 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
     <button type="button" className={`qa-pill ${open === k ? 'on' : ''}`} aria-expanded={open === k} aria-label={`${name}: ${text}`} onClick={() => setOpen(open === k ? null : k)} data-testid={`qa-${k}`}>{icon}<span>{text}</span></button>
   );
 
+  const message = error && <div className="error-text" role="alert" id="qa-why" data-testid="qa-error">{error.field === 'amount' && v.problem ? v.problem.text : error.text}</div>;
+
   return (
     <Dialog
       title={TERMS.addTransaction}
@@ -93,7 +98,8 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
       <form id="qa-form" className="qa" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <Segmented label={tr('Type', 'Tipo')} value="expense" options={KINDS()} onChange={(k) => { if (k !== 'expense') full(k); }} block />
         <div className="qa-amount">
-          <AmountInput value={amount} onChange={setAmount} currency={cur} large autoFocus aria-label={tr('Amount', 'Monto')} aria-invalid={error?.field === 'amount'} data-testid="qa-amount" />
+          <AmountInput value={amount} onChange={setAmount} currency={cur} large autoFocus aria-label={tr('Amount', 'Monto')} aria-invalid={error?.field === 'amount'} aria-describedby={error?.field === 'amount' ? 'qa-why' : undefined} explained={error?.field === 'amount'} data-testid="qa-amount" />
+          {error?.field === 'amount' && message}
         </div>
         <div className="qa-cats" role="group" aria-label={tr('Category', 'Categoría')}>
           {shown.map((c) => (
@@ -116,7 +122,7 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
         {v.occurrence && <label className="qa-link"><input type="checkbox" checked={v.linked} onChange={(e) => setLink(e.target.checked)} /><span>{QUICK_ADD_UI.bill(v.occurrence.name, v.occurrence.date)}</span></label>}
         {v.history && <p className="hint" style={{ margin: 0 }}>{QUICK_ADD_UI.history(v.accountName)}</p>}
         {asking && <div className="callout warn" role="alert">{QUICK_ADD_UI.duplicate}</div>}
-        {error && <div className="error-text" role="alert" data-testid="qa-error">{error.text}</div>}
+        {error?.field !== 'amount' && message}
       </form>
     </Dialog>
   );

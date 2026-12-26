@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 import { ask, HISTORY_CHANGE_EXAMPLES, HISTORY_NONE, lineText, type AnswerResponse } from '@clarity/ask';
 import { buildDemoWorkspace } from '@clarity/data';
 
@@ -21,6 +22,7 @@ async function askQ(page: Page, q: string) {
 
 test('biggest category, subscriptions, run out and card owed: the same answers as the shared functions', async ({ page }) => {
   await page.clock.setFixedTime(CLOCK);
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

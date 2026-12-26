@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { onboard, toDashboard, leaveAnyway, SETTINGS } from './helpers';
+import { onboard, toDashboard, leaveAnyway, SETTINGS, startOver } from './helpers';
 
 /**
  * Phase 9O: the security headers configured for Render (render.yaml). Render does not read public/_headers, so the
@@ -132,6 +132,7 @@ test.describe('the app under the configured headers (local preview, headers adde
 
   test('the sample-data demo and the service worker run under the headers', async ({ page }) => {
     const errors = await underConfiguredHeaders(page);
+    await startOver(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Explore sample data' }).click();
     await expect(page.getByTestId('safe-to-spend')).toBeVisible();

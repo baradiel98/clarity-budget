@@ -9,7 +9,7 @@ import {
   applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, nextScheduleDate, planningWindowEnd, type Occurrence,
 } from '@clarity/engine';
 import {
-  addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
+  addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, amountProblem, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
   type RecurringItem, type RecurringKind, type Schedule, type WeekendRule,
   WHATIF_ENTRY_HINT, WHATIF_TITLE,
   FULL_BALANCE_COVERED, relativeDay, tr, type Cents } from '@clarity/shared';
@@ -20,6 +20,7 @@ import { PageHero } from '../ui/PageHero';
 import { checkScheduleProposal, nameRecognized, SCHEDULE_PROPOSAL_UI, type ScheduleProposal } from '@clarity/insights';
 import { Link, useRouter } from '../lib/router';
 import { useSave, useUndo } from '../state/changes';
+import { useFieldErrors } from '../lib/fieldErrors';
 import { useData, useRun, useSession, useStore } from '../state/session';
 import { useUi } from '../state/ui';
 import { AmountInput } from '../ui/AmountInput';
@@ -629,7 +630,8 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? old?.amount.type ?? proposal?.amount.type ?? 'fixed');
   const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : old ? ('cents' in old.amount ? centsToDecimalString(old.amount.cents) : '') : from ? centsToDecimalString(from.amountCents) : proposal ? centsToDecimalString(proposal.amount.cents) : '');
   const [freq, setFreq] = useState<FreqUI>(once ? 'once' : ui0.freq);
-  const [date, setDate] = useState(ui0.date);
+  // Phase 62 (review M10): a one-time expense has no day until one is chosen; a made-up one looked like a rule
+  const [date, setDate] = useState(once && !item && !old ? '' : ui0.date);
   const [lastDay, setLastDay] = useState(ui0.lastDay);
   const [confirmNeeded, setConfirmNeeded] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -639,7 +641,12 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const [d2, setD2] = useState(ui0.d2);
   const [weekendRule, setWeekendRule] = useState<WeekendRule>(item?.weekendRule ?? old?.weekendRule ?? 'none');
   const [endDate, setEndDate] = useState(item?.endDate ?? old?.endDate ?? '');
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Phase 62 (review M6, M8): what is wrong now; Save shows it, and it goes once it is put right
+  const wrong: Record<string, string | null> = {
+    amount: amountType === 'fixed' || amountType === 'variable' ? amountProblem(amount, cur) : null,
+    date: !date && freq !== 'twice' ? tr('Choose a date.', 'Elige una fecha.') : null,
+  };
+  const [errors, setErrors] = useFieldErrors(wrong, { name, accountId, toAccountId, amount: `${amountType}|${amount}`, date: `${freq}|${date}` });
 
   // Phase 13A: another tab may change this item while it is open here
   const saved = (r: RecurringItem) => {
@@ -681,10 +688,8 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const draft = draftSchedule();
   const preview = draft && freq !== 'once' ? previewScheduleDates(draft, weekendRule, today, 3, endDate || undefined) : [];
   const save = async () => {
-    const e: Record<string, string> = {};
+    const e = Object.fromEntries(Object.entries(wrong).filter((x): x is [string, string] => !!x[1]));
     const cents = parseAmountInput(amount, cur);
-    if ((amountType === 'fixed' || amountType === 'variable') && (cents === null || cents <= 0)) e.amount = tr('Enter an amount.', 'Escribe un monto.');
-    if (!date && freq !== 'twice') e.date = tr('Choose a date.', 'Elige una fecha.');
     setErrors(e);
     if (Object.keys(e).length) return;
     const schedule: Schedule = draftSchedule()!;
@@ -749,14 +754,15 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
             {() => (
               <div className="stack" style={{ gap: 10 }}>
                 <Segmented label={tr('Amount type', 'Tipo de monto')} value={amountType} onChange={setAmountType} options={[
-                  { value: 'fixed', label: tr('Same every time', 'Siempre igual') },
-                  { value: 'variable', label: tr('Varies (estimate)', 'Varía (estimado)') },
+                  // Phase 62 (review M10): something that happens once is exact or an estimate; "every time" would promise a repeat
+                  { value: 'fixed', label: freq === 'once' ? tr('Exact amount', 'Monto exacto') : tr('Same every time', 'Siempre igual') },
+                  { value: 'variable', label: freq === 'once' ? tr('Estimate', 'Estimado') : tr('Varies (estimate)', 'Varía (estimado)') },
                   ...(kind === 'income' ? [{ value: 'unknown' as const, label: tr('Don\'t know', 'No lo sé') }] : []),
                   ...(isTransfer && toAccount?.type === 'credit_card' ? [{ value: 'card_full_balance' as const, label: tr('Full card balance', 'Saldo total de la tarjeta') }] : []),
                 ]} />
-                {(amountType === 'fixed' || amountType === 'variable') && <AmountInput value={amount} onChange={setAmount} currency={cur} aria-label={tr('Amount', 'Monto')} />}
+                {(amountType === 'fixed' || amountType === 'variable') && <AmountInput value={amount} onChange={setAmount} currency={cur} aria-label={tr('Amount', 'Monto')} aria-invalid={!!errors.amount} explained={!!errors.amount} />}
                 <div className="hint">
-                  {amountType === 'variable' && tr('Uses your estimate until there is history, then the average of the last 3 payments. Shown as estimated.', 'Usa tu estimado hasta que haya historial; luego, el promedio de los últimos 3 pagos. Se muestra como estimado.')}
+                  {amountType === 'variable' && (freq === 'once' ? tr('Counted as you enter it, and shown as an estimate.', 'Se cuenta tal como lo escribes y se muestra como estimado.') : tr('Uses your estimate until there is history, then the average of the last 3 payments. Shown as estimated.', 'Usa tu estimado hasta que haya historial; luego, el promedio de los últimos 3 pagos. Se muestra como estimado.'))}
                   {amountType === 'unknown' && tr('Counts as $0 and is flagged until you add an amount. Clarity never invents income.', 'Cuenta como $0 y queda marcado hasta que agregues un monto. Clarity nunca inventa ingresos.')}
                   {amountType === 'card_full_balance' && tr('Pays whatever the card owes on that day, based on your recorded card balance.', 'Paga lo que deba la tarjeta ese día, según el saldo registrado de la tarjeta.')}
                 </div>
@@ -784,7 +790,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
               <Field label={tr('Second day', 'Segundo día')}>{(id) => <select id={id} className="select" value={d2} onChange={(e) => setD2(e.target.value)}>{dayOptions.map((d) => <option key={d} value={d}>{d === 'last' ? tr('Last day', 'Último día') : d}</option>)}</select>}</Field>
             </>
           ) : (
-            <Field label={freq === 'once' ? tr('Date', 'Fecha') : tr('Next date', 'Próxima fecha')} error={errors.date}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+            <Field label={freq === 'once' ? tr('Date', 'Fecha') : tr('Next date', 'Próxima fecha')} error={errors.date} {...(once ? { hint: tr('The day you expect to pay. It happens once and does not repeat.', 'El día en que esperas pagar. Sucede una sola vez y no se repite.') } : {})}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
           )}
           {freq !== 'once' && (
             <Field label={tr('If it falls on a weekend', 'Si cae en fin de semana')}>
@@ -827,8 +833,10 @@ function OccurrenceDialog({ occ, action, onClose }: { occ: Occurrence; action: '
   const cur = data.settings.baseCurrency;
   const [date, setDate] = useState(occ.date);
   const [amount, setAmount] = useState(occ.amountCents ? centsToDecimalString(occ.amountCents) : '');
-  const [error, setError] = useState<string | null>(null);
+  const [{ error = null }, setErrors] = useFieldErrors({ error: action === 'move' ? null : amountProblem(amount, cur) }, { error: `${amount}|${date}` });
+  const setError = (error: string) => setErrors({ error });
   const save = async () => {
+    if (action !== 'move' && amountProblem(amount, cur)) return setError(amountProblem(amount, cur)!);
     const r = await run((ctx) => (action === 'move' ? setOccurrenceException(ctx, occ, 'move', { newDate: date }) : setOccurrenceException(ctx, occ, 'override', { amountCents: parseAmountInput(amount, cur) ?? 0 })));
     if (!r.ok) setError(r.errors.map((e) => e.message).join(' '));
     else onClose();
@@ -839,7 +847,7 @@ function OccurrenceDialog({ occ, action, onClose }: { occ: Occurrence; action: '
       {action === 'move' ? (
         <Field label={tr('New date', 'Nueva fecha')} error={error}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus />}</Field>
       ) : (
-        <Field label={tr('Amount this time', 'Monto esta vez')} error={error}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} autoFocus />}</Field>
+        <Field label={tr('Amount this time', 'Monto esta vez')} error={error}>{(id) => <AmountInput id={id} value={amount} onChange={setAmount} currency={cur} autoFocus explained={!!error} />}</Field>
       )}
     </Dialog>
   );

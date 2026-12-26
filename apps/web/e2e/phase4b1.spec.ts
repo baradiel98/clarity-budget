@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toDashboard, openFullForm } from './helpers';
+import { toDashboard, openFullForm, startOver } from './helpers';
 
 /**
  * Phase 4B.1 through the real UI in Chromium (production build). Wording, spacing and duplicate actions only: every
@@ -49,7 +49,7 @@ test('first run: short balance question with the full explanation on request; on
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,400.00');
   // Phase 4B.2: this sentence is in "Why this number?" now
   await page.getByTestId('why-sts').click();
-  await expect(page.getByRole('dialog')).toContainText("Rent ($1,200.00) comes after Nov 15, once $5,400.00 has come in. Your balance stays at or above the Nov 15 low through Dec 31, so it doesn't lower Safe to Spend.");
+  await expect(page.getByRole('dialog')).toContainText("After the Nov 15 low, $5,400.00 comes in (Paycheck on Nov 22, Dec 6 and Dec 20) and $1,200.00 goes out (Rent). Your balance stays at or above that low through Dec 31, so that payment doesn't lower Safe to Spend.");
   await page.keyboard.press('Escape');
   // the "Next after…" caption sits below the explanation with a visible gap (it used to touch it)
   const above = await page.locator('[data-testid="sts-group"] p.h11-cap').boundingBox();
@@ -71,6 +71,7 @@ test('first run: short balance question with the full explanation on request; on
 test('narrow window: Add Transaction stays reachable from the top bar', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.setViewportSize({ width: 390, height: 844 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');
@@ -80,6 +81,7 @@ test('narrow window: Add Transaction stays reachable from the top bar', async ({
 
 test('Capture: the default-account note appears once for the batch, not on each draft', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toHaveText('$2,421.42');

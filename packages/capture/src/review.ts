@@ -97,7 +97,10 @@ export function reviewDraft(d: CaptureDraft, ctx: CaptureContext): Issue[] {
   // Splits
   if (d.splits.length > 0) {
     const sum = d.splits.reduce((a, s) => a + s.amountCents, 0);
-    if (d.amountCents !== null && sum !== d.amountCents) add('splits_mismatch', 'splits', tr(`The parts add up to ${cur(sum)}, but the total is ${cur(d.amountCents)}. Fix a part or the total.`, `Las partes suman ${cur(sum)}, pero el total es ${cur(d.amountCents)}. Corrige una parte o el total.`), true);
+    // Phase 62 (review M9): a part's amount can be corrected; one that can't be read is 0 and blocks by itself
+    const unread = d.splits.flatMap((s, i) => (s.amountCents > 0 ? [] : [`“${s.label || tr(`Part ${i + 1}`, `Parte ${i + 1}`)}”`]));
+    if (unread.length) add('split_amount_missing', 'splits', tr(`Enter an amount greater than zero for ${unread.join(', ')}.`, `Escribe un monto mayor que cero para ${unread.join(', ')}.`), true);
+    else if (d.amountCents !== null && sum !== d.amountCents) add('splits_mismatch', 'splits', tr(`The parts add up to ${cur(sum)}, but the total is ${cur(d.amountCents)}. Fix a part or the total.`, `Las partes suman ${cur(sum)}, pero el total es ${cur(d.amountCents)}. Corrige una parte o el total.`), true);
     const missing = d.splits.filter((s) => !s.categoryId);
     if (missing.length) add('split_category_missing', 'splits', tr(`Choose a category for ${missing.map((s) => `“${s.label || cur(s.amountCents)}”`).join(', ')}.`, `Elige una categoría para ${missing.map((s) => `“${s.label || cur(s.amountCents)}”`).join(', ')}.`), true);
   }

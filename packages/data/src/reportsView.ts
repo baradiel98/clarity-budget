@@ -1,5 +1,5 @@
 import { budgetSummary, currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, monthlySeries, monthsEnding, spendingByCategory, type BudgetRow, type BudgetSummary, type MonthPoint } from '@clarity/engine';
-import { addDays, daysInMonth, endOfMonth, maxISO, minISO, parseISO, type Category, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
+import { addDays, currencyDecimals, daysInMonth, endOfMonth, formatCents, maxISO, minISO, parseISO, type Category, type ISODate, type WorkspaceData, tr } from '@clarity/shared';
 
 /**
  * Phase 8G: what the Budget and Reports screens show, derived once for both apps (web and mobile), so the two cannot
@@ -36,8 +36,34 @@ export const REPORTS_UI = {
   get categoryNote() { return tr('Amounts are purchases minus refunds. Shares are of purchases.', 'Los montos son compras menos reembolsos. Los porcentajes son de las compras.'); },
   reconcile: (purchases: string, refunds: string, net: string) => tr(`Purchases ${purchases} − refunds ${refunds} = spending ${net}`, `Compras ${purchases} − reembolsos ${refunds} = gastos ${net}`),
   rowRefunds: (purchases: string, refunds: string) => tr(`Purchases ${purchases} · refunds ${refunds}`, `Compras ${purchases} · reembolsos ${refunds}`),
-  pctOfPurchases: (pct: number) => tr(`${pct}% of purchases`, `${pct}% de las compras`),
+  pctOfPurchases: (pct: string) => tr(`${pct} of purchases`, `${pct} de las compras`),
+  /** Phase 62 (review M11): under the bars, whose own words are whole units. */
+  get barsNote() { return tr('Under each month: income, then spending, rounded. Exact amounts are in Month by month below.', 'Debajo de cada mes: ingresos y luego gastos, redondeados. Los montos exactos están en Mes a mes, más abajo.'); },
 } as const;
+
+/**
+ * Phase 62 (review M11): whole percents that add up to exactly 100. Each share is rounded down, and the points left over
+ * go to the shares that lost the most (the larger one first on a tie), so a list never adds up to 98%.
+ */
+export function wholePercents(cents: readonly number[]): number[] {
+  const total = cents.reduce((a, b) => a + b, 0);
+  if (total <= 0) return cents.map(() => 0);
+  const out = cents.map((c) => Math.floor((c * 100) / total));
+  const left = 100 - out.reduce((a, b) => a + b, 0);
+  cents.map((c, i) => ({ i, c, lost: (c * 100) % total })).sort((a, b) => b.lost - a.lost || b.c - a.c || a.i - b.i).slice(0, left).forEach((x) => { out[x.i]!++; });
+  return out;
+}
+/** A share as it is shown: a category with money in it is never "0%". */
+export const pctText = (pct: number, cents: number) => (pct > 0 || cents <= 0 ? `${pct}%` : '<1%');
+/** A bar's figure under it: whole units, and thousands from 10,000 up so that it fits its month ("$12.3k"). */
+export function barAmount(cents: number, currency: string): string {
+  const unit = 10 ** currencyDecimals(currency), whole = Math.round(Math.abs(cents) / unit), minus = cents < 0 && whole > 0 ? '\u2212' : '';
+  const money = (n: number) => formatCents(n * unit, currency, { compact: true });
+  if (whole < 10_000) return minus + money(whole);
+  const [size, mark] = whole >= 999_500 ? [1_000_000, 'M'] : [1000, 'k'];
+  const tenths = whole / size < 99.95 ? Math.round((whole * 10) / size) : Math.round(whole / size) * 10;
+  return `${minus}${money(Math.floor(tenths / 10))}${tenths % 10 ? `.${tenths % 10}` : ''}${mark}`;
+}
 
 /** 'YYYY-MM' moved by `by` months. */
 export function shiftMonth(month: string, by: number): string {
@@ -203,6 +229,7 @@ export function buildReportsView(data: WorkspaceData, today: ISODate, spanMonths
   rows.sort((a, b) => b.purchasesCents - a.purchasesCents || b.cents - a.cents || a.name.localeCompare(b.name));
   const purchasesTotal = rows.reduce((s, r) => s + r.purchasesCents, 0);
   const refundsTotal = rows.reduce((s, r) => s + r.refundsCents, 0);
+  const pcts = wholePercents(rows.map((r) => r.purchasesCents));
   const maxPurchases = Math.max(0, ...rows.map((r) => r.purchasesCents));
   const totals = series.reduce((a, p) => ({ incomeCents: a.incomeCents + p.incomeCents, spendingCents: a.spendingCents + p.spendingCents }), { incomeCents: 0, spendingCents: 0 });
   return {
@@ -211,7 +238,7 @@ export function buildReportsView(data: WorkspaceData, today: ISODate, spanMonths
     currencyNote: excludedCurrencyNote(excludedCurrencyAccounts(data.accounts, data.transactions, cur, `${months[0]!}-01`, today, 'income_spending'), cur),
     hasAny: series.some((p) => p.count > 0),
     from, to,
-    categories: rows.map((r) => ({ ...r, pct: purchasesTotal > 0 ? Math.round((r.purchasesCents * 100) / purchasesTotal) : null, barPct: maxPurchases > 0 ? (r.purchasesCents * 100) / maxPurchases : 0 })),
+    categories: rows.map((r, i) => ({ ...r, pct: purchasesTotal > 0 ? pcts[i]! : null, barPct: maxPurchases > 0 ? (r.purchasesCents * 100) / maxPurchases : 0 })),
     categoryTotals: { purchasesCents: purchasesTotal, refundsCents: refundsTotal, netCents: purchasesTotal - refundsTotal },
     max: Math.max(1, ...series.map((p) => Math.max(p.incomeCents, p.spendingCents))),
     totals: { ...totals, netCents: totals.incomeCents - totals.spendingCents },
@@ -286,9 +313,10 @@ export function buildSpendingShare(data: WorkspaceData, today: ISODate, month: s
   const rows = [...purchases].filter(([, c]) => c > 0).map(([id, cents]) => ({ id, name: id ? names.get(id) ?? tr('Unknown category', 'Categoría desconocida') : tr('Uncategorized', 'Sin categoría'), cents }));
   rows.sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
   const purchasesCents = rows.reduce((s, r) => s + r.cents, 0);
+  const pcts = wholePercents(rows.map((r) => r.cents));
   return {
     from, to, purchasesCents, spendingCents, refundsCents: purchasesCents - spendingCents,
-    slices: rows.map((r) => ({ ...r, pct: Math.round((r.cents * 100) / purchasesCents) })),
+    slices: rows.map((r, i) => ({ ...r, pct: pcts[i]! })),
   };
 }
 
@@ -305,5 +333,6 @@ export function budgetRingSlices(view: BudgetView, share: SpendingShare, tab: Bu
   const pick = (r: BudgetRow) => (tab === 'planned' ? r.budgetCents! : Math.max(0, r.remainingCents ?? 0));
   const list = rows.map((r) => ({ id: r.categoryId, name: r.name, cents: pick(r) })).filter((r) => r.cents > 0).sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
   const total = list.reduce((s, r) => s + r.cents, 0);
-  return { tab, totalCents: total, slices: list.map((r) => ({ ...r, pct: total > 0 ? Math.round((r.cents * 100) / total) : 0 })) };
+  const pcts = wholePercents(list.map((r) => r.cents));
+  return { tab, totalCents: total, slices: list.map((r, i) => ({ ...r, pct: pcts[i]! })) };
 }

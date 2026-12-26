@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, PASS, toDashboard, openDetails } from './helpers';
+import { fresh, PASS, toDashboard, openDetails, startOver } from './helpers';
 
 /**
  * Phase 10M in Chromium (production build, sample data, Fri, Nov 13, 2026): Balance by day ("Your bank should show").
@@ -12,6 +12,7 @@ async function sample(page: Page, width = 390) {
   await page.clock.setFixedTime(new Date('2026-11-13T10:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

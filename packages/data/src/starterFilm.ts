@@ -52,7 +52,7 @@ export function buildStarterFilm(data: WorkspaceData, d: Pick<Dashboard, 'upcomi
   const now = buildSpendingShare(data, today, month), enough = now.slices.length >= 3;
   const shown = enough ? month : shiftMonth(month, -1);
   const share = enough ? now : buildSpendingShare(data, today, shown);
-  return next.length === 3 && tiles.length === 4 && share.slices.length >= 3 ? { month: shown, next, tiles, share, parts: ringParts(share.slices, share.purchasesCents).parts } : null;
+  return next.length === 3 && tiles.length === 4 && share.slices.length >= 3 ? { month: shown, next, tiles, share, parts: ringParts(share.slices).parts } : null;
 }
 
 export const FILM_UI = {

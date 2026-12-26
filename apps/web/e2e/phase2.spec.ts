@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard, openDetails, openFullForm } from './helpers';
+import { fresh, onboard, toDashboard, openDetails, openFullForm, startOver } from './helpers';
 
 /** Phase 2: dashboard reconciliation and explanations, chart, transactions totals, responsive layout. */
 async function sampleOn(page: Page, date: string, width = 1440) {
   await page.clock.setFixedTime(new Date(`${date}T10:00:00`));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: 1000 });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -29,7 +30,7 @@ test.describe('dashboard (sample data, Nov 13 2026)', () => {
     // Phase 4B.2: the sentence about the later items is in "Why this number?" (no longer on the card), with each item listed
     await expect(page.getByTestId('sts-after')).toHaveCount(0);
     await page.getByTestId('why-sts').click();
-    await expect(page.getByRole('dialog')).toContainText("Electricity, Phone, Card payment and Savings ($421.89) come after Dec 1, once $5,580.00 has come in. Your balance stays at or above the Dec 1 low through Dec 31, so they don't lower Safe to Spend.");
+    await expect(page.getByRole('dialog')).toContainText("After the Dec 1 low, $5,580.00 comes in (Paycheck on Dec 3, Dec 17 and Dec 31) and $421.89 goes out (Electricity, Phone, Card payment and Savings). Your balance stays at or above that low through Dec 31, so those payments don't lower Safe to Spend.");
     await expect(page.getByRole('dialog')).toContainText("after the lowest point, doesn't lower it");
     await page.keyboard.press('Escape');
   });

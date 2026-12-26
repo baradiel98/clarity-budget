@@ -6,14 +6,14 @@ type Slice = SpendingShare['slices'][number];
 export const RING_SHOWN = 5;
 export interface RingPart { key: string; id: string | null; cents: number; rest: boolean }
 
-/** Phase 29: how the ring is drawn. Amounts are the slices' own; the grey part is their sum, its share by the same rule. */
-export function ringParts(slices: readonly Slice[], totalCents: number): { parts: RingPart[]; rest: { count: number; cents: number; pct: number } | null } {
+/** Phase 29: how the ring is drawn. Amounts are the slices' own; the grey part is their sum, its share the sum of theirs (Phase 62). */
+export function ringParts(slices: readonly Slice[]): { parts: RingPart[]; rest: { count: number; cents: number; pct: number } | null } {
   const group = slices.length > RING_SHOWN + 1;
   const top = (group ? slices.slice(0, RING_SHOWN) : slices).map((s) => ({ key: s.id ?? 'none', id: s.id, cents: s.cents, rest: false }));
   if (!group) return { parts: top, rest: null };
   const others = slices.slice(RING_SHOWN);
   const cents = others.reduce((n, s) => n + s.cents, 0);
-  return { parts: [...top, { key: 'rest', id: null, cents, rest: true }], rest: { count: others.length, cents, pct: Math.round((cents * 100) / totalCents) } };
+  return { parts: [...top, { key: 'rest', id: null, cents, rest: true }], rest: { count: others.length, cents, pct: others.reduce((n, s) => n + s.pct, 0) } };
 }
 
 /**
@@ -34,9 +34,9 @@ export const ringColors = (ids: readonly (string | null)[], base: readonly (stri
 /** What the ring's centre says for a chosen category (`none`: without one) or for the grey part (`rest`). `part` is the piece of the ring it belongs to. */
 export interface RingPick { key: string; part: string; name: string; cents: number; pct: number }
 /** `null` when nothing is chosen, or the choice is not in this ring (another tab or month): the centre shows the total. */
-export function ringPick(slices: readonly Slice[], totalCents: number, key: string | null): RingPick | null {
+export function ringPick(slices: readonly Slice[], key: string | null): RingPick | null {
   if (key === null) return null;
-  const { parts, rest } = ringParts(slices, totalCents);
+  const { parts, rest } = ringParts(slices);
   if (key === 'rest') return rest && { key, part: key, name: RING_UI.more(rest.count), cents: rest.cents, pct: rest.pct };
   const i = slices.findIndex((s) => (s.id ?? 'none') === key), s = slices[i];
   return s ? { key, part: rest && i >= parts.length - 1 ? 'rest' : key, name: s.name, cents: s.cents, pct: s.pct } : null;

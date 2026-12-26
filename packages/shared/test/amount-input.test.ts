@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AMOUNT_INVALID, amountInputNote, parseAmountDetailed, parseAmountInput, parseBalanceEntry, parseSignedAmountInput, type Cents } from '../src';
+import { AMOUNT_INVALID, MAX_AMOUNT_CENTS, amountInputNote, amountProblem, parseAmountDetailed, parseAmountInput, parseBalanceEntry, parseSignedAmountInput, type Cents } from '../src';
 
 /**
  * Phase 9D (audit H3): typed amounts are read without guessing the locale; a separator is accepted only when it has one
@@ -42,8 +42,8 @@ describe('the cases in the brief', () => {
       expect([t, r.ok, !r.ok && r.reason]).toEqual([t, false, 'ambiguous']);
       expect(parseAmountInput(t)).toBeNull();
     }
-    expect(parseAmountDetailed('1,250')).toMatchObject({ message: '“1,250” is unclear: the comma could separate thousands or decimals. Type 1250 for $1,250.00, or use two decimals (like 12.50 or 12,50).' });
-    expect(parseAmountDetailed('1.250')).toMatchObject({ message: '“1.250” is unclear: the point could separate thousands or decimals. Type 1250 for $1,250.00, or use two decimals (like 12.50 or 12,50).' });
+    expect(parseAmountDetailed('1,250')).toMatchObject({ message: '“1,250” is unclear: the comma could separate thousands or decimals. Type 1250 for $1,250.00, or use at most 2 decimal places (like 12.50 or 12,50).' });
+    expect(parseAmountDetailed('1.250')).toMatchObject({ message: '“1.250” is unclear: the point could separate thousands or decimals. Type 1250 for $1,250.00, or use at most 2 decimal places (like 12.50 or 12,50).' });
     // with no minor units (yen) a separator can only be thousands: one reading, accepted
     expect(parseAmountInput('1,250', 'JPY')).toBe(1250);
     expect(parseAmountInput('1.250', 'JPY')).toBe(1250);
@@ -53,7 +53,7 @@ describe('the cases in the brief', () => {
   it('empty, multiple separators and malformed values are refused', () => {
     expect(parseAmountDetailed('')).toMatchObject({ ok: false, reason: 'empty' });
     expect(parseAmountDetailed('   ')).toMatchObject({ ok: false, reason: 'empty' });
-    for (const t of ['1,25,000', '12 50', '1,2.5', '1.250,000', '1,250.000', '1.2.3', '12..5', '.', ',', 'abc', '12a', '1e3', '-5', '12,50,', '1 250.000,00', '1,234,5']) {
+    for (const t of ['1,25,000', '12 50', '1,2.5', '1.2.3', '12..5', '.', ',', 'abc', '12a', '1e3', '-', '5-', '12,50,', '1 250.000,00', '1,234,5']) {
       expect([t, parseAmountDetailed(t)]).toEqual([t, { ok: false, reason: 'invalid', message: AMOUNT_INVALID }]);
     }
   });
@@ -71,13 +71,29 @@ describe('the cases in the brief', () => {
   });
 
   it('very large values and precision limits: integer cents only, never a rounded float', () => {
-    expect(parseAmountInput('90071992547409.91')).toBe(9007199254740991); // Number.MAX_SAFE_INTEGER cents
-    expect(parseAmountInput('90071992547409.92')).toBeNull();
-    expect(parseAmountInput('90.071.992.547.409,91')).toBe(9007199254740991);
-    expect(parseAmountInput('99999999999999999')).toBeNull();
+    // Phase 62 (review M6): the most that can be entered is $999,999,999.99, and more is refused with that reason
+    expect(parseAmountInput('999999999.99')).toBe(MAX_AMOUNT_CENTS);
+    expect(parseAmountInput('999.999.999,99')).toBe(99_999_999_999);
+    for (const t of ['1000000000', '90071992547409.91', '99999999999999999']) expect([t, parseAmountDetailed(t)]).toEqual([t, { ok: false, reason: 'max', message: 'The most you can enter is $999,999,999.99.' }]);
     expect(parseAmountInput('0.1')).toBe(10);
     expect(parseAmountInput('0,01')).toBe(1);
     expect(parseAmountInput('12.345,67')).toBe(1234567);
+  });
+});
+
+/** Phase 62 (review M5 and M6): a refused amount says why, and a sign is never changed. */
+describe('why an amount is refused', () => {
+  const NEG = "An amount can't be negative. Enter it without the minus sign.";
+  it('a negative amount is refused as negative, however it is written; before, -100 was read as $100', () => {
+    for (const t of ['-100', '−100', '-5', '- 5', '-$12.50', '-12,50']) expect([t, parseAmountDetailed(t)]).toEqual([t, { ok: false, reason: 'negative', message: NEG }]);
+    expect(amountProblem('-5')).toBe(NEG);
+  });
+  it('more than 2 decimal places, the maximum and zero each have their own words', () => {
+    for (const t of ['999999999.999', '10.0055', '1.250,000', '1,250.000']) expect([t, amountProblem(t)]).toEqual([t, 'Use at most 2 decimal places, like 12.50.']);
+    expect(amountProblem('10.005')).toBe('“10.005” is unclear: the point could separate thousands or decimals. Type 10005 for $10,005.00, or use at most 2 decimal places (like 12.50 or 12,50).');
+    expect(amountProblem('1000000000')).toBe('The most you can enter is $999,999,999.99.');
+    for (const t of ['0', '0.00', '']) expect([t, amountProblem(t)]).toEqual([t, 'Enter an amount greater than zero.']);
+    expect([amountProblem('0.01'), amountProblem('12,50'), amountProblem('999999999.99')]).toEqual([null, null, null]);
   });
 });
 

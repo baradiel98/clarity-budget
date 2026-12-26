@@ -86,14 +86,20 @@ export function formatCents(cents: Cents, currency: CurrencyCode = 'USD', opts: 
  */
 export type AmountParse =
   | { ok: true; cents: Cents; interpreted: boolean }
-  | { ok: false; reason: 'empty' | 'invalid' | 'ambiguous'; message: string };
+  | { ok: false; reason: 'empty' | 'invalid' | 'ambiguous' | 'negative' | 'decimals' | 'max'; message: string };
+
+/**
+ * Phase 62 (review M6): the largest amount one entry can have, 999,999,999.99 (in currencies without minor units, the
+ * same count of whole units). Far above any household figure and far below what a sum of entries can hold exactly.
+ */
+export const MAX_AMOUNT_CENTS: Cents = 99_999_999_999;
 
 export let AMOUNT_INVALID = 'Enter an amount like 12.50 or 12,50.';
 const AMOUNT_INVALID_EN = AMOUNT_INVALID;
 const AMOUNT_AMBIGUOUS_EN = (typed: string, mark: ',' | '.', digits: string, asThousands: string) =>
-  `“${typed}” is unclear: the ${mark === ',' ? 'comma' : 'point'} could separate thousands or decimals. Type ${digits} for ${asThousands}, or use two decimals (like 12.50 or 12,50).`;
+  `“${typed}” is unclear: the ${mark === ',' ? 'comma' : 'point'} could separate thousands or decimals. Type ${digits} for ${asThousands}, or use at most 2 decimal places (like 12.50 or 12,50).`;
 const AMOUNT_AMBIGUOUS_ES: typeof AMOUNT_AMBIGUOUS_EN = (typed, mark, digits, asThousands) =>
-  `“${typed}” no es claro: ${mark === ',' ? 'la coma' : 'el punto'} podría separar miles o decimales. Escribe ${digits} para ${asThousands}, o usa dos decimales (como 12.50 o 12,50).`;
+  `“${typed}” no es claro: ${mark === ',' ? 'la coma' : 'el punto'} podría separar miles o decimales. Escribe ${digits} para ${asThousands}, o usa como máximo 2 decimales (como 12.50 o 12,50).`;
 export let AMOUNT_AMBIGUOUS = AMOUNT_AMBIGUOUS_EN;
 /** Phase 20: the amount messages follow the language (live bindings, like terms.ts). Parsing itself never changes. */
 onLocale((l) => {
@@ -101,12 +107,21 @@ onLocale((l) => {
   AMOUNT_AMBIGUOUS = l === 'es' ? AMOUNT_AMBIGUOUS_ES : AMOUNT_AMBIGUOUS_EN;
 });
 
+const NEGATIVE = () => tr("An amount can't be negative. Enter it without the minus sign.", 'Un monto no puede ser negativo. Escríbelo sin el signo de menos.');
+const DECIMALS = (decimals: number) => (decimals === 0
+  ? tr('This currency has no cents. Enter a whole number.', 'Esta moneda no tiene centavos. Escribe un número entero.')
+  : tr(`Use at most ${decimals} decimal places, like 12.50.`, `Usa como máximo ${decimals} decimales, como 12.50.`));
+const TOO_LARGE = (currency: CurrencyCode) => tr(`The most you can enter is ${formatCents(MAX_AMOUNT_CENTS, currency)}.`, `Lo máximo que puedes escribir es ${formatCents(MAX_AMOUNT_CENTS, currency)}.`);
+export const AMOUNT_ZERO = () => tr('Enter an amount greater than zero.', 'Escribe un monto mayor que cero.');
+
 export function parseAmountDetailed(text: string, currency: CurrencyCode = 'USD'): AmountParse {
   const decimals = currencyDecimals(currency);
   const typed = text.trim();
   const s = typed.replace(/[$€£¥]/g, '').replace(/[\u00A0\u2007\u202F\u2009]/g, ' ').trim().replace(/ +/g, ' ');
   if (s === '') return { ok: false, reason: 'empty', message: AMOUNT_INVALID };
   const bad = { ok: false as const, reason: 'invalid' as const, message: AMOUNT_INVALID };
+  // Phase 62 (review M5): a minus sign is said, never dropped
+  if (/^[-\u2212] ?[\d.,]/.test(s)) return { ok: false, reason: 'negative', message: NEGATIVE() };
   if (/[^\d., ]/.test(s)) return bad;
   const seps = s.replace(/\d/g, '');
   let intPart = s;
@@ -139,8 +154,8 @@ export function parseAmountDetailed(text: string, currency: CurrencyCode = 'USD'
       frac = after;
     }
   }
-  if (decimalMark !== null && (decimals === 0 ? frac.length > 0 : frac.length > decimals)) return bad;
   if (!/^\d*$/.test(frac)) return bad;
+  const long = decimalMark !== null && frac.length > decimals; // said only when the rest of it is a number
   let digits = intPart;
   if (group !== null) {
     const parts = intPart.split(group);
@@ -150,8 +165,9 @@ export function parseAmountDetailed(text: string, currency: CurrencyCode = 'USD'
   if (!/^\d*$/.test(digits)) return bad;
   if (digits === '' && frac === '') return bad;
   const whole = digits === '' ? 0 : Number(digits);
+  if (long) return { ok: false, reason: 'decimals', message: DECIMALS(decimals) };
   const cents = whole * 10 ** decimals + (decimals === 0 ? 0 : Number(frac.padEnd(decimals, '0') || '0'));
-  if (!Number.isSafeInteger(cents) || !Number.isSafeInteger(whole)) return bad;
+  if (!Number.isSafeInteger(cents) || !Number.isSafeInteger(whole) || cents > MAX_AMOUNT_CENTS) return { ok: false, reason: 'max', message: TOO_LARGE(currency) };
   return { ok: true, cents, interpreted: group !== null || decimalMark === ',' };
 }
 
@@ -163,6 +179,16 @@ export function parseAmountDetailed(text: string, currency: CurrencyCode = 'USD'
 export function parseAmountInput(text: string, currency: CurrencyCode = 'USD'): Cents | null {
   const r = parseAmountDetailed(text, currency);
   return r.ok ? r.cents : null;
+}
+
+/**
+ * Phase 62 (review M6): why a typed amount can't be saved where one above zero is needed, in the words every form shows;
+ * null when it can. Both apps use this one function, so no form gives a reason that is not the real one.
+ */
+export function amountProblem(text: string, currency: CurrencyCode = 'USD'): string | null {
+  const r = parseAmountDetailed(text, currency);
+  if (!r.ok) return r.reason === 'empty' ? AMOUNT_ZERO() : r.message;
+  return r.cents > 0 ? null : AMOUNT_ZERO();
 }
 
 /** Phase 9D: the signed version of parseAmountDetailed (a leading "-" or "−", never dropped). */

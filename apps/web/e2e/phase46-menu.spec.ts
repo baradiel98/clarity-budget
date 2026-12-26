@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, toDashboard } from './helpers';
+import { fresh, onboard, toDashboard, startOver } from './helpers';
 
 /** Phase 46: what ☰ opens on phones: the sky, out of the button itself. */
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-11-13T10:00:00')); });
 const sample = async (page: Page, width: number, height: number, es = false) => {
   await page.setViewportSize({ width, height });
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: es ? 'Explorar datos de ejemplo' : 'Explore sample data' }).click();
 };

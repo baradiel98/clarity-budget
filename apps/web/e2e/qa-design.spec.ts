@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /** The QA review's design findings (D1–D6), in the sample data on its own day. */
 const start = async (page: Page) => { await page.clock.setFixedTime(new Date('2026-12-26T15:00:00')); await page.goto('/'); };
@@ -110,6 +111,7 @@ test('D5: a list with only one or two such rows keeps the badge on each', async 
 test('D5: four estimates in Planning are explained once; each keeps its ≈ and its spoken explanation', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 844 });
   await page.clock.setFixedTime(new Date('2026-11-13T15:00:00'));
+  await startOver(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore sample data' }).first().click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();

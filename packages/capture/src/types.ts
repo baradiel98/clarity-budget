@@ -77,7 +77,7 @@ export type IssueCode =
   | 'account_missing' | 'account_unknown' | 'account_default' | 'before_tracking'
   | 'to_account_missing' | 'same_account'
   | 'kind_unclear'
-  | 'splits_mismatch' | 'split_category_missing'
+  | 'splits_mismatch' | 'split_amount_missing' | 'split_category_missing'
   | 'duplicate'
   | 'possible_return' | 'return_unavailable'
   | 'occurrence_unavailable';

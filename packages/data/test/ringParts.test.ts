@@ -6,19 +6,19 @@ const slices = (...cents: number[]) => { const t = cents.reduce((a, b) => a + b,
 
 describe('ringParts', () => {
   it('up to six categories are each drawn on their own', () => {
-    expect(ringParts(slices(500), 500)).toEqual({ parts: [{ key: 'c1', id: 'c1', cents: 500, rest: false }], rest: null });
-    const six = ringParts(slices(60, 50, 40, 30, 20, 10), 210);
+    expect(ringParts(slices(500))).toEqual({ parts: [{ key: 'c1', id: 'c1', cents: 500, rest: false }], rest: null });
+    const six = ringParts(slices(60, 50, 40, 30, 20, 10));
     expect(six.parts.map((p) => p.key)).toEqual(['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
     expect(six.rest).toBeNull();
   });
-  it('from seven, the rest are one part: their exact sum, and that sum’s own share', () => {
-    const r = ringParts(slices(145000, 11645, 5010, 4820, 2450, 1899, 1549), 172373); // the sample November
+  it('from seven, the rest are one part: their exact sum, and the sum of their shown shares', () => {
+    const r = ringParts(slices(145000, 11645, 5010, 4820, 2450, 1899, 1549)); // the sample November
     expect(r.parts).toHaveLength(RING_SHOWN + 1);
-    expect(r.rest).toEqual({ count: 2, cents: 3448, pct: 2 }); // 18.99 + 15.49 = 34.48; 34.48 / 1,723.73 = 2.0003%
+    expect(r.rest).toEqual({ count: 2, cents: 3448, pct: 2 }); // 18.99 + 15.49 = 34.48; 1% + 1%
     expect(r.parts.reduce((n, p) => n + p.cents, 0)).toBe(172373); // nothing lost
   });
-  it('nothing recorded draws nothing', () => expect(ringParts([], 0)).toEqual({ parts: [], rest: null }));
-  it('spending without a category keeps its own key', () => expect(ringParts([{ id: null, name: 'Uncategorized', cents: 5, pct: 100 }], 5).parts[0]!.key).toBe('none'));
+  it('nothing recorded draws nothing', () => expect(ringParts([])).toEqual({ parts: [], rest: null }));
+  it('spending without a category keeps its own key', () => expect(ringParts([{ id: null, name: 'Uncategorized', cents: 5, pct: 100 }]).parts[0]!.key).toBe('none'));
 });
 
 describe('ringColors', () => {

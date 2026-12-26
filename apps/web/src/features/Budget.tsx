@@ -172,7 +172,7 @@ export function Budget() {
     const pct = budgetRowPct(r);
     const planned = view.plannedByCategory.get(r.categoryId) ?? 0;
     return (
-      <div key={r.categoryId} className={`budget-row ltile ${r.over ? 'over' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--f': pct, '--k': Math.min(i, 8) } as CSSProperties}>
+      <div key={r.categoryId} className={`budget-row ltile ${r.over ? 'over' : ''} ${r.name.split(/\s+/).some((w) => w.length > 13) ? 'long' : ''}`} data-testid={`budget-${r.categoryId}`} style={{ '--lq': r.over ? 'var(--liquid-over)' : `var(--liquid-${i % 5})`, '--fill': `${pct}%`, '--f': pct, '--k': Math.min(i, 8) } as CSSProperties}>
         <Liquid pct={pct} />
         <span className="name"><button onClick={() => open(r.categoryId)} aria-label={tr(`${r.name}: view transactions`, `${r.name}: ver movimientos`)}>{r.name}</button><span className="cat-icon"><CategoryIcon name={r.icon} size={18} /></span></span>
         <span className="col-left">
@@ -244,7 +244,7 @@ function BudgetInput({ row }: { row: BudgetRow }) {
       aria-invalid={invalid}
       data-unsaved={value.trim() !== initial ? 'page' : undefined}
       value={value}
-      onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ''))}
+      onChange={(e) => { const t = e.target.value.replace(/[^\d.,\-\u2212]/g, ''); setValue(t); if (invalid && (t.trim() === '' || parseAmountInput(t, cur) !== null)) setInvalid(false); }}
       onBlur={() => void commit()}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();

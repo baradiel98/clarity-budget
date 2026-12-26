@@ -154,7 +154,7 @@ export default function RecurringForm() {
         )}
         <Field label={tr('Amount', 'Monto')} hint={amountType === 'variable' ? tr('Uses your estimate until there is history, then the average of the last 3 payments.', 'Usa tu estimación hasta que haya historial; después, el promedio de los últimos 3 pagos.') : amountType === 'unknown' ? tr('Counts as $0 until you add an amount. Clarity never invents income.', 'Cuenta como $0 hasta que agregues un monto. Clarity nunca inventa ingresos.') : amountType === 'card_full_balance' ? tr('Pays whatever the card owes that day.', 'Paga lo que deba la tarjeta ese día.') : undefined}>
           <Segmented label={tr('Amount type', 'Tipo de monto')} value={amountType} onChange={setAmountType} options={[{ value: 'fixed', label: tr('Fixed', 'Fijo') }, { value: 'variable', label: tr('Varies', 'Variable') }, ...(kind === 'income' ? [{ value: 'unknown' as const, label: tr('Don\'t know', 'No lo sé') }] : []), ...(isTransfer && toCard ? [{ value: 'card_full_balance' as const, label: tr('Full balance', 'Saldo total') }] : [])]} />
-          {(amountType === 'fixed' || amountType === 'variable') && <Input value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" />}
+          {(amountType === 'fixed' || amountType === 'variable') && <Input value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d.,\-\u2212]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" />}
           {(amountType === 'fixed' || amountType === 'variable') && <AmountNote text={amount} currency={cur} />}
         </Field>
         <Field label={tr('How often', 'Frecuencia')}>

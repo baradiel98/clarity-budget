@@ -36,7 +36,7 @@ import { SAMPLE_NOW, SAMPLE_TODAY } from '../../../packages/data/test/fixtures/h
  */
 let seq = 0;
 const ctx = (): Ctx => ({ data: mockData, now: SAMPLE_NOW, today: SAMPLE_TODAY, newId: (p) => `${p}_${++seq}` });
-const UNCLEAR = (t: string, mark: string, digits: string, money: string) => `“${t}” is unclear: the ${mark} could separate thousands or decimals. Type ${digits} for ${money}, or use two decimals (like 12.50 or 12,50).`;
+const UNCLEAR = (t: string, mark: string, digits: string, money: string) => `“${t}” is unclear: the ${mark} could separate thousands or decimals. Type ${digits} for ${money}, or use at most 2 decimal places (like 12.50 or 12,50).`;
 beforeEach(() => {
   mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW);
   mockRun.mockReset();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fresh, onboard, TODAY, toDashboard, toTransactions } from './helpers';
+import { fresh, onboard, TODAY, toDashboard, toTransactions, startOver } from './helpers';
 
 /** Phase 30: Quick add and the pace line. */
 const SHOTS = process.env.PREVIEW_SHOTS;
@@ -77,6 +77,7 @@ for (const v of [{ n: 'phone', w: 390, h: 844, s: 2 }, { n: 'small', w: 320, h: 
       const errors: string[] = [];
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       await page.clock.setFixedTime(new Date(TODAY.getTime() + 14 * 86_400_000));
+      await startOver(page);
       await page.goto('/');
       await page.getByRole('button', { name: 'Explore sample data' }).click();
       const line = page.getByTestId('pace-line');
@@ -111,6 +112,7 @@ test('a large expense turns the line to Spending fast, and Spanish fits', async 
     const c = await browser.newContext({ baseURL, locale, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     const page = await c.newPage();
     await page.clock.setFixedTime(new Date(TODAY.getTime() + 14 * 86_400_000));
+    await startOver(page);
     await page.goto('/');
     const es = locale === 'es-MX';
     if (es) { await page.evaluate(() => localStorage.setItem('clarity-lang', 'es')); await page.reload(); }

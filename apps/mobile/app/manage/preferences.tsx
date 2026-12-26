@@ -33,7 +33,7 @@ export default function Preferences() {
       <Card>
         <View style={{ gap: 18 }}>
           <Field label={TERMS.minReserve} hint={tr('Safe to Spend keeps this much aside.', 'Disponible para gastar aparta esta cantidad.')} error={reserveError}>
-            <Input value={reserve} onChangeText={(t) => setReserve(t.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" onEndEditing={() => void saveReserve()} />
+            <Input value={reserve} onChangeText={(t) => setReserve(t.replace(/[^\d.,\-\u2212]/g, ''))} keyboardType="decimal-pad" onEndEditing={() => void saveReserve()} />
             <AmountNote text={reserve} currency={cur} />
           </Field>
           {/* Phase 20: kept on this phone (not in the budget), so it applies before unlocking too; comes back here after the change */}

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startOver } from './helpers';
 
 /**
  * Phase 57 (owner): the app answers like a phone app. Numbers roll, one mark slides between choices, details come up as a
@@ -13,6 +14,7 @@ async function sample(page: Page, o: { still?: boolean; width?: number; dark?: b
   await page.clock.setFixedTime(new Date('2026-12-24T10:00:00'));
   await page.emulateMedia({ reducedMotion: o.still ? 'reduce' : 'no-preference', colorScheme: o.dark ? 'dark' : 'light' });
   await page.setViewportSize({ width: o.width ?? 390, height: 844 });
+  await startOver(page);
   await page.goto('/');
   await page.locator('.wl-demo').click();
   await expect(page.getByTestId('safe-to-spend')).toBeVisible();
@@ -35,7 +37,7 @@ async function watch(page: Page, sel: string) {
 const places = (seen: number[][], i: number) => new Set(seen.filter((x) => x.length).map((x) => Math.round(x[i]!))).size;
 const bill = (page: Page) => page.getByTestId('upcoming').locator('button.g11-row').first();
 const sheet = (page: Page) => page.locator('.sheet');
-const save = (page: Page) => page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true });
+const save = (page: Page) => page.getByRole('dialog').getByTestId('save-tx');
 
 for (const still of [false, true]) test(`${still ? 'reduced motion: a new amount is simply there' : 'a changed amount rolls, and readers and layout keep the exact text throughout'}`, async ({ page }) => {
   const errors = await sample(page, { still });
@@ -222,7 +224,7 @@ test('one message at a time, and only what can be seen rolls', async ({ page }) 
     const d = page.getByRole('dialog');
     const amount = d.getByLabel('Amount');
     if (!(await amount.inputValue())) await amount.fill('20');
-    await d.getByRole('button', { name: 'Save', exact: true }).click();
+    await d.getByTestId('save-tx').click();
     // measured and moved are only the numbers on the screen
     if (i === 0) {
       const off = await page.evaluate(async () => {
