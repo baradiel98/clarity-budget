@@ -156,7 +156,7 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
 /* Dark (Dim and OLED), after the App Store bar: clear glass, a dark veil of the page ground (68 % #121212, OLED #000) with
    light blur, so colour and pictures beneath stay visible. Hand check over #FAFAFA content: the veil composites to
    rgb(92,92,92); labels rgb(235,235,235) reach 5.6:1; the current label is white on the lens (14 % white over the veil,
-   rgb(115,115,115)) at 4.7:1, so it stays white and the accent goes on its icon. */
+   rgb(115,115,115)) at 4.7:1, so it stays white. */
 @media (max-width: 900px) and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) body .tabnav .tabbar { border-color: rgb(255 255 255 / 0.08) !important; background: none !important;
     background-color: rgb(12 15 21 / 0.68) !important; --lg-extra: blur(4px) saturate(150%); backdrop-filter: blur(4px) saturate(150%) !important;
@@ -165,7 +165,8 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
   :root:not([data-theme='light'])[data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.68) !important; }
   :root:not([data-theme='light']) body .tabnav .tabbar .tab { color: rgb(235 235 235); }
   :root:not([data-theme='light']) body .tabnav .tabbar .tab[aria-current='page'] { color: rgb(255 255 255); }
-  :root:not([data-theme='light']) body .tabnav .tabbar .tab[aria-current='page'] svg { color: var(--c-accent); }
+  /* Liquid: the icons are white by night and never change colour (owner, 2026-12-25); Clear and Classic have their own rules */
+  :root:not([data-theme='light']):not([data-bars='clear']):not([data-bars='classic']) body .tabnav .tabbar .tab svg { color: rgb(255 255 255); }
   :root:not([data-theme='light']) body .tabnav .tab-lens { background: none !important; background-color: rgb(255 255 255 / 0.14) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 0.5px rgb(255 255 255 / 0.1) !important; }
 }
@@ -177,7 +178,7 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
   :root[data-theme='dark'][data-dark-style='oled'] body .tabnav .tabbar { background-color: rgb(0 0 0 / 0.68) !important; }
   :root[data-theme='dark'] body .tabnav .tabbar .tab { color: rgb(235 235 235); }
   :root[data-theme='dark'] body .tabnav .tabbar .tab[aria-current='page'] { color: rgb(255 255 255); }
-  :root[data-theme='dark'] body .tabnav .tabbar .tab[aria-current='page'] svg { color: var(--c-accent); }
+  :root[data-theme='dark']:not([data-bars='clear']):not([data-bars='classic']) body .tabnav .tabbar .tab svg { color: rgb(255 255 255); }
   :root[data-theme='dark'] body .tabnav .tab-lens { background: none !important; background-color: rgb(255 255 255 / 0.14) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 0.5px rgb(255 255 255 / 0.1) !important; }
 }

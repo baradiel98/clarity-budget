@@ -58,8 +58,8 @@ export function NamesBeside({ faces, slots, tight, mid, width, up, active }: Sha
   const { c, scheme } = useTheme();
   const dark = scheme === 'dark';
   const colors = useMemo(() => faces.map((_, i) => (i === active
-    ? { on: true, icon: c.accent, color: dark ? '#FFFFFF' : c.accent }
-    : { on: false, icon: dark ? '#EBEBEB' : c.textSecondary, color: dark ? '#EBEBEB' : c.textSecondary })), [faces, active, c, dark]);
+    ? { on: true, icon: dark ? '#FFFFFF' : c.accent, color: dark ? '#FFFFFF' : c.accent }
+    : { on: false, icon: dark ? '#FFFFFF' : c.textSecondary, color: dark ? '#EBEBEB' : c.textSecondary })), [faces, active, c, dark]);
   // a little under the rim, so that no gap shows at the round ends
   const { cut, start, end, back } = useMemo(() => {
     const cut = Animated.subtract(Animated.divide(width, 2), 3);
@@ -83,9 +83,8 @@ export function NamesBeside({ faces, slots, tight, mid, width, up, active }: Sha
 export function LensInside({ faces, slots, halves, tight, mid, lift, narrow, up }: Omit<Shared, 'width'> & { halves: readonly number[]; lift: Animated.Value; narrow: Animated.AnimatedNode }) {
   const { c, scheme } = useTheme();
   const dark = scheme === 'dark';
-  // by day in the accent, by night white (owner: "Keep names white")
+  // by day in the accent, by night white (owner: "Keep names white", and the icons: "keep the bottom bar logos white")
   const colors = useMemo(() => faces.map(() => ({ on: true, icon: dark ? '#FFFFFF' : c.accent, color: dark ? '#FFFFFF' : c.accent })), [faces, c, dark]);
-  const resting = useMemo(() => faces.map(() => ({ on: true, icon: c.accent, color: '#FFFFFF' })), [faces, c]);
   const { back, larger, shown } = useMemo(() => {
     const range = zoomRange(slots, halves);
     const shown = slots.map((_, i) => { const r = nameRange(slots, i); return r ? (mid as Animated.Value).interpolate({ ...r, extrapolate: 'clamp' }) : 1; });
@@ -100,9 +99,7 @@ export function LensInside({ faces, slots, halves, tight, mid, lift, narrow, up 
         : <Animated.View style={[StyleSheet.absoluteFill, { opacity: lift, backgroundColor: dark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.3)' }]} />}
       <View style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0, opacity: up ? 1 : 0 }}>
         <Animated.View style={{ width: 0, height: 0, transform: [{ scaleX: narrow as Animated.Value }, { scale: larger }, { translateX: back }] }}>
-          {/* by night the icon goes over from the pill's accent to white as the lens rises, and back: it used to snap */}
-          {dark && <Names faces={faces} slots={slots} colors={resting} tight={tight} shown={shown} />}
-          <Animated.View style={{ position: 'absolute', width: 0, height: 0, opacity: dark ? lift : 1 }}><Names faces={faces} slots={slots} colors={colors} tight={tight} shown={shown} /></Animated.View>
+          <Names faces={faces} slots={slots} colors={colors} tight={tight} shown={shown} />
         </Animated.View>
       </View>
       {!native && <Animated.View testID="tab-rim" style={[StyleSheet.absoluteFill, { opacity: lift, borderRadius: TALL_ROUND, boxShadow: dark ? RIM.night : RIM.day }]} />}

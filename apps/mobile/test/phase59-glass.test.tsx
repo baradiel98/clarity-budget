@@ -150,12 +150,43 @@ describe('the lens', () => {
     for (const [scheme, ink] of [['light', lookScheme('daybreak', 'light').accent], ['dark', '#FFFFFF']] as const) {
       const ui = await open('clear', 0, scheme);
       const inside = within(ui.getByTestId('tab-glass', hide));
-      const drawn = inside.getAllByText('Budget', hide); // by night twice: the icon fades from the pill's colour to white
-      expect(drawn.map((n) => flat(n).color)).toEqual(scheme === 'light' ? [ink] : [ink, ink]);
+      expect(flat(inside.getByText('Budget', hide)).color).toBe(ink);
       expect(ui.queryAllByText('Budget')).toHaveLength(0); // the names, and their copies, are not read out: the tab is
       expect(ui.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Transactions', 'Budget', 'Planning', 'Reports']);
       await ui.unmount();
     }
+  });
+
+  /** The colours the bar's icons are drawn in: lines and soft parts, of the tabs and of the copies under the glass. */
+  const inks = (ui: Ui) => {
+    const found = new Set<string>(); let paths = 0;
+    const walk = (n: any, inIcon: boolean): void => {
+      if (!n || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach((k) => walk(k, inIcon));
+      const icon = inIcon || String(n.props?.testID ?? '').startsWith('nav-icon-');
+      if (icon && n.type === 'RNSVGPath') { paths++; for (const v of [n.props.stroke, n.props.fill]) if (v?.payload !== undefined) found.add((v.payload >>> 0).toString(16)); }
+      walk(n.children, icon);
+    };
+    walk(ui.toJSON(), false);
+    expect(paths).toBeGreaterThan(9); // five icons of at least two parts
+    return [...found];
+  };
+  it('by night every logo is white: the chosen one, the others, under the glass, on the way and after (owner: "keep the bottom bar logos white")', async () => {
+    for (const style of ['clear', 'liquid'] as const) for (const index of [0, 3]) {
+      const ui = await open(style, index, 'dark');
+      expect(inks(ui)).toEqual(['ffffffff']);
+      await fireEvent(ui.getAllByRole('tab')[1]!, 'pressIn');
+      expect(inks(ui)).toEqual(['ffffffff']);
+      await fireEvent.press(ui.getAllByRole('tab')[1]!);
+      await fireEvent(ui.getAllByRole('tab')[1]!, 'pressOut');
+      await wait(3000);
+      expect(inks(ui)).toEqual(['ffffffff']);
+      await ui.unmount();
+    }
+    const day = await open('clear', 0, 'light'); // by day white could not be read on the light bar: the accent marks the chosen tab
+    expect(inks(day)).toContain(`ff${lookScheme('daybreak', 'light').accent.slice(1).toLowerCase()}`);
+    expect(inks(day)).not.toContain('ffffffff');
+    await day.unmount();
   });
 
   it('no glass lens with Reduce Motion, with a screen reader, in Liquid or Classic, or on More: tabs open all the same', async () => {

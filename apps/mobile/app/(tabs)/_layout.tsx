@@ -328,7 +328,7 @@ export function GlassTabBar({ state, navigateToTab }: { state: { index: number; 
                     {/* hidden inside the tab, not the tab itself: iOS gives no touches to a see-through view */}
                     <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 3, opacity: byGlass ? 0 : 1 }}>
                       <TabFace face={{ name: ICONS[name], label: LABELS[name] }} on={on} tight={tight} testID={on ? 'tab-current-label' : 'tab-label'} onNameLayout={onNameLayout(i)}
-                        icon={on ? c.accent : dark && !classic ? '#EBEBEB' : c.textSecondary} color={on ? (dark && !classic ? '#FFFFFF' : c.accent) : dark && !classic ? '#EBEBEB' : c.textSecondary} />
+                        icon={dark && !classic ? '#FFFFFF' /* by night the logos never change colour (owner) */ : on ? c.accent : c.textSecondary} color={on ? (dark && !classic ? '#FFFFFF' : c.accent) : dark && !classic ? '#EBEBEB' : c.textSecondary} />
                     </View>
                   </Pressable>
                 );
