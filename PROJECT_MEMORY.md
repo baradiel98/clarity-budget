@@ -2405,6 +2405,8 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
   - D5: from three rows on (`lib/sameBadges.ts`) a repeated badge is one line above the list: "16 of these 17 are from before you added Everyday Checking". Opened, it explains and marks the rows. Planning says once what ≈ marks; each row keeps its ≈ and its spoken explanation.
 - **[Verified]** Full browser suite 872 passed, 10 skipped; unit tests 1,681 passed; lint and types clean.
 - **[Partly done]** D4: Home still repeats figures (budget rings, "Balance details"). **[Owner, 2026-12-26]** Both stay for now; the owner decides after seeing the live Home on a phone.
+- **[Verified live, `ab1d2e0`]** Sample screens, price line, badge line by tap and keyboard, no sideways scroll at 390 px. A double-click on Save adds one row and opens nothing on a computer.
+- **[Open, H1 on phones]** With real touches the second tap is stopped up to 600 ms after the first (measured to 571 ms). Later than that it opens Reports, which is under the button; the item is still saved once. With the processor slowed 4 times the taps arrive 580 to 1,020 ms apart and most get through. The first H1 tests used mouse clicks at phone size: test with touches. **[Proposed]** Count the 600 ms from when the form has closed, not from the first press.
 - **[Known inconsistency, accepted by the owner]** The phone app still has the old logo and the old Home, Transactions and Planning layout. Bring it in line later.
 
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
