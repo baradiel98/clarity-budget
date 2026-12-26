@@ -2374,7 +2374,7 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Verified]** Largest step between two drawings after a tap: 14 to 19 px before, 8 to 11 px now; Reports to Home 72 before, 25 now. While a finger slides, frames were even already (16.7 ms).
 - **[Open]** On a processor slowed 4 times, one frame of 70 to 100 ms remains in a tap: the browser lays out the new page. The lens waits there. Only lighter pages would remove it.
 
-## Phase 59 (2026-12-25): the glass lens in the phone app's bar (local; needs a new phone build)
+## Phase 59 (2026-12-25): the glass lens in the phone app's bar (on GitHub since `54d0ae2`; needs a new phone build)
 - **[Owner]** "Add the new glass bar to the phone app too". Bar style **Clear** only; Liquid, Classic and the More tab are unchanged, and at rest the bar looks as before.
 - **[Implementation]** `src/state/tabGlass.ts` (sizes, springs, pure) and `src/ui/TabGlass.tsx`; the gestures are in `app/(tabs)/_layout.tsx`. The phone app has no WebGL, so the lens is made of views: a larger second copy of the names inside a clipping pill, and the first copy cut away beside it. React Native `Animated` only, no new package.
 - **[Implementation]** iOS 26: Apple's `GlassView` inside the pill (switched 'none' to 'clear', never faded by opacity). Elsewhere: a drawn fill and rim. With Reduce Motion or a screen reader: the plain pill.
