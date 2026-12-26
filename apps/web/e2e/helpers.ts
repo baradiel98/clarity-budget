@@ -14,7 +14,9 @@ export async function startOver(page: Page) {
   if (page.url().startsWith('http')) await page.evaluate(() => sessionStorage.removeItem('clarity-sample'));
 }
 
-export async function onboard(page: Page, opts: { withBill?: boolean } = {}) {
+/** `realClock`: the browser's own day, for tests of timing; the fixed dates below would have passed. `refusedBillDate`: one that is refused first. */
+export async function onboard(page: Page, opts: { withBill?: boolean; realClock?: boolean; refusedBillDate?: string } = {}) {
+  const ahead = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByLabel('Passphrase', { exact: true }).fill(PASS);
   await page.getByLabel('Confirm passphrase').fill(PASS);
@@ -24,7 +26,7 @@ export async function onboard(page: Page, opts: { withBill?: boolean } = {}) {
   await page.getByRole('button', { name: "I've saved it" }).click();
   await page.getByLabel('Current checking balance').fill('1200');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Next payday').fill('2026-09-12');
+  await page.getByLabel('Next payday').fill(opts.realClock ? ahead(9) : '2026-09-12');
   await page.getByLabel('Usual paycheck amount (optional)').fill('1800');
   await page.getByRole('button', { name: 'Continue' }).click();
   if (opts.withBill === false) {
@@ -32,7 +34,12 @@ export async function onboard(page: Page, opts: { withBill?: boolean } = {}) {
   } else {
     await page.getByLabel('Name').fill('Rent');
     await page.getByLabel('Amount').fill('1400');
-    await page.getByLabel('Due date').fill('2026-10-01');
+    if (opts.refusedBillDate) {
+      await page.getByLabel('Due date').fill(opts.refusedBillDate);
+      await page.getByRole('button', { name: 'See my overview' }).click();
+      await expect(page.getByText('Choose a date today or later.')).toBeVisible();
+    }
+    await page.getByLabel('Due date').fill(opts.realClock ? ahead(28) : '2026-10-01');
     await page.getByRole('button', { name: 'See my overview' }).click();
   }
   await expect(page.getByTestId('overview-month-end')).toBeVisible();

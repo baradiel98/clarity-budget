@@ -82,11 +82,11 @@ test('Budget tiles (Phase 27): the liquid fills to the share spent (26% for Groc
   const share = async () => { const [t, f] = [(await row.boundingBox())!, (await fill.boundingBox())!]; return ((t.y + t.height - f.y) / t.height) * 100; }; // where the liquid's top stands (the clear glass shows a thin strip of sky under it)
   await expect(fill).toHaveRole('img');
   await expect(fill).toHaveAccessibleName('26% of budget spent');
-  expect(await share()).toBeCloseTo(26, 0); // $116.45 of $450.00
+  await expect.poll(share).toBeCloseTo(26, 0); // $116.45 of $450.00
   await expect(row).toContainText('$333.55 left');
   await expect(row.getByRole('textbox', { name: 'Monthly budget for Groceries' })).toHaveValue('450.00');
   await page.setViewportSize({ width: 1440, height: 900 });
-  expect(await share()).toBeCloseTo(26, 0);
+  await expect.poll(share).toBeCloseTo(26, 0);
 });
 
 // Phase 27: a budget tile's own icon is ink on the liquid; the category's colour is on the rows without a budget, so the five budgets are cleared first

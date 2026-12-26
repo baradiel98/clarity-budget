@@ -67,7 +67,7 @@ export function Onboarding() {
         [`${p.key}.name`, pays.length > 1 && !p.name.trim() ? tr('Give this paycheck a name.', 'Ponle nombre a este sueldo.') : null],
       ];
     }))
-    : { billName: billName.trim() ? null : tr('Name the bill.', 'Ponle nombre a la factura.'), billAmount: billAmount.trim() ? amountProblem(billAmount, cur) : tr('Enter the amount.', 'Escribe el monto.'), billDate: billDate ? null : tr('Choose the due date.', 'Elige la fecha de vencimiento.') };
+    : { billName: billName.trim() ? null : tr('Name the bill.', 'Ponle nombre a la factura.'), billAmount: billAmount.trim() ? amountProblem(billAmount, cur) : tr('Enter the amount.', 'Escribe el monto.'), billDate: !billDate ? tr('Choose the due date.', 'Elige la fecha de vencimiento.') : billDate < session.today ? tr('Choose a date today or later.', 'Elige una fecha de hoy o posterior.') : null };
   const [errors, setErrors] = useFieldErrors(wrong);
   const wrongNow = () => Object.fromEntries(Object.entries(wrong).filter((x): x is [string, string] => !!x[1]));
 
@@ -146,7 +146,7 @@ export function Onboarding() {
   }
 
   return (
-    <form className="en" data-unsaved={step > 0 || balance.trim() ? 'reload' : undefined} onSubmit={(e) => { e.preventDefault(); if (step === 2) void finish(!skipBill); else next(); }}>
+    <form className="en" noValidate data-unsaved={step > 0 || balance.trim() ? 'reload' : undefined} onSubmit={(e) => { e.preventDefault(); if (step === 2) void finish(!skipBill); else next(); }}>
       <EntryTop step={step + 3} busy={busy}
         {...(step > 0 ? { onBack: () => setStep(step - 1) } : {})}
         {...(step === 1 ? { onSkip: () => { setPays([newPay(session.today, 1, 'none')]); setErrors({}); setStep(2); } } : step === 2 ? { onSkip: () => { setSkipBill(true); void finish(false); } } : {})} />
@@ -204,7 +204,7 @@ export function Onboarding() {
             <p>{tr('Optional. Rent, a loan or a card payment is a good start. You can add the rest later.', 'Opcional. La renta, un préstamo o un pago de tarjeta son un buen comienzo. Puedes agregar el resto después.')}</p>
           </div>
           <div className="en-sky en-date">
-            {!skipBill && <Orb><DayField label={tr('Due date', 'Fecha de vencimiento')} value={billDate} error={errors.billDate} onChange={setBillDate} /></Orb>}
+            {!skipBill && <Orb><DayField label={tr('Due date', 'Fecha de vencimiento')} value={billDate} min={session.today} error={errors.billDate} onChange={setBillDate} /></Orb>}
           </div>
           <div className="en-w en-ground">
             {!skipBill && (

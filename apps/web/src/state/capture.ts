@@ -1,4 +1,5 @@
 import type { CaptureDraft } from '@clarity/capture';
+import type { CapturedBatch } from '@clarity/data';
 
 /**
  * Clarity Capture drafts. Kept in memory only (never in browser storage, never in the encrypted
@@ -9,11 +10,11 @@ export interface CaptureState {
   drafts: CaptureDraft[];
   notUnderstood: string[];
   error: string | null;
-  /** How many were saved in this session (for the "saved" note). */
-  saved: number;
+  /** What was saved in this session. The "saved" note counts what is still recorded (`capturedStill`), never what was once approved. */
+  saved: CapturedBatch<CaptureDraft>[];
 }
 
-const empty = (): CaptureState => ({ text: '', drafts: [], notUnderstood: [], error: null, saved: 0 });
+const empty = (): CaptureState => ({ text: '', drafts: [], notUnderstood: [], error: null, saved: [] });
 let state: CaptureState = empty();
 const listeners = new Set<() => void>();
 
@@ -26,6 +27,10 @@ export const captureStore = {
   clear() {
     state = empty();
     listeners.forEach((l) => l());
+  },
+  /** Phase 63: the approval was undone, so its drafts are drafts again, where they were. */
+  back(batch: CapturedBatch<CaptureDraft>) {
+    if (state.saved.includes(batch)) captureStore.set((s) => ({ drafts: [...batch.drafts, ...s.drafts], saved: s.saved.filter((b) => b !== batch) }));
   },
   subscribe(l: () => void) {
     listeners.add(l);

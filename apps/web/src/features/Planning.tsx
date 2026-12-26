@@ -4,9 +4,9 @@ import {
   catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
   type RecurringInput,
-  nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, previewScheduleDates, CommandError } from '@clarity/data';
+  nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, previewScheduleDates, itemWhen, scheduleProblem, CommandError } from '@clarity/data';
 import {
-  applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, nextScheduleDate, planningWindowEnd, type Occurrence,
+  balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, nextScheduleDate, planningWindowEnd, type Occurrence,
 } from '@clarity/engine';
 import {
   addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, amountProblem, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
@@ -188,7 +188,7 @@ export function Planning() {
 
   const items = (g: Group) => data.recurring.filter((r) => GROUP_KINDS[g].includes(r.kind));
   const paydays = useMemo(() => nextPaydays(data, today), [data, today]); // Phase 10M: across every paycheck
-  const totals = (g: Group) => planTotals(items(g), data.transactions);
+  const totals = (g: Group) => planTotals(items(g), data.transactions, today);
   const cardNotes = useMemo(() => cardPaymentNotes(data, forecast), [data, forecast]);
 
   const occAct = async (o: Occurrence, act: 'skip' | 'unskip') => {
@@ -542,8 +542,7 @@ export function Planning() {
   }
 
   function ItemRow({ r }: { r: RecurringItem }) {
-    const next = nextScheduleDate(r.schedule, today);
-    const effective = next ? applyWeekendRule(next, r.weekendRule) : null;
+    const when = itemWhen(r, data, today); // Phase 63: one that isn't counted says so
     const isIncome = r.kind === 'income';
     const view = recurringAmountView(r, data.transactions);
     return (
@@ -551,7 +550,7 @@ export function Planning() {
         <Tile r={r} isIncome={isIncome} />
         <div>
           <div className="title" style={{ fontWeight: 500 }}>{r.name} {r.paused && <span className="badge">{tr('Paused', 'En pausa')}</span>}</div>
-          <div className="hint">{describeSchedule(r.schedule)}{effective && !r.paused ? <> · <span className="nowrap">{tr(`next ${formatShortDate(effective)}`, `próximo: ${formatShortDate(effective)}`)}</span> <span className="h14-rel nowrap" data-testid="item-next-when">· {relativeDay(effective, today)}</span></> : ''}</div>
+          <div className="hint">{describeSchedule(r.schedule)}{when && <> · <span className={when.counted ? 'nowrap' : 'warn'} data-testid="item-when">{when.text}</span>{when.relative && <> <span className="h14-rel nowrap" data-testid="item-next-when">· {when.relative}</span></>}</>}</div>
           {view.kind === 'estimate' && <div className="hint" data-testid="estimate-note">{estimateNote(view, (c) => formatCents(c, cur))}</div>}
         </div>
         <div>
@@ -646,7 +645,20 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
     amount: amountType === 'fixed' || amountType === 'variable' ? amountProblem(amount, cur) : null,
     date: !date && freq !== 'twice' ? tr('Choose a date.', 'Elige una fecha.') : null,
   };
-  const [errors, setErrors] = useFieldErrors(wrong, { name, accountId, toAccountId, amount: `${amountType}|${amount}`, date: `${freq}|${date}` });
+  // Phase 10M: the schedule being edited, used to save and to preview the next dates
+  const draftSchedule = (): Schedule | null => {
+    if (!date && freq !== 'twice') return null;
+    return freq === 'once' ? { freq: 'once', date }
+      : freq === 'weekly' ? { freq: 'weekly', interval: 1, anchor: date }
+      : freq === 'biweekly' ? { freq: 'weekly', interval: 2, anchor: date }
+      : freq === 'twice' ? { freq: 'twice_monthly', day1: d1 === 'last' ? 'last' : Number(d1), day2: d2 === 'last' ? 'last' : Number(d2) }
+      : { freq: 'monthly', interval: freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, day: lastDay ? 'last' : parseISO(date).d, anchor: date };
+  };
+  const draft = draftSchedule();
+  // Phase 63: a day nothing would ever be counted on. An item already there may keep its own day, and may be ended.
+  const never = draft && !(item && (freq !== 'once' || (item.schedule.freq === 'once' && item.schedule.date === date))) ? scheduleProblem(draft, weekendRule, today, endDate || undefined) : null;
+  if (never) wrong[never.field] = never.message;
+  const [errors, setErrors] = useFieldErrors(wrong, { name, accountId, toAccountId, amount: `${amountType}|${amount}`, date: `${freq}|${date}`, endDate: `${freq}|${date}|${d1}|${d2}|${lastDay}|${weekendRule}|${endDate}` });
 
   // Phase 13A: another tab may change this item while it is open here
   const saved = (r: RecurringItem) => {
@@ -676,16 +688,6 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
   const toAccount = data.accounts.find((a) => a.id === toAccountId);
   const dayOptions = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), 'last'];
 
-  // Phase 10M: the schedule being edited, used to save and to preview the next dates
-  const draftSchedule = (): Schedule | null => {
-    if (!date && freq !== 'twice') return null;
-    return freq === 'once' ? { freq: 'once', date }
-      : freq === 'weekly' ? { freq: 'weekly', interval: 1, anchor: date }
-      : freq === 'biweekly' ? { freq: 'weekly', interval: 2, anchor: date }
-      : freq === 'twice' ? { freq: 'twice_monthly', day1: d1 === 'last' ? 'last' : Number(d1), day2: d2 === 'last' ? 'last' : Number(d2) }
-      : { freq: 'monthly', interval: freq === 'quarterly' ? 3 : freq === 'yearly' ? 12 : 1, day: lastDay ? 'last' : parseISO(date).d, anchor: date };
-  };
-  const draft = draftSchedule();
   const preview = draft && freq !== 'once' ? previewScheduleDates(draft, weekendRule, today, 3, endDate || undefined) : [];
   const save = async () => {
     const e = Object.fromEntries(Object.entries(wrong).filter((x): x is [string, string] => !!x[1]));
@@ -806,7 +808,7 @@ export function RecurringDialog({ item, kind: initialKind, once, onClose, propos
           {(freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && (
             <label className="check full"><input type="checkbox" checked={lastDay} onChange={(e) => setLastDay(e.target.checked)} /> {tr('Always on the last day of the month', 'Siempre el último día del mes')}</label>
           )}
-          {freq !== 'once' && <Field label={tr('Ends (optional)', 'Termina (opcional)')}>{(id) => <input id={id} className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />}</Field>}
+          {freq !== 'once' && <Field label={tr('Ends (optional)', 'Termina (opcional)')} error={errors.endDate}>{(id) => <input id={id} className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />}</Field>}
         </div>
         {preview.length > 0 && <div className="hint" data-testid="schedule-preview">{kind === 'income' ? tr('Next paydays', 'Próximos días de pago') : tr('Next dates', 'Próximas fechas')}: {preview.map((d) => formatWeekdayDate(d)).join(' · ')}</div>}
         {freq !== 'twice' && freq !== 'once' && date && !lastDay && parseISO(date).d > 28 && (freq === 'monthly' || freq === 'quarterly' || freq === 'yearly') && (

@@ -89,6 +89,10 @@ export function expandOccurrences(
   const exByKey = new Map<string, OccurrenceException>();
   for (const e of exceptions) exByKey.set(occurrenceKey(e.recurringId, e.originalDate), e);
 
+  // Phase 63: one moved further than the margin below still falls on its new day
+  const movedIn = new Map<string, ISODate[]>();
+  for (const e of exceptions) if (e.action === 'move' && e.newDate && e.newDate >= from && e.newDate <= to) movedIn.set(e.recurringId, [...(movedIn.get(e.recurringId) ?? []), e.originalDate]);
+
   const matchByKey = new Map<string, Transaction>();
   for (const t of transactions) {
     if (!t.occurrenceRef) continue;
@@ -103,11 +107,15 @@ export function expandOccurrences(
     // Search a little wider than [from, to] so weekend shifts / moves across the boundary are found.
     const rawFrom = maxISO(addDays(from, -7), item.startDate);
     const rawTo = item.endDate && item.endDate < addDays(to, 7) ? item.endDate : addDays(to, 7);
-    if (rawFrom > rawTo) continue;
+    const raw = rawFrom > rawTo ? [] : scheduleDates(item.schedule, rawFrom, rawTo);
+    for (const d of movedIn.get(item.id) ?? []) {
+      if ((d < rawFrom || d > rawTo) && d >= item.startDate && (!item.endDate || d <= item.endDate) && scheduleDates(item.schedule, d, d).length) raw.push(d);
+    }
+    if (raw.length === 0) continue;
     const estimate =
       item.amount.type === 'variable' ? historyEstimate(item.id, transactions) : null;
 
-    for (const originalDate of scheduleDates(item.schedule, rawFrom, rawTo)) {
+    for (const originalDate of raw) {
       if (item.paused && (!item.pausedFrom || originalDate >= item.pausedFrom)) continue;
       const key = occurrenceKey(item.id, originalDate);
       const ex = exByKey.get(key);

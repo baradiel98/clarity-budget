@@ -130,6 +130,7 @@ export function Onboarding() {
   const finish = async (withBill: boolean) => {
     const billCents = parseAmountInput(billAmount, cur);
     if (withBill && (!billName.trim() || !billCents)) return setError(tr('Enter the bill name and amount, or skip.', 'Escribe el nombre y el monto de la factura, u omite este paso.'));
+    if (withBill && billDate < s.today) return setError(tr('Choose a date today or later.', 'Elige una fecha de hoy o posterior.')); // Phase 63
     if (!skipPay && pays.length > 1 && pays.some((p) => !p.name.trim())) return setError(tr('Give each paycheck a name.', 'Ponle nombre a cada sueldo.'));
     if (!skipPay && pays.some((p) => p.freq === 'twice' && p.d1 === p.d2)) return setError(tr('Choose two different paydays.', 'Elige dos días de pago distintos.'));
     const input: OnboardingInput = {
@@ -190,7 +191,7 @@ export function Onboarding() {
   return (
     <EntryPage step={5} busy={busy} error={error} onBack={() => { setError(null); setStep(1); }} onSkip={() => void finish(false)} title={tr('Any big bill coming up?', '¿Viene alguna factura grande?')} sub={tr('Optional. Rent, a loan or a card payment is a good start.', 'Opcional. La renta, un préstamo o un pago de tarjeta es un buen comienzo.')}
       grounded foot={<Go title={busy ? tr('Saving…', 'Guardando…') : tr('See my overview', 'Ver mi resumen')} busy={busy} onPress={() => void finish(true)} />}>
-      <DaySun label={tr('Due date', 'Fecha de vencimiento')} value={billDate} onChange={setBillDate} />
+      <DaySun label={tr('Due date', 'Fecha de vencimiento')} value={billDate} minimum={s.today} onChange={setBillDate} />
       <Earth>
         <Pane>
           <FieldRow first label={tr('Name', 'Nombre')}><PaneInput value={billName} onChangeText={(v) => { setBillName(v); setError(null); }} accessibilityLabel={tr('Name', 'Nombre')} style={{ textAlign: 'right' }} /></FieldRow>

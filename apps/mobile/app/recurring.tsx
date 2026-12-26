@@ -29,6 +29,8 @@ const takeRecurringEdit = () => { const p = pending; pending = { kind: 'bill' };
 
 type Freq = 'once' | 'weekly' | 'biweekly' | 'twice' | 'monthly' | 'quarterly' | 'yearly';
 
+/** Phase 63: something that happens once keeps its own day, even one that has passed: this form used to change it without a word. */
+const dateOf = (s: Schedule, today: string) => (s.freq === 'once' ? s.date : nextScheduleDate(s, today));
 const freqOf = (s?: Schedule): Freq => (!s ? 'monthly' : s.freq === 'once' ? 'once' : s.freq === 'weekly' ? (s.interval === 2 ? 'biweekly' : 'weekly') : s.freq === 'twice_monthly' ? 'twice' : s.freq === 'monthly' ? (s.interval === 3 ? 'quarterly' : s.interval === 12 ? 'yearly' : 'monthly') : 'weekly');
 
 export default function RecurringForm() {
@@ -50,7 +52,7 @@ export default function RecurringForm() {
   const [amountType, setAmountType] = useState<RecurringAmount['type']>(item?.amount.type ?? proposal?.amount.type ?? 'fixed');
   const [amount, setAmount] = useState(item && 'cents' in item.amount ? centsToDecimalString(item.amount.cents) : proposal ? centsToDecimalString(proposal.amount.cents) : '');
   const [freq, setFreq] = useState<Freq>(initFreq);
-  const [date, setDate] = useState(proposal?.nextDate ?? (s && nextScheduleDate(s, today)) ?? addDays(today, 7));
+  const [date, setDate] = useState(proposal?.nextDate ?? (s && dateOf(s, today)) ?? addDays(today, 7));
   // Phase 10M: any two days for twice a month (as the web), not only 1st & 15th or 15th & last day
   const [d1, setD1] = useState<string>(s?.freq === 'twice_monthly' ? String(s.day1) : '1');
   const [d2, setD2] = useState<string>(s?.freq === 'twice_monthly' ? String(s.day2) : '15');
@@ -64,7 +66,7 @@ export default function RecurringForm() {
     const twice = r.schedule.freq === 'twice_monthly' ? r.schedule : null;
     return {
       kind: r.kind, name: r.name, accountId: r.accountId, toAccountId: r.toAccountId ?? '', categoryId: r.categoryId, amountType: r.amount.type, amount: 'cents' in r.amount ? centsToDecimalString(r.amount.cents) : '',
-      freq: freqOf(r.schedule), date: nextScheduleDate(r.schedule, today) ?? addDays(today, 7), lastDay: r.schedule.freq === 'monthly' && r.schedule.day === 'last', d1: twice ? String(twice.day1) : '1', d2: twice ? String(twice.day2) : '15', weekendRule: r.weekendRule,
+      freq: freqOf(r.schedule), date: dateOf(r.schedule, today) ?? addDays(today, 7), lastDay: r.schedule.freq === 'monthly' && r.schedule.day === 'last', d1: twice ? String(twice.day1) : '1', d2: twice ? String(twice.day2) : '15', weekendRule: r.weekendRule,
     };
   };
   const sync = useFormSync<ReturnType<typeof saved>>(item ? (d) => { const r = d.recurring.find((x) => x.id === item.id); return r ? saved(r) : null; } : null,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startOver } from './helpers';
+import { breath, startOver } from './helpers';
 
 /**
  * Phase 35 in Chromium (production build, sample data, Fri, Nov 13, 2026): the spending ring answers a tap.
@@ -66,6 +66,7 @@ test.describe('by touch', () => {
     // one of the smallest: its own figures, in the grey part
     await page.getByTestId('ring-tab-spent').tap();
     await page.locator('.ring-more > summary').tap();
+    await breath(page); // what has just opened under the finger is read first (lib/clickThrough.ts)
     await page.getByTestId('ring-cat_health').tap();
     await expect(pick).toContainText('Health$18.99');
     await expect(page.locator('.ring-seg:not([data-dim])')).toHaveCount(1);

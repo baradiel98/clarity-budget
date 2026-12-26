@@ -60,28 +60,28 @@ describe('H3: a list’s total is the sum of its rows, or says what it leaves ou
     const bills = kinds('bill', 'subscription');
     const shown = bills.map((r) => { const v = recurringAmountView(r, data.transactions); return 'forecastCents' in v ? v.forecastCents : 0; });
     expect([...shown].sort((a, b) => b - a)).toEqual([145000, 9140, 6500, 1549]);
-    const t = planTotals(bills, data.transactions);
+    const t = planTotals(bills, data.transactions, TODAY);
     expect(t).toEqual({ monthlyCents: 162189, annualCents: 1946268, notes: [], without: null });
     expect(t.monthlyCents).toBe(shown.reduce((a, b) => a + b, 0));
   });
 
   it('Transfers: 250.00, and the card payment is named', () => {
-    const t = planTotals(kinds('transfer', 'savings', 'card_payment'), data.transactions);
+    const t = planTotals(kinds('transfer', 'savings', 'card_payment'), data.transactions, TODAY);
     expect([t.monthlyCents, t.without, t.notes]).toEqual([25000, 'without Card payment', ['Card payment isn’t included: it pays whatever the card owes, so its amount changes.']]);
   });
 
   it('Income: 1,860.00 every two weeks is 26 a year: 48,360.00 / 12 = 4,030.00, and it says so', () => {
-    const t = planTotals(kinds('income'), data.transactions);
+    const t = planTotals(kinds('income'), data.transactions, TODAY);
     expect([t.monthlyCents, t.annualCents, t.notes]).toEqual([403000, 4836000, ['Paycheck isn’t once a month: its yearly amount is divided by 12.']]);
   });
 
   it('paused, one-time and unknown items are named; Spanish too', () => {
     const [a, b, c, ...rest] = kinds('bill', 'subscription');
     const items = [{ ...a!, paused: true }, { ...b!, schedule: { freq: 'once' as const, date: '2027-01-10' } }, { ...c!, amount: { type: 'unknown' as const } }, ...rest] as WorkspaceData['recurring'];
-    const t = planTotals(items, data.transactions);
+    const t = planTotals(items, data.transactions, TODAY);
     expect(t.notes).toEqual([`${c!.name} isn’t included: it has no amount yet.`, `${b!.name} isn’t included: it happens only once.`, `${a!.name} isn’t included: it’s paused.`]);
     setLocale('es');
-    try { expect(planTotals(items, data.transactions).notes.at(-1)).toBe(`${a!.name} no se incluye: está en pausa.`); } finally { setLocale('en'); }
+    try { expect(planTotals(items, data.transactions, TODAY).notes.at(-1)).toBe(`${a!.name} no se incluye: está en pausa.`); } finally { setLocale('en'); }
   });
 });
 

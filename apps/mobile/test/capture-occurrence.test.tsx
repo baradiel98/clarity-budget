@@ -1,5 +1,6 @@
+import { useSyncExternalStore } from 'react';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
-import { engineInput, MemoryAdapter, onboard, saveCaptured, WorkspaceStore, type CaptureItem } from '@clarity/data';
+import { engineInput, MemoryAdapter, onboard, saveCaptured, WorkspaceStore, type CapturedBatch, type CaptureItem } from '@clarity/data';
 import { computeSafeToSpend } from '@clarity/engine';
 import { OCCURRENCE_WEAK_HINT } from '@clarity/shared';
 
@@ -9,7 +10,7 @@ jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), notificationAsync: jest.fn(), selectionAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
 
 import { provider } from '../src/platform/crypto';
-import { CaptureView } from '../src/features/Capture';
+import { CaptureView, type CaptureViewProps } from '../src/features/Capture';
 import { captureStore } from '../src/state/capture';
 
 /**
@@ -22,12 +23,18 @@ jest.setTimeout(120_000);
 const TODAY = '2026-11-15';
 const NOW = Date.UTC(2026, 10, 15, 15);
 
+/** The records as they are now, as in the app. */
+function Live({ store, approve }: { store: WorkspaceStore; approve: CaptureViewProps['approve'] }) {
+  const data = useSyncExternalStore((cb) => store.subscribe(cb), () => store.data);
+  return <CaptureView data={data} today={TODAY} approve={approve} onAddManually={jest.fn()} />;
+}
+
 async function setUp() {
   captureStore.clear();
   const { store } = await WorkspaceStore.create(new MemoryAdapter(), provider, 'correct horse battery', { withRecoveryKey: false, now: NOW });
   await store.apply(onboard(store.ctx(NOW, '2026-11-01'), { checkingBalanceCents: 300000, bill: { name: 'Rent', amountCents: 145000, date: '2026-11-15', monthly: true } }));
-  const approve = jest.fn(async (inputs: CaptureItem[]) => { await store.apply(saveCaptured(store.ctx(NOW, TODAY), inputs).ops); return null; });
-  const ui = await render(<CaptureView data={store.data} today={TODAY} approve={approve} onAddManually={jest.fn()} />);
+  const approve = jest.fn(async (inputs: CaptureItem[], batch: CapturedBatch<unknown>) => { const saved = saveCaptured(store.ctx(NOW, TODAY), inputs); batch.ids = saved.ids; await store.apply(saved.ops); return null; });
+  const ui = await render(<Live store={store} approve={approve} />);
   const prepare = async (text: string) => {
     await fireEvent.changeText(ui.getByTestId('capture-text'), text);
     await fireEvent.press(ui.getByTestId('capture-read'));

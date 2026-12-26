@@ -4,7 +4,7 @@ import { DoneTick } from '../ui/DoneTick';
 import { MovingRow, Rows } from '../ui/Unfold';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type DraftSplit, type Issue } from '@clarity/capture';
-import { matchOptionView, saveCaptured } from '@clarity/data';
+import { capturedStill, matchOptionView, saveCaptured, type CapturedBatch } from '@clarity/data';
 import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr } from '@clarity/shared';
 import { Link } from '../lib/router';
 import { captureStore } from '../state/capture';
@@ -43,7 +43,7 @@ export function captureContext(data: WorkspaceData, today: string): CaptureConte
 export function CapturePage() {
   const data = useData();
   const { today } = useSession();
-  const { demo } = useStore();
+  const { demo, store } = useStore();
   const run = useRun();
   const undoLast = useUndo();
   const toast = useToast();
@@ -95,21 +95,30 @@ export function CapturePage() {
   const update = (id: string, patch: Partial<CaptureDraft>) => captureStore.set((s) => ({ drafts: s.drafts.map((d) => (d.id === id ? { ...d, ...patch } : d)) }));
   const remove = (id: string) => captureStore.set((s) => ({ drafts: s.drafts.filter((d) => d.id !== id) }));
 
+  const working = useRef(false); // at once: the button only knows after the page is drawn again
   const approve = async (ids: string[]) => {
-    const chosen = st.drafts.filter((d) => ids.includes(d.id));
+    const chosen = captureStore.get().drafts.filter((d) => ids.includes(d.id));
     const inputs = chosen.map((d) => toCaptureItem(d, ctx));
-    if (inputs.some((x) => !x) || inputs.length === 0) return;
+    if (working.current || inputs.some((x) => !x) || inputs.length === 0) return;
+    working.current = true;
     setSaving(true);
+    const batch: CapturedBatch<CaptureDraft> = { drafts: chosen, ids: [] };
     // Phase 4A.7: a draft confirmed as a returned card payment is recorded as that return, not as income
-    const r = await run((c) => saveCaptured(c, inputs.map((x) => x!)), { undoLabel: tr(`Captured ${inputs.length}`, `Se capturaron ${inputs.length}`) });
+    const r = await run((c) => { const x = saveCaptured(c, inputs.map((y) => y!)); batch.ids = x.ids; return x; }, { undoLabel: tr(`Captured ${inputs.length}`, `Se capturaron ${inputs.length}`) });
+    working.current = false;
     setSaving(false);
     if (!r.ok) {
       captureStore.set({ error: tr(`Nothing was saved: ${r.errors.map((e) => e.message).join(' ')} Your drafts are still here.`, `No se guardó nada: ${r.errors.map((e) => e.message).join(' ')} Tus borradores siguen aquí.`) });
       return;
     }
-    captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: s.saved + inputs.length }));
-    toast({ done: true, message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+    captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: [...s.saved, batch] }));
+    const undo = undoLast();
+    toast({
+      done: true, message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`),
+      action: { label: tr('Undo', 'Deshacer'), run: async () => { const said = await undo(); if (!capturedStill([batch], store.data.transactions)) captureStore.back(batch); return said; } },
+    });
   };
+  const saved = useMemo(() => capturedStill(st.saved, data.transactions), [st.saved, data.transactions]);
 
   return (
     <div data-draft={st.drafts.length > 0 || undefined} data-unsaved={st.text.trim() ? 'reload' : undefined} className="capture">
@@ -191,9 +200,9 @@ export function CapturePage() {
         </MovingRow>
       )}</Rows>
 
-      {st.saved > 0 && st.drafts.length === 0 && (
-        <div className="capture-done arrive-in" role="status">
-          <DoneTick size={18} /> {tr('Saved', 'Se guardó')} {st.saved} {tr('transaction', 'movimiento')}{st.saved === 1 ? '' : 's'} {tr('from Capture.', 'desde Capture.')} <Link to="/transactions">{tr('View transactions', 'Ver movimientos')} <ArrowRight size={13} /></Link>
+      {saved > 0 && st.drafts.length === 0 && (
+        <div className="capture-done arrive-in" role="status" data-testid="capture-saved">
+          <DoneTick size={18} /> {saved === 1 ? tr('Saved 1 transaction from Capture.', 'Se guardó 1 movimiento desde Capture.') : tr(`Saved ${saved} transactions from Capture.`, `Se guardaron ${saved} movimientos desde Capture.`)} <Link to="/transactions">{tr('View transactions', 'Ver movimientos')} <ArrowRight size={13} /></Link>
         </div>
       )}
     </div>

@@ -1,8 +1,8 @@
 import { AlertTriangle, Info, ShieldCheck, Trash2 } from 'lucide-react-native';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { batchAccountNote, CAPTURE_OCCURRENCE_CLEAR, captureOccurrenceText, captureTotals, chosenReturnOf, draftOccurrenceLink, draftCardIssues, draftReturnOptions, localInterpreter, parseDrafts, reviewDraft, toCaptureItem, type CaptureContext, type CaptureDraft, type DraftKind, type Issue } from '@clarity/capture';
-import { matchOptionView, type CaptureItem } from '@clarity/data';
+import { capturedStill, matchOptionView, type CapturedBatch, type CaptureItem } from '@clarity/data';
 import { centsToDecimalString, formatCents, formatShortDate, OCCURRENCE_WEAK_HINT, parseAmountInput, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_SEPARATE_LABEL, type WorkspaceData, tr, onLocale } from '@clarity/shared';
 import { captureStore } from '../state/capture';
 import { Check as CheckRow } from './Welcome';
@@ -60,8 +60,8 @@ function Choices<V extends string>({ label, value, options, onChange }: { label:
 export interface CaptureViewProps {
   data: WorkspaceData;
   today: string;
-  /** Saves the approved drafts atomically (saveCaptured). Returns an error message, or null on success. */
-  approve: (items: CaptureItem[]) => Promise<string | null>;
+  /** Saves the approved drafts atomically (saveCaptured). Fills in `batch.ids`. Returns an error message, or null on success. */
+  approve: (items: CaptureItem[], batch: CapturedBatch<CaptureDraft>) => Promise<string | null>;
   onAddManually: () => void;
   disabled?: boolean;
 }
@@ -99,15 +99,21 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
   };
 
   const update = (id: string, patch: Partial<CaptureDraft>) => captureStore.set((s) => ({ drafts: s.drafts.map((d) => (d.id === id ? { ...d, ...patch } : d)) }));
+  const working = useRef(false); // at once: the button only knows after the screen is drawn again
   const doApprove = async (ids: string[]) => {
-    const inputs = st.drafts.filter((d) => ids.includes(d.id)).map((d) => toCaptureItem(d, ctx));
-    if (!inputs.length || inputs.some((x) => !x)) return;
+    const drafts = captureStore.get().drafts.filter((d) => ids.includes(d.id));
+    const inputs = drafts.map((d) => toCaptureItem(d, ctx));
+    if (working.current || !inputs.length || inputs.some((x) => !x)) return;
+    working.current = true;
     setSaving(true);
-    const err = await approve(inputs as CaptureItem[]);
+    const batch: CapturedBatch<CaptureDraft> = { drafts, ids: [] };
+    const err = await approve(inputs as CaptureItem[], batch);
+    working.current = false;
     setSaving(false);
     if (err) { captureStore.set({ error: tr(`Nothing was saved: ${err} Your drafts are still here.`, `No se guardó nada: ${err} Tus borradores siguen aquí.`) }); return; }
-    captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: s.saved + inputs.length }));
+    captureStore.set((s) => ({ drafts: s.drafts.filter((d) => !ids.includes(d.id)), error: null, saved: [...s.saved, batch] }));
   };
+  const saved = useMemo(() => capturedStill(st.saved, data.transactions), [st.saved, data.transactions]);
 
   return (
     <View style={{ gap: 14 }}>
@@ -166,10 +172,10 @@ export function CaptureView({ data, today, approve, onAddManually, disabled }: C
           <Button kind="ghost" title={tr('Discard all', 'Descartar todo')} onPress={() => captureStore.set({ drafts: [], notUnderstood: [], error: null })} />
         </View>
       )}
-      {st.saved > 0 && st.drafts.length === 0 && (
+      {saved > 0 && st.drafts.length === 0 && (
         <Arrive style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.positiveSoft, borderRadius: 12, padding: 12 }}>
           <DoneTick size={18} color={c.positive} />
-          <T color="positive" testID="capture-saved">{tr(`Saved ${st.saved} transaction${st.saved === 1 ? '' : 's'} from Capture.`, `${st.saved === 1 ? 'Se guardó 1 movimiento' : `Se guardaron ${st.saved} movimientos`} desde Capturar.`)}</T>
+          <T color="positive" testID="capture-saved">{tr(`Saved ${saved} transaction${saved === 1 ? '' : 's'} from Capture.`, `${saved === 1 ? 'Se guardó 1 movimiento' : `Se guardaron ${saved} movimientos`} desde Capturar.`)}</T>
         </Arrive>
       )}
     </View>

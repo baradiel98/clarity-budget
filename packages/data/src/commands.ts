@@ -3,11 +3,12 @@ import {
   addDays, defaultCategories, diffDays, formatCents, formatShortDate, localISODate, MATCH_AMOUNT_NOTE, MATCH_PARTIAL_RETURN_LABEL, MATCH_PARTIAL_RETURN_NOTE, RETURN_ROW_TEXT, MATCH_RETURN_LABEL, MATCH_RETURN_NOTE, MATCH_FEE_LABEL, MATCH_FEE_NOTE, MATCH_NOT_FEE, MATCH_PENDING_NOTE, MATCH_POSTED_NOTE, MATCH_TRANSFER_NOTE, STATEMENT_RETURN_ROW_TEXT, FEE_BLOCKED_BY_RETURNS, type Account, type AccountType, type Cents, type Category, type ID, type ISODate, type ImportBatch,
   type MappingProfile, type OccurrenceException, type Provenance, type RecurringAmount, type RecurringItem, type RecurringKind, type Schedule, type Settings,
   type Split, type Transaction, type TxKind, type TxStatus, type WeekendRule, type WorkspaceData, tr, getLocale, localizedCategory } from '@clarity/shared';
-import { accountBalance, balanceAsOfDate, expandOccurrences, inclusionProblem, occurrenceEligible, occurrenceEvidence, occurrenceLinkProblem, paymentReturnStatus, suggestOccurrenceLink, type OccurrenceSuggestion, pendingMatches, pendingPartialMatches, postedBalance, validateTransaction, validateTransferPair, type InclusionProblem, type Occurrence, type ValidationIssue } from '@clarity/engine';
+import { accountBalance, applyWeekendRule, balanceAsOfDate, expandOccurrences, inclusionProblem, occurrenceEligible, occurrenceEvidence, occurrenceLinkProblem, paymentReturnStatus, suggestOccurrenceLink, type OccurrenceSuggestion, pendingMatches, pendingPartialMatches, postedBalance, validateTransaction, validateTransferPair, type InclusionProblem, type Occurrence, type ValidationIssue } from '@clarity/engine';
 import { candidateLabel, feeOfLeg, findExactDuplicate, findMatchCandidates, findReturnCandidates, returnedBlocksFee, sameSnapshot, snapshotOf, statementReturnOptions, type CandidateSnapshot, type ImportCandidate, type ImportSettings, type MatchCandidate, type ReconciliationPreview, type StatementReturnOption } from '@clarity/import';
 import { applyOps as applyLocal, type Op } from './ops';
 import { checkOwner } from './household';
 import { afterEditReviewed } from './toReview';
+import { DATE_PASSED, scheduleProblem } from './paydays';
 
 /**
  * Pure commands: given the current data, return the ops to persist. Every command validates
@@ -648,12 +649,13 @@ export type CaptureItem = { input: TxInput } | { paymentReturn: PaymentReturnInp
  * captured return can never be saved as income by mistake, even if the payments changed since the review (another
  * tab). Payments captured in the same batch don't count: the user reviewed the drafts together.
  */
-export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op[]; txs: Transaction[] } {
+export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op[]; txs: Transaction[]; /** What each item was saved as. */ ids: ID[][] } {
   if (items.length === 0) fail(tr('Nothing to save.', 'No hay nada que guardar.'));
   const before = ctx.data;
   let data = ctx.data;
   const ops: Op[] = [];
   const txs: Transaction[] = [];
+  const ids: ID[][] = [];
   items.forEach((item, i) => {
     let r: { ops: Op[]; txs: Transaction[] };
     try {
@@ -682,10 +684,20 @@ export function saveCaptured(ctx: Ctx, items: readonly CaptureItem[]): { ops: Op
     }
     ops.push(...r.ops);
     txs.push(...r.txs);
+    ids.push(r.txs.map((t) => t.id));
     data = applyLocal(data, r.ops);
   });
-  return { ops, txs };
+  return { ops, txs, ids };
 }
+
+/** Phase 63: drafts approved together, and the transactions each one became. */
+export interface CapturedBatch<D> { drafts: D[]; ids: ID[][] }
+/** How many approved drafts are still recorded: one that was undone or deleted since is not said to be saved. */
+export const capturedStill = (batches: readonly CapturedBatch<unknown>[], transactions: readonly Pick<Transaction, 'id'>[]): number => {
+  if (!batches.length) return 0;
+  const here = new Set(transactions.map((t) => t.id));
+  return batches.reduce((n, b) => n + b.ids.filter((ids) => ids.some((id) => here.has(id))).length, 0);
+};
 
 /**
  * Phase 9A: the scheduled payment a NEW transaction most likely records, by the existing Phase 4A.9 rule
@@ -902,8 +914,18 @@ function validateRecurring(ctx: Ctx, input: RecurringInput) {
   if (input.amount.type === 'unknown' && input.kind !== 'income') fail(tr('Bills need an amount. Use an estimate if it varies.', 'Las facturas necesitan un monto. Usa un estimado si varía.'), 'amount');
 }
 
-export function createRecurring(ctx: Ctx, input: RecurringInput): { ops: Op[]; item: RecurringItem } {
+/** Phase 63: something that happens once has no weekend rule and no end; one left over from another choice in the form could hide it. */
+const onItsDay = (input: RecurringInput): RecurringInput => {
+  if (input.schedule.freq !== 'once') return input;
+  const { endDate: _none, ...rest } = input;
+  return { ...rest, weekendRule: 'none' };
+};
+
+export function createRecurring(ctx: Ctx, raw: RecurringInput): { ops: Op[]; item: RecurringItem } {
+  const input = onItsDay(raw);
   validateRecurring(ctx, input);
+  const when = scheduleProblem(input.schedule, input.weekendRule ?? 'none', ctx.today, input.endDate);
+  if (when) fail(when.message, when.field);
   const item: RecurringItem = {
     id: ctx.newId('rec'),
     name: input.name.trim(),
@@ -924,9 +946,14 @@ export function createRecurring(ctx: Ctx, input: RecurringInput): { ops: Op[]; i
   return { ops: [{ t: 'put', table: 'recurring', value: item }], item };
 }
 
-export function updateRecurring(ctx: Ctx, id: ID, input: RecurringInput): Op[] {
+export function updateRecurring(ctx: Ctx, id: ID, raw: RecurringInput): Op[] {
   const prev = ctx.data.recurring.find((r) => r.id === id) ?? fail(tr('Not found.', 'No encontrado.'));
+  const input = onItsDay(raw);
   validateRecurring(ctx, input);
+  // Phase 63: a day it already had may stay (it can be overdue, or paid); a new one can't be behind us. An end date that has
+  // come is how a repeating item is ended, and its row says so (itemWhen).
+  const once = input.schedule.freq === 'once' ? input.schedule.date : null;
+  if (once && once < ctx.today && !(prev.schedule.freq === 'once' && prev.schedule.date === once)) fail(DATE_PASSED(), 'date');
   const next: RecurringItem = {
     ...prev,
     name: input.name.trim(),
@@ -973,6 +1000,10 @@ export function setOccurrenceException(
   if (action === 'move' && !extra.newDate) fail(tr('Choose the new date.', 'Elige la nueva fecha.'), 'date');
   if (action === 'override' && (!Number.isSafeInteger(extra.amountCents) || (extra.amountCents ?? 0) <= 0)) fail(tr('Enter an amount greater than zero.', 'Ingresa un monto mayor que cero.'), 'amount');
   const prev = ctx.data.exceptions.find((e) => e.recurringId === occ.recurringId && e.originalDate === occ.originalDate);
+  if (action === 'move' && extra.newDate! < ctx.today) { // Phase 63: unless it stays where it is
+    const at = prev?.action === 'move' && prev.newDate ? prev.newDate : applyWeekendRule(occ.originalDate, ctx.data.recurring.find((r) => r.id === occ.recurringId)!.weekendRule);
+    if (extra.newDate !== at) fail(DATE_PASSED(), 'date');
+  }
   const value: OccurrenceException = {
     id: prev?.id ?? ctx.newId('exc'),
     recurringId: occ.recurringId,

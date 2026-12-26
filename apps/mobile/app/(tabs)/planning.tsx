@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, ChevronRight, FlaskConical, MoreHorizontal, Plus } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, useWindowDimensions, View } from 'react-native';
-import { withRecordedActivity, catchUp, nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
-import { applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, nextScheduleDate, planningWindowEnd, type Occurrence } from '@clarity/engine';
+import { withRecordedActivity, catchUp, nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, clearOccurrenceException, deleteRecurring, engineInput, estimateNote, itemWhen, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused } from '@clarity/data';
+import { balanceOnDate, buildDailyLedger, buildDashboard, buildForecast, ledgerAccounts, ledgerDayExplanation, computeSafeToSpend, describeSchedule, planningWindowEnd, type Occurrence } from '@clarity/engine';
 import { addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, endOfMonth, formatCents, FULL_BALANCE_COVERED, formatShortDate, relativeDay, formatWeekdayDate, LEDGER_ALL_CASH, LEDGER_CARD_NOTE, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, STATUS_HELP, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseISO, TERMS, type RecurringItem, WHATIF_ENTRY_HINT, WHATIF_TITLE, tr } from '@clarity/shared';
 import { LowPointPanel } from '../../src/features/LowPoint';
 import { ForecastChart } from '../../src/ui/ForecastChart';
@@ -154,16 +154,15 @@ export default function Planning() {
     // an empty list stays open: its text says what the forecast assumes
     const fold = phone && items.length > 0;
     const open = !fold || openKinds.includes(addKind);
-    const totals = planTotals(items, data.transactions), total = totals.monthlyCents;
+    const totals = planTotals(items, data.transactions, today), total = totals.monthlyCents;
     const summary = `${PLAN_FOLD.items(items.length)}${total > 0 ? ` · ${PLAN_FOLD.monthly(formatCents(total, cur))}${totals.without ? `, ${totals.without}` : ''}` : ''}`;
     const list = () => (
       <>
         {items.length === 0 ? <T color="textSecondary">{addKind === 'income' ? tr('No income added. Your forecast assumes no money coming in.', 'No hay ingresos. Tu pronóstico supone que no entra dinero.') : tr('Nothing yet.', 'Aún no hay nada.')}</T> : items.map((r, i) => {
-          const next = nextScheduleDate(r.schedule, today);
+          const when = itemWhen(r, data, today); // Phase 63: one that isn't counted says so
           const v = recurringAmountView(r, data.transactions);
           const amt = v.kind === 'unknown' ? tr('Unknown', 'Desconocido') : v.kind === 'card_full_balance' ? tr('Full balance', 'Saldo total') : null;
-          const nextEff = next ? applyWeekendRule(next, r.weekendRule) : null;
-          const sched = `${describeSchedule(r.schedule)}${nextEff && !r.paused ? tr(` · next ${formatShortDate(nextEff)} · ${relativeDay(nextEff, today)}`, ` · próximo ${formatShortDate(nextEff)} · ${relativeDay(nextEff, today)}`) : ''}${r.paused ? tr(' · Paused', ' · En pausa') : ''}`;
+          const sched = `${describeSchedule(r.schedule)}${when ? ` · ${when.text}${when.relative ? ` · ${when.relative}` : ''}` : ''}${r.paused ? tr(' · Paused', ' · En pausa') : ''}`;
           const rc = r.categoryId ? catById.get(r.categoryId) : undefined;
           return (
             <ListRow

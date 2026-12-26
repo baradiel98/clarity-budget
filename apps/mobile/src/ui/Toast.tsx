@@ -12,6 +12,8 @@ interface ToastItem {
   message: string;
   action?: { label: string; run: () => void };
 }
+/** Phase 63: the second half of a double tap can't press a button that has only just arrived under the finger. */
+const SAME_PRESS_MS = 600;
 const Ctx = createContext<(t: ToastItem) => void>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -39,8 +41,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     Animated.timing(drop, { toValue, duration: toValue ? MOTION.base : MOTION.slow, easing: EASE_OUT, useNativeDriver: true }).start(({ finished }) => { if (finished) then?.(); });
   }, [drop]);
   const hide = useCallback(() => slide(1, () => setItem(null)), [slide]);
+  const early = useRef(false); // VoiceOver and TalkBack press without a finger going down, so they are never early
+  const usable = useRef(Infinity); // when its button may be pressed: a moment after it has come to rest
   const showing = item !== null;
-  useEffect(() => { if (showing) { drop.setValue(stillNow() ? 0 : 1); slide(0); } }, [showing, drop, slide]);
+  useEffect(() => { usable.current = Date.now() + SAME_PRESS_MS; }, [item]); // one message in another's place: its button means something else now
+  useEffect(() => {
+    if (!showing) return;
+    usable.current = Infinity;
+    drop.setValue(stillNow() ? 0 : 1);
+    slide(0, () => { usable.current = Date.now() + SAME_PRESS_MS; });
+  }, [showing, drop, slide]);
   const show = useCallback((t: ToastItem) => {
     if (timer.current) clearTimeout(timer.current);
     setItem(t);
@@ -56,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <Glass clear={clear} testID={clear ? 'toast-clear' : 'toast-glass'} style={{ borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 }}>
             <T style={{ flex: 1 }} variant="callout" maxFontSizeMultiplier={1.4} numberOfLines={item.action ? 3 : undefined}>{item.message}</T>
             {item.action && (
-              <Pressable accessibilityRole="button" hitSlop={12} onPress={() => { item.action!.run(); hide(); }}>
+              <Pressable accessibilityRole="button" hitSlop={12} onPressIn={() => { early.current = Date.now() < usable.current; }} onPress={() => { const no = early.current; early.current = false; if (no) return; item.action!.run(); hide(); }}>
                 <T variant="callout" maxFontSizeMultiplier={1.4} color="accent" style={{ fontFamily: FONT.semibold }}>{item.action.label}</T>
               </Pressable>
             )}

@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { captureTextWith } from '@clarity/ask';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { saveCaptured } from '@clarity/data';
+import { capturedStill, saveCaptured } from '@clarity/data';
 import { CaptureView } from '../src/features/Capture';
 import { useHandoffOnce } from '../src/state/ask';
 import { captureStore } from '../src/state/capture';
@@ -30,7 +30,7 @@ export default function CaptureScreen() {
   }, [handoff]);
   const data = useData();
   const { today } = useSession();
-  const { demo } = useStore();
+  const { demo, store } = useStore();
   const run = useRun();
   const undoLast = useUndo();
   const toast = useToast();
@@ -52,11 +52,12 @@ export default function CaptureScreen() {
           today={today}
           disabled={demo}
           onAddManually={() => router.push('/add')}
-          approve={async (inputs) => {
-            const r = await run((ctx) => saveCaptured(ctx, inputs), { undoLabel: tr(`Captured ${inputs.length}`, `Capturados: ${inputs.length}`) }); // Phase 4A.7: returns recorded as returns
+          approve={async (inputs, batch) => {
+            const r = await run((ctx) => { const x = saveCaptured(ctx, inputs); batch.ids = x.ids; return x; }, { undoLabel: tr(`Captured ${inputs.length}`, `Capturados: ${inputs.length}`) }); // Phase 4A.7: returns recorded as returns
             if (!r.ok) return r.errors.map((e) => e.message).join(' ');
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: undoLast() } });
+            const undo = undoLast();
+            toast({ message: inputs.length === 1 ? tr('Saved 1 transaction', 'Se guardó 1 movimiento') : tr(`Saved ${inputs.length} transactions`, `Se guardaron ${inputs.length} movimientos`), action: { label: tr('Undo', 'Deshacer'), run: () => void undo().then(() => { if (!capturedStill([batch], store.data.transactions)) captureStore.back(batch); }) } });
             return null;
           }}
         />

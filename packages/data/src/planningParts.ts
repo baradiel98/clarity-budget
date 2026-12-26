@@ -1,5 +1,6 @@
 import { annualEquivalentCents, expandOccurrences, monthlyEquivalentCents, type Forecast } from '@clarity/engine';
-import { addDays, formatCents, formatShortDate, tr, type Cents, type RecurringItem, type Transaction, type WorkspaceData } from '@clarity/shared';
+import { addDays, formatCents, formatShortDate, tr, type Cents, type ISODate, type RecurringItem, type Transaction, type WorkspaceData } from '@clarity/shared';
+import { hasEnded } from './paydays';
 import { recurringAmountView } from './recurringView';
 
 /**
@@ -77,9 +78,9 @@ export interface PlanTotals {
 }
 
 /** A list's monthly and yearly total, from the same amounts its rows show (an estimate's forecast figure, never the "usual" one behind it). */
-export function planTotals(items: readonly RecurringItem[], transactions: readonly Transaction[]): PlanTotals {
+export function planTotals(items: readonly RecurringItem[], transactions: readonly Transaction[], today: ISODate): PlanTotals {
   let monthlyCents = 0, annualCents = 0;
-  const left = { card: [] as string[], unknown: [] as string[], paused: [] as string[], once: [] as string[] };
+  const left = { card: [] as string[], unknown: [] as string[], paused: [] as string[], once: [] as string[], ended: [] as string[] };
   const spread: string[] = [];
   for (const r of items) {
     const v = recurringAmountView(r, transactions);
@@ -87,6 +88,7 @@ export function planTotals(items: readonly RecurringItem[], transactions: readon
     else if (v.kind === 'card_full_balance') left.card.push(r.name);
     else if (v.kind === 'unknown') left.unknown.push(r.name);
     else if (r.schedule.freq === 'once') left.once.push(r.name);
+    else if (hasEnded(r, today)) left.ended.push(r.name); // Phase 63
     else {
       monthlyCents += monthlyEquivalentCents(r.schedule, v.forecastCents);
       annualCents += annualEquivalentCents(r.schedule, v.forecastCents);
@@ -99,6 +101,7 @@ export function planTotals(items: readonly RecurringItem[], transactions: readon
     ...one(left.card, ['isn’t included: it pays whatever the card owes, so its amount changes.', 'aren’t included: they pay whatever the cards owe, so their amounts change.'], ['no se incluye: paga lo que se deba en la tarjeta, así que su monto cambia.', 'no se incluyen: pagan lo que se deba en las tarjetas, así que sus montos cambian.']),
     ...one(left.unknown, ['isn’t included: it has no amount yet.', 'aren’t included: they have no amount yet.'], ['no se incluye: aún no tiene monto.', 'no se incluyen: aún no tienen monto.']),
     ...one(left.once, ['isn’t included: it happens only once.', 'aren’t included: they happen only once.'], ['no se incluye: ocurre una sola vez.', 'no se incluyen: ocurren una sola vez.']),
+    ...one(left.ended, ['isn’t included: it has ended.', 'aren’t included: they have ended.'], ['no se incluye: ya terminó.', 'no se incluyen: ya terminaron.']),
     ...one(left.paused, ['isn’t included: it’s paused.', 'aren’t included: they’re paused.'], ['no se incluye: está en pausa.', 'no se incluyen: están en pausa.']),
   ];
   const out = [...left.card, ...left.unknown];
