@@ -33,6 +33,7 @@ export * from './tabLens';
 export * from './starterFilm';
 export * from './homeTimeline';
 export * from './planningPhone';
+export * from './planningParts';
 export * from './localize';
 export * from './weekDetail';
 export * from './fresh';

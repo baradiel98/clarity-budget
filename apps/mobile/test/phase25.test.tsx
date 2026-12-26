@@ -24,7 +24,7 @@ import { openPlanning } from './openPlanning';
 /**
  * Phase 25 (owner: "Shorten Planning") on mobile, component tests in Node, not a device. Hand-checked (sample, Nov 13, 2026,
  * through Dec 31): 14 listed days → 3 + 11 more; 6 paydays → 3 + 3 more; paycheck $1,860.00 × 26 / 12 = $4,030.00 a month;
- * bills 1,450.00 + 88.00 + 65.00 + 15.49 = $1,618.49; savings $250.00.
+ * bills 1,450.00 + 91.40 + 65.00 + 15.49 = $1,621.89 (the QA review: the $91.40 its row shows, not the usual $88.00); savings $250.00.
  */
 beforeEach(() => { mockData = buildDemoWorkspace(SAMPLE_TODAY, SAMPLE_NOW); });
 const show = () => render(<ToastProvider><Planning /></ToastProvider>);
@@ -37,8 +37,8 @@ describe('Planning starts short on phones', () => {
     expect(ui.getByTestId('tl-more')).toHaveTextContent('11 more days through Dec 31', { exact: true });
     expect(ui.getByTestId('paydays-more')).toHaveTextContent('3 more paydays', { exact: true });
     expect(ui.getByTestId('plan-fold-income').props.accessibilityLabel).toBe('Income, 1 item · About $4,030.00 a month');
-    expect(ui.getByTestId('plan-fold-bill').props.accessibilityLabel).toBe('Bills & subscriptions, 4 items · About $1,618.49 a month');
-    expect(ui.getByTestId('plan-fold-savings').props.accessibilityLabel).toBe('Transfers & savings, 2 items · About $250.00 a month');
+    expect(ui.getByTestId('plan-fold-bill').props.accessibilityLabel).toBe('Bills & subscriptions, 4 items · About $1,621.89 a month');
+    expect(ui.getByTestId('plan-fold-savings').props.accessibilityLabel).toBe('Transfers & savings, 2 items · About $250.00 a month, without Card payment');
     expect(ui.queryByTestId('plan-amount-Rent')).toBeNull();
     expect(ui.getByTestId('low-point-headline')).toHaveTextContent('Lowest projected balance: $2,621.42 on Tue, Dec 1');
     expect(ui.queryByTestId('low-point-start')).toBeNull();

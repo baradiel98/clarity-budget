@@ -2385,6 +2385,18 @@ No change to calculations, encryption, vault, backup or CSV format. No new depen
 - **[Lesson]** The browser preview always reports a screen reader (react-native-web), so it shows the plain pill until that answer is changed in the exported copy. The Budget page has tabs of its own: look for the bar's tabs inside `tab-capsule`.
 - **[Verified]** `test/phase59-glass.test.tsx`; random gestures in the browser preview at 320, 360 and 390 px. **[Needs verification]** A real iPhone (Apple's glass above all) and a real Android phone; smoothness there.
 
+## Phase 60 (2026-12-26): the independent QA review, tier by tier (website and shared code, local)
+The owner pasted an independent QA/UX/design review of the sample data (day: Dec 26, 2026) as the work to do: reproduce first, then High, then the design fixes D1 to D6, then Medium, then Low. **[Owner's rule] Stop after each tier and wait for the go-ahead.** Calculations stay as they are; every fix is presentation, checking of entries, or interaction.
+- **[Verified] High, reproduced on the live build and fixed locally:**
+  - H1: a double-click on Save opened Edit on the row under the button (on a phone the second tap went to Reports). `lib/clickThrough.ts` stops a press within 600 ms and 24 px of one that was in something closed since. The keyboard is never stopped, and typing between two presses means they are not a double-click (**[Mistake, fixed]**: the first version stopped Save after an amount was corrected).
+  - Found with it, not in the review: on a phone a double tap on Save skipped the "very similar transaction" question and saved it twice. Both forms ignore the second press of the double-click that brought the question up.
+  - H2: Planning's card items say which payment holds them; a full-balance payment says what it is made of ($253.41 owed today + Streaming $15.49 = $268.90 on Jan 25). `cardPaymentNotes` in `packages/data/src/planningParts.ts` reads the forecast and leaves a line out when its parts would not add up.
+  - H3: list totals use the amounts their rows show (`planTotals`): bills $1,621.89 a month, $19,462.68 a year (were $1,618.49 and $19,421.88, from the usual $88.00). What a total leaves out or averages is named under it.
+  - H4: a typed merchant name can have 100 characters (`MERCHANT_MAX`), with a counter in the field and the reason when it is longer. A longer name already saved or imported stays whole. Lists show two lines, messages 24 characters.
+- **[Rule]** The tests that answer the duplicate question wait 650 ms first: sooner is the same double-click.
+- **[Rule]** The phone app shares H2, H3 and H4's limit through `packages/data`; its field has no counter yet.
+- **[Open, owner's decision]** Where the review's design rules meet earlier decisions: glass behind amounts (Budget panes), Inter against system type, the sky that keeps moving, the blue starter page. Also: a domain, pricing or "free while in beta", and a support contact.
+
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
 - **[Owner]** Asked for a tab bar like glass-pi-blue.vercel.app/tabbar with a written specification, a plan first, then "Yes" to: a separate demo page, the app's own bar unchanged.
 - **[Decision]** Path B, WebGL2 with our own renderer. The reference is WebGL too and has no licence: measured, nothing copied. Not the Liquid Glass kit (needs Tailwind and two beta packages). No new packages.

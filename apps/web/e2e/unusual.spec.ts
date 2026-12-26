@@ -26,7 +26,7 @@ async function addCinema(page: Page, again = false) {
   // the existing duplicate warning asks first; the user chooses to add it anyway
   if (again) {
     await expect(d).toContainText('A $28.00 transaction at Cinema on this date already exists.');
-    for (let i = 0; i < 3 && (await page.getByRole('dialog').count()) > 0; i++) await d.getByTestId('save-tx').click(); // "Save anyway"
+    for (let i = 0; i < 3 && (await page.getByRole('dialog').count()) > 0; i++) { await d.getByTestId('save-tx').click(); await page.waitForTimeout(650); } // "Save anyway"; a press sooner is the same double-click (the QA review)
   }
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }

@@ -72,7 +72,7 @@ export interface CaptureDraft {
 export type IssueCode =
   | 'amount_missing' | 'amount_approx' | 'currency_other'
   | 'date_missing' | 'date_assumed' | 'date_ambiguous' | 'date_future'
-  | 'merchant_missing' | 'merchant_description'
+  | 'merchant_missing' | 'merchant_long' | 'merchant_description'
   | 'category_missing' | 'category_unknown_words'
   | 'account_missing' | 'account_unknown' | 'account_default' | 'before_tracking'
   | 'to_account_missing' | 'same_account'

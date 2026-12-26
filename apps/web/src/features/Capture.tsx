@@ -1,3 +1,4 @@
+import { NameCount } from '../ui/NameCount';
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, PenLine, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { DoneTick } from '../ui/DoneTick';
 import { MovingRow, Rows } from '../ui/Unfold';
@@ -229,7 +230,7 @@ function DraftCard({ d, issues, data, ctx, cur, saving, onChange, onRemove, onAp
       <div className="draft-grid">
         {d.kind !== 'transfer' && (
           <Cell label={d.kind === 'income' ? tr('From', 'De') : tr('Merchant', 'Comercio')} hint={d.merchant ? SOURCE_LABEL[d.merchantSource ?? ''] : undefined} invalid={has('merchant')}>
-            {(id) => <input id={id} className="input" value={d.merchant} onChange={(e) => onChange({ merchant: e.target.value, merchantSource: 'words' })} aria-invalid={has('merchant')} />}
+            {(id) => <div className="name-field"><input id={id} className="input" value={d.merchant} onChange={(e) => onChange({ merchant: e.target.value, merchantSource: 'words' })} aria-invalid={has('merchant')} /><NameCount value={d.merchant} /></div>}
           </Cell>
         )}
         <Cell label={tr('Amount', 'Monto')} hint={d.approximate && !d.acknowledged.includes('amount_approx') ? 'approximate' : undefined} invalid={has('amount') || has('currency')}>

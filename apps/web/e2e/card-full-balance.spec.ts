@@ -24,7 +24,7 @@ for (const w of [1440, 390]) {
     await sample(page, '2026-12-26T10:00:00', w);
     await go(page, '/planning');
     const today = page.getByTestId('tl-day').filter({ has: page.getByRole('button', { name: /^Day details: Sat, Dec 26,/ }) });
-    const pays = today.getByTestId('tl-item').filter({ hasText: 'Card payment' });
+    const pays = today.getByTestId('tl-item').filter({ has: page.locator('.tl-name', { hasText: 'Card payment' }) }); // by its name: a card item's note names the payment too
     await expect(pays).toHaveCount(2);
     await expect(pays.nth(0)).toContainText('−$253.41');
     await expect(pays.nth(1)).toContainText(NOTE);

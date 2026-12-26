@@ -6,3 +6,4 @@ export * from './terms';
 export * from './ids';
 export * from './balanceEntry';
 export * from './i18n';
+export * from './names';

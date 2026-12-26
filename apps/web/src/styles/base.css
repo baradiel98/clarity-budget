@@ -2462,3 +2462,16 @@ roll-digits { margin-block: -1em; pointer-events: none; white-space: nowrap; } r
 @media (prefers-reduced-motion: reduce) { .qa-ic, .pl-chev { transition: none; } }
 /* Phase 49 (owner): on a touch screen the page behind an open panel or menu stays where it is. Phones show no scrollbar, so nothing shifts. */
 @media (pointer: coarse) { html:has(:is(.overlay, .skymenu, .sheet-view)) { overflow: hidden; } }
+
+/* A typed name's length and limit sit in the end of its field */
+.name-field { position: relative; }
+.name-field > .input { padding-right: 76px; }
+.name-count { position: absolute; right: 12px; top: 0; height: 100%; max-height: 44px; display: flex; align-items: center; font-size: var(--fs-xs); color: var(--c-text-secondary); pointer-events: none; }
+.name-count.over { color: var(--c-negative); font-weight: 600; }
+/* A long name gives way to its amount: two lines, then an ellipsis. Edit shows it whole. */
+.clip2, .tx-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
+.toast-text > span:last-child { overflow-wrap: anywhere; }
+/* Planning: what a list's total is made of, and which card payment a card item belongs to */
+.plan-total { border-top: 1px solid var(--c-border); padding-top: 10px; display: grid; gap: 4px; font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-text-secondary); }
+.plan-total p { margin: 0; }
+.tl-card-note { font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-text-secondary); }

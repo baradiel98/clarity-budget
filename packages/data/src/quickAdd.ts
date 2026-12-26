@@ -1,5 +1,5 @@
 import { balanceAsOfDate, buildMerchantMemory, findPossibleDuplicates, inclusionProblem, merchantKey } from '@clarity/engine';
-import { addDays, formatCents, formatShortDate, parseAmountInput, toISO, tr, type Category, type ISODate, type Transaction, type WorkspaceData } from '@clarity/shared';
+import { addDays, formatCents, formatShortDate, merchantProblem, parseAmountInput, toISO, tr, type Category, type ISODate, type Transaction, type WorkspaceData } from '@clarity/shared';
 import { occurrenceSuggestionFor, type TxInput } from './commands';
 import type { BudgetPace } from './paceView';
 
@@ -31,7 +31,7 @@ export interface QuickAddView {
   duplicate: Transaction | null;
   /** Dated before the account's confirmed balance: kept as history, the balance stays the same. */
   history: boolean;
-  problem: { field: 'amount' | 'category'; text: string } | null;
+  problem: { field: 'amount' | 'category' | 'where'; text: string } | null;
   /** Changes when the entry does, so "Save anyway" only covers what was asked about. */
   key: string;
   input: TxInput;
@@ -56,7 +56,7 @@ export function quickAddView(data: WorkspaceData, today: ISODate, d: QuickDraft,
     cents, category, merchant, accountId, accountName: account?.name ?? '', occurrence, linked,
     duplicate: some ? findPossibleDuplicates({ accountId, date: d.date, amountCents: -cents, merchant }, data.transactions)[0] ?? null : null,
     history: !!account && !inclusionProblem(account, data.transactions, d.date, 'confirmed', today) && d.date < balanceAsOfDate(account, data.transactions),
-    problem: !some ? { field: 'amount', text: tr('Enter an amount greater than zero.', 'Escribe un monto mayor que cero.') } : !merchant ? { field: 'category', text: QUICK_ADD_UI.choose } : null,
+    problem: !some ? { field: 'amount', text: tr('Enter an amount greater than zero.', 'Escribe un monto mayor que cero.') } : !merchant ? { field: 'category', text: QUICK_ADD_UI.choose } : merchantProblem(where) ? { field: 'where', text: merchantProblem(where)! } : null,
     key: [cents, d.date, accountId, merchant].join('|'),
     input: {
       kind: 'expense', accountId, date: d.date, amountCents: cents ?? 0, merchant, categoryId: category?.id ?? null, notes: d.notes, status: 'confirmed',

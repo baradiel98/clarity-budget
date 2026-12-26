@@ -4,7 +4,7 @@ import { openPlanning } from './helpers';
 /**
  * Phase 25 (owner: "Shorten Planning"): on phones the long lists start short. Hand-checked (sample data, Fri, Nov 13, 2026,
  * through Dec 31): 14 listed days → 3 + 11 more; 6 paydays → 3 + 3 more; 1 income, 4 bills, 2 transfers.
- * Monthly: paycheck $1,860.00 × 26 / 12 = $4,030.00; bills 1,450.00 + 88.00 + 65.00 + 15.49 = $1,618.49; savings $250.00
+ * Monthly: paycheck $1,860.00 × 26 / 12 = $4,030.00; bills 1,450.00 + 91.40 + 65.00 + 15.49 = $1,621.89 (the QA review: the total uses the $91.40 its row shows, not the usual $88.00); savings $250.00
  * (a full-balance card payment has no fixed amount and is not in the total).
  */
 async function planning(page: Page, width: number, opts: { es?: boolean; date?: string } = {}) {
@@ -30,8 +30,8 @@ test('phone: three days, three paydays and closed lists; every "more" says what 
   await expect(page.getByTestId('tl-more')).toHaveText('11 more days through Dec 31');
   await expect(page.getByTestId('paydays-more')).toHaveText('3 more paydays');
   await expect(page.getByTestId('plan-fold-income')).toHaveText('Income1 item · About $4,030.00 a month');
-  await expect(page.getByTestId('plan-fold-bills')).toHaveText('Bills & subscriptions4 items · About $1,618.49 a month');
-  await expect(page.getByTestId('plan-fold-transfers')).toHaveText('Transfers & savings2 items · About $250.00 a month');
+  await expect(page.getByTestId('plan-fold-bills')).toHaveText('Bills & subscriptions4 items · About $1,621.89 a month');
+  await expect(page.getByTestId('plan-fold-transfers')).toHaveText('Transfers & savings2 items · About $250.00 a month, without Card payment');
   // the headline and what is not included stay in view
   await expect(page.getByTestId('plan-low')).toHaveText('$2,621.42');
   await expect(page.getByTestId('timeline-scope')).toContainText('Rent $1,450.00 on Jan 1, not included');
@@ -76,7 +76,7 @@ test('320 px, Spanish: the words, no sideways scroll, closed and open', async ({
   const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await expect(page.getByTestId('tl-more')).toHaveText('11 días más hasta el 31 dic');
   await expect(page.getByTestId('paydays-more')).toHaveText('3 días de pago más');
-  await expect(page.getByTestId('plan-fold-bills')).toHaveText('Facturas y suscripciones4 elementos · Aprox. $1,618.49 al mes');
+  await expect(page.getByTestId('plan-fold-bills')).toHaveText('Facturas y suscripciones4 elementos · Aprox. $1,621.89 al mes');
   expect(await sideways()).toBeLessThanOrEqual(0);
   await openPlanning(page);
   expect(await sideways()).toBeLessThanOrEqual(0);

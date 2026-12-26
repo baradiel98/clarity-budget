@@ -71,6 +71,7 @@ test.describe('transactions', () => {
     await page.getByTestId('merchant').fill('Corner Market');
     await page.getByTestId('save-tx').click();
     await expect(page.getByRole('alert')).toContainText('already exists');
+    await page.waitForTimeout(650); // the QA review: a press sooner is the same double-click, before the question was read
     await page.getByTestId('save-tx').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(money(page, 'available-cash')).toHaveText('$1,176.00');

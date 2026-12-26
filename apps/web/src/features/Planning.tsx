@@ -4,9 +4,9 @@ import {
   catchUp, clearOccurrenceException, createRecurring, withRecordedActivity, deleteRecurring, engineInput, estimateNote, paidThisMonth, warningsBesideCatchUp, recurringAmountView, setOccurrenceException, setRecurringPaused, updateRecurring,
   type RecurringAmountView,
   type RecurringInput,
-  nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, previewScheduleDates, CommandError } from '@clarity/data';
+  nextPaydays, PLAN_DAYS_FIRST, PLAN_FOLD, PLAN_PAYDAYS_FIRST, planTotals, cardPaymentNotes, previewScheduleDates, CommandError } from '@clarity/data';
 import {
-  annualEquivalentCents, applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, monthlyEquivalentCents, nextScheduleDate, planningWindowEnd, type Occurrence,
+  applyWeekendRule, balanceOnDate, buildDailyLedger, buildDashboard, ledgerAccounts, ledgerDayExplanation, buildForecast, computeSafeToSpend, describeSchedule, nextScheduleDate, planningWindowEnd, type Occurrence,
 } from '@clarity/engine';
 import {
   addDays, CATCHUP_ACTION_LABEL, INCOME_STATUS_LABEL, OCCURRENCE_STATUS_LABEL, STATUS_HELP, CATCHUP_COUNT, CATCHUP_DONE, CATCHUP_HINT, CATCHUP_TITLE, centsToDecimalString, LEDGER_ALL_CASH, LEDGER_COVER_BADGE, LEDGER_SHORTFALL_HINT, LEDGER_CARD_NOTE, LEDGER_DAY_HINT, LEDGER_DAY_LABEL, LEDGER_LOWEST, LEDGER_LOWEST_SHORT, LEDGER_OWED_START_SHORT, LEDGER_PENDING_IN_LATER, LEDGER_SHOW, LEDGER_START_INCLUDES_RECORDED, LEDGER_START_OF_DAY, LEDGER_START_SHORT, LEDGER_VIEW_TRANSACTIONS, endOfMonth, formatCents, formatShortDate, formatWeekdayDate, monthNameLong, PAID_DUE, PAID_EMPTY, PAID_HINT, PAID_TITLE, parseAmountInput, parseISO, TERMS, type RecurringAmount,
@@ -186,16 +186,8 @@ export function Planning() {
 
   const items = (g: Group) => data.recurring.filter((r) => GROUP_KINDS[g].includes(r.kind));
   const paydays = useMemo(() => nextPaydays(data, today), [data, today]); // Phase 10M: across every paycheck
-  const totals = (g: Group) => {
-    let m = 0;
-    let a = 0;
-    for (const r of items(g)) {
-      if (r.paused || r.amount.type === 'unknown' || r.amount.type === 'card_full_balance') continue;
-      m += monthlyEquivalentCents(r.schedule, r.amount.cents);
-      a += annualEquivalentCents(r.schedule, r.amount.cents);
-    }
-    return { m, a };
-  };
+  const totals = (g: Group) => planTotals(items(g), data.transactions);
+  const cardNotes = useMemo(() => cardPaymentNotes(data, forecast), [data, forecast]);
 
   const occAct = async (o: Occurrence, act: 'skip' | 'unskip') => {
     const r = await saveNow((ctx) => (act === 'skip' ? setOccurrenceException(ctx, o, 'skip') : clearOccurrenceException(ctx, o)), { undoLabel: act === 'skip' ? tr(`Skipped ${o.name}`, `Se omitió ${o.name}`) : tr(`Restored ${o.name}`, `Se restauró ${o.name}`) });
@@ -254,6 +246,7 @@ export function Planning() {
             <span className="tl-meta">
               {it.status === 'excluded' ? <span className="tl-status warn">{tr('Estimated, not in Safe to Spend', 'Estimado, no incluido en Disponible para gastar')}</span> : it.occ || it.status !== 'expected' ? statusText({ status: it.status as Occurrence['status'], isIncome: it.isIncome }) : null /* no schedule behind it (e.g. an overdrawn balance): no status, as before */}
               {it.earlier ? <span className="faint t-footnote" data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span> : null}
+              {cardNotes.has(it.key) && !isCard ? <span className="tl-card-note" data-testid="tl-card-note">{cardNotes.get(it.key)}</span> : null}
               {it.covered ? <span className="badge warn wrap" data-testid="covered-badge">{LEDGER_COVER_BADGE(formatCents(it.covered, it.currency ?? cur), it.overdrawn)}</span> : null}
             </span>
           </span>
@@ -431,7 +424,7 @@ export function Planning() {
               {foldable ? (
                 <h2 className="card-title paid-head" id={`g-${g}`}>
                   <button type="button" className="paid-toggle plan-fold" aria-expanded={open} aria-controls={`gl-${g}`} onClick={() => setOpenGroups((v) => (v.includes(g) ? v.filter((x) => x !== g) : [...v, g]))} data-testid={`plan-fold-${g}`}>
-                    <span>{name}<small>{PLAN_FOLD.items(items(g).length)}{totals(g).m > 0 ? ` · ${PLAN_FOLD.monthly(formatCents(totals(g).m, cur))}` : ''}</small></span>
+                    <span>{name}<small>{PLAN_FOLD.items(items(g).length)}{totals(g).monthlyCents > 0 ? ` · ${PLAN_FOLD.monthly(formatCents(totals(g).monthlyCents, cur))}${totals(g).without ? `, ${totals(g).without}` : ''}` : ''}</small></span>
                     <ChevronDown size={16} className={`chev ${open ? 'open' : ''}`} aria-hidden />
                   </button>
                 </h2>
@@ -450,10 +443,13 @@ export function Planning() {
                   </div>
                   {g === 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: 'income' })} data-testid="add-paycheck"><Plus size={16} /> {tr('Add paycheck', 'Agregar sueldo')}</button>}
                   {foldable && g !== 'income' && <button type="button" className="tadd" onClick={() => setEdit({ kind: addKind })} data-testid={`plan-add-${g}`}><Plus size={16} /> {tr('Add', 'Agregar')}</button>}
-                  {totals(g).m > 0 && (!foldable || g === 'bills') && (
-                    <div className="row between t-footnote muted" style={{ borderTop: '1px solid var(--c-border)', paddingTop: 10 }}>
-                      <span>{tr('About', 'Aprox.')} <Money cents={totals(g).m} currency={cur} /> {tr('a month', 'al mes')}</span>
-                      {g === 'bills' && <span><Money cents={totals(g).a} currency={cur} /> {tr('a year', 'al año')}</span>}
+                  {totals(g).monthlyCents > 0 && (!foldable || g === 'bills' || totals(g).notes.length > 0) && (
+                    <div className="plan-total" data-testid={`plan-total-${g}`}>
+                      <div className="row between">
+                        <span>{tr('About', 'Aprox.')} <Money cents={totals(g).monthlyCents} currency={cur} /> {tr('a month', 'al mes')}</span>
+                        {g === 'bills' && <span><Money cents={totals(g).annualCents} currency={cur} /> {tr('a year', 'al año')}</span>}
+                      </div>
+                      {totals(g).notes.map((n) => <p key={n}>{n}</p>)}
                     </div>
                   )}
                 </div>

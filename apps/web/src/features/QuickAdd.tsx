@@ -1,9 +1,11 @@
 import { CalendarDays, LayoutGrid, NotebookPen, Wallet } from 'lucide-react';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { addTransaction, QUICK_ADD_UI, quickAddView, quickCategories, quickShown, quickToFull, type QuickDraft, type TxInput } from '@clarity/data';
 import { buildMerchantMemory, merchantKey } from '@clarity/engine';
-import { formatCents, formatShortDate, TERMS, tr } from '@clarity/shared';
+import { formatCents, formatShortDate, shortName, TERMS, tr } from '@clarity/shared';
 import { useMedia } from '../lib/media';
+import { SAME_PRESS_MS } from '../lib/clickThrough';
+import { NameCount } from '../ui/NameCount';
 import { useUndo } from '../state/changes';
 import { useData, useRun, useSession } from '../state/session';
 import type { AddPrefill } from '../state/ui';
@@ -39,8 +41,9 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
   const [open, setOpen] = useState<null | 'account' | 'date' | 'notes'>(null);
   const [all, setAll] = useState(false);
   const [sure, setSure] = useState('');
+  const askedAt = useRef(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ field: 'amount' | 'category' | 'form'; text: string } | null>(null);
+  const [error, setError] = useState<{ field: 'amount' | 'category' | 'where' | 'form'; text: string } | null>(null);
 
   const FIRST = useMedia('(max-width: 479px)') ? 8 : 7; // with "All", three full rows of three, or two of four
   const cats = useMemo(() => quickCategories(data, today), [data, today]);
@@ -61,8 +64,9 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
   const save = async () => {
     if (v.problem) return setError(v.problem);
     setError(null);
-    if (v.duplicate && !asking) return setSure(v.key);
-    const label = `${v.merchant} ${formatCents(-v.input.amountCents, cur, { sign: 'always' })}`;
+    if (v.duplicate && !asking) { askedAt.current = performance.now(); return setSure(v.key); }
+    if (v.duplicate && performance.now() - askedAt.current < SAME_PRESS_MS) return; // the same double-click: the question has not been read
+    const label = `${shortName(v.merchant)} ${formatCents(-v.input.amountCents, cur, { sign: 'always' })}`;
     setBusy(true);
     const r = await run((ctx) => addTransaction(ctx, v.input), { undoLabel: label });
     setBusy(false);
@@ -99,7 +103,7 @@ export function QuickAddDialog({ onClose, onMore }: { onClose: () => void; onMor
           ))}
           {!all && cats.length > FIRST && <button type="button" className="qa-cat all" onClick={() => setAll(true)}><span className="qa-ic"><LayoutGrid size={20} aria-hidden /></span><span className="qa-n">{QUICK_ADD_UI.all}</span></button>}
         </div>
-        <input className="input" list="qa-places" value={where} onChange={(e) => setWhere(e.target.value)} placeholder={QUICK_ADD_UI.where} aria-label={QUICK_ADD_UI.whereLabel} autoComplete="off" data-testid="qa-where" />
+        <div className="name-field"><input className="input" list="qa-places" aria-invalid={error?.field === 'where'} value={where} onChange={(e) => setWhere(e.target.value)} placeholder={QUICK_ADD_UI.where} aria-label={QUICK_ADD_UI.whereLabel} autoComplete="off" data-testid="qa-where" /><NameCount value={where} /></div>
         <datalist id="qa-places">{places.map((p) => <option key={p} value={p} />)}</datalist>
         <div className="qa-pills">
           {pill('account', <Wallet size={15} aria-hidden />, v.accountName, tr('Account', 'Cuenta'))}

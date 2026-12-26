@@ -29,12 +29,14 @@ import { UpdateBanner } from './ui/UpdateBanner';
 import { BehindBanner } from './ui/BehindBanner';
 import { installDetails } from './lib/moves';
 import { installPress } from './ui/press';
+import { installClickThrough } from './lib/clickThrough';
 import { initLanguage, LanguageRoot } from './state/language';
 
 (window as unknown as { __clarityModuleLoaded?: boolean }).__clarityModuleLoaded = true;
 initLanguage(); // Phase 20: before the first render
 captureInstallPrompt();
 watchForUpdates();
+installClickThrough(); // before every other listener
 installPress();
 installDetails(); // Phase 57: what is tapped gives way
 watchUnload(); // Phase 12B: asks before a reload that would lose something

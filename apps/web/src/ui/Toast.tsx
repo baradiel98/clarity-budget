@@ -15,6 +15,9 @@ interface ToastItem extends Message {
 
 const Ctx = createContext<(t: ToastItem) => void>(() => {});
 
+/** An amount and its sign stay on one line: "−" alone at a line's end reads as a dash. */
+const whole = (text: string) => text.split(/([−+-]?[$€£¥]\d[\d.,]*\d|[−+-]?[$€£¥]\d)/).map((t, i) => (i % 2 ? <span key={i} className="nowrap">{t}</span> : t));
+
 /**
  * Messages after something was saved, added or deleted. Phase 57 (owner): drawn and moved by Sonner, over the tabs, in the
  * app's own glass. What follows from a message changes that message instead of adding a second one.
@@ -39,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastItem) => {
     const id = ++seq.current;
     const gone = () => setIds((xs) => xs.filter((x) => x !== id));
-    const draw = (m: ToastItem) => toast(<span key={m.message} className="toast-text">{m.done && <Pop on="done" now className="toast-ok"><Check size={15} strokeWidth={3} /></Pop>}<span>{m.message}</span></span>, {
+    const draw = (m: ToastItem) => toast(<span key={m.message} className="toast-text">{m.done && <Pop on="done" now className="toast-ok"><Check size={15} strokeWidth={3} /></Pop>}<span>{whole(m.message)}</span></span>, {
       id, duration: m.action ? 7000 : 4000, className: `toast toast-${id}`, onDismiss: gone, onAutoClose: gone,
       classNames: { content: `grow ${m.tone === 'error' ? 'neg' : ''}`, actionButton: 'btn btn-sm btn-secondary' },
       action: m.action && { label: m.action.label, onClick: (e) => { e.preventDefault(); void press(m.action!); } },

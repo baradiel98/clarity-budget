@@ -1,8 +1,10 @@
 import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { SAME_PRESS_MS } from '../lib/clickThrough';
+import { NameCount } from '../ui/NameCount';
 import { addTransaction, deleteTransaction, editedRows, FORM_CHANGED, txFormValues, type TxFormValues, occurrenceSuggestionFor, linkCandidateLabel, linkCandidatesForOccurrence, linkedOccurrenceState, linkTransactionToOccurrence, markPostedBeforeOpening, unlinkTransactionFromOccurrence, matchOptionView, recordPaymentReturn, returnOptionsForEntry, updateTransaction, type TxInput } from '@clarity/data';
 import { balanceAsOfDate, buildMerchantMemory, inclusionProblem, findPossibleDuplicates, merchantKey, OVERDUE_LINK_WINDOW_DAYS } from '@clarity/engine';
-import { WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
+import { merchantProblem, shortName, WHATIF_REAL_TX, ALREADY_INCLUDED_HINT, LINK_INVALID, LINK_ITEM_MISSING, LINK_OCCURRENCE_MISSING, LINKED_TO_OCCURRENCE, MARK_PAID_NO_OLDER, MARK_PAID_NOT_LISTED, MARK_PAID_OLDER_HINT, MARK_PAID_SHOW_OLDER, MARK_PAID_CHOOSE, MARK_PAID_EXISTING_TITLE, MARK_PAID_LINK_NOTE, MARK_PAID_NEW, MARK_PAID_SCHEDULED, OCCURRENCE_WEAK_HINT, ALREADY_INCLUDED_LABEL, OPENING_POSTED_HINT, OPENING_POSTED_LABEL, RETURN_ASK_LINK, RETURN_CHECK_TITLE, RETURN_DECIDE_HINT, RETURN_NEEDS_DECISION, RETURN_SEPARATE_LABEL, addDays, centsToDecimalString, formatCents, formatShortDate, legsPendingOf, parseAmountInput, TERMS, transferChoiceOf, TRANSFER_STATUS_HINT, TRANSFER_STATUS_LABEL, transferStatusOptions, type Transaction, type TransferSettlementChoice, tr } from '@clarity/shared';
 import { useSave, useUndo } from '../state/changes';
 import { useFormSync } from '../state/formSync';
 import { useData, useRun, useSession } from '../state/session';
@@ -118,6 +120,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
     el?.scrollIntoView({ block: 'center' });
   };
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const askedAt = useRef(0);
   const [dupConfirmed, setDupConfirmed] = useState(false);
   // Phase 4A.9: null = not chosen → ticked only for a strong suggestion (evidence beyond amount and date)
   const [linkOccChoice, setLinkOcc] = useState<boolean | null>(null);
@@ -239,6 +242,8 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
     if (kind === 'transfer' && !toAccountId) e.toAccountId = tr('Choose where the money goes.', 'Elige a dónde va el dinero.');
     if (splits.length > 0 && cents !== null && splitTotal !== cents) e.splits = tr(`Split parts add up to ${formatCents(splitTotal, cur)}, not ${formatCents(cents, cur)}.`, `Las partes suman ${formatCents(splitTotal, cur)}, no ${formatCents(cents, cur)}.`);
     if (splits.some((s) => !s.categoryId || (parseAmountInput(s.amount, cur) ?? 0) <= 0)) e.splits = tr('Each split part needs a category and an amount.', 'Cada parte necesita una categoría y un monto.');
+    const long = kind === 'transfer' ? null : merchantProblem(merchant, existing?.[0]?.merchant);
+    if (long) e.merchant = long;
     setErrors(e);
     if (Object.keys(e).length) return;
     if (needsReturnDecision) { setErrors({ form: RETURN_NEEDS_DECISION }); return; }
@@ -254,8 +259,10 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
     }
     if (duplicates.length && !dupConfirmed) {
       setDupConfirmed(true);
+      askedAt.current = performance.now();
       return;
     }
+    if (duplicates.length && performance.now() - askedAt.current < SAME_PRESS_MS) return; // the same double-click: the question has not been read
     const input: TxInput = {
       kind,
       accountId,
@@ -275,7 +282,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
       ...(!isEdit && returnChoice === 'separate' && suggestedReturns.length ? { provenance: { source: 'manual' as const, separateFrom: suggestedReturns.map((m) => m.txId) } } : {}),
     };
     setBusy(true);
-    const label = `${merchant.trim() || (kind === 'transfer' ? tr('Transfer', 'Transferencia') : tr('Income', 'Ingreso'))} ${formatCents(signed!, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
+    const label = `${shortName(merchant) || (kind === 'transfer' ? tr('Transfer', 'Transferencia') : tr('Income', 'Ingreso'))} ${formatCents(signed!, cur, { sign: kind === 'transfer' ? 'never' : 'always' })}`;
     const r = await sync.save((ctx) => (isEdit ? updateTransaction(ctx, existing![0]!.id, input) : addTransaction(ctx, input)), { undoLabel: isEdit ? tr(`Edited ${label}`, `Se editó ${label}`) : tr(`Added ${label}`, `Se agregó ${label}`) });
     setBusy(false);
     if (!r.ok) {
@@ -374,7 +381,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
           {kind !== 'transfer' && (
             <Field label={kind === 'income' ? tr('From (optional)', 'De (opcional)') : tr('Merchant', 'Comercio')} error={errors.merchant} className="full">
               {(id) => (
-                <div style={{ position: 'relative' }}>
+                <div className="name-field" style={{ position: 'relative' }}>
                   <input
                     id={id}
                     className="input"
@@ -386,6 +393,7 @@ export function AddTransactionDialog({ prefill, onClose, onBack = onClose, fromW
                     placeholder={kind === 'income' ? tr('Employer or source', 'Empleador u origen') : tr('Where did you spend?', '¿Dónde gastaste?')}
                     data-testid="merchant"
                   />
+                  <NameCount value={merchant} />
                   {showSuggest && matches.length > 0 && (
                     <div className="suggest" role="listbox">
                       {matches.map((m) => (

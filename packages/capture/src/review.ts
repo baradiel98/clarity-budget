@@ -1,6 +1,6 @@
 import { normalizeDescription, similarity, type Occurrence, type OccurrenceSuggestion } from '@clarity/engine';
 import { occurrenceSuggestionFor } from '@clarity/data';
-import { diffDays, formatCents, formatShortDate, isValidISO, type Cents, type Transaction, tr, onLocale } from '@clarity/shared';
+import { merchantProblem, diffDays, formatCents, formatShortDate, isValidISO, type Cents, type Transaction, tr, onLocale } from '@clarity/shared';
 import { findReturnCandidates, type MatchCandidate } from '@clarity/import';
 import type { CaptureContext, CaptureDraft, Issue, IssueCode } from './types';
 
@@ -82,6 +82,8 @@ export function reviewDraft(d: CaptureDraft, ctx: CaptureContext): Issue[] {
   // What it was
   if (d.kindUnclear) add('kind_unclear', 'kind', tr('It isn’t clear what this was. Check the type and add what it was for.', 'No está claro qué fue esto. Revisa el tipo y agrega para qué fue.'), true, true);
   if (d.kind !== 'transfer') {
+    const long = merchantProblem(d.merchant);
+    if (long) add('merchant_long', 'merchant', long, true);
     if (!d.merchant.trim()) add('merchant_missing', 'merchant', d.kind === 'income' ? tr('Add who paid you or what it was.', 'Agrega quién te pagó o qué fue.') : tr('Add the merchant or what it was for.', 'Agrega el comercio o para qué fue.'), d.kind !== 'income');
     else if (d.merchantSource === 'description') add('merchant_description', 'merchant', tr(`No merchant was named; “${d.merchant}” is used as the description.`, `No se nombró un comercio; se usa “${d.merchant}” como descripción.`), false);
   }

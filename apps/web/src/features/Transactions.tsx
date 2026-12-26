@@ -385,7 +385,7 @@ export function Transactions() {
             <span className={`cat-icon sm cc ${t.amountCents > 0 && t.kind !== 'transfer' ? 'inflow' : ''}`} style={txColor(look, t, t.amountCents > 0 && t.kind !== 'transfer')} aria-hidden><CategoryIcon name={icon} size={15} /></span>
             <div style={{ minWidth: 0 }}>
               <div className="row" style={{ gap: 6 }}>
-                <button className="btn-link" onClick={(e) => ui.openTx(t.id, e.currentTarget)}>{name}</button>
+                <button className="btn-link" onClick={(e) => ui.openTx(t.id, e.currentTarget)}><span className="clip2">{name}</span></button>
                 <TxBadges look={look} t={t} />
               </div>
             </div>
