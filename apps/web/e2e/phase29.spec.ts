@@ -57,11 +57,15 @@ test('the starter page: keyboard order, how data stays private, and the preview 
   await expect(pre.getByTestId('sun')).toHaveAttribute('data-day', '1');
   for (const name of ['Get started', 'Explore sample data']) { await page.keyboard.press('Tab'); await expect(page.getByRole('button', { name })).toBeFocused(); }
   await page.keyboard.press('Tab');
-  const more = page.getByTestId('welcome-privacy');
-  await expect(more.getByText('There is no server holding your finances.')).toBeHidden();
+  // The QA review (D2): the line leads to the facts below the first screen, which are always there to read
+  await expect(page.getByTestId('welcome-privacy')).toBeFocused();
+  const where = page.locator('[data-fact=where]');
+  await expect(where).not.toBeInViewport();
   await page.keyboard.press('Enter');
-  await expect(more.getByText('There is no server holding your finances.')).toBeVisible();
-  await expect(more).toContainText('Your data lives only on this device.');
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeFocused();
+  await expect(where).toBeInViewport();
+  await expect(where).toContainText('Only in this browser, on this device, encrypted.');
+  await expect(where).toContainText('no server holding your finances');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible(); // still no workspace
 });

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { transferSettlement } from '@clarity/data';
-import { balanceAsOfDate, historyStatus } from '@clarity/engine';
+import { balanceAsOfDate, historyStatus, inOpeningBalance } from '@clarity/engine';
 import { BEFORE_OPENING_BADGE, BEFORE_OPENING_REASON, formatShortDate, HISTORY_ONLY_BADGE, HISTORY_ONLY_REASON, tr, type Account, type Category, type Transaction, type WorkspaceData } from '@clarity/shared';
 
 /** How a transaction is named and marked, the same in the list and on its own page (features/TransactionPage). */
@@ -30,21 +30,24 @@ export function txColor({ colors }: TxLook, t: Transaction, inflow: boolean): CS
 }
 
 /** Phase 4A.5.8 (D7): kept for history but not added to the balance again, with the reason. */
-export function txHistoryOnly({ data, accounts }: TxLook, t: Transaction): { badge: string; reason: string } | null {
+export function txHistoryOnly({ data, accounts }: TxLook, t: Transaction): { badge: string; reason: string; before?: true } | null {
   const acc = accounts.get(t.accountId);
   const h = acc ? historyStatus(acc, t, balanceAsOfDate(acc, data.transactions)) : null;
   if (!h) return null;
   const on = formatShortDate(h.asOf);
-  return h.kind === 'included' ? { badge: `${HISTORY_ONLY_BADGE} · ${on}`, reason: HISTORY_ONLY_REASON(on) } : { badge: BEFORE_OPENING_BADGE, reason: BEFORE_OPENING_REASON(on) };
+  return h.kind === 'included' ? { badge: `${HISTORY_ONLY_BADGE} · ${on}`, reason: HISTORY_ONLY_REASON(on) } : { badge: BEFORE_OPENING_BADGE, reason: BEFORE_OPENING_REASON(on), before: true };
 }
 
-export function TxBadges({ look, t }: { look: TxLook; t: Transaction }) {
+/** Which of these are from before their account was added. */
+export const beforeAdded = (accounts: Map<string, Account>, rows: Transaction[]) => rows.filter((t) => { const a = accounts.get(t.accountId); return !!a && inOpeningBalance(a, t); });
+
+export function TxBadges({ look, t, told }: { look: TxLook; t: Transaction; /** one line above the list already says which are from before the account was added */ told?: boolean }) {
   const hist = txHistoryOnly(look, t);
   // Phase 4A.5.14: a transfer leg says where the transfer is in its settlement; one side posting is never "posted" for both
   const settlement = transferSettlement(t, look.data.transactions, look.data.accounts);
   return (
     <>
-      {hist && <span className="badge" title={hist.reason} aria-label={hist.reason} data-testid="history-only">{hist.badge}</span>}
+      {hist && !(told && hist.before) && <span className="badge" title={hist.reason} aria-label={hist.reason} data-testid="history-only">{hist.badge}</span>}
       {settlement ? <span className="badge warn wrap" data-testid="transfer-settlement">{settlement}</span> : t.status === 'pending' && <span className="badge warn">{tr('Pending', 'Pendiente')}</span>}
       {t.kind === 'refund' && <span className="badge pos">{tr('Refund', 'Reembolso')}</span>}
       {t.kind === 'adjustment' && <span className="badge" title={t.adjustmentReason}>{tr('Adjustment', 'Ajuste')}</span>}

@@ -44,6 +44,7 @@ function statusText(u: { status: Occurrence['status'] | 'scheduled_tx'; isIncome
 import { WarningList } from '../ui/WarningList';
 import { fitChars } from '../ui/fit';
 import { useMedia } from '../lib/media';
+import { SAME_BADGES } from '../lib/sameBadges';
 import { MovingRow, Rows, Unfold } from '../ui/Unfold';
 
 /** Phones: long lists show their first rows and the recurring lists start closed; wider screens show everything. */
@@ -212,6 +213,11 @@ export function Planning() {
     </section>
   );
 
+  // The QA review (D5): many estimates are said once above the list; each keeps its ≈
+  const shownDays = phone && !allDays ? timeline.slice(0, PLAN_DAYS_FIRST) : timeline;
+  const estimates = shownDays.reduce((n, d) => n + d.items.filter((it) => it.status === 'estimated').length, 0);
+  const toldEst = estimates >= SAME_BADGES;
+
   const dayRow = (d: (typeof timeline)[number]) => {
     const ld = ledgerDay.get(d.date);
     // the lowest point is shown only where Day details shows it: below both the start and the end (not for cards)
@@ -244,7 +250,7 @@ export function Planning() {
           <span className="tl-label">
             <span style={{ textDecoration: it.status === 'skipped' ? 'line-through' : undefined }} className={`tl-name ${it.status === 'skipped' ? 'faint' : ''}`}>{it.label}</span>
             <span className="tl-meta">
-              {it.status === 'excluded' ? <span className="tl-status warn">{tr('Estimated, not in Safe to Spend', 'Estimado, no incluido en Disponible para gastar')}</span> : it.occ || it.status !== 'expected' ? statusText({ status: it.status as Occurrence['status'], isIncome: it.isIncome }) : null /* no schedule behind it (e.g. an overdrawn balance): no status, as before */}
+              {it.status === 'excluded' ? <span className="tl-status warn">{tr('Estimated, not in Safe to Spend', 'Estimado, no incluido en Disponible para gastar')}</span> : toldEst && it.status === 'estimated' ? <span className="sr-only">{OCCURRENCE_STATUS_LABEL.estimated}: {STATUS_HELP.estimated(it.isIncome)}</span> : it.occ || it.status !== 'expected' ? statusText({ status: it.status as Occurrence['status'], isIncome: it.isIncome }) : null /* no schedule behind it (e.g. an overdrawn balance): no status, as before */}
               {it.earlier ? <span className="faint t-footnote" data-testid="covered-earlier">{FULL_BALANCE_COVERED}</span> : null}
               {cardNotes.has(it.key) && !isCard ? <span className="tl-card-note" data-testid="tl-card-note">{cardNotes.get(it.key)}</span> : null}
               {it.covered ? <span className="badge warn wrap" data-testid="covered-badge">{LEDGER_COVER_BADGE(formatCents(it.covered, it.currency ?? cur), it.overdrawn)}</span> : null}
@@ -393,6 +399,7 @@ export function Planning() {
           {!timeline.some((d) => d.items.length) && <div className="empty"><div>{tr('Nothing scheduled yet.', 'Aún no hay nada programado.')}</div></div>}
           {timeline.length > 0 && (
             <div className="list" data-testid="timeline">
+              {toldEst && <p className="tl-est-note" data-testid="tl-est-note">{tr(`≈ marks ${estimates} estimates. They count in these balances; record the real amount when it happens.`, `≈ marca ${estimates} estimados. Cuentan en estos saldos; registra el monto real cuando ocurra.`)}</p>}
               {(phone ? timeline.slice(0, PLAN_DAYS_FIRST) : timeline).map(dayRow)}
               {phone && <Unfold open={allDays}>{() => timeline.slice(PLAN_DAYS_FIRST).map(dayRow)}</Unfold>}
             </div>

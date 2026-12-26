@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronRight, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Info, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { deleteTransactions, queryTransactions, recategorize as recategorizeOps, TO_REVIEW_UI, toReviewCount } from '@clarity/data';
 import { currencyAccountIds, excludedCurrencyAccounts, excludedCurrencyNote, periodTotals } from '@clarity/engine';
@@ -12,12 +12,13 @@ import { useUi } from '../state/ui';
 import { categoryColors } from '../ui/categoryColor';
 import { CategoryIcon } from '../ui/icons';
 import { Money } from '../ui/Money';
-import { describeTx, TxBadges, txColor, type TxLook } from '../ui/txView';
+import { beforeAdded, describeTx, TxBadges, txColor, type TxLook } from '../ui/txView';
 import { useToast } from '../ui/Toast';
 import { CategorySelect } from './AddTransaction';
 import { Dialog } from '../ui/Dialog';
 import { PageHero } from '../ui/PageHero';
 import { Listed, MovingRow, Unfold } from '../ui/Unfold';
+import { SAME_BADGES } from '../lib/sameBadges';
 
 type Period = 'this' | 'last' | '90' | 'year' | 'all' | 'custom';
 type Sort = { key: 'date' | 'merchant' | 'amount'; dir: 1 | -1 };
@@ -93,6 +94,12 @@ export function Transactions() {
   const filtered = !!q.trim() || !!accountId || !!categoryId || type !== 'all';
   const periodLabel = period === 'this' ? formatMonthYear(today) : period === 'last' ? formatMonthYear(startOfMonth(addDays(startOfMonth(today), -1))) : period === '90' ? tr('last 90 days', 'últimos 90 días') : period === 'year' ? today.slice(0, 4) : period === 'all' ? tr('all time', 'todo el tiempo') : tr(`${range[0] === '0000-01-01' ? 'start' : formatShortDate(range[0])} to ${range[1] === '9999-12-31' ? 'end' : formatShortDate(range[1])}`, `${range[0] === '0000-01-01' ? 'el inicio' : formatShortDate(range[0])} a ${range[1] === '9999-12-31' ? 'el final' : formatShortDate(range[1])}`);
   const visible = rows.slice(0, limit);
+  // The QA review (D5): the same badge on row after row is one line above the list; opened, it explains and marks each row
+  const early = useMemo(() => beforeAdded(accounts, rows), [accounts, rows]);
+  const told = early.length >= SAME_BADGES;
+  const [earlyOpen, setEarlyOpen] = useState(false);
+  const earlyOf = new Set(early.map((t) => t.accountId));
+  const earlyName = earlyOf.size === 1 ? accounts.get(early[0]!.accountId)?.name : undefined;
   const listKey = [q, ...range, accountId, categoryId, type, sort.key, sort.dir, limit].join('|'); // Phase 57: rows slide when one is added or goes, never while searching or filtering
   const waiting = useMemo(() => toReviewCount(data), [data]); // Phase 22: imported, category not confirmed yet (all dates)
 
@@ -262,6 +269,19 @@ export function Transactions() {
             </div>
           </div>
         ) : (
+          <>
+          {told && (
+            <div className="tx-early" data-testid="tx-early">
+              <button aria-expanded={earlyOpen} onClick={() => setEarlyOpen((v) => !v)}>
+                <Info size={18} aria-hidden />
+                <span className="grow">{early.length === rows.length
+                  ? tr(`All ${rows.length} are from before you added ${earlyName ?? 'their accounts'}`, `Los ${rows.length} son de antes de agregar ${earlyName ?? 'sus cuentas'}`)
+                  : tr(`${early.length} of these ${rows.length} are from before you added ${earlyName ?? 'their accounts'}`, `${early.length} de estos ${rows.length} son de antes de agregar ${earlyName ?? 'sus cuentas'}`)}</span>
+                <ChevronDown size={18} aria-hidden className="chev" />
+              </button>
+              <Unfold open={earlyOpen}>{() => <p>{tr('Your starting balance already includes them, so they don’t change your balance today. They still count in the totals above and in Reports. Each one is marked below while this is open.', 'Tu saldo inicial ya los incluye, así que no cambian tu saldo de hoy. Sí cuentan en los totales de arriba y en Reportes. Cada uno está marcado abajo mientras esto esté abierto.')}</p>}</Unfold>
+            </div>
+          )}
           <div className={narrow ? 'tx-list-wrap' : 'table-wrap'}>
             {narrow ? (
               <>
@@ -319,6 +339,7 @@ export function Transactions() {
               </div>
             )}
           </div>
+          </>
         )}
       </div>
     </div>
@@ -356,7 +377,7 @@ export function Transactions() {
           </span>
           <span className="tx-l2">
             <span><span className="tx-when">{formatShortDate(t.date)} · </span><span className={`h12-pill ${dotStyle(t, inflow) ? '' : 'plain'}`} style={dotStyle(t, inflow)}>{catName}</span></span>
-            <TxBadges look={look} t={t} />
+            <TxBadges look={look} t={t} told={told && !earlyOpen} />
           </span>
           <span className="sr-only" id={`acct-${t.id}`}>{tr(`Account: ${acct?.name ?? 'unknown'}. Opens details to view or edit.`, `Cuenta: ${acct?.name ?? 'desconocida'}. Abre los detalles para ver o editar.`)}</span>
         </button>
@@ -386,7 +407,7 @@ export function Transactions() {
             <div style={{ minWidth: 0 }}>
               <div className="row" style={{ gap: 6 }}>
                 <button className="btn-link" onClick={(e) => ui.openTx(t.id, e.currentTarget)}><span className="clip2">{name}</span></button>
-                <TxBadges look={look} t={t} />
+                <TxBadges look={look} t={t} told={told && !earlyOpen} />
               </div>
             </div>
           </div>

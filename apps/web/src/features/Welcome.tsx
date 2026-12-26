@@ -1,7 +1,7 @@
 import { ChevronDown, LockKeyhole, Upload } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { WorkspaceStore } from '@clarity/data';
-import { NO_SYNC_NOTICE, tr } from '@clarity/shared';
+import { tr } from '@clarity/shared';
 import { UNLOCK_LEFT_AFTER_RESTORE, useSession } from '../state/session';
 import { useToast } from '../ui/Toast';
 import { pickFile } from '../platform/files';
@@ -11,6 +11,7 @@ import { Orb } from '../ui/Orb';
 import { PassphraseFields, passphraseValid } from './Passphrase';
 import { Spinner } from '../ui/Spinner';
 import { EntryTop } from './EntryStep';
+import { useFacts, WelcomeFacts } from './WelcomeFacts';
 import { WelcomePreview } from './WelcomePreview';
 
 type Step = 'welcome' | 'passphrase' | 'restore';
@@ -25,6 +26,7 @@ export function Welcome() {
   const [busy, setBusy] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const facts = useFacts();
 
   if (step === 'restore') return <Restore onBack={() => setStep('welcome')} />;
 
@@ -76,9 +78,13 @@ export function Welcome() {
 
   return (
     <main className="wl">
+      <div className="wl-first">
       <header className="wl-top">
         <span className="wl-brand"><img src="/favicon.svg" alt="" /><span>Clarity</span></span>
-        <button className="btn wl-restore" onClick={() => setStep('restore')}>{tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
+        <div className="wl-back">
+          <button className="btn wl-restore" onClick={() => setStep('restore')} aria-describedby="wl-restore-d">{tr('Restore a backup', 'Restaurar una copia de seguridad')}</button>
+          <p id="wl-restore-d">{tr('Opens a file you saved earlier', 'Abre un archivo que guardaste antes')}</p>
+        </div>
       </header>
       <div className="wl-say">
         <h1>{tr('Understand your money. Privately.', 'Entiende tu dinero. En privado.')}</h1>
@@ -88,19 +94,19 @@ export function Welcome() {
       <WelcomePreview />
       <div className="wl-end">
         <div className="wl-acts">
-          <button className="btn btn-lg btn-block wl-start" onClick={() => setStep('passphrase')}>{tr('Get started', 'Comenzar')}</button>
-          <button className="btn btn-lg btn-block wl-demo" onClick={() => void session.startDemo()}>{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
+          <div>
+            <button className="btn btn-lg btn-block wl-start" onClick={() => setStep('passphrase')} aria-describedby="wl-start-d">{tr('Get started', 'Comenzar')}</button>
+            <p id="wl-start-d">{tr('Make a passphrase, then add your accounts. Free.', 'Creas tu frase de contraseña y agregas tus cuentas. Gratis.')}</p>
+          </div>
+          <div>
+            <button className="btn btn-lg btn-block wl-demo" onClick={() => void session.startDemo()} aria-describedby="wl-demo-d">{tr('Explore sample data', 'Explorar datos de ejemplo')}</button>
+            <p id="wl-demo-d">{tr('A made-up budget. Nothing you do is saved.', 'Un presupuesto inventado. No se guarda nada.')}</p>
+          </div>
         </div>
-        <details className="wl-private" data-testid="welcome-privacy">
-          <summary><LockKeyhole size={18} aria-hidden /><span>{tr('Encrypted on this device. No account, no bank login.', 'Cifrado en este dispositivo. Sin cuenta ni acceso a tu banco.')}</span><ChevronDown size={18} aria-hidden className="chev" /></summary>
-          <ul>
-            <li>{tr('There is no server holding your finances.', 'Ningún servidor guarda tus finanzas.')}</li>
-            <li>{tr('You add transactions yourself or import a statement file.', 'Tú agregas los movimientos o importas un archivo de estado de cuenta.')}</li>
-            <li>{tr('Encrypted with your passphrase. Only you can unlock it.', 'Cifrado con tu frase de contraseña. Solo tú puedes desbloquearlo.')}</li>
-            <li>{NO_SYNC_NOTICE}</li>
-          </ul>
-        </details>
+        <button className="wl-private" onClick={facts.show} data-testid="welcome-privacy"><LockKeyhole size={18} aria-hidden /><span>{tr('Encrypted on this device. No account, no bank login.', 'Cifrado en este dispositivo. Sin cuenta ni acceso a tu banco.')}</span><ChevronDown size={18} aria-hidden /></button>
       </div>
+      </div>
+      <WelcomeFacts head={facts.head} onStart={() => { setStep('passphrase'); window.scrollTo(0, 0); }} />
     </main>
   );
 }

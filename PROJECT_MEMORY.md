@@ -2395,7 +2395,16 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
   - H4: a typed merchant name can have 100 characters (`MERCHANT_MAX`), with a counter in the field and the reason when it is longer. A longer name already saved or imported stays whole. Lists show two lines, messages 24 characters.
 - **[Rule]** The tests that answer the duplicate question wait 650 ms first: sooner is the same double-click.
 - **[Rule]** The phone app shares H2, H3 and H4's limit through `packages/data`; its field has no counter yet.
-- **[Open, owner's decision]** Where the review's design rules meet earlier decisions: glass behind amounts (Budget panes), Inter against system type, the sky that keeps moving, the blue starter page. Also: a domain, pricing or "free while in beta", and a support contact.
+- **[Owner, decided 2026-12-26]** Where the review meets earlier decisions: the glass stays behind amounts and is made more solid only where contrast fails; the sky and water keep moving; Inter stays; the starter page keeps its blue look; it says "Free while in beta"; no support contact until the owner gives a public address; it says plainly that this is a beta without its own web address. **[Open, owner's decision]** The domain and the support contact.
+- **[Implementation] Design tier (website, local):**
+  - D1: the mark is a C with the sun rising inside it, white and #FFB340 on the app's blue #2559DB, no gradient. `favicon.svg` and the three PNG icons; the separate landing page has the same file. The phone app still has the old icon. **[Verified, measured]** Amounts on glass have at least 5.0:1 by day and by night, so no pane was changed. Measure by area: at night a single star pixel behind a digit reads as 1.06:1.
+  - D2, D6: `features/WelcomeFacts.tsx`, below the starter page's first screen: three real pictures labelled as sample data, then seven facts. Everything there must stay true: change it with the import formats, the price, the address or sync.
+  - **[Command]** The pictures come from `node scripts/starter-shots.mjs <address of a running build>` (English and Spanish, day and night). Run it again when Planning, Can I afford this? or Budget change. They are not in the offline copy (`globIgnores`).
+  - D3: each way in has a line of its own. On a phone 720 px high or less the subtitle is left out so all three fit with the tour button.
+  - D4: under Safe to Spend one line says what it means. On phones "Can I afford this?" is under Next up, so the first upcoming item is on the first screen at 360, 390 and 440 px.
+  - D5: from three rows on (`lib/sameBadges.ts`) a repeated badge is one line above the list: "16 of these 17 are from before you added Everyday Checking". Opened, it explains and marks the rows. Planning says once what ≈ marks; each row keeps its ≈ and its spoken explanation.
+- **[Verified]** Full browser suite 872 passed, 10 skipped; unit tests 1,681 passed; lint and types clean.
+- **[Proposed, not done]** Leave the budget rings and the "Balance details" fold off Home: both repeat figures that Budget, Planning and Home itself already show.
 
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
 - **[Owner]** Asked for a tab bar like glass-pi-blue.vercel.app/tabbar with a written specification, a plan first, then "Yes" to: a separate demo page, the app's own bar unchanged.

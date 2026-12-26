@@ -27,7 +27,7 @@ test('Safe to Spend (on the sky, Phase 27): a day, Why?, Can I afford this?; tex
     for (const sel of ['#h-sts', '[data-testid="safe-to-spend"]', '[data-testid="sts-caption"]', '[data-testid="sts-next"]', '[data-testid="sts-low"]']) {
       expect(await contrast(page, sel, scheme), `${scheme} ${sel}`).toBeGreaterThanOrEqual(4.5);
     }
-    await card.getByTestId('home-afford').click();
+    await page.getByTestId('home-afford').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
   }

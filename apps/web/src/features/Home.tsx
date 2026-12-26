@@ -66,6 +66,8 @@ export function Home() {
   const bank = useMemo(() => buildBalanceDay(data, today, today), [data, today]);
   const perDay = safeToSpendPerDay(sts, today);
   const budgeted = useMemo(() => budget.groups.flatMap(([, rows]) => rows).filter((r) => r.budgetCents !== null), [budget]);
+  const phone = useMedia('(max-width: 599px)');
+  const afford = <button className={`h12-afford ${phone ? 'below' : ''}`} data-testid="home-afford" onClick={() => ui.openAfford()}>{TERMS.canIAfford}</button>;
   const [allRows, setAllRows] = useState(false);
   const [openDone, setOpenDone] = useState(false);
   const [openLater, setOpenLater] = useState(false);
@@ -102,6 +104,7 @@ export function Home() {
             <div className={`h11-hero money fit ${sts.cents < 0 ? 'short' : ''}`} style={fitChars((sts.cents < 0 ? `${TERMS.shortBy} ` : '') + formatCents(sts.cents < 0 ? sts.shortfallCents : sts.cents, cur))} data-testid="safe-to-spend">
               {sts.cents < 0 ? <>{TERMS.shortBy} <Money cents={sts.shortfallCents} currency={cur} splitCents /></> : <Money cents={sts.cents} currency={cur} splitCents />}
             </div>
+            {sts.cents >= 0 && <p className="h11-means" data-testid="sts-means">{sts.reserveCents > 0 ? tr(`What you can spend after the bills ahead, keeping ${formatCents(sts.reserveCents, cur)} in reserve.`, `Lo que puedes gastar después de los pagos que vienen, dejando ${formatCents(sts.reserveCents, cur)} en reserva.`) : tr('What you can spend after the bills ahead.', 'Lo que puedes gastar después de los pagos que vienen.')}</p>}
             <p className="h11-cap">
               {sts.cents < 0 ? <span data-testid="sts-caption">{tr(`What is scheduled is more than your cash and reserve cover through ${formatShortDate(sts.horizonEnd)}.`, `Lo programado supera lo que cubren tu efectivo y tu reserva hasta el ${formatShortDate(sts.horizonEnd)}.`)}</span> : (
                 <>
@@ -116,7 +119,7 @@ export function Home() {
         <SunArc line={line} days={days} end={sts.horizonEnd} today={today} currency={cur} showLow={show.stsLow} />
           {sts.nextAfterNote && <p className="h11-note" data-testid="sts-next">{sts.nextAfterNote}</p>}
           {sts.excludedIncome.length > 0 && <p className="h11-note" data-testid="sts-excluded">{tr(`${sts.excludedIncome.length} income item${sts.excludedIncome.length > 1 ? 's are' : ' is'} not counted because the amount is estimated, unknown or not yet recorded.`, sts.excludedIncome.length > 1 ? `${sts.excludedIncome.length} ingresos no se cuentan porque su monto es estimado, desconocido o aún no está registrado.` : '1 ingreso no se cuenta porque su monto es estimado, desconocido o aún no está registrado.')}</p>}
-        <button className="h12-afford" data-testid="home-afford" onClick={() => ui.openAfford()}>{TERMS.canIAfford}</button>
+        {!phone && afford}
       </section>
 
       {/* 2. Needs attention (only when there is something) */}
@@ -210,6 +213,8 @@ export function Home() {
             )}
           </div>
           {rows.length > 0 && <p className="hint h11-foot upcoming-note">{UPCOMING_NOTE}</p>}
+          {/* the QA review (D4): on a phone what comes next is on the first screen, so this button is under it */}
+          {phone && afford}
         </section>
 
         {/* 4. Budgets: what is left of each. The pace chart and categories without a budget are on Budget */}
