@@ -2444,7 +2444,7 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Fixed in Phase 63]** Two older faults found in the live check: a planned expense dated before today, and a second tap on Capture's Approve landing on Undo.
 - **[Test]** `packages/data/test/phase62-medium.test.ts` (exact figures), `apps/web/e2e/phase62-medium.spec.ts`.
 
-## Phase 63 (2026-12-26): nothing saved out of sight, nothing undone by a double tap (both apps)
+## Phase 63 (2026-12-26): nothing saved out of sight, nothing undone by a double tap (both apps; website live since `430f756`)
 - **[Owner]** "A saved item must never be invisible and uncounted." "Guard by state, not timing." The message on the page must match what is saved. Low waits for a word of its own.
 - **[Rule] Dates:** a one-time planned item (expense, income, bill, subscription, transfer) can't be saved on a day that has passed; nor an end date before the first day. The check is in the shared commands (`scheduleProblem`, `packages/data/src/paydays.ts`), so forms, setup, and the PDF budget all pass through it. Owner's words: "That date has passed. Choose today or a future date, or record it as a transaction instead." An overdue item keeps its day when something else is edited. A repeating item may start in the past: its next date counts.
 - **[Rule]** Every Planning row says when it is next, or why it is not counted (`itemWhen`: "Dec 20 has passed: not counted", "ended Dec 1", "skipped on ..."). Items saved by earlier versions show this too. **[Mistake, corrected]** Phase 62 said such an expense was "shown nowhere": it was in the folded list, without a date and without a word that it is not counted.
@@ -2455,6 +2455,7 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Implementation] Capture:** Undo of an approval puts the drafts back; the note "Saved n transactions from Capture" counts what is still there (`capturedStill`) and goes when nothing is. Same in the phone app, whose message ignores a press begun before it came to rest.
 - **[Implementation]** Setup shows its own date messages; the browser's own pop-up hid them (`noValidate`).
 - **[Verified]** Unit tests 1,712; phone tests 515; browser suite 899 of 911 passed, 10 skipped, 2 failed: both tests corrected and passed 8 times each (the ring test pressed a row in the instant it opened; the budget liquid's test read its height while it rose, and failed the same way on `e1b0a34`). 31 named flows with a double touch, at normal speed and 6 times slower, gaps 250 to 600 ms: 11 went astray on `e1b0a34` (250 ms), none now.
+- **[Verified live, 390 px, touch]** Expense dated Dec 20 and Dec 25 refused in the owner's words, 7 items and $971.23 before and after; Approve tapped once and twice (250 and 900 ms, normal and 6 times slower) saves exactly one; Undo gives the draft back and the note goes.
 - **[Not changed]** A repeating item whose next date is far ahead (monthly from 2032) counts from the next matching day already; the form shows the dates.
 - **[Test]** `packages/data/test/phase63-dates.test.ts` (20 of 21 fail on the code before), `apps/web/e2e/phase63-safety.spec.ts` (real touches, normal speed and 6 times slower), `apps/mobile/test/phase63.test.tsx`. `onboard(page, { realClock: true })` for tests by the browser's own day.
 
