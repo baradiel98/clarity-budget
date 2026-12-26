@@ -2439,6 +2439,7 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Also fixed on the screens changed]** Capture on phones: the account name was cut off, and the summary bar slid behind the round top buttons. Budget in Spanish: "Entretenimiento" broke in two (a tile with a word over 13 letters drops its icon on phones).
 - **[Rule for tests]** `page.clock.setFixedTime` also hides how a page was opened (`performance` navigation type): test that without it. Undo pressed right after a page closes needs `breath(page)`; the guard ignores about one in four instant robot presses (measured the same on `cdf16cd`).
 - **[Verified]** Full browser suite 892 passed, 10 skipped, none failed; unit tests 1,691; phone tests 512; lint and types clean.
+- **[Owner, 2026-12-26] Known gaps accepted for now, not to be forgotten:** (1) phone app: split amounts in a Capture draft can't be edited; (2) phone app: the Reports bars have no figures; (3) a real vault still opens Home for an unknown address; (4) Capture's Approve button is disabled in the sample without its own reason (L16, Low tier).
 - **[Test]** `packages/data/test/phase62-medium.test.ts` (exact figures), `apps/web/e2e/phase62-medium.spec.ts`.
 
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
