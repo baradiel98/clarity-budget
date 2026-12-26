@@ -2424,7 +2424,7 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Verified] Worst contrast, all six colours, day, Dim and black, 390 px:** 4.53 (starter by day; Insights in Clear Sky). Amounts: 4.55 (Home and Budget, Clear Sky by day). At 1280 px only Daybreak's main pages.
 - **[Not measured]** The phone app's own sky; a real iPhone or Android; text while something moves in or out; the Clear and Classic bars outside Daybreak on pages other than Home and Reports; pages that exist only with a person's own unusual data; tablets.
 
-## Phase 62 (2026-12-26): the review's Medium tier, M5 to M12 (website, some shared with the phone app; local)
+## Phase 62 (2026-12-26): the review's Medium tier, M5 to M12 (website, some shared with the phone app; live since `e1b0a34`)
 - **[Owner]** "Yes, start the Medium tier". Low waits for a word of its own.
 - **[Rule] Amounts (M5, M6):** a sign is never dropped and every refusal gives its own reason: negative, zero, more than 2 decimal places, unclear separator, over the maximum. Words live in `packages/shared/src/money.ts` (`amountProblem`). Fields keep a typed minus sign in both apps.
 - **[Decision, new, entry only]** The most that can be typed is $999,999,999.99 (`MAX_AMOUNT_CENTS`). Stored or imported amounts are not checked against it.
@@ -2440,6 +2440,8 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Rule for tests]** `page.clock.setFixedTime` also hides how a page was opened (`performance` navigation type): test that without it. Undo pressed right after a page closes needs `breath(page)`; the guard ignores about one in four instant robot presses (measured the same on `cdf16cd`).
 - **[Verified]** Full browser suite 892 passed, 10 skipped, none failed; unit tests 1,691; phone tests 512; lint and types clean.
 - **[Owner, 2026-12-26] Known gaps accepted for now, not to be forgotten:** (1) phone app: split amounts in a Capture draft can't be edited; (2) phone app: the Reports bars have no figures; (3) a real vault still opens Home for an unknown address; (4) Capture's Approve button is disabled in the sample without its own reason (L16, Low tier).
+- **[Verified live, 390 px, touch]** The owner's seven checks pass on `e1b0a34`. An undated planned expense can't be saved ("Choose a date."), so none is ever missing from a forecast.
+- **[Open, found in the live check, older than Phase 62, not fixed]** (a) A planned expense given a date before today is saved but shown nowhere and not counted: `occurrences.ts` skips dates before `trackFrom`. (b) Capture on a phone: when Approve sits low on the screen, a second tap in the same place lands on the message's Undo; the entry is undone and its draft is gone, while the page still says "Saved 1 transaction from Capture".
 - **[Test]** `packages/data/test/phase62-medium.test.ts` (exact figures), `apps/web/e2e/phase62-medium.spec.ts`.
 
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
