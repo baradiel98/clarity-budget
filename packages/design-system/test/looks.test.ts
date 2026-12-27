@@ -9,6 +9,12 @@ describe('Phase 27: the six colours', () => {
     expect(LOOKS).toEqual(['daybreak', 'lagoon', 'blurple', 'clearsky', 'citrus', 'pearl']);
   });
 
+  it('Clear sky by day: even the quietest text has room to spare over its deepest blue (≥ 5:1; owner, 2026-12-27)', () => {
+    const c = lookScheme('clearsky', 'light');
+    expect(c.textTertiary).toBe(c.textSecondary);
+    for (const s of palettes.clearsky.sky) expect(contrastRatio(c.textTertiary, s), s).toBeGreaterThanOrEqual(5);
+  });
+
   describe.each(LOOKS)('%s', (look) => {
     const p = palettes[look];
     it('light: every text colour on the bare sky (glass only lightens it), over every sky colour (≥ 4.5:1)', () => {

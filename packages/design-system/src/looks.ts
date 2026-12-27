@@ -55,10 +55,11 @@ export const SKY_STRENGTH = { light: 1, dim: 1, oled: 0.45 } as const;
 export function lookScheme(look: Look, mode: 'light' | 'dim' | 'oled'): ColorScheme {
   const p = palettes[look];
   if (mode === 'light') {
+    // Clear sky's blues are the deepest under words, so its quietest text is the secondary one (owner, 2026-12-27: 4.55:1 was too little room)
     const w = (t: number) => mix(p.sky[0], '#FFFFFF', t);
     return {
       ...light, bg: p.sky[0], bgElevated: w(0.88), surface: w(0.88), surfaceMuted: w(0.55), surfacePressed: w(0.3),
-      text: p.ink, textSecondary: p.muted, textTertiary: mix(p.muted, p.sky[0], 0.035), iconMuted: mix(p.muted, p.sky[0], 0.3), border: rgba(p.ink, 0.1), borderStrong: rgba(p.ink, 0.24),
+      text: p.ink, textSecondary: p.muted, textTertiary: look === 'clearsky' ? p.muted : mix(p.muted, p.sky[0], 0.035), iconMuted: mix(p.muted, p.sky[0], 0.3), border: rgba(p.ink, 0.1), borderStrong: rgba(p.ink, 0.24),
       accent: p.accent, accentSoft: rgba(p.accent, 0.12), hero: p.cta, heroEnd: p.cta, positive: '#074B2F', warning: '#6A2C00', negative: '#860D08', negativeSoft: '#FFE9E6',
       focus: p.accent, chartLine: p.accent, chartFill: rgba(p.accent, 0.14), chartGrid: rgba(p.ink, 0.1),
     };

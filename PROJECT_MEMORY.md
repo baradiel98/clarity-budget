@@ -2490,7 +2490,10 @@ The owner pasted an independent QA/UX/design review of the sample data (day: Dec
 - **[Found while testing, fixed]** Errors on the setup pages were 4.45 over the day sky: `#860D08`, the app's own red.
 - **[Verified 2026-12-26]** Whole browser suite on the final code: 927 passed, 0 failed, 10 skipped (picture makers). Logic 1,724, phone app 525, lint and types clean. Not a real iPhone, Safari or Android.
 - **[Verified on the live site, 2026-12-26, `ff210e8`]** The 16 tests of `phase65-reasons.spec.ts` run against it: all passed. The phone app's part is not deployed.
-- **[Proposal, not decided]** The quietest text (`textTertiary`) is 3.5% lighter than the secondary one; making them the same lifts Clear sky's 4.55 to about 5.1, a change hardly anyone would see.
+- **[Owner decision, 2026-12-27]** Clear sky by day: the quietest text (`textTertiary`) is the secondary shade, `#243D5B`, because 4.55 passed with too little room. Aim for about 5:1 at the worst moment, not a bare 4.5. Only Clear sky; a test holds it at 5:1 or more over its deepest blue. The worst spot went from 4.55 to 5.05 (local build).
+- **[Measured, not decided]** With that, Clear sky's lowest is the link "Why?" on Home, 4.77 (its link colour, not the quiet text). Blurple's same link is about 4.77, and the quiet text there is 4.68, in Daybreak 4.65.
+- **[Owner, 2026-12-27]** The phone app's fixes stay undeployed until a release.
+- **[Open, a test's timing]** `phase55.spec.ts` "through the heights between" (the paid bill) can read 5 heights where it wants more than 5: once in the whole run of 2026-12-27 (926 others passed) and once in 24 under load. 120 separate counts gave 12 to 14, the same on the build before and after. Cause not found; don't lower its limit.
 - **[Owner's, still open]** Real iPhone/Safari check in sample data; Home's repeated figures; support contact and custom domain before any public launch.
 
 ## Glass tab bar demo (2026-12-25): a page of its own, `apps/web/demo/` (local; the app does not use it)
