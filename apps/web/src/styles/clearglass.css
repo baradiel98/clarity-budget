@@ -37,7 +37,7 @@ html:root:not(#cg) body .clear-glass .ltile::after { content: ''; position: abso
   /* The bottom bar, after the owner's recording of iOS's own (2026-12-23, "make it like that"): frosted glass with the page soft
      behind it and a flat tinted pill. `color` of the lens is the pill's; ui/glassBar.ts draws it, the bent rim and the lens it rises into. */
   html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp] { background: var(--bar-tint) !important; border-color: transparent !important; backdrop-filter: var(--bar-frost) !important;
-    box-shadow: 0 8px 24px -8px rgb(28 25 48 / calc(0.24 + 0.3 * var(--night, 0))) !important; transition: transform 360ms var(--tab-ease), opacity 260ms ease, scale 300ms var(--tab-ease); } /* write backdrop-filter once: with the -webkit- one beside it the build keeps only that */
+    box-shadow: 0 8px 24px -8px rgb(28 25 48 / calc(0.24 + 0.3 * var(--night, 0))) !important; transition: transform 360ms var(--tab-ease), opacity var(--bar-fade) ease, scale 300ms var(--tab-ease); } /* write backdrop-filter once: with the -webkit- one beside it the build keeps only that */
   html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp][data-lifted] { scale: 1.03; }
   /* never wider than the screen */
   @media (max-width: 359px), (min-width: 600px) { html:root:not(#cg):not(#cg2) body .tabnav .tabbar[data-crisp][data-lifted] { scale: 1.015; } }

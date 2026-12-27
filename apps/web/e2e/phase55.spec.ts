@@ -24,6 +24,9 @@ async function sample(page: Page, still = false, stepped = false) {
 async function heights(page: Page, sel: string, press: () => Promise<unknown>, what: 'height' | 'place' = 'height') {
   // Phase 57: a list without a card of its own has no edge to follow: what lies under it is followed instead (`place`)
   const read = () => page.evaluate(([s, w]) => { const r = document.querySelector(s!)?.getBoundingClientRect(); return [Math.round(r ? (w === 'place' ? r.top + scrollY : r.height) : 0), document.documentElement.scrollWidth - innerWidth] as const; }, [sel, what]);
+  // What moved before has come to rest (lib/moves.ts takes its marks away). On a busy machine a card could still be opening here: the
+  // app then rightly turns round from where it is, and only the 6 px it had grown were left to count (the failures of 2026-12-27).
+  await expect(page.locator('[data-layout]')).toHaveCount(0);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const seen = [(await read())[0]]; let wide = 0;
   await press();

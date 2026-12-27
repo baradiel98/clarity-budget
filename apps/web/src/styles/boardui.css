@@ -138,8 +138,9 @@ html body .seg, html body .segmented { border-radius: 8px !important; }
     transition: transform var(--tab-dur) var(--tab-ease), transform-origin var(--tab-dur) var(--tab-ease), width var(--tab-dur) var(--tab-ease), scale 200ms ease; }
   /* dragging: TabBar places the lens under the finger at each frame (Phase 33), slightly enlarged; letting go settles it on the curve */
   html body .tabnav .tabbar.dragging .tab-lens { transition: scale 240ms cubic-bezier(0.25, 1, 0.5, 1); scale: 1.08; }
-  /* hiding on scroll: the bar and Add move together on the same curve, no bounce */
-  html body .tabnav .tabbar { transition: transform 360ms var(--tab-ease), opacity 260ms ease; }
+  /* hiding on scroll: the bar and Add move together on the same curve, no bounce. Coming back it is solid in 80 ms, so its names can be read as soon as they are on the screen (owner, 2026-12-27); leaving keeps its 260 ms. The clear glass bar (clearglass.css) reads the same value */
+  .tabnav { --bar-fade: 80ms; } .tabnav.tabs-hidden { --bar-fade: 260ms; }
+  html body .tabnav .tabbar { transition: transform 360ms var(--tab-ease), opacity var(--bar-fade) ease; }
   html body .tabnav.tabs-hidden .tabbar { transform: translateY(calc(100% + 24px)); opacity: 0; }
   html body .tabnav .fab.tab-add { position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 56px; height: 56px;
     border-radius: 50% !important; color: var(--c-accent-text); border: 1px solid color-mix(in srgb, var(--c-accent) 50%, transparent) !important;

@@ -131,6 +131,25 @@ test('tab bar: Classic stays put; Liquid hides on scroll down and returns on scr
   await expect(n.locator('.tabbar')).toBeInViewport();
 });
 
+for (const style of ['Clear', 'Liquid'] as const) test(`tab bar, ${style}: it leaves as before (260 ms) and is solid 80 ms after it starts back, on the same slide (owner, 2026-12-27)`, async ({ page }) => {
+  await sample(page);
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' }); // sample() asks for less motion, where the bar comes and goes at once
+  await useBars(page, style);
+  await expect(page.getByTestId('safe-to-spend')).toBeVisible();
+  await page.waitForTimeout(1200); // the glass has drawn itself: it has a rule of its own
+  /** What the browser runs, not only what the styles say: a stronger rule once kept the old fade. */
+  const runs = (y: number) => page.evaluate((y) => new Promise<Record<string, number>>((done) => {
+    const bar = document.querySelector('.tabnav .tabbar')!, seen: Record<string, number> = {};
+    bar.addEventListener('transitionrun', (e) => { if (e.target !== bar) return; for (const a of bar.getAnimations() as CSSTransition[]) seen[a.transitionProperty] = a.effect!.getTiming().duration as number; });
+    scrollTo(0, y);
+    setTimeout(() => done(seen), 700);
+  }), y);
+  expect(await runs(500)).toMatchObject({ transform: 360, opacity: 260 });
+  await expect(nav(page)).toHaveClass(/tabs-hidden/);
+  expect(await runs(300)).toMatchObject({ transform: 360, opacity: 80 });
+  await expect(nav(page)).not.toHaveClass(/tabs-hidden/);
+});
+
 test('glass tab bar: labels at least 4.5:1 over anything beneath it; Add is a 44 px circle in the top bar', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await sample(page, 390, scheme);
