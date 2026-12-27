@@ -15,6 +15,10 @@ describe('Phase 27: the six colours', () => {
     for (const s of palettes[look].sky) expect(contrastRatio(c.textTertiary, s), s).toBeGreaterThanOrEqual(5);
   });
 
+  it('Clear sky by day: the link colour has the same room over every colour of its sky (≥ 5:1; owner, 2026-12-27: fix the colour, not one link at a time)', () => {
+    for (const s of palettes.clearsky.sky) expect(contrastRatio(lookScheme('clearsky', 'light').accent, s), s).toBeGreaterThanOrEqual(5);
+  });
+
   describe.each(LOOKS)('%s', (look) => {
     const p = palettes[look];
     it('light: every text colour on the bare sky (glass only lightens it), over every sky colour (≥ 4.5:1)', () => {
