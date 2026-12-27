@@ -18,6 +18,7 @@ import { Press } from '../ui/Press';
 import { T } from '../ui/Text';
 import { SunArc } from '../ui/SunArc';
 import { HEADLINE, useTheme } from '../ui/theme';
+import { palettes } from '@clarity/design-system';
 import { FoldRow } from '../ui/FoldRow';
 import { LeavingRows, Unfold } from '../ui/Unfold';
 
@@ -38,7 +39,7 @@ const WARNINGS_ON_HOME = 2;
  * Every amount is the engine's (shared view models).
  */
 export function HomeView({ data, today, backup, actions, insightCount = 0 }: { data: WorkspaceData; today: ISODate; backup: { due: boolean; reason: string | null }; actions: HomeActions; /** Phase 6B: insights listed now (one quiet line when > 0). */ insightCount?: number }) {
-  const { c, cta, ctaText } = useTheme();
+  const { c, p, cta, ctaText } = useTheme();
   const cur = data.settings.baseCurrency;
   const view = useMemo(() => buildHomeView(data, today), [data, today]);
   const d = view.dashboard;
@@ -104,7 +105,7 @@ export function HomeView({ data, today, backup, actions, insightCount = 0 }: { d
           <T accessibilityRole="header" style={{ fontFamily: 'Inter_600SemiBold', flexShrink: 1 }}>{TERMS.safeToSpend}</T>
           <Pressable testID="why-sts" onPress={() => actions.explain(view.stsExplanation)} accessibilityRole="button" accessibilityLabel={`${TERMS.whyThisNumber} ${TERMS.safeToSpend}`}
             style={({ pressed }) => ({ minHeight: 44, minWidth: 48, marginVertical: -10, alignItems: 'flex-end', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-            <T variant="callout" color="accent" style={{ fontFamily: 'Inter_600SemiBold' }}>{tr('Why?', '¿Por qué?')}</T>
+            <T variant="callout" color={p === palettes.clearsky ? 'text' : 'accent'} style={{ fontFamily: 'Inter_600SemiBold' }}>{tr('Why?', '¿Por qué?')}</T>
           </Pressable>
         </View>
         <View testID="safe-to-spend">

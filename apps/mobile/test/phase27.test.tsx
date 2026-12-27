@@ -40,6 +40,14 @@ describe('the sun on Home', () => {
     expect(dayAt(3, -300, 6, 48)).toBe(0);
     expect(dayAt(40, 300, 6, 48)).toBe(48);
   });
+  it('"Why?" is the main text colour in Clear sky, the link colour in the other five', async () => {
+    for (const look of LOOKS) {
+      const ui = await render(<ThemeProvider preference="light" look={look}><HomeView data={mockData} today="2026-11-13" backup={{ due: false, reason: null }} actions={{ explain: jest.fn(), open: jest.fn(), add: jest.fn() }} /></ThemeProvider>);
+      const c = lookScheme(look, 'light');
+      expect(flat(within(ui.getByTestId('why-sts')).getByText('Why?')).color).toBe(look === 'clearsky' ? c.text : c.accent);
+      await ui.unmount();
+    }
+  });
   it('screen readers move it a day at a time and hear the day, its balance and what it holds', async () => {
     const ui = await show();
     const s = () => ui.getByTestId('sky-slider');

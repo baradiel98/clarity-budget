@@ -30,6 +30,8 @@ html:root body #root .home11 .g11.h12-hero :is(.h11-hero.short.short, .h11-hero.
 html:root body #root .home11 .g11.h12-hero :is(.h11-cap, .h11-note, .h11-cap > span) { color: var(--c-text-secondary) !important; }
 html:root body #root .home11 .g11.h12-hero .h11-cap .warn { color: var(--c-warning) !important; }
 html:root body .home11 .g11.h12-hero button.why.why-pill { color: var(--c-accent) !important; text-decoration: none; }
+/* its blue was the faintest text on Clear sky's Home (4.77:1); only this colour (owner, 2026-12-27) */
+html:root[data-look='clearsky'] body .home11 .g11.h12-hero button.why.why-pill { color: var(--c-text) !important; }
 html:root body .home11 .g11.h12-hero .h12-afford { background: var(--c-accent) !important; color: var(--c-accent-text) !important; }
 html:root body .home11 .tl { color: var(--c-text-secondary); --tl-pay: var(--c-positive); --tl-pay-text: var(--c-positive); }
 .home11 .tl :is(.tl-track, .tl-done) { background: var(--c-accent); } .home11 .tl .tl-track { opacity: 0.2; }

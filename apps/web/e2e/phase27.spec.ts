@@ -155,6 +155,16 @@ test('Preferences: Daybreak is the default; all six can be chosen and apply at o
   }
 });
 
+for (const scheme of ['light', 'dark'] as const) test(`Home's "Why?" (${scheme}): the main text colour in Clear sky, the link colour in the other five`, async ({ page }) => {
+  await page.emulateMedia({ colorScheme: scheme });
+  await start(page);
+  for (const id of ['daybreak', 'lagoon', 'blurple', 'clearsky', 'citrus', 'pearl']) {
+    await page.evaluate((id) => { document.documentElement.dataset.look = id; }, id);
+    const like = await page.evaluate((v) => { const e = document.body.appendChild(document.createElement('i')); e.style.color = `var(${v})`; const c = getComputedStyle(e).color; e.remove(); return c; }, id === 'clearsky' ? '--c-text' : '--c-accent');
+    await expect(page.getByTestId('why-sts'), id).toHaveCSS('color', like);
+  }
+});
+
 test('Reduce motion: nothing in the sky, the sun or the tiles moves by itself', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await start(page);
